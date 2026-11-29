@@ -15,6 +15,13 @@
 # CONFIGURACIÓN INICIAL
 # ============================================================
 
+# Opciones del menú principal, en orden (el número de cada una es su posición: ver menu_n)
+MAIN_MENU_KEYS=(
+    actualizar auditoria info eliminar_apps snap_nuclear accesos
+    software alacritty tema reinstalar_snap deshacer revertir
+    configurar gpu kernel ram red perifericos
+    energia perfiles arranque descargar apagar
+)
 # El registro va en la carpeta del programa (donde está el script), en registros/.
 # Si ahí no se puede escribir (p. ej. el script está en /usr/local/bin), va con el estado del script.
 LOG_DIR="$(dirname "$(readlink -f "$0")")/registros"
@@ -44,7 +51,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.10.0"
+UT_VERSION="3.11.0"
 UT_VERSION_DATE="2026-11-29"
 
 # ============================================================
@@ -351,6 +358,16 @@ release_upgrade_warnings() {
     return 0
 }
 
+# Número de una opción del menú principal en ESTE script (cada script tiene su lista en MAIN_MENU_KEYS).
+# Los textos que dicen "opción N" usan esto, así no se desordenan si el menú cambia
+menu_n() {
+    local i
+    for i in "${!MAIN_MENU_KEYS[@]}"; do
+        [ "${MAIN_MENU_KEYS[$i]}" = "$1" ] && { echo $((i + 1)); return 0; }
+    done
+    echo "?"
+}
+
 # Las salidas que el script interpreta se piden en inglés: con el sistema en español,
 # apt-cache escribe "Candidato:" o "Depende:" en lugar de "Candidate:" o "Depends:",
 # y free escribe "Mem.:" en lugar de "Mem:".
@@ -542,7 +559,7 @@ checklist_tool() {
         mkdir -p "$STATE_DIR"
         touch "$STATE_DIR/dialog-preguntado"
         echo -e "${CYAN}ℹ Las listas con casillas se ven mejor con 'dialog': resalta la línea donde está el cursor${NC}" >&2
-        echo -e "${CYAN}  (~300 KB, de los repositorios oficiales; se quita en 10 → 1).${NC}" >&2
+        echo -e "${CYAN}  (~300 KB, de los repositorios oficiales; se quita en $(menu_n deshacer) → 1).${NC}" >&2
         if confirm "${CYAN}¿Instalar dialog?${NC}" >&2; then
             if declare -F apt_install_recorded > /dev/null; then
                 { apt_update; apt_install_recorded dialog; } >&2
@@ -2466,7 +2483,7 @@ kernel_org_install_steps() {
     echo ""
     log_success "Kernel de kernel.org instalado: $kver"
     echo -e "${YELLOW}⚠ Reinicia para usarlo. Si no arranca, elige el kernel oficial en 'Opciones avanzadas' de GRUB${NC}"
-    echo -e "${YELLOW}  (mantén Shift o pulsa Esc al encender) y quítalo con 14 → 6.${NC}"
+    echo -e "${YELLOW}  (mantén Shift o pulsa Esc al encender) y quítalo con $(menu_n kernel) → 6.${NC}"
 }
 
 # Quita un kernel de kernel.org instalado (nunca el que está en uso)
@@ -2755,7 +2772,7 @@ install_standard_livepatch_kernel() {
         log_warning "Livepatch solo funciona en versiones LTS de Ubuntu"
     fi
     if ! command -v snap &> /dev/null; then
-        log_warning "Livepatch necesita Snap; reinstálalo con la opción 9 del menú principal"
+        log_warning "Livepatch necesita Snap; reinstálalo con la opción $(menu_n reinstalar_snap) del menú principal"
     fi
 
     # Livepatch solo da soporte a los kernels oficiales LTS (GA) y HWE
@@ -2863,7 +2880,7 @@ ram_swappiness_auto() {
         echo -e "  ${GREEN}✓ swappiness=10: el swap en disco se usa solo cuando la RAM se llena${NC}"
     else
         echo -e "  ${CYAN}ℹ No hay swap: swappiness no se cambia (sin swap no tiene efecto).${NC}"
-        echo -e "  ${CYAN}  Puedes crear un archivo swap o activar ZRAM en Optimizar RAM (opción 15).${NC}"
+        echo -e "  ${CYAN}  Puedes crear un archivo swap o activar ZRAM en Optimizar RAM (opción $(menu_n ram)).${NC}"
     fi
 }
 
@@ -3424,7 +3441,7 @@ desktop_theme_menu() {
             gnome) echo -e "Para ${BOLD}GNOME${NC}: tema GTK (ventanas y apps de GNOME), apps Qt, íconos Papirus-Dark,"
                    echo -e "fondo de pantalla y perfil de GNOME Terminal." ;;
             *) echo -e "${YELLOW}ℹ El tema completo es para KDE Plasma y GNOME (este escritorio: ${DESKTOP_NAME:-ninguno}).${NC}"
-               echo -e "${YELLOW}  La terminal Alacritty ya trae los colores Tokyo Night (opción 8).${NC}" ;;
+               echo -e "${YELLOW}  La terminal Alacritty ya trae los colores Tokyo Night (opción $(menu_n alacritty)).${NC}" ;;
         esac
         if tokyo_theme_active; then
             echo -e "\nEstado: ${GREEN}Tokyo Night aplicado${NC}"
@@ -3515,7 +3532,7 @@ install_tokyo_night_theme() {
     else
         echo -e "${CYAN}ℹ En Konsole: Configuración → Gestionar perfiles → Tokyo Night${NC}"
     fi
-    echo -e "${CYAN}ℹ Para volver al tema anterior: opción 22 → 2 (o 11, Revertir)${NC}"
+    echo -e "${CYAN}ℹ Para volver al tema anterior: opción $(menu_n tema) → 2 (o $(menu_n revertir), Revertir)${NC}"
 }
 # Tema GTK Tokyo Night de Fausto-Korpsvart (GPL-3.0): se baja de su repositorio oficial y se instala
 # con su propio instalador en ~/.themes (y en ~/.config/gtk-4.0 para las apps nuevas de GNOME)
@@ -3582,7 +3599,7 @@ install_tokyo_night_gnome() {
         && log_success "Fondo de pantalla Tokyo Night aplicado"
     tokyo_night_qt
     tokyo_night_gnome_terminal
-    echo -e "${CYAN}ℹ Para volver al tema anterior: opción 22 → 2 (o 11, Revertir)${NC}"
+    echo -e "${CYAN}ℹ Para volver al tema anterior: opción $(menu_n tema) → 2 (o $(menu_n revertir), Revertir)${NC}"
 }
 
 # Apps Qt en GNOME: el complemento oficial de Qt para GTK les pasa los colores del tema GTK (Qt 5 y Qt 6)
@@ -4098,7 +4115,7 @@ periph_gamepads() {
         sudo udevadm trigger 2>/dev/null
         log_success "Mandos listos (Xbox, PlayStation, Nintendo, 8BitDo, Steam Controller): desconéctalo y conéctalo"
     else
-        echo -e "${CYAN}ℹ En Arch los mandos funcionan con el kernel y las reglas vienen con Steam (opción 7 o 17 → 6).${NC}"
+        echo -e "${CYAN}ℹ En Arch los mandos funcionan con el kernel y las reglas vienen con Steam (opción $(menu_n software) o $(menu_n energia) → 6).${NC}"
     fi
     # Prueba: el sistema lo ve como mando
     if grep -qE 'js[0-9]' /proc/bus/input/devices 2>/dev/null; then
@@ -4409,7 +4426,7 @@ reinstall_system_drivers() {
             mesa lib32-mesa 'vulkan-radeon' 'vulkan-intel' 'xf86-video-*' 'linux-firmware*' intel-ucode amd-ucode | sort -u)
     fi
     if [ ${#pkgs[@]} -eq 0 ]; then
-        log_warning "No encontré controladores instalados para reinstalar: usa 16 → 6 para instalar los recomendados"
+        log_warning "No encontré controladores instalados para reinstalar: usa $(menu_n red) → 6 para instalar los recomendados"
         return 1
     fi
     echo -e "${CYAN}Se van a reinstalar:${NC} ${pkgs[*]}"
@@ -4471,7 +4488,7 @@ EOF
         echo -e "${GREEN}✓ Alacritty instalado (usando GPU para renderizado)${NC}"
     fi
 
-    echo -e "${CYAN}ℹ El tema Tokyo Night completo para el escritorio (Plasma o GNOME) está en la opción 22.${NC}"
+    echo -e "${CYAN}ℹ El tema Tokyo Night completo para el escritorio (Plasma o GNOME) está en la opción $(menu_n tema).${NC}"
 
     pause
 }
@@ -4754,7 +4771,7 @@ DESKTOP
 
 install_android_studio_snap() {
     if ! command -v snap &> /dev/null || [ -f /etc/apt/preferences.d/nosnap.pref ]; then
-        log_error "Snap no está instalado en este sistema (opción 9 para reinstalarlo, o usa la versión de Google)"
+        log_error "Snap no está instalado en este sistema (opción $(menu_n reinstalar_snap) para reinstalarlo, o usa la versión de Google)"
         return 1
     fi
     echo -e "${BLUE}⬇ Instalando el snap de Android Studio (más de 1 GB)...${NC}"
@@ -5183,7 +5200,7 @@ switch_netplan_to_nm() {
     echo -e "${CYAN}   Sin el cambio internet sigue andando, pero el ícono de red y el Wi-Fi no se pueden manejar.${NC}"
     if [ -n "$SSH_CONNECTION" ]; then
         echo -e "${YELLOW}⚠ Estás conectado por SSH: no se cambia la red desde aquí (podrías perder la conexión).${NC}"
-        echo -e "${YELLOW}  Hazlo desde el equipo mismo: opción 7 → Instalar un ESCRITORIO de nuevo, o en la terminal:${NC}"
+        echo -e "${YELLOW}  Hazlo desde el equipo mismo: opción $(menu_n software) → Instalar un ESCRITORIO de nuevo, o en la terminal:${NC}"
         echo -e "${YELLOW}  sudo netplan try   (tras crear $NETPLAN_NM_FILE con 'renderer: NetworkManager')${NC}"
         return 0
     fi
@@ -5228,7 +5245,7 @@ install_desktop() {
     fi
     if [ -s "$DESKTOP_STATE" ]; then
         echo -e "${YELLOW}ℹ Ya instalaste un escritorio con el script: $(grep '^nombre=' "$DESKTOP_STATE" | cut -d= -f2-)${NC}"
-        echo -e "${YELLOW}  Para cambiarlo, primero quítalo en la opción 10 → Quitar el escritorio.${NC}"
+        echo -e "${YELLOW}  Para cambiarlo, primero quítalo en la opción $(menu_n deshacer) → Quitar el escritorio.${NC}"
         netplan_uses_networkd && switch_netplan_to_nm
         return 0
     fi
@@ -5264,7 +5281,7 @@ install_desktop() {
     done
     echo -e "${CYAN}Tu equipo tiene ${ram} MB de RAM.${NC}"
     echo -e "${GREEN}🛡 Antes de instalar se simula: si apt quisiera quitar algo, no se instala nada.${NC}"
-    echo -e "${GREEN}   Se quita en la opción 10 → 11 (solo lo que trajo).${NC}\n"
+    echo -e "${GREEN}   Se quita en la opción $(menu_n deshacer) → 11 (solo lo que trajo).${NC}\n"
     local i=1 choice
     for entry in "${entries[@]}"; do
         printf "  ${CYAN}%d)${NC} %s\n" "$i" "${entry#*|}"
@@ -5354,9 +5371,9 @@ install_desktop() {
         [ -n "$dm" ] && sudo systemctl enable "$dm" >> "$LOG_FILE" 2>&1
     fi
     netplan_uses_networkd && switch_netplan_to_nm
-    log_success "$name instalado. Reinicia para entrar al escritorio (opción 21)."
+    log_success "$name instalado. Reinicia para entrar al escritorio (opción $(menu_n apagar))."
     echo -e "${CYAN}ℹ Al reiniciar, el script lo detecta y muestra las opciones de escritorio.${NC}"
-    echo -e "${CYAN}  Se quita en la opción 10 → Quitar el escritorio instalado por el script.${NC}"
+    echo -e "${CYAN}  Se quita en la opción $(menu_n deshacer) → Quitar el escritorio instalado por el script.${NC}"
 }
 
 # Quita solo los paquetes que trajo el escritorio, y vuelve el arranque y la red a como estaban
@@ -5399,7 +5416,7 @@ remove_installed_desktop() {
         fi
     fi
     rm -f "$DESKTOP_STATE" "$DESKTOP_PKGS_LIST"
-    log_success "$name quitado. Reinicia para terminar (opción 21)."
+    log_success "$name quitado. Reinicia para terminar (opción $(menu_n apagar))."
 }
 
 # ------------------------------------------------------------
@@ -5445,7 +5462,7 @@ remove_extra_desktop() {
             echo -e "  ${GREEN}🔒 $name: está abierto ahora (ciérralo o entra en otro escritorio)${NC}"
             kept+=("$entry")
         elif [ "$key" = "$script_key" ]; then
-            echo -e "  ${YELLOW}ℹ $name: lo instaló el script, se quita en 10 → 11${NC}"
+            echo -e "  ${YELLOW}ℹ $name: lo instaló el script, se quita en $(menu_n deshacer) → 11${NC}"
             kept+=("$entry")
         else
             offer+=("$entry")
@@ -5519,7 +5536,7 @@ remove_extra_desktop() {
     apt_purge "${rm_set[@]}" || return 1
     mkdir -p "$STATE_DIR"
     echo "$(date '+%Y-%m-%d %H:%M')|$name|${rm_set[*]}" >> "$REMOVED_DESKTOPS_LIST"
-    log_success "$name quitado (${#rm_set[@]} paquetes). Para volver a tenerlo: opción 7 → Instalar un ESCRITORIO."
+    log_success "$name quitado (${#rm_set[@]} paquetes). Para volver a tenerlo: opción $(menu_n software) → Instalar un ESCRITORIO."
 }
 
 # ------------------------------------------------------------
@@ -5565,7 +5582,7 @@ install_firefox_deb() {
     fi
     apt_install --allow-downgrades firefox || return 1
     record_installed firefox "repositorio de Mozilla (packages.mozilla.org)"
-    log_success "Firefox .deb instalado (se puede quitar en la opción 10 → Quitar programas)"
+    log_success "Firefox .deb instalado (se puede quitar en la opción $(menu_n deshacer) → Quitar programas)"
 }
 
 # ¿Firefox viene del repositorio de Mozilla? (lo puso este script)
@@ -5753,7 +5770,7 @@ install_seamonkey() {
     fi
     [ "$(uname -m)" = x86_64 ] || { log_error "SeaMonkey publica versiones solo para PC de 64 bits (x86_64)"; return 1; }
     echo -e "${CYAN}ℹ No está en los repositorios de ninguna distribución: se baja la versión oficial de${NC}"
-    echo -e "${CYAN}  seamonkey-project.org a $SEAMONKEY_DIR (se quita en 10 → 1)${NC}"
+    echo -e "${CYAN}  seamonkey-project.org a $SEAMONKEY_DIR (se quita en $(menu_n deshacer) → 1)${NC}"
     local page url root rel tmp sums expected got algo
     page=$(curl -fsSL -m 30 "$SEAMONKEY_PAGE") || { log_error "No se pudo leer $SEAMONKEY_PAGE"; return 1; }
     # Preferir la versión en castellano; si no, la en inglés
@@ -6016,7 +6033,7 @@ remove_apps_with_progress() {
     fi
 
     echo -e "${CYAN}══════════════════════════════════════════════════════════════════${NC}"
-    $AUTO_MODE || echo -e "${CYAN}ℹ Para quitar los íconos del escritorio o del panel usa la opción 6${NC}"
+    $AUTO_MODE || echo -e "${CYAN}ℹ Para quitar los íconos del escritorio o del panel usa la opción $(menu_n accesos)${NC}"
     echo ""
 }
 
@@ -6399,8 +6416,8 @@ revert_changes() {
         echo -e "  • Restaurar el tema del escritorio (si el script lo cambió)"
     fi
     echo -e "  • Volver a los valores de fábrica los ajustes del script (RAM, DNS, ZRAM, energía...)"
-    echo -e "\n${YELLOW}ℹ No cambia el kernel (opción 14) ni el arranque (opción 19). Los programas que instaló${NC}"
-    echo -e "${YELLOW}  el script se quitan desde la opción 10.${NC}"
+    echo -e "\n${YELLOW}ℹ No cambia el kernel (opción $(menu_n kernel)) ni el arranque (opción $(menu_n arranque)). Los programas que instaló${NC}"
+    echo -e "${YELLOW}  el script se quitan desde la opción $(menu_n deshacer).${NC}"
     echo ""
 
     if ! confirm "${RED}⚠ ¿Revertir a la distribución original (${FLAVOR_NAME})?${NC}"; then
@@ -6560,7 +6577,7 @@ snap_detect_report() {
     fi
     if [ ${#apps[@]} -gt 0 ]; then
         found=true
-        echo -e "  ${YELLOW}•${NC} Apps snap (${#apps[@]}): se anotan para poder reinstalarlas con la opción 9"
+        echo -e "  ${YELLOW}•${NC} Apps snap (${#apps[@]}): se anotan para poder reinstalarlas con la opción $(menu_n reinstalar_snap)"
         printf '      %s\n' "${apps[@]}"
     elif [ ${#pkgs[@]} -gt 0 ]; then
         echo -e "  ${GREEN}✓${NC} No hay apps snap instaladas"
@@ -6672,7 +6689,7 @@ nuclear_snap_removal() {
         echo -e "${GREEN}✓ Snap no está instalado: no hay nada que eliminar${NC}"
         if [ ! -f /etc/apt/preferences.d/nosnap.pref ] && confirm "${BLUE}¿Bloquear que se instale snapd en el futuro?${NC}"; then
             printf 'Package: snapd\nPin: release *\nPin-Priority: -1\n' | sudo tee /etc/apt/preferences.d/nosnap.pref > /dev/null
-            log_success "Reinstalación de snapd bloqueada (la opción 9 lo desbloquea)"
+            log_success "Reinstalación de snapd bloqueada (la opción $(menu_n reinstalar_snap) lo desbloquea)"
         fi
         pause
         return 0
@@ -6706,7 +6723,7 @@ nuclear_snap_removal() {
         echo -e "${GREEN}✓ Firefox ya es .deb: no depende de Snap${NC}"
     else
         echo -e "${CYAN}ℹ Sin Snap no queda Firefox. Puedes instalarlo como .deb del repositorio de Mozilla.${NC}"
-        echo -e "${CYAN}  Si lo instalas y después no lo quieres: opción 10 → Quitar programas.${NC}"
+        echo -e "${CYAN}  Si lo instalas y después no lo quieres: opción $(menu_n deshacer) → Quitar programas.${NC}"
         if confirm "${BLUE}¿Instalar Firefox .deb (repositorio oficial de Mozilla)?${NC}"; then
             install_firefox_deb
         fi
@@ -6721,10 +6738,10 @@ nuclear_snap_removal() {
     [ -d /var/lib/snapd ] || [ -d /snap ] \
         && echo -e "  ${YELLOW}⚠ Quedaron carpetas de Snap${NC}" \
         || echo -e "  ${GREEN}✓ Carpetas de Snap borradas: ${before:-0} MB liberados${NC}"
-    [ -s "$REMOVED_SNAPS" ] && echo -e "  ${GREEN}✓ Apps anotadas para reinstalar con la opción 9: $(cut -d' ' -f1 "$REMOVED_SNAPS" | tr '\n' ' ')${NC}"
+    [ -s "$REMOVED_SNAPS" ] && echo -e "  ${GREEN}✓ Apps anotadas para reinstalar con la opción $(menu_n reinstalar_snap): $(cut -d' ' -f1 "$REMOVED_SNAPS" | tr '\n' ' ')${NC}"
     echo ""
     echo -e "${GREEN}✓ ¡ELIMINACIÓN NUCLEAR DE SNAP COMPLETADA!${NC}"
-    echo -e "${YELLOW}⚠ Snap ha sido borrado y bloqueado (la opción 9 permite reinstalarlo)${NC}"
+    echo -e "${YELLOW}⚠ Snap ha sido borrado y bloqueado (la opción $(menu_n reinstalar_snap) permite reinstalarlo)${NC}"
     pause
 }
 
@@ -7040,13 +7057,13 @@ is_live_session() {
 # Los números no cambian aunque se oculten opciones: la tarjeta de rescate y las guías los usan.
 boot_option_ok() {
     case $1 in
-        1|10|11|12|13) return 0 ;;
+        1|12|13|14|15) return 0 ;;
         5) $BOOT_UEFI && ! $BOOT_LIVE ;;
         8) $BOOT_UEFI ;;
-        17) $BOOT_UEFI && ! $BOOT_LIVE ;;
+        11) $BOOT_UEFI && ! $BOOT_LIVE ;;
         4) $BOOT_GRUB && ! $BOOT_LIVE && ! $BOOT_UEFI ;;
-        15) $BOOT_GRUB && ! $BOOT_LIVE && $BOOT_UEFI ;;
-        2|3|6|7|9|14|16) $BOOT_GRUB && ! $BOOT_LIVE ;;
+        17) $BOOT_GRUB && ! $BOOT_LIVE && $BOOT_UEFI ;;
+        2|3|6|7|9|16|10) $BOOT_GRUB && ! $BOOT_LIVE ;;
         *) return 1 ;;
     esac
 }
@@ -7054,10 +7071,10 @@ boot_option_ok() {
 # Por qué una opción no aparece (para quien escribe su número igual)
 boot_option_reason() {
     if $BOOT_LIVE; then
-        echo "en un Live USB se repara con la opción 10 (las demás son para el sistema ya arrancado)"
+        echo "en un Live USB se repara con la opción 12 (las demás son para el sistema ya arrancado)"
     elif [ "$1" = 4 ]; then
         echo "este equipo arranca en modo UEFI: GRUB va en la partición EFI (usa la 2 o la 3)"
-    elif [ "$1" = 5 ] || [ "$1" = 8 ] || [ "$1" = 15 ] || [ "$1" = 17 ] && ! $BOOT_UEFI; then
+    elif [ "$1" = 5 ] || [ "$1" = 8 ] || [ "$1" = 17 ] || [ "$1" = 11 ] && ! $BOOT_UEFI; then
         echo "este equipo arranca en modo BIOS (Legacy): no tiene partición EFI ni entradas UEFI"
     else
         echo "$BOOT_DISTRO no usa GRUB (¿systemd-boot?)"
@@ -7066,7 +7083,11 @@ boot_option_reason() {
 
 # Imprime una opción solo si sirve en este equipo
 boot_option() {
-    boot_option_ok "$1" || return 0
+    # Las que no sirven en este equipo se muestran en gris (así los números no saltan)
+    if ! boot_option_ok "$1"; then
+        printf "  \033[2m%2s) %s  (no aplica en este equipo)\033[0m\n" "$1" "${2%% - *}"
+        return 0
+    fi
     printf "  ${PURPLE}%2s)${NC} %s\n" "$1" "$2"
     [ -n "${3:-}" ] && echo -e "         $3"
     return 0
@@ -7074,14 +7095,7 @@ boot_option() {
 
 # Imprime el título de una sección solo si alguna de sus opciones se muestra
 boot_section() {
-    local title="$1" n
-    shift
-    for n in "$@"; do
-        if boot_option_ok "$n"; then
-            echo -e "\n${PURPLE}$title${NC}"
-            return 0
-        fi
-    done
+    echo -e "\n${PURPLE}$1${NC}"
 }
 
 grub_repair_menu() {
@@ -7102,7 +7116,7 @@ grub_repair_menu() {
         # Qué se detectó: así se entiende por qué hay opciones que no aparecen
         if $BOOT_LIVE; then
             echo -e "${GREEN}💿 Live USB · modo $($BOOT_UEFI && echo UEFI || echo "BIOS (Legacy)")${NC}"
-            echo -e "${GREEN}   Para reparar el sistema instalado en el disco, usa la opción 10.${NC}"
+            echo -e "${GREEN}   Para reparar el sistema instalado en el disco, usa la opción 12.${NC}"
         else
             echo -e "${CYAN}🐧 $BOOT_DISTRO · modo $($BOOT_UEFI && echo "UEFI (EFI en $ESP_DIR)" || echo "BIOS (Legacy)")${NC}"
             if $BOOT_GRUB; then
@@ -7111,7 +7125,7 @@ grub_repair_menu() {
                 echo -e "${YELLOW}⚠ GRUB no está instalado (¿usas systemd-boot?): solo se muestra lo que sirve igual${NC}"
             fi
         fi
-        echo -e "${CYAN}ℹ Solo aparecen las opciones que sirven en este equipo${NC}"
+        echo -e "${CYAN}ℹ Las opciones en gris no se pueden usar en este equipo (elígelas para ver por qué)${NC}"
 
         boot_section "🔍 Diagnóstico:" 1
         boot_option 1 "📊 DIAGNÓSTICO - Estado del arranque (y guardar un informe)"
@@ -7124,30 +7138,30 @@ grub_repair_menu() {
         fi
         boot_option 4 "💿 INSTALAR GRUB EN OTRO DISCO - Elegir en qué disco va el arranque"
         boot_option 5 "🩺 PARTICIÓN EFI - Verificar, reparar y ver espacio libre"
-        boot_section "🎨 Configurar el menú de arranque:" 6 7 8 9 16 17
+        boot_section "🎨 Configurar el menú de arranque:" 6 7 8 9 10 11
         boot_option 6 "📂 SISTEMA POR DEFECTO - Qué arranca solo y cuánto espera el menú"
         boot_option 7 "🪟 OTROS SISTEMAS - Detectar Windows y otras distros"
         boot_option 8 "🔢 ORDEN DE ARRANQUE UEFI - Qué arranca primero / solo la próxima vez"
         boot_option 9 "🎨 PERSONALIZAR MENÚ - Ocultar entradas, orden, colores, fondo, parámetros"
-        boot_option 17 "🧹 LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS (F8) - Quitar entradas de sistemas que ya no están"
         if boot_verbose_active; then
-            boot_option 16 "🐞 ARRANQUE DETALLADO (verbose) - Activado: elige para restaurar la pantalla de carga"
+            boot_option 10 "🐞 ARRANQUE DETALLADO (verbose) - Activado: elige para restaurar la pantalla de carga"
         else
-            boot_option 16 "🐞 ARRANQUE DETALLADO (verbose) - Quitar la pantalla de carga (splash) para ver errores"
+            boot_option 10 "🐞 ARRANQUE DETALLADO (verbose) - Quitar la pantalla de carga (splash) para ver errores"
         fi
-        boot_section "🚑 Cuando el sistema NO arranca:" 10 11 12 13
+        boot_option 11 "🧹 LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS (F8) - Quitar entradas de sistemas que ya no están"
+        boot_section "🚑 Cuando el sistema NO arranca:" 12 13 14 15
         if $BOOT_LIVE; then
-            boot_option 10 "🚑 REPARAR EL SISTEMA DEL DISCO - Automático (chroot)"
+            boot_option 12 "🚑 REPARAR EL SISTEMA DEL DISCO - Automático (chroot)"
         else
-            boot_option 10 "🚑 REPARAR DESDE LIVE USB - Automático (chroot): se usa desde el USB"
+            boot_option 12 "🚑 REPARAR DESDE LIVE USB - Automático (chroot): se usa desde el USB"
         fi
-        boot_option 11 "📖 GUÍA 'grub>' - Arrancar a mano desde el prompt de GRUB"
-        boot_option 12 "📖 GUÍA 'grub rescue>' - Recuperar el menú de GRUB"
-        boot_option 13 "📖 GUÍA LIVE USB - Reparación manual con comandos"
-        boot_section "🛟 Prepárate ANTES de que falle (con el sistema funcionando):" 14 15
-        boot_option 14 "🪪 TARJETA DE RESCATE - Los comandos exactos de TU PC para 'grub>' y" \
+        boot_option 13 "📖 GUÍA 'grub>' - Arrancar a mano desde el prompt de GRUB"
+        boot_option 14 "📖 GUÍA 'grub rescue>' - Recuperar el menú de GRUB"
+        boot_option 15 "📖 GUÍA LIVE USB - Reparación manual con comandos"
+        boot_section "🛟 Prepárate ANTES de que falle (con el sistema funcionando):" 16 17
+        boot_option 16 "🪪 TARJETA DE RESCATE - Los comandos exactos de TU PC para 'grub>' y" \
             "'grub rescue>', para fotografiar y copiar al pendrive junto con el script"
-        boot_option 15 "🛟 ARRANQUE DE RESPALDO UEFI - Que la PC arranque aunque la BIOS" \
+        boot_option 17 "🛟 ARRANQUE DE RESPALDO UEFI - Que la PC arranque aunque la BIOS" \
             "pierda la entrada de tu sistema (actualización de BIOS, reseteo...)"
         echo -e "\n  ${PURPLE} 0)${NC} 🔙 Volver al menú principal"
         echo ""
@@ -7169,14 +7183,14 @@ grub_repair_menu() {
             7) submenu_run grub_os_prober_toggle; menu_pause ;;
             8) submenu_run uefi_boot_order_menu; menu_pause ;;
             9) submenu_run grub_customize_menu ;;
-            10) submenu_run grub_live_repair ;;
-            11) submenu_run grub_prompt_guide ;;
-            12) submenu_run grub_rescue_guide ;;
-            13) submenu_run grub_live_guide ;;
-            14) submenu_run rescue_card_menu ;;
-            15) submenu_run uefi_fallback_menu ;;
-            16) submenu_run boot_verbose_menu; menu_pause ;;
-            17) submenu_run uefi_cleanup_menu; menu_pause ;;
+            12) submenu_run grub_live_repair ;;
+            13) submenu_run grub_prompt_guide ;;
+            14) submenu_run grub_rescue_guide ;;
+            15) submenu_run grub_live_guide ;;
+            16) submenu_run rescue_card_menu ;;
+            17) submenu_run uefi_fallback_menu ;;
+            10) submenu_run boot_verbose_menu; menu_pause ;;
+            11) submenu_run uefi_cleanup_menu; menu_pause ;;
             0) return 0 ;;
             *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
         esac
@@ -7367,7 +7381,7 @@ guide_my_commands() {
             $rc_approx && echo -e "${YELLOW}  (el número de disco es calculado: si falla, prueba hd0, hd1, hd2...)${NC}"
             ;;
     esac
-    echo -e "${YELLOW}  📷 Sácales una foto, o guarda la tarjeta completa con la opción 14 (también al pendrive).${NC}"
+    echo -e "${YELLOW}  📷 Sácales una foto, o guarda la tarjeta completa con la opción 16 (también al pendrive).${NC}"
     echo -e "${YELLOW}  Si ya estás frente a 'grub>' en otra PC o no tienes la foto, sigue la guía de abajo.${NC}\n"
 }
 
@@ -7415,7 +7429,7 @@ CAMINO MANUAL: BUSCAR LA PARTICIÓN A MANO
        linux /vmlinuz ...  e  initrd /initrd.img
 
 PASO FINAL: YA DENTRO DEL SISTEMA (repararlo de forma permanente)
-  Ejecuta este script → opción 19 → 2 (REPARACIÓN RÁPIDA) o → 3 (COMPLETA).
+  Ejecuta este script → ARRANQUE → 2 (REPARACIÓN RÁPIDA) o → 3 (COMPLETA).
 EOF
     echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
     read -r
@@ -7448,11 +7462,11 @@ PASO 3: CARGAR GRUB (cambia hd0,gpt2 y la ruta por las que encontraste)
   Aparece el menú de siempre (o "grub>": entonces sigue la guía 11).
 
 PASO 4: YA DENTRO DEL SISTEMA
-  Ejecuta este script → opción 19 → 2 (REPARACIÓN RÁPIDA) o → 3 (COMPLETA).
+  Ejecuta este script → ARRANQUE → 2 (REPARACIÓN RÁPIDA) o → 3 (COMPLETA).
 
 SI "insmod normal" FALLA
   Los archivos de GRUB están dañados: arranca desde un USB de tu distribución
-  y usa la opción 10 (reparación automática desde Live USB).
+  y usa la opción 12 (reparación automática desde Live USB).
 EOF
     echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
     read -r
@@ -7463,7 +7477,7 @@ grub_live_guide() {
     cat << 'EOF'
 Arranca desde un USB de instalación de tu distribución ("Probar Ubuntu", el Live
 de Debian, el USB de Arch o de Manjaro, el Live de Fedora...) y abre una terminal.
-La opción 10 de este menú hace todo esto automáticamente.
+La opción 12 de este menú hace todo esto automáticamente.
 
 1. IDENTIFICAR LA PARTICIÓN DEL SISTEMA (y la EFI, si el equipo es UEFI)
     sudo fdisk -l            (o: lsblk -f)
@@ -8117,7 +8131,7 @@ regen_grub() {
     tail -8 <<< "$out" | sed 's/^/   /'
     if [ -d /etc/grub.d/proxifiedScripts ]; then
         echo -e "${YELLOW}⚠ Grub Customizer cambió los scripts de /etc/grub.d: suele ser la causa de este error.${NC}"
-        echo -e "${YELLOW}  Deshazlo en: opción 19 → 9 (Personalizar menú) → 7${NC}"
+        echo -e "${YELLOW}  Deshazlo en: opción $(menu_n arranque) → 9 (Personalizar menú) → 7${NC}"
     fi
     return $rc
 }
@@ -8808,7 +8822,7 @@ grub_full_repair() {
     $uefi && echo -e "  • Poner ${BOOT_DISTRO} primero en el orden de arranque UEFI"
     $uefi && echo -e "  • Arranque de respaldo UEFI (se pregunta; si ya está, se actualiza)"
     echo -e "  • Comprobar el resultado y actualizar la tarjeta de rescate"
-    echo -e "\n${YELLOW}ℹ Para un sistema que NO arranca, usa la opción 10 desde un Live USB${NC}\n"
+    echo -e "\n${YELLOW}ℹ Para un sistema que NO arranca, usa la opción 12 desde un Live USB${NC}\n"
     confirm "${PURPLE}¿Empezar la reparación completa?${NC}" || return 0
 
     if boot_pkg_installed refind | grep -qx refind \
@@ -8865,7 +8879,7 @@ grub_full_repair() {
                 install_uefi_fallback || failed+=("arranque de respaldo")
             fi
         else
-            echo -e "${CYAN}ℹ La ruta de respaldo la usa otro sistema: no se toca (opción 15 para más detalles)${NC}"
+            echo -e "${CYAN}ℹ La ruta de respaldo la usa otro sistema: no se toca (opción 17 para más detalles)${NC}"
         fi
     fi
 
@@ -8885,7 +8899,7 @@ grub_full_repair() {
     if [ -f "$RESCUE_CARD" ]; then
         rescue_card_refresh && log_success "Tarjeta de rescate actualizada ($RESCUE_CARD)"
     else
-        echo -e "${CYAN}💡 Consejo: genera tu tarjeta de rescate (opción 14) para estar preparado si falla otra vez${NC}"
+        echo -e "${CYAN}💡 Consejo: genera tu tarjeta de rescate (opción 16) para estar preparado si falla otra vez${NC}"
     fi
 
     echo ""
@@ -8980,7 +8994,7 @@ rescue_card_text() {
     if $rc_crypt; then
         echo " ATENCIÓN: /boot está en un disco cifrado. Desde 'grub>' o"
         echo " 'grub rescue>' no se puede arrancar a mano: usa un Live USB y"
-        echo " este script, opción 19 -> 10 (reparación automática)."
+        echo " este script, opción $(menu_n arranque) -> 12 (reparación automática)."
         echo ""
     else
         echo "----------------------------------------------------------------"
@@ -9022,14 +9036,14 @@ rescue_card_text() {
     echo "----------------------------------------------------------------"
     echo " C) CUANDO VUELVAS A ENTRAR AL SISTEMA"
     echo "----------------------------------------------------------------"
-    echo " Arréglalo de forma permanente: este script, opción 19 -> 2"
+    echo " Arréglalo de forma permanente: este script, opción $(menu_n arranque) -> 2"
     echo " (reparación rápida) o 19 -> 3 (reparación completa)."
     echo ""
     echo "----------------------------------------------------------------"
     echo " D) SI NADA DE ESTO FUNCIONA"
     echo "----------------------------------------------------------------"
     echo " Arranca con un USB de instalación de tu distribución (modo Live),"
-    echo " abre este script desde el pendrive y usa la opción 19 -> 10."
+    echo " abre este script desde el pendrive y usa la opción $(menu_n arranque) -> 12."
     echo "    bash /media/\$USER/<pendrive>/ubuntu-ultimate-tools.sh"
     echo "================================================================"
 }
@@ -9078,7 +9092,7 @@ rescue_copy_to_usb() {
     if cp "$RESCUE_CARD" "$dir/" 2>> "$LOG_FILE" && cp "$SCRIPT_PATH" "$dir/ubuntu-ultimate-tools.sh" 2>> "$LOG_FILE"; then
         sync
         log_success "Copiados en $dir: el script y la tarjeta de rescate"
-        echo -e "${CYAN}ℹ Desde el Live USB: bash /media/\$USER/$(basename "$dir")/ubuntu-ultimate-tools.sh → 18 → 10${NC}"
+        echo -e "${CYAN}ℹ Desde el Live USB: bash /media/\$USER/$(basename "$dir")/ubuntu-ultimate-tools.sh → $(menu_n arranque) → 12${NC}"
     else
         log_error "No se pudo copiar al pendrive (¿está lleno o protegido contra escritura?)"
     fi
@@ -9088,7 +9102,7 @@ rescue_card_menu() {
     grub_guide_header "🪪 TARJETA DE RESCATE DE ESTA PC"
     if is_live_session; then
         log_warning "Esto es un Live USB: la tarjeta se genera desde tu sistema instalado, cuando arranca bien"
-        echo -e "${YELLOW}  Si tu sistema no arranca, usa la opción 10.${NC}"
+        echo -e "${YELLOW}  Si tu sistema no arranca, usa la opción 12.${NC}"
         echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"; read -r
         return 0
     fi
@@ -9256,7 +9270,7 @@ install_uefi_fallback() {
             log_warning "La ruta de respaldo la usa Windows: no se toca (Windows dejaría de arrancar por esa vía)"
             echo -e "${YELLOW}  Si algún día la PC va directo a Windows sin mostrar GRUB: entra al menú de arranque${NC}"
             echo -e "${YELLOW}  del BIOS (F12, F11, F8 o Esc al encender, según la marca), elige $EFI_ID y luego${NC}"
-            echo -e "${YELLOW}  usa este script → 18 → 8 para ponerlo primero.${NC}"
+            echo -e "${YELLOW}  usa este script → $(menu_n arranque) → 8 para ponerlo primero.${NC}"
             return 0 ;;
         otro)
             echo -e "${YELLOW}⚠ La ruta de respaldo ya tiene el arranque de otro sistema (otra distro o un programa).${NC}"
@@ -9944,7 +9958,7 @@ set_power_profile() {
     local profile="$1"
     if ! command -v powerprofilesctl &> /dev/null; then
         if installed_pkgs tlp | grep -qx tlp; then
-            log_error "Usas TLP: los perfiles de energía los maneja TLP (quítalo en la opción 10 para usar estos)"
+            log_error "Usas TLP: los perfiles de energía los maneja TLP (quítalo en la opción $(menu_n deshacer) para usar estos)"
             return 1
         fi
         # Xubuntu, Lubuntu y otros no lo traen: es el servicio estándar de perfiles de energía
@@ -10219,11 +10233,11 @@ enable_steam_play() {
     if [ ! -f "$cfg" ]; then
         log_info "Abre Steam una vez e inicia sesión. Proton ya está activo para los juegos verificados;"
         log_info "para todos: Steam → Configuración → Compatibilidad → 'Activar Steam Play para todos los demás títulos'"
-        log_info "(o, con Steam cerrado, usa la opción 17 → 6 y se activa solo)"
+        log_info "(o, con Steam cerrado, usa la opción $(menu_n energia) → 6 y se activa solo)"
         return 0
     fi
     if pgrep -x steam &> /dev/null; then
-        log_warning "Steam está abierto: ciérralo y usa la opción 17 → 6 para activar Proton en todos los juegos"
+        log_warning "Steam está abierto: ciérralo y usa la opción $(menu_n energia) → 6 para activar Proton en todos los juegos"
         return 0
     fi
     tmp=$(mktemp)
@@ -10452,7 +10466,7 @@ gamemode_high_priority() {
     fi
     sudo tee "$EXTREME_GAMEMODE_INI" > /dev/null << 'INI'
 ; Linux Ultimate Tools (perfil gaming-extremo): más prioridad para el juego mientras usa GameMode.
-; Se deshace en 10 → 14 (vuelve el archivo que había, o se borra)
+; Se deshace en "Deshacer optimizaciones" → 14 (vuelve el archivo que había, o se borra)
 [general]
 renice=10
 ioprio=0
@@ -10593,7 +10607,7 @@ remove_extreme_gaming() {
         sudo rm -rf "$EXTREME_ANANICY_DIR"
         [ -d "$EXTREME_ANANICY_BACKUP" ] && sudo mv "$EXTREME_ANANICY_BACKUP" "$EXTREME_ANANICY_DIR"
         rm -f "$STATE_DIR/ananicy-cachyos"
-        echo -e "  ${GREEN}✓ ananicy-cpp desactivado y reglas de CachyOS quitadas (el programa se quita en 10 → 1)${NC}"
+        echo -e "  ${GREEN}✓ ananicy-cpp desactivado y reglas de CachyOS quitadas (el programa se quita en $(menu_n deshacer) → 1)${NC}"
         changed=true
     fi
     if [ -f "$STATE_DIR/gamemode-ini" ]; then
@@ -11252,7 +11266,7 @@ info_gpu() {
         show && /^[^\t]/ { sub(/^[^ ]+ [^:]+: /, ""); print "  " $0 }
         show && /Kernel driver in use/ { sub(/.*: /, ""); print "    Driver en uso: " $0 }'
     if LC_ALL=C lspci -k 2>/dev/null | grep -A3 -i nvidia | grep -q 'driver in use: nouveau'; then
-        echo "  ⚠ La NVIDIA usa el driver libre 'nouveau': para juegos instala el de NVIDIA (opción 16 → 6)"
+        echo "  ⚠ La NVIDIA usa el driver libre 'nouveau': para juegos instala el de NVIDIA (opción $(menu_n red) → 6)"
     fi
 }
 
@@ -11268,7 +11282,7 @@ info_disks() {
             echo "  (smartmontools no está instalado)"
             return 0
         fi
-        echo -e "${CYAN}ℹ Para leer la salud de los discos hace falta smartmontools (se puede quitar en la opción 10)${NC}"
+        echo -e "${CYAN}ℹ Para leer la salud de los discos hace falta smartmontools (se puede quitar en la opción $(menu_n deshacer))${NC}"
         confirm "${CYAN}¿Instalarlo?${NC}" || return 0
         apt_update
         apt_install_recorded smartmontools || return 1
@@ -11552,7 +11566,7 @@ security_audit_lynis() {
         lynis_cmd=(lynis)
     else
         echo -e "  ${CYAN}1)${NC} Usarlo SIN INSTALAR (se baja el paquete oficial, ~230 KB, y se borra al terminar)"
-        echo -e "  ${CYAN}2)${NC} Instalarlo (para usarlo cuando quieras; se quita en 10 → 1)"
+        echo -e "  ${CYAN}2)${NC} Instalarlo (para usarlo cuando quieras; se quita en $(menu_n deshacer) → 1)"
         echo -e "  ${CYAN}0)${NC} Volver"
         read -r -p "🔢 Opción: " choice
         case $choice in
@@ -11727,7 +11741,7 @@ version_ge() { [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -1)" = "$2" ]; 
 # Compilador de C (Rust lo necesita para enlazar): se instala y queda registrado si falta
 linaudit_need_cc() {
     command -v cc &> /dev/null && return 0
-    echo -e "${YELLOW}ℹ Para compilar hace falta un compilador de C (gcc, ~40 MB; se quita en 10 → 1)${NC}"
+    echo -e "${YELLOW}ℹ Para compilar hace falta un compilador de C (gcc, ~40 MB; se quita en $(menu_n deshacer) → 1)${NC}"
     confirm "${CYAN}¿Instalar gcc?${NC}" || return 1
     if declare -F apt_install_recorded > /dev/null; then
         apt_update
@@ -11817,7 +11831,7 @@ security_audit_linaudit() {
     fi
     # Cuando esté en los repositorios de la distro, se usa el paquete oficial
     if declare -F available_pkgs > /dev/null && [ -n "$(available_pkgs linaudit)" ]; then
-        confirm "${CYAN}linaudit está en los repositorios oficiales. ¿Instalarlo? (se quita en 10 → 1)${NC}" || return 0
+        confirm "${CYAN}linaudit está en los repositorios oficiales. ¿Instalarlo? (se quita en $(menu_n deshacer) → 1)${NC}" || return 0
         apt_install_recorded linaudit || return 1
         record_installed linaudit "repositorios oficiales de la distro"
         linaudit_run "$(command -v linaudit)"
@@ -11856,7 +11870,7 @@ security_audit_linaudit() {
 remove_linaudit() {
     if [ ! -f "$LINAUDIT_STATE" ] && [ ! -x "$LINAUDIT_BIN" ]; then
         if grep -qx linaudit "$INSTALLED_LIST" 2>/dev/null; then
-            echo -e "${YELLOW}ℹ linaudit vino de los repositorios: se quita en 10 → 1${NC}"
+            echo -e "${YELLOW}ℹ linaudit vino de los repositorios: se quita en $(menu_n deshacer) → 1${NC}"
         else
             echo -e "${YELLOW}ℹ El script no instaló linaudit${NC}"
         fi
@@ -11912,7 +11926,7 @@ security_menu() {
 info_htop() {
     if ! command -v htop &> /dev/null && ! $INFO_QUIET; then
         echo -e "${CYAN}ℹ htop muestra los procesos en vivo con colores, la CPU por núcleo y la memoria (~400 KB).${NC}"
-        if confirm "${CYAN}¿Instalar htop? (se quita en 10 → 1)${NC}"; then
+        if confirm "${CYAN}¿Instalar htop? (se quita en $(menu_n deshacer) → 1)${NC}"; then
             if declare -F apt_install_recorded > /dev/null; then
                 apt_update
                 apt_install_recorded htop
@@ -12052,7 +12066,7 @@ migrate_from_kubuntu_lite() {
     [ -f "$GRUB_OTHERS_FIRST" ] && write_others_first_script
     log_success "Configuración de \"Kubuntu Lite\" pasada a \"Ubuntu Ultimate Tools\""
     if $grub_changed; then
-        regen_grub || log_warning "Revisa el menú de GRUB en la opción 19"
+        regen_grub || log_warning "Revisa el menú de GRUB en la opción $(menu_n arranque)"
     fi
 }
 
@@ -12075,18 +12089,18 @@ boot_only_menu() {
         echo -e "${CYAN}  Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE, y descargar sistemas y crear un USB.${NC}"
         echo -e "${CYAN}  El resto del script es para Ubuntu.${NC}\n"
         echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
-        echo -e "  ${CYAN}19)${NC} 🔧 ARRANQUE: reparar y personalizar GRUB/EFI"
+        echo -e "  ${CYAN} 1)${NC} 🔧 ARRANQUE: reparar y personalizar GRUB/EFI"
         echo ""
-        echo -e "  ${CYAN}20)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
+        echo -e "  ${CYAN} 2)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
         echo ""
-        echo -e "  ${CYAN}21)${NC} 🔌 Apagar / Reiniciar sistema"
+        echo -e "  ${CYAN} 3)${NC} 🔌 Apagar / Reiniciar sistema"
         echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
         echo ""
-        read -r -p "🔢 Opción (19, 20, 21 o 0): " option
+        read -r -p "🔢 Opción (0-3): " option
         case $option in
-            19|1) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
-            20) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
-            21|2) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
+            1|21) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
+            2|22) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
+            3|23) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
             0)
                 echo -e "\n${GREEN}✅ ¡Hasta luego!${NC}"
                 exit 0
@@ -12498,7 +12512,7 @@ usb_resolve_download() {
             echo -e "  no la puedo descargar sola). Pasos:"
             echo -e "  1. Entra a ${BOLD}$a${NC} y crea la cuenta o inicia sesión."
             echo -e "  2. Baja la ISO y copia la suma SHA-256 que muestra la página."
-            echo -e "  3. Vuelve aquí: ${BOLD}20 → 3) Grabar en un pendrive una ISO que ya tengo${NC}, y pega esa suma."
+            echo -e "  3. Vuelve aquí: ${BOLD}$(menu_n descargar) → 3) Grabar en un pendrive una ISO que ya tengo${NC}, y pega esa suma."
             if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open &> /dev/null \
                 && confirm "${CYAN}¿Abro la página en el navegador?${NC}"; then
                 xdg-open "$a" &> /dev/null &
@@ -12956,7 +12970,7 @@ usb_download_only() {
     USB_ISO="" USB_ISO_SHA=""
     usb_download_iso || return
     echo -e "\n${GREEN}✓ Lista: ${BOLD}$USB_ISO${NC}"
-    echo -e "${CYAN}💡 Para grabarla en un pendrive más tarde: opción 20 → 3.${NC}"
+    echo -e "${CYAN}💡 Para grabarla en un pendrive más tarde: opción $(menu_n descargar) → 3.${NC}"
 }
 
 # 20 → 1 (descargar y grabar) o 20 → 3 (grabar una ISO que ya tienes)
@@ -13350,7 +13364,7 @@ ventoy_add() {
     mkdir -p "$VENTOY_MNT/iso"
     while true; do
         echo -e "\n${CYAN}➕ Agregar al pendrive Ventoy${NC} (libre: ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC})"
-        echo -e "  ${CYAN}1)${NC} ⬇ Descargar un sistema directo al pendrive (la misma lista de la opción 20, verificada)"
+        echo -e "  ${CYAN}1)${NC} ⬇ Descargar un sistema directo al pendrive (la misma lista de la opción $(menu_n descargar), verificada)"
         echo -e "  ${CYAN}2)${NC} 📁 Copiar una ISO que ya tengo (se comprueba antes y después de copiar)"
         echo -e "  ${CYAN}0)${NC} Terminar"
         read -r -p "🔢 Opción: " option
@@ -13605,28 +13619,28 @@ main_menu() {
             echo -e "  ${CYAN} 7)${NC} 📦 Instalar software opcional o un ESCRITORIO (KDE, GNOME, Xfce...)"
         fi
         echo -e "  ${CYAN} 8)${NC} 💻 Instalar Alacritty (terminal GPU, con colores Tokyo Night)"
-        echo -e "  ${CYAN}22)${NC} 🎨 TEMA DEL ESCRITORIO: Tokyo Night completo (Plasma o GNOME)"
-        echo -e "  ${CYAN} 9)${NC} 📥 Reinstalar Snap"
-        echo -e "  ${CYAN}10)${NC} 🩹 Deshacer optimizaciones / quitar programas"
-        echo -e "  ${CYAN}11)${NC} ⏪ Revertir a distribución original"
+        echo -e "  ${CYAN} 9)${NC} 🎨 TEMA DEL ESCRITORIO: Tokyo Night completo (Plasma o GNOME)"
+        echo -e "  ${CYAN}10)${NC} 📥 Reinstalar Snap"
+        echo -e "  ${CYAN}11)${NC} 🩹 Deshacer optimizaciones / quitar programas"
+        echo -e "  ${CYAN}12)${NC} ⏪ Revertir a distribución original"
         echo ""
         if [ "$FLAVOR" = kubuntu ]; then
-            echo -e "  ${CYAN}12)${NC} 🔩 Configurar sistema (meta-paquete, manuales, Rolling Release solo Kubuntu)"
+            echo -e "  ${CYAN}13)${NC} 🔩 Configurar sistema (meta-paquete, manuales, Rolling Release solo Kubuntu)"
         else
-            echo -e "  ${CYAN}12)${NC} 🔩 Configurar sistema (meta-paquete y manuales)"
+            echo -e "  ${CYAN}13)${NC} 🔩 Configurar sistema (meta-paquete y manuales)"
         fi
-        echo -e "  ${CYAN}13)${NC} 🎮 Optimizar GPU (NVIDIA/AMD/Intel)"
-        echo -e "  ${CYAN}14)${NC} 🐧 Kernel: Liquorix, XanMod, oficial o el más nuevo de kernel.org"
-        echo -e "  ${CYAN}15)${NC} 💾 Optimizar Memoria RAM (automático)"
-        echo -e "  ${CYAN}16)${NC} 🌐 Red, DNS y drivers"
-        echo -e "  ${CYAN}23)${NC} 🔌 Periféricos: impresoras, escáneres, cámaras, Bluetooth, mandos..."
-        echo -e "  ${CYAN}17)${NC} 🔋 Energía y rendimiento"
-        echo -e "  ${CYAN}18)${NC} 🚀 PERFILES AUTOMÁTICOS (gaming, productividad...)"
-        echo -e "  ${CYAN}19)${NC} 🔧 ARRANQUE: reparar y personalizar GRUB/EFI"
+        echo -e "  ${CYAN}14)${NC} 🎮 Optimizar GPU (NVIDIA/AMD/Intel)"
+        echo -e "  ${CYAN}15)${NC} 🐧 Kernel: Liquorix, XanMod, oficial o el más nuevo de kernel.org"
+        echo -e "  ${CYAN}16)${NC} 💾 Optimizar Memoria RAM (automático)"
+        echo -e "  ${CYAN}17)${NC} 🌐 Red, DNS y drivers"
+        echo -e "  ${CYAN}18)${NC} 🔌 Periféricos: impresoras, escáneres, cámaras, Bluetooth, mandos..."
+        echo -e "  ${CYAN}19)${NC} 🔋 Energía y rendimiento"
+        echo -e "  ${CYAN}20)${NC} 🚀 PERFILES AUTOMÁTICOS (gaming, productividad...)"
+        echo -e "  ${CYAN}21)${NC} 🔧 ARRANQUE: reparar y personalizar GRUB/EFI"
         echo ""
-        echo -e "  ${CYAN}20)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
+        echo -e "  ${CYAN}22)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
         echo ""
-        echo -e "  ${CYAN}21)${NC} 🔌 Apagar / Reiniciar sistema"
+        echo -e "  ${CYAN}23)${NC} 🔌 Apagar / Reiniciar sistema"
         echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
         echo ""
         read -r -p "🔢 Opción (0-23): " option
@@ -13640,21 +13654,21 @@ main_menu() {
             6) ( MENU_SUBSHELL=1; remove_shortcuts_menu ) ;;
             7) ( MENU_SUBSHELL=1; select_optional_software ) ;;
             8) ( MENU_SUBSHELL=1; install_custom_software ) ;;
-            9) ( MENU_SUBSHELL=1; reinstall_snap ) ;;
-            10) ( MENU_SUBSHELL=1; undo_menu ) ;;
-            11) ( MENU_SUBSHELL=1; revert_changes ) ;;
-            12) ( MENU_SUBSHELL=1; configure_system ) ;;
-            13) ( MENU_SUBSHELL=1; optimize_gpu_menu ) ;;
-            14) ( MENU_SUBSHELL=1; optimize_kernel_menu ) ;;
-            15) ( MENU_SUBSHELL=1; optimize_ram_menu ) ;;
-            16) ( MENU_SUBSHELL=1; network_menu ) ;;
-            17) ( MENU_SUBSHELL=1; power_menu ) ;;
-            18) ( MENU_SUBSHELL=1; profiles_menu ) ;;
-            19) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
-            20) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
-            21) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
-            22) ( MENU_SUBSHELL=1; desktop_theme_menu ) ;;
-            23) ( MENU_SUBSHELL=1; peripherals_menu ) ;;
+            10) ( MENU_SUBSHELL=1; reinstall_snap ) ;;
+            11) ( MENU_SUBSHELL=1; undo_menu ) ;;
+            12) ( MENU_SUBSHELL=1; revert_changes ) ;;
+            13) ( MENU_SUBSHELL=1; configure_system ) ;;
+            14) ( MENU_SUBSHELL=1; optimize_gpu_menu ) ;;
+            15) ( MENU_SUBSHELL=1; optimize_kernel_menu ) ;;
+            16) ( MENU_SUBSHELL=1; optimize_ram_menu ) ;;
+            17) ( MENU_SUBSHELL=1; network_menu ) ;;
+            19) ( MENU_SUBSHELL=1; power_menu ) ;;
+            20) ( MENU_SUBSHELL=1; profiles_menu ) ;;
+            21) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
+            22) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
+            23) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
+            9) ( MENU_SUBSHELL=1; desktop_theme_menu ) ;;
+            18) ( MENU_SUBSHELL=1; peripherals_menu ) ;;
             0)
                 echo -e "\n${GREEN}✅ ¡Hasta luego!${NC}"
                 exit 0
@@ -13682,7 +13696,7 @@ first_run_notice() {
     echo -e "    o la ofreces como servicio en red, debes publicar su código con la misma licencia."
     echo -e "  • Se ofrece ${BOLD}SIN GARANTÍA${NC} de ningún tipo (secciones 15 y 16 de la licencia)."
     echo -e "  • ${YELLOW}⚠ Este script MODIFICA TU SISTEMA:${NC} quita programas, cambia el arranque (GRUB),"
-    echo -e "    instala kernels y drivers... Casi todo se puede deshacer (opciones 10 y 11 del menú),"
+    echo -e "    instala kernels y drivers... Casi todo se puede deshacer (opciones $(menu_n deshacer) y $(menu_n revertir) del menú),"
     echo -e "    pero conviene tener una copia de seguridad de tus archivos."
     echo -e "  • Créditos y licencias de todo el software que usa: CREDITOS.md"
     echo -e "\n${CYAN}No necesitas aceptar la licencia para usar el script: esto solo confirma que entiendes lo que hace.${NC}"

@@ -320,13 +320,13 @@ is_live_session() {
 # Los números no cambian aunque se oculten opciones: la tarjeta de rescate y las guías los usan.
 boot_option_ok() {
     case $1 in
-        1|10|11|12|13) return 0 ;;
+        1|12|13|14|15) return 0 ;;
         5) $BOOT_UEFI && ! $BOOT_LIVE ;;
         8) $BOOT_UEFI ;;
-        17) $BOOT_UEFI && ! $BOOT_LIVE ;;
+        11) $BOOT_UEFI && ! $BOOT_LIVE ;;
         4) $BOOT_GRUB && ! $BOOT_LIVE && ! $BOOT_UEFI ;;
-        15) $BOOT_GRUB && ! $BOOT_LIVE && $BOOT_UEFI ;;
-        2|3|6|7|9|14|16) $BOOT_GRUB && ! $BOOT_LIVE ;;
+        17) $BOOT_GRUB && ! $BOOT_LIVE && $BOOT_UEFI ;;
+        2|3|6|7|9|16|10) $BOOT_GRUB && ! $BOOT_LIVE ;;
         *) return 1 ;;
     esac
 }
@@ -335,10 +335,10 @@ boot_option_ok() {
 # Por qué una opción no aparece (para quien escribe su número igual)
 boot_option_reason() {
     if $BOOT_LIVE; then
-        echo "en un Live USB se repara con la opción 10 (las demás son para el sistema ya arrancado)"
+        echo "en un Live USB se repara con la opción 12 (las demás son para el sistema ya arrancado)"
     elif [ "$1" = 4 ]; then
         echo "este equipo arranca en modo UEFI: GRUB va en la partición EFI (usa la 2 o la 3)"
-    elif [ "$1" = 5 ] || [ "$1" = 8 ] || [ "$1" = 15 ] || [ "$1" = 17 ] && ! $BOOT_UEFI; then
+    elif [ "$1" = 5 ] || [ "$1" = 8 ] || [ "$1" = 17 ] || [ "$1" = 11 ] && ! $BOOT_UEFI; then
         echo "este equipo arranca en modo BIOS (Legacy): no tiene partición EFI ni entradas UEFI"
     else
         echo "$BOOT_DISTRO no usa GRUB (¿systemd-boot?)"
@@ -348,7 +348,11 @@ boot_option_reason() {
 
 # Imprime una opción solo si sirve en este equipo
 boot_option() {
-    boot_option_ok "$1" || return 0
+    # Las que no sirven en este equipo se muestran en gris (así los números no saltan)
+    if ! boot_option_ok "$1"; then
+        printf "  \033[2m%2s) %s  (no aplica en este equipo)\033[0m\n" "$1" "${2%% - *}"
+        return 0
+    fi
     printf "  ${PURPLE}%2s)${NC} %s\n" "$1" "$2"
     [ -n "${3:-}" ] && echo -e "         $3"
     return 0
@@ -357,14 +361,7 @@ boot_option() {
 
 # Imprime el título de una sección solo si alguna de sus opciones se muestra
 boot_section() {
-    local title="$1" n
-    shift
-    for n in "$@"; do
-        if boot_option_ok "$n"; then
-            echo -e "\n${PURPLE}$title${NC}"
-            return 0
-        fi
-    done
+    echo -e "\n${PURPLE}$1${NC}"
 }
 #@@ grub_repair_menu
 
@@ -386,7 +383,7 @@ grub_repair_menu() {
         # Qué se detectó: así se entiende por qué hay opciones que no aparecen
         if $BOOT_LIVE; then
             echo -e "${GREEN}💿 Live USB · modo $($BOOT_UEFI && echo UEFI || echo "BIOS (Legacy)")${NC}"
-            echo -e "${GREEN}   Para reparar el sistema instalado en el disco, usa la opción 10.${NC}"
+            echo -e "${GREEN}   Para reparar el sistema instalado en el disco, usa la opción 12.${NC}"
         else
             echo -e "${CYAN}🐧 $BOOT_DISTRO · modo $($BOOT_UEFI && echo "UEFI (EFI en $ESP_DIR)" || echo "BIOS (Legacy)")${NC}"
             if $BOOT_GRUB; then
@@ -395,7 +392,7 @@ grub_repair_menu() {
                 echo -e "${YELLOW}⚠ GRUB no está instalado (¿usas systemd-boot?): solo se muestra lo que sirve igual${NC}"
             fi
         fi
-        echo -e "${CYAN}ℹ Solo aparecen las opciones que sirven en este equipo${NC}"
+        echo -e "${CYAN}ℹ Las opciones en gris no se pueden usar en este equipo (elígelas para ver por qué)${NC}"
 
         boot_section "🔍 Diagnóstico:" 1
         boot_option 1 "📊 DIAGNÓSTICO - Estado del arranque (y guardar un informe)"
@@ -408,30 +405,30 @@ grub_repair_menu() {
         fi
         boot_option 4 "💿 INSTALAR GRUB EN OTRO DISCO - Elegir en qué disco va el arranque"
         boot_option 5 "🩺 PARTICIÓN EFI - Verificar, reparar y ver espacio libre"
-        boot_section "🎨 Configurar el menú de arranque:" 6 7 8 9 16 17
+        boot_section "🎨 Configurar el menú de arranque:" 6 7 8 9 10 11
         boot_option 6 "📂 SISTEMA POR DEFECTO - Qué arranca solo y cuánto espera el menú"
         boot_option 7 "🪟 OTROS SISTEMAS - Detectar Windows y otras distros"
         boot_option 8 "🔢 ORDEN DE ARRANQUE UEFI - Qué arranca primero / solo la próxima vez"
         boot_option 9 "🎨 PERSONALIZAR MENÚ - Ocultar entradas, orden, colores, fondo, parámetros"
-        boot_option 17 "🧹 LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS (F8) - Quitar entradas de sistemas que ya no están"
         if boot_verbose_active; then
-            boot_option 16 "🐞 ARRANQUE DETALLADO (verbose) - Activado: elige para restaurar la pantalla de carga"
+            boot_option 10 "🐞 ARRANQUE DETALLADO (verbose) - Activado: elige para restaurar la pantalla de carga"
         else
-            boot_option 16 "🐞 ARRANQUE DETALLADO (verbose) - Quitar la pantalla de carga (splash) para ver errores"
+            boot_option 10 "🐞 ARRANQUE DETALLADO (verbose) - Quitar la pantalla de carga (splash) para ver errores"
         fi
-        boot_section "🚑 Cuando el sistema NO arranca:" 10 11 12 13
+        boot_option 11 "🧹 LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS (F8) - Quitar entradas de sistemas que ya no están"
+        boot_section "🚑 Cuando el sistema NO arranca:" 12 13 14 15
         if $BOOT_LIVE; then
-            boot_option 10 "🚑 REPARAR EL SISTEMA DEL DISCO - Automático (chroot)"
+            boot_option 12 "🚑 REPARAR EL SISTEMA DEL DISCO - Automático (chroot)"
         else
-            boot_option 10 "🚑 REPARAR DESDE LIVE USB - Automático (chroot): se usa desde el USB"
+            boot_option 12 "🚑 REPARAR DESDE LIVE USB - Automático (chroot): se usa desde el USB"
         fi
-        boot_option 11 "📖 GUÍA 'grub>' - Arrancar a mano desde el prompt de GRUB"
-        boot_option 12 "📖 GUÍA 'grub rescue>' - Recuperar el menú de GRUB"
-        boot_option 13 "📖 GUÍA LIVE USB - Reparación manual con comandos"
-        boot_section "🛟 Prepárate ANTES de que falle (con el sistema funcionando):" 14 15
-        boot_option 14 "🪪 TARJETA DE RESCATE - Los comandos exactos de TU PC para 'grub>' y" \
+        boot_option 13 "📖 GUÍA 'grub>' - Arrancar a mano desde el prompt de GRUB"
+        boot_option 14 "📖 GUÍA 'grub rescue>' - Recuperar el menú de GRUB"
+        boot_option 15 "📖 GUÍA LIVE USB - Reparación manual con comandos"
+        boot_section "🛟 Prepárate ANTES de que falle (con el sistema funcionando):" 16 17
+        boot_option 16 "🪪 TARJETA DE RESCATE - Los comandos exactos de TU PC para 'grub>' y" \
             "'grub rescue>', para fotografiar y copiar al pendrive junto con el script"
-        boot_option 15 "🛟 ARRANQUE DE RESPALDO UEFI - Que la PC arranque aunque la BIOS" \
+        boot_option 17 "🛟 ARRANQUE DE RESPALDO UEFI - Que la PC arranque aunque la BIOS" \
             "pierda la entrada de tu sistema (actualización de BIOS, reseteo...)"
         echo -e "\n  ${PURPLE} 0)${NC} 🔙 Volver al menú principal"
         echo ""
@@ -453,14 +450,14 @@ grub_repair_menu() {
             7) submenu_run grub_os_prober_toggle; menu_pause ;;
             8) submenu_run uefi_boot_order_menu; menu_pause ;;
             9) submenu_run grub_customize_menu ;;
-            10) submenu_run grub_live_repair ;;
-            11) submenu_run grub_prompt_guide ;;
-            12) submenu_run grub_rescue_guide ;;
-            13) submenu_run grub_live_guide ;;
-            14) submenu_run rescue_card_menu ;;
-            15) submenu_run uefi_fallback_menu ;;
-            16) submenu_run boot_verbose_menu; menu_pause ;;
-            17) submenu_run uefi_cleanup_menu; menu_pause ;;
+            12) submenu_run grub_live_repair ;;
+            13) submenu_run grub_prompt_guide ;;
+            14) submenu_run grub_rescue_guide ;;
+            15) submenu_run grub_live_guide ;;
+            16) submenu_run rescue_card_menu ;;
+            17) submenu_run uefi_fallback_menu ;;
+            10) submenu_run boot_verbose_menu; menu_pause ;;
+            11) submenu_run uefi_cleanup_menu; menu_pause ;;
             0) return 0 ;;
             *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
         esac
@@ -657,7 +654,7 @@ guide_my_commands() {
             $rc_approx && echo -e "${YELLOW}  (el número de disco es calculado: si falla, prueba hd0, hd1, hd2...)${NC}"
             ;;
     esac
-    echo -e "${YELLOW}  📷 Sácales una foto, o guarda la tarjeta completa con la opción 14 (también al pendrive).${NC}"
+    echo -e "${YELLOW}  📷 Sácales una foto, o guarda la tarjeta completa con la opción 16 (también al pendrive).${NC}"
     echo -e "${YELLOW}  Si ya estás frente a 'grub>' en otra PC o no tienes la foto, sigue la guía de abajo.${NC}\n"
 }
 #@@ grub_prompt_guide
@@ -706,7 +703,7 @@ CAMINO MANUAL: BUSCAR LA PARTICIÓN A MANO
        linux /vmlinuz ...  e  initrd /initrd.img
 
 PASO FINAL: YA DENTRO DEL SISTEMA (repararlo de forma permanente)
-  Ejecuta este script → opción 19 → 2 (REPARACIÓN RÁPIDA) o → 3 (COMPLETA).
+  Ejecuta este script → ARRANQUE → 2 (REPARACIÓN RÁPIDA) o → 3 (COMPLETA).
 EOF
     echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
     read -r
@@ -740,11 +737,11 @@ PASO 3: CARGAR GRUB (cambia hd0,gpt2 y la ruta por las que encontraste)
   Aparece el menú de siempre (o "grub>": entonces sigue la guía 11).
 
 PASO 4: YA DENTRO DEL SISTEMA
-  Ejecuta este script → opción 19 → 2 (REPARACIÓN RÁPIDA) o → 3 (COMPLETA).
+  Ejecuta este script → ARRANQUE → 2 (REPARACIÓN RÁPIDA) o → 3 (COMPLETA).
 
 SI "insmod normal" FALLA
   Los archivos de GRUB están dañados: arranca desde un USB de tu distribución
-  y usa la opción 10 (reparación automática desde Live USB).
+  y usa la opción 12 (reparación automática desde Live USB).
 EOF
     echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
     read -r
@@ -756,7 +753,7 @@ grub_live_guide() {
     cat << 'EOF'
 Arranca desde un USB de instalación de tu distribución ("Probar Ubuntu", el Live
 de Debian, el USB de Arch o de Manjaro, el Live de Fedora...) y abre una terminal.
-La opción 10 de este menú hace todo esto automáticamente.
+La opción 12 de este menú hace todo esto automáticamente.
 
 1. IDENTIFICAR LA PARTICIÓN DEL SISTEMA (y la EFI, si el equipo es UEFI)
     sudo fdisk -l            (o: lsblk -f)
@@ -1244,7 +1241,7 @@ regen_grub() {
     tail -8 <<< "$out" | sed 's/^/   /'
     if [ -d /etc/grub.d/proxifiedScripts ]; then
         echo -e "${YELLOW}⚠ Grub Customizer cambió los scripts de /etc/grub.d: suele ser la causa de este error.${NC}"
-        echo -e "${YELLOW}  Deshazlo en: opción 19 → 9 (Personalizar menú) → 7${NC}"
+        echo -e "${YELLOW}  Deshazlo en: opción $(menu_n arranque) → 9 (Personalizar menú) → 7${NC}"
     fi
     return $rc
 }
@@ -1595,7 +1592,7 @@ grub_full_repair() {
     $uefi && echo -e "  • Poner ${BOOT_DISTRO} primero en el orden de arranque UEFI"
     $uefi && echo -e "  • Arranque de respaldo UEFI (se pregunta; si ya está, se actualiza)"
     echo -e "  • Comprobar el resultado y actualizar la tarjeta de rescate"
-    echo -e "\n${YELLOW}ℹ Para un sistema que NO arranca, usa la opción 10 desde un Live USB${NC}\n"
+    echo -e "\n${YELLOW}ℹ Para un sistema que NO arranca, usa la opción 12 desde un Live USB${NC}\n"
     confirm "${PURPLE}¿Empezar la reparación completa?${NC}" || return 0
 
     if boot_pkg_installed refind | grep -qx refind \
@@ -1652,7 +1649,7 @@ grub_full_repair() {
                 install_uefi_fallback || failed+=("arranque de respaldo")
             fi
         else
-            echo -e "${CYAN}ℹ La ruta de respaldo la usa otro sistema: no se toca (opción 15 para más detalles)${NC}"
+            echo -e "${CYAN}ℹ La ruta de respaldo la usa otro sistema: no se toca (opción 17 para más detalles)${NC}"
         fi
     fi
 
@@ -1672,7 +1669,7 @@ grub_full_repair() {
     if [ -f "$RESCUE_CARD" ]; then
         rescue_card_refresh && log_success "Tarjeta de rescate actualizada ($RESCUE_CARD)"
     else
-        echo -e "${CYAN}💡 Consejo: genera tu tarjeta de rescate (opción 14) para estar preparado si falla otra vez${NC}"
+        echo -e "${CYAN}💡 Consejo: genera tu tarjeta de rescate (opción 16) para estar preparado si falla otra vez${NC}"
     fi
 
     echo ""
@@ -1780,7 +1777,7 @@ rescue_card_menu() {
     grub_guide_header "🪪 TARJETA DE RESCATE DE ESTA PC"
     if is_live_session; then
         log_warning "Esto es un Live USB: la tarjeta se genera desde tu sistema instalado, cuando arranca bien"
-        echo -e "${YELLOW}  Si tu sistema no arranca, usa la opción 10.${NC}"
+        echo -e "${YELLOW}  Si tu sistema no arranca, usa la opción 12.${NC}"
         echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"; read -r
         return 0
     fi
@@ -1877,7 +1874,7 @@ install_uefi_fallback() {
             log_warning "La ruta de respaldo la usa Windows: no se toca (Windows dejaría de arrancar por esa vía)"
             echo -e "${YELLOW}  Si algún día la PC va directo a Windows sin mostrar GRUB: entra al menú de arranque${NC}"
             echo -e "${YELLOW}  del BIOS (F12, F11, F8 o Esc al encender, según la marca), elige $EFI_ID y luego${NC}"
-            echo -e "${YELLOW}  usa este script → 18 → 8 para ponerlo primero.${NC}"
+            echo -e "${YELLOW}  usa este script → $(menu_n arranque) → 8 para ponerlo primero.${NC}"
             return 0 ;;
         otro)
             echo -e "${YELLOW}⚠ La ruta de respaldo ya tiene el arranque de otro sistema (otra distro o un programa).${NC}"

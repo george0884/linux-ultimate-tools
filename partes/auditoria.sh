@@ -91,7 +91,7 @@ version_ge() { [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -1)" = "$2" ]; 
 # Compilador de C (Rust lo necesita para enlazar): se instala y queda registrado si falta
 linaudit_need_cc() {
     command -v cc &> /dev/null && return 0
-    echo -e "${YELLOW}ℹ Para compilar hace falta un compilador de C (gcc, ~40 MB; se quita en 10 → 1)${NC}"
+    echo -e "${YELLOW}ℹ Para compilar hace falta un compilador de C (gcc, ~40 MB; se quita en $(menu_n deshacer) → 1)${NC}"
     confirm "${CYAN}¿Instalar gcc?${NC}" || return 1
     if declare -F apt_install_recorded > /dev/null; then
         apt_update
@@ -185,7 +185,7 @@ security_audit_linaudit() {
     fi
     # Cuando esté en los repositorios de la distro, se usa el paquete oficial
     if declare -F available_pkgs > /dev/null && [ -n "$(available_pkgs linaudit)" ]; then
-        confirm "${CYAN}linaudit está en los repositorios oficiales. ¿Instalarlo? (se quita en 10 → 1)${NC}" || return 0
+        confirm "${CYAN}linaudit está en los repositorios oficiales. ¿Instalarlo? (se quita en $(menu_n deshacer) → 1)${NC}" || return 0
         apt_install_recorded linaudit || return 1
         record_installed linaudit "repositorios oficiales de la distro"
         linaudit_run "$(command -v linaudit)"
@@ -225,7 +225,7 @@ security_audit_linaudit() {
 remove_linaudit() {
     if [ ! -f "$LINAUDIT_STATE" ] && [ ! -x "$LINAUDIT_BIN" ]; then
         if grep -qx linaudit "$INSTALLED_LIST" 2>/dev/null; then
-            echo -e "${YELLOW}ℹ linaudit vino de los repositorios: se quita en 10 → 1${NC}"
+            echo -e "${YELLOW}ℹ linaudit vino de los repositorios: se quita en $(menu_n deshacer) → 1${NC}"
         else
             echo -e "${YELLOW}ℹ El script no instaló linaudit${NC}"
         fi
