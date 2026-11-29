@@ -39,7 +39,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.7.0"
+UT_VERSION="3.8.0"
 UT_VERSION_DATE="2026-11-28"
 
 # ============================================================
@@ -9080,18 +9080,18 @@ sysinfo_menu() {
         echo -e "  ${CYAN} 1)${NC} Resumen rápido (sin internet ni instalar nada)"
         echo -e "  ${CYAN} 2)${NC} Fastfetch (el instalado o uno temporal)"
         echo -e "  ${CYAN} 3)${NC} inxi: informe completo (el instalado o uno temporal)"
-        echo -e "  ${CYAN}13)${NC} htop: procesos en vivo (qué consume CPU y memoria)"
+        echo -e "  ${CYAN} 4)${NC} htop: procesos en vivo (qué consume CPU y memoria)"
         echo -e "\n${CYAN}🔩 Hardware en detalle:${NC}"
-        echo -e "  ${CYAN} 4)${NC} CPU y memoria RAM (cada módulo y ranuras libres)"
-        echo -e "  ${CYAN} 5)${NC} Tarjeta gráfica y driver en uso"
-        echo -e "  ${CYAN} 6)${NC} Discos, espacio y salud (SMART)"
-        echo -e "  ${CYAN} 7)${NC} Temperaturas y ventiladores"
-        echo -e "  ${CYAN} 8)${NC} Red: IP, Wi-Fi, velocidad del enlace y DNS"
-        echo -e "  ${CYAN} 9)${NC} Batería: salud y ciclos"
-        echo -e "  ${CYAN}10)${NC} USB y periféricos"
+        echo -e "  ${CYAN} 5)${NC} CPU y memoria RAM (cada módulo y ranuras libres)"
+        echo -e "  ${CYAN} 6)${NC} Tarjeta gráfica y driver en uso"
+        echo -e "  ${CYAN} 7)${NC} Discos, espacio y salud (SMART)"
+        echo -e "  ${CYAN} 8)${NC} Temperaturas y ventiladores"
+        echo -e "  ${CYAN} 9)${NC} Red: IP, Wi-Fi, velocidad del enlace y DNS"
+        echo -e "  ${CYAN}10)${NC} Batería: salud y ciclos"
+        echo -e "  ${CYAN}11)${NC} USB y periféricos"
         echo -e "\n${CYAN}🩺 Estado del sistema:${NC}"
-        echo -e "  ${CYAN}11)${NC} Diagnóstico: servicios fallidos, errores, arranque y procesos"
-        echo -e "  ${CYAN}12)${NC} Qué cambió este script"
+        echo -e "  ${CYAN}12)${NC} Diagnóstico: servicios fallidos, errores, arranque y procesos"
+        echo -e "  ${CYAN}13)${NC} Qué cambió este script"
         echo -e "\n${CYAN}🧰 Herramientas:${NC}"
         echo -e "  ${CYAN}14)${NC} Buscar en toda la información"
         echo -e "  ${CYAN}15)${NC} Guardar informe completo para compartir (sin datos personales)"
@@ -9105,16 +9105,16 @@ sysinfo_menu() {
             3)
                 read -r -p "  Nivel: 1) normal  2) muy detallado [1]: " level
                 if [ "$level" = 2 ]; then info_inxi "-Fxxx"; else info_inxi "-F"; fi ;;
-            4) submenu_run info_cpu_ram ;;
-            5) submenu_run info_gpu ;;
-            6) submenu_run info_disks ;;
-            7) submenu_run info_temps ;;
-            8) submenu_run info_network ;;
-            9) submenu_run info_battery ;;
-            10) submenu_run info_usb ;;
-            11) submenu_run info_diagnostics ;;
-            12) submenu_run info_script_changes ;;
-            13) submenu_run info_htop ;;
+            4) submenu_run info_htop ;;
+            5) submenu_run info_cpu_ram ;;
+            6) submenu_run info_gpu ;;
+            7) submenu_run info_disks ;;
+            8) submenu_run info_temps ;;
+            9) submenu_run info_network ;;
+            10) submenu_run info_battery ;;
+            11) submenu_run info_usb ;;
+            12) submenu_run info_diagnostics ;;
+            13) submenu_run info_script_changes ;;
             14) submenu_run info_search ;;
             15) submenu_run info_save_report ;;
             16) submenu_run info_benchmark ;;

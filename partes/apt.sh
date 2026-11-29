@@ -1676,3 +1676,53 @@ kernel_default_ok() {
     echo -e "${GREEN}✓ Se queda arrancando tu kernel de siempre ($(uname -r)); el nuevo está en 'Opciones avanzadas' de GRUB${NC}"
     return 1
 }
+#@@ pkg_sources
+# Paquete fuente de cada paquete instalado (de qué programa es): vlc, vlc-bin y vlc-plugin-* → vlc
+pkg_sources() {
+    dpkg-query -W -f='${source:Package}\n' "$@" 2>/dev/null | sort -u
+}
+#@@ app_leftovers
+# Lo que apt quitaría con "autoremove" (dependencias que ya nadie usa) y es de los mismos programas
+# (paquetes fuente en $1) que las apps que se acaban de quitar. Nunca kernels
+app_leftovers() {
+    local orphans=()
+    [ -n "$1" ] || return 0
+    mapfile -t orphans < <(LC_ALL=C apt-get -s autoremove 2>/dev/null | awk '/^Remv / {print $2}' | grep -v '^linux-')
+    [ ${#orphans[@]} -gt 0 ] || return 0
+    dpkg-query -W -f='${Package} ${source:Package}\n' "${orphans[@]}" 2>/dev/null \
+        | awk 'NR == FNR { src[$1] = 1; next } ($2 in src) { print $1 }' <(printf '%s\n' "$1") - | sort -u
+}
+#@@ datos_flathub_fallback
+# Si un programa del software opcional no está en los repositorios de tu distribución (p. ej. Telegram
+# en Ubuntu 24.04, KDE neon y Linux Mint 22) o no se pudo bajar su .deb oficial, se instala desde
+# Flathub: la versión oficial o verificada por sus autores
+FLATHUB_FALLBACK=(
+    "telegram-desktop|org.telegram.desktop"
+    "qrca|org.kde.qrca"
+    "filezilla|org.filezillaproject.Filezilla"
+    "obs-studio|com.obsproject.Studio"
+    "discord|com.discordapp.Discord"
+    "code|com.visualstudio.code"
+    "google-chrome-stable|com.google.Chrome"
+    "spotify|com.spotify.Client"
+)
+#@@ flathub_fallback_id
+
+flathub_fallback_id() {
+    printf '%s\n' "${FLATHUB_FALLBACK[@]}" | awk -F'|' -v p="$1" '$1 == p { print $2; exit }'
+}
+#@@ install_flathub_apps
+
+# Instala apps de Flathub (agrega Flatpak y Flathub si hace falta); se quitan en la opción 4
+install_flathub_apps() {
+    local id ok=true
+    command -v flatpak &> /dev/null && flatpak remotes 2>/dev/null | grep -qw flathub || install_flatpak || return 1
+    for id in "$@"; do
+        if run_visible "No se pudo instalar $id desde Flathub" sudo flatpak install -y --noninteractive flathub "$id"; then
+            echo -e "  ${GREEN}✓ Instalado desde Flathub: $id${NC}"
+        else
+            ok=false
+        fi
+    done
+    $ok
+}
