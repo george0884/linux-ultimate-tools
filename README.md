@@ -645,7 +645,7 @@ Dentro de la opción 3:
 - Liquorix, XanMod y los de kernel.org **no están firmados**: requieren **Secure Boot desactivado** (el script lo comprueba).
 - El kernel oficial se conserva siempre como respaldo. Si un kernel no arranca, elige el `generic`
   en *Opciones avanzadas* de GRUB (Shift/Esc al encender) y usa la opción 3.
-- Los errores se muestran en pantalla y el detalle completo queda en el log (`~/ubuntu-ultimate-tools.log`).
+- Los errores se muestran en pantalla y el detalle completo queda en el registro (`registros/ubuntu-ultimate-tools.log`, en la carpeta del programa).
 - En Debian y Arch el menú de kernel es distinto: ver la sección [beta](#-versiones-beta-para-debian-y-arch).
 
 ---
@@ -911,8 +911,9 @@ Si algo no te convence, la opción 10 deshace optimizaciones y quita programas, 
 - ✅ **Copias antes de tocar el arranque**: `/etc/default/grub` se guarda antes del primer cambio, y `/etc/grub.d` entero antes de deshacer Grub Customizer.
 - ✅ **Kernel de respaldo**: el kernel oficial se conserva siempre y el que está en uso nunca se borra en caliente.
 - ✅ **Aviso del primer uso**: antes de tocar nada explica la licencia y que el script modifica el sistema.
-- ✅ **Registro**: todo queda en el log de cada script (`~/ubuntu-ultimate-tools.log`, `~/debian-ultimate-tools.log`
-  o `~/arch-ultimate-tools.log`).
+- ✅ **Registro**: todo queda en el registro de cada script, dentro de la carpeta del programa:
+  `registros/ubuntu-ultimate-tools.log`, `registros/debian-ultimate-tools.log` o `registros/arch-ultimate-tools.log`
+  (si esa carpeta no se puede escribir, en `~/.local/share/<script>/registros`).
 
 ---
 

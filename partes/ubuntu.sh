@@ -18,7 +18,10 @@
 # CONFIGURACIÓN INICIAL
 # ============================================================
 
-LOG_FILE="$HOME/ubuntu-ultimate-tools.log"
+# El registro va en la carpeta del programa (donde está el script), en registros/.
+# Si ahí no se puede escribir (p. ej. el script está en /usr/local/bin), va con el estado del script.
+LOG_DIR="$(dirname "$(readlink -f "$0")")/registros"
+LOG_FILE="$LOG_DIR/ubuntu-ultimate-tools.log"
 SCRIPT_PATH=$(readlink -f "${BASH_SOURCE[0]}")
 
 # Estado guardado entre ejecuciones (lo usa "Revertir")
@@ -5120,6 +5123,20 @@ SCRIPT_FAMILY=ubuntu
 # ============================================================
 # INICIO
 # ============================================================
+
+# Carpeta del registro. Los registros que dejaban las versiones anteriores en la carpeta personal
+# (de cualquiera de los tres scripts) se mueven ahí. Como root no se toca nada: el script no corre así
+if [ "$EUID" -ne 0 ]; then
+    if ! mkdir -p "$LOG_DIR" 2> /dev/null || ! [ -w "$LOG_DIR" ]; then
+        LOG_DIR="$STATE_DIR/registros"
+        mkdir -p "$LOG_DIR"
+    fi
+    LOG_FILE="$LOG_DIR/ubuntu-ultimate-tools.log"
+    for old in ubuntu debian arch; do
+        [ -f "$HOME/$old-ultimate-tools.log" ] \
+            && mv -f "$HOME/$old-ultimate-tools.log" "$LOG_DIR/$old-ultimate-tools-anterior.log" 2> /dev/null
+    done
+fi
 
 usage() {
     cat << EOF
