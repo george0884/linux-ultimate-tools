@@ -85,7 +85,7 @@ apt-cache() { LC_ALL=C command apt-cache "$@"; }
 # Sin preguntas: ante un archivo de configuración modificado se conserva el del usuario
 APT_OPTS=(-y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 APT_LISTS_FRESH=false
-#@parte apt: apt_update apt_install apt_purge apt_install_recorded forget_installed record_installed install_origin installed_pkgs purge_and_record flavor_meta_pkgs pkg_sources app_leftovers
+#@parte apt: apt_update apt_install apt_purge apt_install_recorded forget_installed record_installed install_origin installed_pkgs purge_and_record flavor_meta_pkgs pkg_sources app_leftovers datos_apt_red apt_update_failed apt_find_mirror apt_update_checked apt_update_cleanup
 
 SYSCTL_FILE="/etc/sysctl.d/99-ubuntu-ultimate-tools.conf"
 BBR_MODULES_FILE="/etc/modules-load.d/ubuntu-ultimate-tools-bbr.conf"
@@ -1634,9 +1634,9 @@ pkcon_ok() {
 # viejo que exige un packagekit anterior). Muestra antes qué se quita o vuelve atrás y pide confirmación.
 neon_apt_upgrade() {
     local sim removed=() downgraded=() opts=()
-    run_visible "Falló 'apt update'" sudo apt-get update || return 1
+    apt_update_checked; [ $? -eq 1 ] && return 1
     APT_LISTS_FRESH=true
-    sim=$(LC_ALL=C apt-get -s full-upgrade 2>&1)
+    sim=$(LC_ALL=C apt-get "${APT_SRC_OPTS[@]}" -s full-upgrade 2>&1)
     mapfile -t removed < <(awk '/^The following packages will be REMOVED:/ {f=1; next} /^[^ ]/ {f=0} f' <<< "$sim" | tr ' ' '\n' | sed '/^$/d; s/\*$//')
     mapfile -t downgraded < <(awk '/^The following packages will be DOWNGRADED:/ {f=1; next} /^[^ ]/ {f=0} f' <<< "$sim" | tr ' ' '\n' | sed '/^$/d')
     if [ ${#removed[@]} -gt 0 ]; then
@@ -1650,7 +1650,7 @@ neon_apt_upgrade() {
         confirm "${GREEN}¿Seguir con la actualización?${NC}" || return 1
     fi
     run_visible "Falló la actualización (apt full-upgrade)" \
-        sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" "${opts[@]}" full-upgrade
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" "${opts[@]}" full-upgrade
 }
 
 do_system_update() {
@@ -1671,11 +1671,12 @@ do_system_update() {
         fi
     else
         echo -e "${GREEN}[1/4] Actualizando lista de paquetes...${NC}"
-        run_visible "Falló 'apt update'" sudo apt-get update || return 1
+        apt_update_checked; [ $? -eq 1 ] && return 1
         APT_LISTS_FRESH=true
 
         echo -e "${GREEN}[2/4] Actualizando paquetes del sistema...${NC}"
-        run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" full-upgrade || return 1
+        run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive \
+            apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" full-upgrade || { apt_update_cleanup; return 1; }
     fi
 
     echo -e "${GREEN}[3/4] Eliminando paquetes huérfanos...${NC}"
@@ -1683,6 +1684,11 @@ do_system_update() {
 
     echo -e "${GREEN}[4/4] Limpiando caché de paquetes...${NC}"
     run "Falló autoclean" sudo apt-get autoclean -y
+    apt_update_cleanup
+    if $UPDATE_PARTIAL; then
+        log_warning "Actualización a medias: los repositorios que no respondieron quedaron sin actualizar"
+        return 2
+    fi
     log_success "Sistema actualizado"
 }
 
@@ -1697,10 +1703,19 @@ RELEASE_UPGRADES_CONF="/etc/update-manager/release-upgrades"
 # distintas de la lista de versiones, y la de root puede estar vieja (pasó en KDE neon: el usuario veía
 # 26.04.1 y la subida decía que no había nada). Si root no ve nada, se borra su copia y se pregunta de nuevo
 release_upgrade_check() {
-    local out user_out
+    local out user_out uri
     out=$(LC_ALL=C sudo do-release-upgrade -c 2>&1)
     if ! grep -q "^New release '" <<< "$out"; then
-        # Copia vieja de root: se borra (es solo una caché; se vuelve a bajar) y se pregunta de nuevo
+        # ¿Responde el servidor de la lista de versiones? (si no, no se puede saber nada ahora)
+        uri=$(sed -n 's/^URI_LTS *= *//p' /etc/update-manager/meta-release 2>/dev/null | head -n1)
+        uri=${uri:-https://changelogs.ubuntu.com/meta-release-lts}
+        if ! curl -fsI --connect-timeout 8 -m 15 "$uri" > /dev/null 2>&1 \
+            && ! curl -4 -fsI --connect-timeout 8 -m 15 "$uri" > /dev/null 2>&1; then
+            echo "$out" >> "$LOG_FILE"
+            echo "SERVIDOR-CAIDO $uri"
+            return 0
+        fi
+        # Responde: la copia de root puede estar vieja. Se borra (es una caché; se vuelve a bajar) y se pregunta de nuevo
         sudo find /var/lib/update-manager /root/.cache/update-manager-core -maxdepth 1 -name 'meta-release*' \
             -type f -delete 2> /dev/null
         out=$(LC_ALL=C sudo do-release-upgrade -c 2>&1)
@@ -1782,6 +1797,11 @@ release_upgrade() {
     fi
     check=$(release_upgrade_check)
     # La herramienta ve la versión nueva solo como tu usuario: subir desde ahí fallaría
+    if grep -q '^SERVIDOR-CAIDO' <<< "$check"; then
+        log_warning "El servidor de versiones de Ubuntu no responde ($(cut -d' ' -f2 <<< "$check")): no se puede saber ahora"
+        echo -e "${YELLOW}  si hay una versión nueva ni bajarla. Prueba de nuevo más tarde.${NC}"
+        return 1
+    fi
     if grep -q '^SOLO-USUARIO' <<< "$check"; then
         log_warning "La herramienta de subida no ve la versión nueva cuando corre como administrador"
         if is_kde_neon; then
@@ -1851,7 +1871,13 @@ system_update() {
     fi
 
     echo ""
-    if do_system_update; then
+    local urc
+    do_system_update
+    urc=$?
+    if [ $urc -eq 2 ]; then
+        echo ""
+        echo -e "${YELLOW}⚠ Se actualizó lo que se pudo: algunos repositorios no respondieron. Prueba de nuevo más tarde.${NC}"
+    elif [ $urc -eq 0 ]; then
         echo ""
         echo -e "${GREEN}✓ ¡SISTEMA ACTUALIZADO COMPLETAMENTE!${NC}"
         [ -f /var/run/reboot-required ] && echo -e "${YELLOW}⚠ Hay que reiniciar para terminar la actualización${NC}"

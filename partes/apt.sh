@@ -1726,3 +1726,97 @@ install_flathub_apps() {
     done
     $ok
 }
+#@@ datos_apt_red
+# Opciones de red y de fuentes para la actualización en curso (las pone apt_update_checked):
+# APT_NET_OPTS = por IPv4 si por IPv6 no respondía; APT_SRC_OPTS = espejo temporal (sin tocar tus fuentes)
+APT_NET_OPTS=()
+APT_SRC_OPTS=()
+APT_SRC_TMP=""
+UPDATE_PARTIAL=false
+#@@ apt_update_failed
+
+# Repositorios que no respondieron en el último "apt update" (lo que quedó en el registro desde la línea $1)
+apt_update_failed() {
+    tail -n +"$(( $1 + 1 ))" "$LOG_FILE" 2>/dev/null \
+        | grep -aE '^(W|E): (Fallo al obtener|Failed to fetch|No se pudo obtener|Some index files)' \
+        | grep -aoE 'https?://[^/ ]+' | sed 's#https\?://##' | sort -u | tr '\n' ' '
+}
+#@@ apt_find_mirror
+
+# Primer espejo de Ubuntu que responde (para cuando los servidores de Canonical no responden)
+apt_find_mirror() {
+    local code cc m
+    code=$(os_release_value UBUNTU_CODENAME)
+    [ -n "$code" ] || code=$(os_release_value VERSION_CODENAME)
+    cc=$(echo "${LANG:-}" | sed -n 's/^[a-z][a-z]_\([A-Z][A-Z]\).*/\1/p' | tr 'A-Z' 'a-z')
+    for m in ${cc:+"http://$cc.archive.ubuntu.com/ubuntu"} http://br.archive.ubuntu.com/ubuntu \
+             http://ubuntu.c3sl.ufpr.br/ubuntu http://mirror.math.princeton.edu/pub/ubuntu \
+             http://ftp.uni-stuttgart.de/ubuntu https://mirrors.edge.kernel.org/ubuntu; do
+        curl -fsI --connect-timeout 5 -m 10 "$m/dists/$code/Release" > /dev/null 2>&1 && { echo "$m"; return 0; }
+    done
+    return 1
+}
+#@@ apt_update_checked
+
+# "apt update" que no da por buena una lista vieja. apt termina bien aunque un repositorio no responda
+# (solo deja una advertencia): aquí se detecta, se reintenta por IPv4 y, si los que fallan son los
+# servidores de Ubuntu, se ofrece un espejo solo para esta actualización (con una copia de tus fuentes:
+# los archivos del sistema no se cambian). Devuelve 1 si falla del todo, 2 si quedaron repositorios sin leer
+apt_update_checked() {
+    local start failed mirror f
+    APT_NET_OPTS=() APT_SRC_OPTS=()
+    UPDATE_PARTIAL=false
+    start=$(wc -l < "$LOG_FILE" 2>/dev/null || echo 0)
+    run_visible "Falló 'apt update'" sudo apt-get -o Acquire::http::Timeout=20 -o Acquire::Retries=1 update || return 1
+    failed=$(apt_update_failed "$start")
+    [ -z "$failed" ] && return 0
+
+    echo -e "${YELLOW}⚠ No respondieron: ${failed}→ se reintenta por IPv4${NC}"
+    APT_NET_OPTS=(-o Acquire::ForceIPv4=true)
+    start=$(wc -l < "$LOG_FILE" 2>/dev/null || echo 0)
+    run_visible "Falló 'apt update'" sudo apt-get "${APT_NET_OPTS[@]}" -o Acquire::http::Timeout=20 -o Acquire::Retries=1 update
+    failed=$(apt_update_failed "$start")
+    if [ -z "$failed" ]; then
+        echo -e "${GREEN}✓ Por IPv4 respondieron todos${NC}"
+        return 0
+    fi
+
+    if grep -qE 'ubuntu\.com' <<< "$failed"; then
+        echo -e "${CYAN}🔎 Los servidores de Ubuntu no responden: buscando un espejo que funcione...${NC}"
+        if mirror=$(apt_find_mirror) && confirm "${GREEN}¿Usar el espejo $mirror solo para esta actualización? (tus fuentes no se cambian)${NC}"; then
+            APT_SRC_TMP=$(mktemp -d)
+            mkdir -p "$APT_SRC_TMP/sources.list.d"
+            [ -f /etc/apt/sources.list ] && cp /etc/apt/sources.list "$APT_SRC_TMP/sources.list"
+            for f in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+                [ -f "$f" ] && cp "$f" "$APT_SRC_TMP/sources.list.d/"
+            done
+            touch "$APT_SRC_TMP/sources.list"
+            sed -i -E "s#https?://(archive|security|[a-z]{2}\.archive)\.ubuntu\.com/ubuntu/?#$mirror/#g" \
+                "$APT_SRC_TMP/sources.list" "$APT_SRC_TMP"/sources.list.d/* 2>/dev/null
+            APT_SRC_OPTS=(-o "Dir::Etc::sourcelist=$APT_SRC_TMP/sources.list" -o "Dir::Etc::sourceparts=$APT_SRC_TMP/sources.list.d")
+            start=$(wc -l < "$LOG_FILE" 2>/dev/null || echo 0)
+            run_visible "Falló 'apt update'" sudo apt-get "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" \
+                -o Acquire::http::Timeout=20 -o Acquire::Retries=1 update
+            failed=$(apt_update_failed "$start")
+            if [ -z "$failed" ]; then
+                echo -e "${GREEN}✓ Con el espejo respondieron todos (tus fuentes siguen siendo las oficiales)${NC}"
+                return 0
+            fi
+        elif [ -z "${mirror:-}" ]; then
+            echo -e "${YELLOW}  No se encontró un espejo que responda${NC}"
+        fi
+    fi
+    UPDATE_PARTIAL=true
+    log_warning "No se pudo leer: ${failed}— lo de esos repositorios NO se actualiza ahora (prueba más tarde)"
+    return 2
+}
+#@@ apt_update_cleanup
+
+# Borra la copia temporal de las fuentes (si se usó un espejo)
+apt_update_cleanup() {
+    if [ -n "$APT_SRC_TMP" ] && [ -d "$APT_SRC_TMP" ]; then
+        rm -f -- "${APT_SRC_TMP:?}"/sources.list "${APT_SRC_TMP:?}"/sources.list.d/*
+        rmdir -- "${APT_SRC_TMP:?}/sources.list.d" "${APT_SRC_TMP:?}" 2>/dev/null
+    fi
+    APT_SRC_TMP="" APT_SRC_OPTS=() APT_NET_OPTS=()
+}
