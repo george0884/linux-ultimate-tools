@@ -42,7 +42,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.9.0"
+UT_VERSION="3.10.0"
 UT_VERSION_DATE="2026-11-29"
 
 # ============================================================
@@ -294,6 +294,59 @@ run_visible() {
         log_error "$desc (código $rc). Detalles en: $LOG_FILE"
     fi
     return "$rc"
+}
+
+# Opción 1: actualizar los paquetes o subir a la versión nueva del sistema
+system_update_menu() {
+    local option
+    while true; do
+        clear
+        echo -e "${GREEN}${BOLD}"
+        echo "╔══════════════════════════════════════════════════════════════════╗"
+        echo "║                    🔄 ACTUALIZAR SISTEMA                         ║"
+        echo "╚══════════════════════════════════════════════════════════════════╝"
+        echo -e "${NC}"
+        echo -e "${GREEN}🐧 Sistema: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
+        echo -e "  ${GREEN}1)${NC} 🔄 Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)"
+        echo -e "  ${GREEN}2)${NC} ⬆️  Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
+        echo -e "\n  ${GREEN}0)${NC} 🔙 Volver"
+        echo ""
+        read -r -p "📌 Opción (0-2): " option
+        case $option in
+            1) submenu_run system_update ;;
+            2) submenu_run release_upgrade; menu_pause ;;
+            0|"") return 0 ;;
+            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
+        esac
+    done
+}
+
+release_upgrade_header() {
+    clear
+    echo -e "${GREEN}${BOLD}"
+    echo "╔══════════════════════════════════════════════════════════════════╗"
+    echo "║                    ⬆️  SUBIR DE VERSIÓN                           ║"
+    echo "╚══════════════════════════════════════════════════════════════════╝"
+    echo -e "${NC}"
+    echo -e "${GREEN}🐧 Versión actual: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
+}
+
+# Lo que conviene saber antes de subir de versión. Devuelve 1 si no se puede seguir
+release_upgrade_warnings() {
+    if [ -f /var/run/reboot-required ]; then
+        log_warning "Hay una actualización esperando un reinicio: reinicia primero y vuelve a esta opción"
+        return 1
+    fi
+    echo -e "${YELLOW}⚠ Antes de subir de versión:${NC}"
+    echo -e "${YELLOW}  • Haz una copia de tus archivos (o una instantánea con Timeshift).${NC}"
+    echo -e "${YELLOW}  • Tarda entre 30 minutos y un par de horas: deja la PC enchufada y con internet.${NC}"
+    echo -e "${YELLOW}  • No cierres esta ventana ni apagues la PC hasta que termine.${NC}"
+    echo -e "${YELLOW}  • Los repositorios de terceros (PPA, Chrome, Docker...) pueden quedar desactivados:${NC}"
+    echo -e "${YELLOW}    se vuelven a activar cuando tengan versión para el sistema nuevo.${NC}\n"
+    if [ -n "$SSH_CONNECTION" ]; then
+        echo -e "${YELLOW}ℹ Estás por SSH: si se corta, la subida se interrumpe. Mejor usar tmux o screen.${NC}\n"
+    fi
+    return 0
 }
 
 # Las salidas que el script interpreta se piden en inglés: con el sistema en español,
@@ -2417,6 +2470,17 @@ do_system_update() {
     # Si se actualizó el kernel en uso, sus módulos ya no están: conviene reiniciar
     [ -d "/usr/lib/modules/$(uname -r)" ] || echo -e "${YELLOW}⚠ Se actualizó el kernel: reinicia antes de instalar drivers o conectar USB${NC}"
     return 0
+}
+
+# Subir de versión (opción 1 → 2): Arch y Manjaro son de actualización continua (rolling)
+release_upgrade() {
+    release_upgrade_header
+    echo -e "${GREEN}✓ $(os_release_value NAME) no tiene versiones para subir: se actualiza de forma continua (rolling).${NC}"
+    echo -e "${GREEN}  Con la opción 1 → 1 (Actualizar paquetes) siempre quedas en la última versión.${NC}"
+    if is_manjaro; then
+        echo -e "${CYAN}ℹ Manjaro publica \"versiones\" que son solo una actualización grande: antes de hacerla conviene${NC}"
+        echo -e "${CYAN}  leer su anuncio en forum.manjaro.org (categoría Announcements → Stable Updates).${NC}"
+    fi
 }
 
 system_update() {
@@ -10793,7 +10857,7 @@ main_menu() {
     while true; do
         print_header
         echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
-        echo -e "  ${CYAN} 1)${NC} 🔄 ACTUALIZAR SISTEMA (pacman -Syu y Flatpak)"
+        echo -e "  ${CYAN} 1)${NC} 🔄 ACTUALIZAR SISTEMA (actualizar paquetes o subir de versión)"
         echo -e "  ${CYAN} 2)${NC} 🛡️ AUDITORÍA DE SEGURIDAD (Lynis, linaudit y registro)"
         echo -e "  ${CYAN} 3)${NC} 📊 Información del sistema y hardware"
         echo ""
@@ -10825,7 +10889,7 @@ main_menu() {
         read -r -p "🔢 Opción (0-23): " option
 
         case $option in
-            1) ( MENU_SUBSHELL=1; system_update ) ;;
+            1) ( MENU_SUBSHELL=1; system_update_menu ) ;;
             2) ( MENU_SUBSHELL=1; security_menu ) ;;
             3) ( MENU_SUBSHELL=1; sysinfo_menu ) ;;
             4) ( MENU_SUBSHELL=1; select_apps_to_remove ) ;;

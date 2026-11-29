@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.9.0-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.10.0-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -211,6 +211,17 @@ o desde la terminal. Por ahora solo en el script de Ubuntu:
 - El perfil `minimalista` copia antes los perfiles de Firefox/Thunderbird del snap para no perder marcadores.
 
 ---
+
+## 🔄 Actualizar sistema (opción 1)
+
+| Opción | Qué hace |
+|---|---|
+| **1** Actualizar paquetes | Lo de todos los días: arreglos de seguridad y programas nuevos (`apt full-upgrade`, `pkcon` en KDE neon, `pacman -Syu` en Arch), limpieza y Flatpak |
+| **2** Subir de versión | Pasa a la versión nueva del sistema con su **herramienta oficial**: `do-release-upgrade` en Ubuntu y KDE neon, `mintupgrade` en Linux Mint, `pop-upgrade` en Pop!_OS. En Debian sigue sus notas de publicación: pone el sistema al día, cambia las fuentes **oficiales** a la versión siguiente (respaldo de las anteriores; las de terceros no se tocan), muestra qué se quita y hace `upgrade --without-new-pkgs` y `full-upgrade`. Arch y Manjaro no tienen versiones (rolling): basta con la 1 |
+
+Antes de subir avisa qué conviene hacer (copia de tus archivos, PC enchufada, no cerrar la ventana) y no sigue si hay
+un reinicio pendiente. Ubuntu LTS se ofrece cuando sale la .1 de la siguiente LTS; si quieres, se pueden activar
+también las versiones intermedias.
 
 ## 🌐 Red, DNS y drivers (opción 16)
 
@@ -994,7 +1005,7 @@ bash armar.sh   →   ubuntu-ultimate-tools.sh   debian-ultimate-tools.sh   arch
 
 ## 🔖 Versiones
 
-Versión actual: **3.9.0** (2026-11-28). Todos los cambios, contados por versión, están en
+Versión actual: **3.10.0** (2026-11-28). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

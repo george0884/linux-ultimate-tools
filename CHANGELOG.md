@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.10.0](#3100--2026-11-29) | 2026-11-29 | Subir de versión | 1 | | |
 | [3.9.0](#390--2026-11-29) | 2026-11-29 | Limpiar el menú de arranque de la BIOS (F8) | 1 | | |
 | [3.8.0](#380--2026-11-29) | 2026-11-29 | Apps que se quitan del todo, Telegram y menú en orden | 5 | | |
 | [3.7.0](#370--2026-11-28) | 2026-11-28 | Kernels sin fallas también en Debian y Arch | 4 | | |
@@ -43,10 +44,18 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **143** | **59.153** | **3.784** |
+| **Total** | | | **144** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.10.0] — 2026-11-29
+
+**Subir de versión.**
+
+1 cambio
+
+- Actualizar sistema (1) ahora es un submenú: 1) Actualizar paquetes (lo de siempre) y 2) Subir de versión, con la herramienta oficial de cada sistema: `do-release-upgrade` en Ubuntu y KDE neon, `mintupgrade` en Linux Mint, `pop-upgrade` en Pop!_OS; en Debian, el procedimiento de sus notas de publicación (fuentes oficiales a la versión siguiente con respaldo, `upgrade --without-new-pkgs` y `full-upgrade`); en Arch y Manjaro explica que son rolling. Antes pone el sistema al día y avisa qué conviene hacer
 
 ## [3.9.0] — 2026-11-29
 

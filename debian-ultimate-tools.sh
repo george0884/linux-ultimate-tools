@@ -44,7 +44,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.9.0"
+UT_VERSION="3.10.0"
 UT_VERSION_DATE="2026-11-29"
 
 # ============================================================
@@ -296,6 +296,59 @@ run_visible() {
         log_error "$desc (código $rc). Detalles en: $LOG_FILE"
     fi
     return "$rc"
+}
+
+# Opción 1: actualizar los paquetes o subir a la versión nueva del sistema
+system_update_menu() {
+    local option
+    while true; do
+        clear
+        echo -e "${GREEN}${BOLD}"
+        echo "╔══════════════════════════════════════════════════════════════════╗"
+        echo "║                    🔄 ACTUALIZAR SISTEMA                         ║"
+        echo "╚══════════════════════════════════════════════════════════════════╝"
+        echo -e "${NC}"
+        echo -e "${GREEN}🐧 Sistema: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
+        echo -e "  ${GREEN}1)${NC} 🔄 Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)"
+        echo -e "  ${GREEN}2)${NC} ⬆️  Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
+        echo -e "\n  ${GREEN}0)${NC} 🔙 Volver"
+        echo ""
+        read -r -p "📌 Opción (0-2): " option
+        case $option in
+            1) submenu_run system_update ;;
+            2) submenu_run release_upgrade; menu_pause ;;
+            0|"") return 0 ;;
+            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
+        esac
+    done
+}
+
+release_upgrade_header() {
+    clear
+    echo -e "${GREEN}${BOLD}"
+    echo "╔══════════════════════════════════════════════════════════════════╗"
+    echo "║                    ⬆️  SUBIR DE VERSIÓN                           ║"
+    echo "╚══════════════════════════════════════════════════════════════════╝"
+    echo -e "${NC}"
+    echo -e "${GREEN}🐧 Versión actual: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
+}
+
+# Lo que conviene saber antes de subir de versión. Devuelve 1 si no se puede seguir
+release_upgrade_warnings() {
+    if [ -f /var/run/reboot-required ]; then
+        log_warning "Hay una actualización esperando un reinicio: reinicia primero y vuelve a esta opción"
+        return 1
+    fi
+    echo -e "${YELLOW}⚠ Antes de subir de versión:${NC}"
+    echo -e "${YELLOW}  • Haz una copia de tus archivos (o una instantánea con Timeshift).${NC}"
+    echo -e "${YELLOW}  • Tarda entre 30 minutos y un par de horas: deja la PC enchufada y con internet.${NC}"
+    echo -e "${YELLOW}  • No cierres esta ventana ni apagues la PC hasta que termine.${NC}"
+    echo -e "${YELLOW}  • Los repositorios de terceros (PPA, Chrome, Docker...) pueden quedar desactivados:${NC}"
+    echo -e "${YELLOW}    se vuelven a activar cuando tengan versión para el sistema nuevo.${NC}\n"
+    if [ -n "$SSH_CONNECTION" ]; then
+        echo -e "${YELLOW}ℹ Estás por SSH: si se corta, la subida se interrumpe. Mejor usar tmux o screen.${NC}\n"
+    fi
+    return 0
 }
 
 # Las salidas que el script interpreta se piden en inglés: con el sistema en español,
@@ -2645,6 +2698,124 @@ do_system_update() {
     log_success "Sistema actualizado"
     [ -f /var/run/reboot-required ] && echo -e "${YELLOW}⚠ Hay que reiniciar para terminar la actualización${NC}"
     return 0
+}
+
+# ------------------------------------------------------------
+# Subir de versión (opción 1 → 2), como indican las notas de publicación de Debian:
+# sistema al día → fuentes oficiales con el nombre de la versión nueva → upgrade sin paquetes nuevos → full-upgrade.
+# Solo a la versión estable siguiente (nunca a testing). Las fuentes viejas quedan respaldadas.
+# ------------------------------------------------------------
+
+# Nombre de la versión siguiente de Debian
+debian_next_codename() {
+    case $1 in
+        buster) echo bullseye ;;
+        bullseye) echo bookworm ;;
+        bookworm) echo trixie ;;
+        trixie) echo forky ;;
+        forky) echo duke ;;
+    esac
+}
+
+# Cambia el nombre de la versión en las fuentes OFICIALES de Debian (las de *.debian.org), en
+# sources.list, *.list y *.sources. Las de terceros no se tocan
+debian_sources_switch() {
+    local from_cn="$1" to_cn="$2" f etc="${APT_ETC:-/etc/apt}"
+    for f in "$etc"/sources.list "$etc"/sources.list.d/*.list; do
+        [ -f "$f" ] || continue
+        sudo sed -i -E "/^[[:space:]]*deb(-src)?[[:space:]].*debian\.org/ s/([[:space:]])$from_cn([-[:space:]]|\$)/\1$to_cn\2/g" "$f"
+    done
+    for f in "$etc"/sources.list.d/*.sources; do
+        [ -f "$f" ] || continue
+        sudo awk -v o="$from_cn" -v n="$to_cn" 'BEGIN { RS = ""; ORS = "\n\n" }
+            /URIs:[^\n]*debian\.org/ {
+                k = split($0, l, "\n"); s = ""
+                for (i = 1; i <= k; i++) { if (l[i] ~ /^Suites:/) gsub(o, n, l[i]); s = s (i > 1 ? "\n" : "") l[i] }
+                print s; next }
+            { print }' "$f" | sudo tee "$f.nuevo" > /dev/null && sudo mv -f "$f.nuevo" "$f"
+    done
+}
+
+# Repositorios de terceros (no de debian.org): se avisan
+debian_third_party_sources() {
+    grep -lsE '^[[:space:]]*deb|^URIs:' "${APT_ETC:-/etc/apt}"/sources.list.d/*.list "${APT_ETC:-/etc/apt}"/sources.list.d/*.sources 2>/dev/null \
+        | while read -r f; do grep -q 'debian\.org' "$f" || basename "$f"; done
+}
+
+release_upgrade() {
+    release_upgrade_header
+    local cur stable next backup sim rm_pkgs=() third
+    cur=$(debian_codename)
+    if ! debian_is_stable; then
+        echo -e "${CYAN}ℹ Usas Debian testing/sid: se actualiza siempre con la opción 1 (Actualizar paquetes)${NC}"
+        return 0
+    fi
+    echo -e "${GREEN}🔎 Buscando cuál es la versión estable actual de Debian...${NC}"
+    stable=$(curl -fsSL --connect-timeout 5 -m 20 https://deb.debian.org/debian/dists/stable/Release 2>/dev/null \
+        | sed -n 's/^Codename: //p' | head -n1)
+    if [ -z "$stable" ]; then
+        log_error "No se pudo consultar deb.debian.org (¿sin internet?)"
+        return 1
+    fi
+    if [ "$cur" = "$stable" ]; then
+        echo -e "${GREEN}✓ Ya tienes la versión estable más nueva de Debian ($cur)${NC}"
+        return 0
+    fi
+    next=$(debian_next_codename "$cur")
+    if [ -z "$next" ]; then
+        log_error "No sé cuál es la versión siguiente a $cur"
+        return 1
+    fi
+    echo -e "${GREEN}⬆ Se puede subir de ${BOLD}$cur${NC}${GREEN} a ${BOLD}$next${NC}${GREEN} (la estable es $stable; se sube de a una versión)${NC}\n"
+    release_upgrade_warnings || return 1
+    third=$(debian_third_party_sources | tr '\n' ' ')
+    [ -n "$third" ] && echo -e "${YELLOW}ℹ Repositorios de terceros que no se cambian (actualízalos cuando tengan versión para $next): $third${NC}\n"
+    confirm "${GREEN}¿Subir a Debian $next?${NC}" || return 2
+
+    echo -e "${GREEN}[1/5] Poniendo el sistema al día...${NC}"
+    do_system_update || { log_error "Primero tiene que terminar la actualización normal"; return 1; }
+
+    echo -e "${GREEN}[2/5] Cambiando las fuentes oficiales a $next (respaldo de las actuales)...${NC}"
+    mkdir -p "$STATE_DIR"
+    backup="$STATE_DIR/fuentes-apt-$cur-$(date '+%Y%m%d-%H%M%S').tar.gz"
+    sudo tar -czf "$backup" -C /etc/apt sources.list sources.list.d 2>> "$LOG_FILE"
+    sudo chown "$(id -u):$(id -g)" "$backup" 2>/dev/null
+    debian_sources_switch "$cur" "$next"
+    if ! run_visible "No se pudo leer el repositorio de $next" sudo apt-get update; then
+        log_warning "Se vuelven las fuentes a $cur (no se cambió nada más)"
+        # shellcheck disable=SC2024  # el registro es del usuario: se escribe sin sudo
+        sudo tar -xzf "$backup" -C /etc/apt && sudo apt-get update >> "$LOG_FILE" 2>&1
+        return 1
+    fi
+
+    echo -e "${GREEN}[3/5] Revisando qué cambia...${NC}"
+    sim=$(LC_ALL=C apt-get -s full-upgrade 2>&1)
+    mapfile -t rm_pkgs < <(awk '/^Remv / {print $2}' <<< "$sim")
+    echo -e "   $(grep -E '^[0-9]+ upgraded' <<< "$sim")"
+    if [ ${#rm_pkgs[@]} -gt 0 ]; then
+        echo -e "${YELLOW}⚠ Se quitan (reemplazados u obsoletos en $next): ${rm_pkgs[*]}${NC}"
+    fi
+    if ! confirm "${GREEN}¿Seguir con la subida?${NC}"; then
+        log_warning "Se vuelven las fuentes a $cur (no se cambió nada más)"
+        # shellcheck disable=SC2024  # el registro es del usuario: se escribe sin sudo
+        sudo tar -xzf "$backup" -C /etc/apt && sudo apt-get update >> "$LOG_FILE" 2>&1
+        return 2
+    fi
+
+    echo -e "${GREEN}[4/5] Subiendo de versión (primero sin paquetes nuevos, como indica Debian)...${NC}"
+    run_visible "Falló la primera etapa" sudo env DEBIAN_FRONTEND=noninteractive \
+        apt-get "${APT_OPTS[@]}" upgrade --without-new-pkgs || repair_broken_packages
+    echo -e "${GREEN}[5/5] Completando la subida (full-upgrade)...${NC}"
+    if ! run_visible "Falló la subida de versión" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" full-upgrade; then
+        repair_broken_packages
+        if ! run_visible "Falló la subida de versión" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" full-upgrade; then
+            log_error "La subida quedó a medias: complétala con la opción 1 → 1 (las fuentes ya apuntan a $next)"
+            echo -e "${YELLOW}  Fuentes anteriores en $backup${NC}"
+            return 1
+        fi
+    fi
+    run "Falló autoremove" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" autoremove --purge
+    log_success "Subida a Debian $next terminada. Reinicia para usarla (fuentes anteriores en $backup)"
 }
 
 system_update() {
@@ -11768,7 +11939,7 @@ main_menu() {
     while true; do
         print_header
         echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
-        echo -e "  ${CYAN} 1)${NC} 🔄 ACTUALIZAR SISTEMA (update/full-upgrade/clean)"
+        echo -e "  ${CYAN} 1)${NC} 🔄 ACTUALIZAR SISTEMA (actualizar paquetes o subir de versión)"
         echo -e "  ${CYAN} 2)${NC} 🛡️ AUDITORÍA DE SEGURIDAD (Lynis, linaudit y registro)"
         echo -e "  ${CYAN} 3)${NC} 📊 Información del sistema y hardware"
         echo ""
@@ -11800,7 +11971,7 @@ main_menu() {
         read -r -p "🔢 Opción (0-23): " option
 
         case $option in
-            1) ( MENU_SUBSHELL=1; system_update ) ;;
+            1) ( MENU_SUBSHELL=1; system_update_menu ) ;;
             2) ( MENU_SUBSHELL=1; security_menu ) ;;
             3) ( MENU_SUBSHELL=1; sysinfo_menu ) ;;
             4) ( MENU_SUBSHELL=1; select_apps_to_remove ) ;;

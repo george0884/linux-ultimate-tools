@@ -44,7 +44,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.9.0"
+UT_VERSION="3.10.0"
 UT_VERSION_DATE="2026-11-29"
 
 # ============================================================
@@ -296,6 +296,59 @@ run_visible() {
         log_error "$desc (código $rc). Detalles en: $LOG_FILE"
     fi
     return "$rc"
+}
+
+# Opción 1: actualizar los paquetes o subir a la versión nueva del sistema
+system_update_menu() {
+    local option
+    while true; do
+        clear
+        echo -e "${GREEN}${BOLD}"
+        echo "╔══════════════════════════════════════════════════════════════════╗"
+        echo "║                    🔄 ACTUALIZAR SISTEMA                         ║"
+        echo "╚══════════════════════════════════════════════════════════════════╝"
+        echo -e "${NC}"
+        echo -e "${GREEN}🐧 Sistema: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
+        echo -e "  ${GREEN}1)${NC} 🔄 Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)"
+        echo -e "  ${GREEN}2)${NC} ⬆️  Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
+        echo -e "\n  ${GREEN}0)${NC} 🔙 Volver"
+        echo ""
+        read -r -p "📌 Opción (0-2): " option
+        case $option in
+            1) submenu_run system_update ;;
+            2) submenu_run release_upgrade; menu_pause ;;
+            0|"") return 0 ;;
+            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
+        esac
+    done
+}
+
+release_upgrade_header() {
+    clear
+    echo -e "${GREEN}${BOLD}"
+    echo "╔══════════════════════════════════════════════════════════════════╗"
+    echo "║                    ⬆️  SUBIR DE VERSIÓN                           ║"
+    echo "╚══════════════════════════════════════════════════════════════════╝"
+    echo -e "${NC}"
+    echo -e "${GREEN}🐧 Versión actual: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
+}
+
+# Lo que conviene saber antes de subir de versión. Devuelve 1 si no se puede seguir
+release_upgrade_warnings() {
+    if [ -f /var/run/reboot-required ]; then
+        log_warning "Hay una actualización esperando un reinicio: reinicia primero y vuelve a esta opción"
+        return 1
+    fi
+    echo -e "${YELLOW}⚠ Antes de subir de versión:${NC}"
+    echo -e "${YELLOW}  • Haz una copia de tus archivos (o una instantánea con Timeshift).${NC}"
+    echo -e "${YELLOW}  • Tarda entre 30 minutos y un par de horas: deja la PC enchufada y con internet.${NC}"
+    echo -e "${YELLOW}  • No cierres esta ventana ni apagues la PC hasta que termine.${NC}"
+    echo -e "${YELLOW}  • Los repositorios de terceros (PPA, Chrome, Docker...) pueden quedar desactivados:${NC}"
+    echo -e "${YELLOW}    se vuelven a activar cuando tengan versión para el sistema nuevo.${NC}\n"
+    if [ -n "$SSH_CONNECTION" ]; then
+        echo -e "${YELLOW}ℹ Estás por SSH: si se corta, la subida se interrumpe. Mejor usar tmux o screen.${NC}\n"
+    fi
+    return 0
 }
 
 # Las salidas que el script interpreta se piden en inglés: con el sistema en español,
@@ -3061,6 +3114,105 @@ do_system_update() {
     echo -e "${GREEN}[4/4] Limpiando caché de paquetes...${NC}"
     run "Falló autoclean" sudo apt-get autoclean -y
     log_success "Sistema actualizado"
+}
+
+# ------------------------------------------------------------
+# Subir de versión (opción 1 → 2) con la herramienta oficial de cada sistema:
+# Ubuntu y KDE neon: do-release-upgrade (neon trae la suya); Linux Mint: mintupgrade; Pop!_OS: pop-upgrade
+# ------------------------------------------------------------
+
+RELEASE_UPGRADES_CONF="/etc/update-manager/release-upgrades"
+
+release_upgrade() {
+    release_upgrade_header
+    local id tool
+    id=$(os_release_value ID)
+    case $id in
+        linuxmint) tool=mintupgrade ;;
+        pop) tool=pop-upgrade ;;
+        *) tool=do-release-upgrade ;;
+    esac
+    if is_live_session; then
+        log_warning "Esto es un Live USB: se sube de versión el sistema instalado"
+        return 0
+    fi
+    release_upgrade_warnings || return 1
+
+    # 1. El sistema tiene que estar al día y sano antes de subir
+    echo -e "${GREEN}[1/3] Poniendo el sistema al día (la herramienta de subida lo exige)...${NC}"
+    if ! do_system_update; then
+        log_error "Primero tiene que terminar la actualización normal: lee el error de arriba"
+        return 1
+    fi
+    if [ -f /var/run/reboot-required ]; then
+        log_warning "La actualización pide reiniciar: reinicia y vuelve a esta opción para subir de versión"
+        return 0
+    fi
+
+    echo -e "${GREEN}[2/3] Buscando la versión nueva...${NC}"
+    case $tool in
+        mintupgrade)
+            # Linux Mint: su herramienta oficial (gráfica) guía todo el proceso
+            [ -n "$(installed_pkgs mintupgrade)" ] || apt_install mintupgrade || return 1
+            echo -e "${CYAN}ℹ Se abre la herramienta oficial de Linux Mint: ella revisa si hay versión nueva y guía cada paso${NC}"
+            confirm "${GREEN}¿Abrir mintupgrade?${NC}" || return 2
+            echo -e "${GREEN}[3/3] Subiendo de versión con mintupgrade...${NC}"
+            mintupgrade
+            return
+            ;;
+        pop-upgrade)
+            command -v pop-upgrade &> /dev/null || apt_install pop-upgrade || return 1
+            if ! run_visible "No se pudo buscar la versión nueva" pop-upgrade release check; then
+                return 1
+            fi
+            confirm "${GREEN}¿Subir de versión ahora?${NC}" || return 2
+            echo -e "${GREEN}[3/3] Subiendo de versión con pop-upgrade...${NC}"
+            run_visible "pop-upgrade no pudo subir de versión" pop-upgrade release upgrade || return 1
+            log_success "Listo: reinicia para entrar a la versión nueva"
+            return 0
+            ;;
+    esac
+
+    # Ubuntu y derivadas (KDE neon trae su propio do-release-upgrade)
+    command -v do-release-upgrade &> /dev/null || apt_install ubuntu-release-upgrader-core || return 1
+    local prompt check
+    prompt=$(sed -n 's/^Prompt=//p' "$RELEASE_UPGRADES_CONF" 2>/dev/null)
+    if [ "$prompt" = never ]; then
+        echo -e "${YELLOW}ℹ Tu sistema está configurado para no ofrecer versiones nuevas (Prompt=never)${NC}"
+        confirm "${GREEN}¿Permitir subir a la próxima versión LTS (la de soporte largo)?${NC}" || return 2
+        sudo sed -i 's/^Prompt=.*/Prompt=lts/' "$RELEASE_UPGRADES_CONF"
+        prompt=lts
+    fi
+    check=$(LC_ALL=C do-release-upgrade -c 2>&1)
+    if ! grep -q "^New release '" <<< "$check"; then
+        echo -e "${GREEN}✓ No hay una versión nueva para subir: ya tienes la última que corresponde${NC}"
+        if [ "$prompt" = lts ]; then
+            echo -e "${CYAN}ℹ Tu sistema sigue solo las versiones LTS (soporte de 5 años). La próxima LTS se ofrece cuando${NC}"
+            echo -e "${CYAN}  sale su primera corrección (.1). Las versiones intermedias tienen 9 meses de soporte.${NC}"
+            if confirm "${GREEN}¿Ofrecer también las versiones intermedias (no LTS)?${NC}"; then
+                sudo sed -i 's/^Prompt=.*/Prompt=normal/' "$RELEASE_UPGRADES_CONF"
+                check=$(LC_ALL=C do-release-upgrade -c 2>&1)
+                grep -q "^New release '" <<< "$check" || { echo -e "${GREEN}✓ Tampoco hay una intermedia nueva${NC}"; return 0; }
+            else
+                return 0
+            fi
+        else
+            return 0
+        fi
+    fi
+    echo -e "${GREEN}⬆ $(grep "^New release '" <<< "$check" | head -n1 | sed "s/New release '\(.*\)' available\./Hay una versión nueva: \1/")${NC}"
+    confirm "${GREEN}¿Subir de versión ahora? (tarda, y al final pide reiniciar)${NC}" || return 2
+
+    echo -e "${GREEN}[3/3] Subiendo de versión con do-release-upgrade...${NC}"
+    echo -e "${CYAN}ℹ La herramienta oficial va a hacer preguntas: lee cada una (Enter acepta lo recomendado)${NC}\n"
+    echo "[$(date '+%H:%M:%S')] \$ sudo do-release-upgrade" >> "$LOG_FILE"
+    if sudo do-release-upgrade; then
+        log_success "Subida de versión terminada: reinicia para usar la versión nueva"
+    else
+        log_error "do-release-upgrade no terminó. Sus registros están en /var/log/dist-upgrade/"
+        echo -e "${YELLOW}  Si quedó a medias, al abrir de nuevo este script se reparan los paquetes pendientes.${NC}"
+        return 1
+    fi
 }
 
 system_update() {
@@ -13439,7 +13591,7 @@ main_menu() {
     while true; do
         print_header
         echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
-        echo -e "  ${CYAN} 1)${NC} 🔄 ACTUALIZAR SISTEMA (update/upgrade/clean)"
+        echo -e "  ${CYAN} 1)${NC} 🔄 ACTUALIZAR SISTEMA (actualizar paquetes o subir de versión)"
         echo -e "  ${CYAN} 2)${NC} 🛡️ AUDITORÍA DE SEGURIDAD (Lynis, linaudit y registro)"
         echo -e "  ${CYAN} 3)${NC} 📊 Información del sistema y hardware"
         echo ""
@@ -13480,7 +13632,7 @@ main_menu() {
         read -r -p "🔢 Opción (0-23): " option
 
         case $option in
-            1) ( MENU_SUBSHELL=1; system_update ) ;;
+            1) ( MENU_SUBSHELL=1; system_update_menu ) ;;
             2) ( MENU_SUBSHELL=1; security_menu ) ;;
             3) ( MENU_SUBSHELL=1; sysinfo_menu ) ;;
             4) ( MENU_SUBSHELL=1; select_apps_to_remove ) ;;

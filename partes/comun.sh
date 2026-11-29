@@ -4,7 +4,7 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.9.0"
+UT_VERSION="3.10.0"
 UT_VERSION_DATE="2026-11-29"
 #@@ log
 
@@ -3625,4 +3625,60 @@ reinstall_system_drivers() {
     fi
     log_success "Controladores reinstalados"
     drivers_test
+}
+#@@ system_update_menu
+
+# Opción 1: actualizar los paquetes o subir a la versión nueva del sistema
+system_update_menu() {
+    local option
+    while true; do
+        clear
+        echo -e "${GREEN}${BOLD}"
+        echo "╔══════════════════════════════════════════════════════════════════╗"
+        echo "║                    🔄 ACTUALIZAR SISTEMA                         ║"
+        echo "╚══════════════════════════════════════════════════════════════════╝"
+        echo -e "${NC}"
+        echo -e "${GREEN}🐧 Sistema: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
+        echo -e "  ${GREEN}1)${NC} 🔄 Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)"
+        echo -e "  ${GREEN}2)${NC} ⬆️  Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
+        echo -e "\n  ${GREEN}0)${NC} 🔙 Volver"
+        echo ""
+        read -r -p "📌 Opción (0-2): " option
+        case $option in
+            1) submenu_run system_update ;;
+            2) submenu_run release_upgrade; menu_pause ;;
+            0|"") return 0 ;;
+            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
+        esac
+    done
+}
+#@@ release_upgrade_header
+
+release_upgrade_header() {
+    clear
+    echo -e "${GREEN}${BOLD}"
+    echo "╔══════════════════════════════════════════════════════════════════╗"
+    echo "║                    ⬆️  SUBIR DE VERSIÓN                           ║"
+    echo "╚══════════════════════════════════════════════════════════════════╝"
+    echo -e "${NC}"
+    echo -e "${GREEN}🐧 Versión actual: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
+}
+#@@ release_upgrade_warnings
+
+# Lo que conviene saber antes de subir de versión. Devuelve 1 si no se puede seguir
+release_upgrade_warnings() {
+    if [ -f /var/run/reboot-required ]; then
+        log_warning "Hay una actualización esperando un reinicio: reinicia primero y vuelve a esta opción"
+        return 1
+    fi
+    echo -e "${YELLOW}⚠ Antes de subir de versión:${NC}"
+    echo -e "${YELLOW}  • Haz una copia de tus archivos (o una instantánea con Timeshift).${NC}"
+    echo -e "${YELLOW}  • Tarda entre 30 minutos y un par de horas: deja la PC enchufada y con internet.${NC}"
+    echo -e "${YELLOW}  • No cierres esta ventana ni apagues la PC hasta que termine.${NC}"
+    echo -e "${YELLOW}  • Los repositorios de terceros (PPA, Chrome, Docker...) pueden quedar desactivados:${NC}"
+    echo -e "${YELLOW}    se vuelven a activar cuando tengan versión para el sistema nuevo.${NC}\n"
+    if [ -n "$SSH_CONNECTION" ]; then
+        echo -e "${YELLOW}ℹ Estás por SSH: si se corta, la subida se interrumpe. Mejor usar tmux o screen.${NC}\n"
+    fi
+    return 0
 }
