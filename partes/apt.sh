@@ -1802,6 +1802,10 @@ apt_update_checked() {
                 echo -e "${GREEN}✓ Con el espejo respondieron todos (tus fuentes siguen siendo las oficiales)${NC}"
                 return 0
             fi
+            # El espejo tampoco sirvió: se vuelve a las fuentes oficiales
+            rm -f -- "${APT_SRC_TMP:?}"/sources.list "${APT_SRC_TMP:?}"/sources.list.d/*
+            rmdir -- "${APT_SRC_TMP:?}/sources.list.d" "${APT_SRC_TMP:?}" 2>/dev/null
+            APT_SRC_TMP="" APT_SRC_OPTS=()
         elif [ -z "${mirror:-}" ]; then
             echo -e "${YELLOW}  No se encontró un espejo que responda${NC}"
         fi

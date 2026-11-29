@@ -144,7 +144,7 @@ detect_flavor() {
         FLAVOR=server FLAVOR_NAME="Ubuntu Server" FLAVOR_META="" DESKTOP=none DESKTOP_NAME="sin escritorio"
     fi
     # KDE neon tiene Plasma como Kubuntu, pero no es Kubuntu: sus propios repositorios (sin el PPA
-    # de Kubuntu), su meta-paquete (neon-desktop) y se actualiza con pkcon
+    # de Kubuntu), su meta-paquete (neon-desktop) y se actualiza con apt full-upgrade (su documentación)
     if [ "$(os_release_value ID)" = neon ]; then
         local variant
         variant=$(os_release_value VARIANT)   # "User Edition", "Testing Edition"...
@@ -1617,21 +1617,11 @@ install_standard_livepatch_kernel() {
 # OPCIÓN 1: ACTUALIZACIÓN DEL SISTEMA (COLOR: VERDE)
 # ============================================================
 
-# KDE neon se actualiza con PackageKit (pkcon), como indica su documentación: con apt full-upgrade
-# choca con los paquetes que neon fija y falla con "se instalaron versiones anteriores... sin --allow-downgrades"
 is_kde_neon() { [ "$(os_release_value ID)" = neon ]; }
 
-# pkcon devuelve 5 cuando no hay nada para actualizar: eso no es un error
-pkcon_ok() {
-    sudo pkcon "$@"
-    local rc=$?
-    [ "$rc" -eq 5 ] && return 0
-    return "$rc"
-}
-
-# KDE neon con apt (la otra forma que acepta neon). Sirve cuando pkcon no puede: PackageKit nunca
-# quita paquetes, y a veces hay que quitar o volver a la versión de neon alguno (p. ej. packagekit-tools
-# viejo que exige un packagekit anterior). Muestra antes qué se quita o vuelve atrás y pide confirmación.
+# KDE neon, como indica su documentación (neon.kde.org/faq): "sudo apt update" y "sudo apt full-upgrade"
+# (nunca "apt upgrade"). Antes se muestra qué se quita o vuelve a la versión que neon fija, y se pide
+# confirmación; solo entonces se permite volver atrás un paquete (--allow-downgrades).
 neon_apt_upgrade() {
     local sim removed=() downgraded=() opts=()
     apt_update_checked; [ $? -eq 1 ] && return 1
@@ -1655,20 +1645,8 @@ neon_apt_upgrade() {
 
 do_system_update() {
     if is_kde_neon; then
-        if command -v pkcon &> /dev/null; then
-            echo -e "${GREEN}[1/4] KDE neon: actualizando la lista de paquetes (pkcon refresh)...${NC}"
-            run_visible "Falló 'pkcon refresh'" pkcon_ok refresh || return 1
-            APT_LISTS_FRESH=true   # pkcon refresh también actualiza las listas de apt
-
-            echo -e "${GREEN}[2/4] KDE neon: actualizando el sistema (pkcon update)...${NC}"
-            if ! run_visible "Falló la actualización (pkcon update)" pkcon_ok update -y; then
-                echo -e "${YELLOW}↪ pkcon no pudo resolver las dependencias: se completa con apt full-upgrade${NC}"
-                neon_apt_upgrade || return 1
-            fi
-        else
-            echo -e "${GREEN}[1-2/4] KDE neon: actualizando con apt (pkcon no está instalado)...${NC}"
-            neon_apt_upgrade || return 1
-        fi
+        echo -e "${GREEN}[1-2/4] KDE neon: apt update y apt full-upgrade (como indica su documentación)...${NC}"
+        neon_apt_upgrade || { apt_update_cleanup; return 1; }
     else
         echo -e "${GREEN}[1/4] Actualizando lista de paquetes...${NC}"
         apt_update_checked; [ $? -eq 1 ] && return 1
@@ -1856,8 +1834,8 @@ system_update() {
 
     echo -e "\n${GREEN}📋 Se ejecutará:${NC}"
     if is_kde_neon; then
-        echo -e "  • sudo pkcon refresh      ${CYAN}(KDE neon se actualiza con PackageKit, como indica su documentación)${NC}"
-        echo -e "  • sudo pkcon update -y   ${CYAN}(si no puede, sudo apt full-upgrade mostrando antes qué cambia)${NC}"
+        echo -e "  • sudo apt update"
+        echo -e "  • sudo apt full-upgrade  ${CYAN}(lo que indica KDE neon; antes muestra qué se quita o vuelve atrás)${NC}"
     else
         echo -e "  • sudo apt update"
         echo -e "  • sudo apt full-upgrade -y"
