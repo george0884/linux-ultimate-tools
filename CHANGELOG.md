@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.9.0](#390--2026-11-29) | 2026-11-29 | Limpiar el menú de arranque de la BIOS (F8) | 1 | | |
 | [3.8.0](#380--2026-11-29) | 2026-11-29 | Apps que se quitan del todo, Telegram y menú en orden | 5 | | |
 | [3.7.0](#370--2026-11-28) | 2026-11-28 | Kernels sin fallas también en Debian y Arch | 4 | | |
 | [3.6.5](#365--2026-11-28) | 2026-11-28 | htop en las vistas rápidas | 1 | | |
@@ -42,10 +43,18 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **142** | **59.153** | **3.784** |
+| **Total** | | | **143** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.9.0] — 2026-11-29
+
+**Limpiar el menú de arranque de la BIOS (F8).**
+
+1 cambio
+
+- Arranque (19) → 17: quita las entradas UEFI de sistemas que ya no están (las que se ven en el menú F8 de la placa). Marca las viejas (su partición o su archivo ya no existen) y las repetidas, y se eligen con casillas; nunca toca la del sistema en uso, la de Windows ni las que agrega la placa. Guarda antes la lista completa y, si ninguna entrada la usa, ofrece borrar la carpeta vieja de la partición EFI dejando una copia. En los tres scripts
 
 ## [3.8.0] — 2026-11-29
 

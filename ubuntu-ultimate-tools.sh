@@ -44,7 +44,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.8.0"
+UT_VERSION="3.9.0"
 UT_VERSION_DATE="2026-11-29"
 
 # ============================================================
@@ -6891,6 +6891,7 @@ boot_option_ok() {
         1|10|11|12|13) return 0 ;;
         5) $BOOT_UEFI && ! $BOOT_LIVE ;;
         8) $BOOT_UEFI ;;
+        17) $BOOT_UEFI && ! $BOOT_LIVE ;;
         4) $BOOT_GRUB && ! $BOOT_LIVE && ! $BOOT_UEFI ;;
         15) $BOOT_GRUB && ! $BOOT_LIVE && $BOOT_UEFI ;;
         2|3|6|7|9|14|16) $BOOT_GRUB && ! $BOOT_LIVE ;;
@@ -6904,7 +6905,7 @@ boot_option_reason() {
         echo "en un Live USB se repara con la opción 10 (las demás son para el sistema ya arrancado)"
     elif [ "$1" = 4 ]; then
         echo "este equipo arranca en modo UEFI: GRUB va en la partición EFI (usa la 2 o la 3)"
-    elif [ "$1" = 5 ] || [ "$1" = 8 ] || [ "$1" = 15 ] && ! $BOOT_UEFI; then
+    elif [ "$1" = 5 ] || [ "$1" = 8 ] || [ "$1" = 15 ] || [ "$1" = 17 ] && ! $BOOT_UEFI; then
         echo "este equipo arranca en modo BIOS (Legacy): no tiene partición EFI ni entradas UEFI"
     else
         echo "$BOOT_DISTRO no usa GRUB (¿systemd-boot?)"
@@ -6971,11 +6972,12 @@ grub_repair_menu() {
         fi
         boot_option 4 "💿 INSTALAR GRUB EN OTRO DISCO - Elegir en qué disco va el arranque"
         boot_option 5 "🩺 PARTICIÓN EFI - Verificar, reparar y ver espacio libre"
-        boot_section "🎨 Configurar el menú de arranque:" 6 7 8 9 16
+        boot_section "🎨 Configurar el menú de arranque:" 6 7 8 9 16 17
         boot_option 6 "📂 SISTEMA POR DEFECTO - Qué arranca solo y cuánto espera el menú"
         boot_option 7 "🪟 OTROS SISTEMAS - Detectar Windows y otras distros"
         boot_option 8 "🔢 ORDEN DE ARRANQUE UEFI - Qué arranca primero / solo la próxima vez"
         boot_option 9 "🎨 PERSONALIZAR MENÚ - Ocultar entradas, orden, colores, fondo, parámetros"
+        boot_option 17 "🧹 LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS (F8) - Quitar entradas de sistemas que ya no están"
         if boot_verbose_active; then
             boot_option 16 "🐞 ARRANQUE DETALLADO (verbose) - Activado: elige para restaurar la pantalla de carga"
         else
@@ -6999,7 +7001,7 @@ grub_repair_menu() {
         echo ""
         read -r -p "📌 Opción: " grub_option
 
-        if [[ "$grub_option" =~ ^[0-9]+$ ]] && [ "$grub_option" -ge 1 ] && [ "$grub_option" -le 16 ] \
+        if [[ "$grub_option" =~ ^[0-9]+$ ]] && [ "$grub_option" -ge 1 ] && [ "$grub_option" -le 17 ] \
             && ! boot_option_ok "$grub_option"; then
             echo -e "${YELLOW}ℹ La opción $grub_option no aplica: $(boot_option_reason "$grub_option")${NC}"
             sleep 3
@@ -7022,6 +7024,7 @@ grub_repair_menu() {
             14) submenu_run rescue_card_menu ;;
             15) submenu_run uefi_fallback_menu ;;
             16) submenu_run boot_verbose_menu; menu_pause ;;
+            17) submenu_run uefi_cleanup_menu; menu_pause ;;
             0) return 0 ;;
             *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
         esac
@@ -7773,6 +7776,126 @@ uefi_boot_order_menu() {
             ;;
         *) echo -e "${YELLOW}ℹ No se cambió nada${NC}" ;;
     esac
+}
+
+# Entradas de arranque UEFI (las del menú F8 de la placa madre) que apuntan a un archivo .efi de un disco:
+# "número|nombre|partuuid|ruta|estado". Estado: vieja-particion, vieja-archivo, repetida, en-uso, windows,
+# otro-disco u ok. Las que agrega la placa sola (discos, USB, "Enter Setup") no se listan.
+uefi_entries_info() {
+    local out current esp_uuid line num name uuid path state seen_keys=" " key real
+    out=$(LC_ALL=C efibootmgr -v 2>/dev/null) || return 1
+    current=$(sed -n 's/^BootCurrent: //p' <<< "$out")
+    esp_uuid=$(findmnt -no PARTUUID "$ESP_DIR" 2>/dev/null | tr 'A-F' 'a-f')
+    while IFS= read -r line; do
+        [[ "$line" =~ ^Boot([0-9A-Fa-f]{4})\*?\ +(.*)$ ]] || continue
+        num=${BASH_REMATCH[1]}
+        name=$(sed 's/\t.*//; s/ *HD(.*//' <<< "${BASH_REMATCH[2]}")
+        # HD(1,GPT,<partuuid>,...)/File(\EFI\debian\shimx64.efi)  o  HD(...)/\EFI\debian\shimx64.efi
+        [[ "$line" =~ HD\([0-9]+,GPT,([0-9A-Fa-f-]+), ]] || continue
+        uuid=$(tr 'A-F' 'a-f' <<< "${BASH_REMATCH[1]}")
+        path=$(sed -n 's/.*HD([^)]*)\/\(File(\)\{0,1\}\([^)\t ]*\).*/\2/p' <<< "$line" | tr '\\' '/')
+        [ -n "$path" ] || continue
+        key="$uuid$path"
+        if [ "$num" = "$current" ]; then
+            state=en-uso
+        elif [[ "$path" == */Microsoft/* ]]; then
+            state=windows
+        elif [[ "$seen_keys" == *" ${key,,} "* ]]; then
+            state=repetida
+        elif [ ! -e "${PARTUUID_DIR:-/dev/disk/by-partuuid}/$uuid" ]; then
+            state=vieja-particion
+        elif [ "$uuid" = "$esp_uuid" ]; then
+            real=$(find "$ESP_DIR" -ipath "$ESP_DIR$path" 2>/dev/null | head -n1)
+            if [ -n "$real" ]; then state=ok; else state=vieja-archivo; fi
+        else
+            state=otro-disco
+        fi
+        seen_keys+="${key,,} "
+        echo "$num|$name|$uuid|$path|$state"
+    done <<< "$out"
+}
+
+# Opción 17: limpiar el menú de arranque de la BIOS (F8): quitar entradas de sistemas que ya no están
+uefi_cleanup_menu() {
+    grub_guide_header "🧹 LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS (F8)"
+    if ! $BOOT_UEFI; then
+        log_warning "Este equipo arranca en modo BIOS (Legacy): no tiene entradas UEFI"
+        return 0
+    fi
+    command -v efibootmgr &> /dev/null || boot_pkg_install efibootmgr || return 1
+    echo -e "${CYAN}Cada sistema que instalas agrega su entrada a ese menú; al borrarlo, la entrada queda.${NC}"
+    echo -e "${CYAN}Aquí se quitan las que ya no sirven. No se tocan: la de este sistema, la de Windows ni las${NC}"
+    echo -e "${CYAN}que agrega la placa sola (discos, USB, 'Enter Setup').${NC}\n"
+
+    local info=() entries=() line num name uuid path state label backup
+    mapfile -t info < <(uefi_entries_info)
+    if [ ${#info[@]} -eq 0 ]; then
+        log_error "No se pudieron leer las entradas UEFI"
+        return 1
+    fi
+    for line in "${info[@]}"; do
+        IFS='|' read -r num name uuid path state <<< "$line"
+        case $state in
+            en-uso) echo -e "  ${GREEN}✓ $name${NC}  (con esta arrancaste ahora: se queda)"; continue ;;
+            windows) echo -e "  ${GREEN}✓ $name${NC}  (Windows: se queda)"; continue ;;
+            vieja-particion) label="$name  ⚠ VIEJA: su partición ya no existe" ;;
+            vieja-archivo) label="$name  ⚠ VIEJA: su archivo $path ya no está" ;;
+            repetida) label="$name  ⚠ REPETIDA: igual a otra entrada" ;;
+            otro-disco) label="$name  (en otro disco: $path)" ;;
+            *) label="$name  ($path existe; quítala si ese sistema ya no está)" ;;
+        esac
+        entries+=("$num|$label")
+    done
+    echo ""
+    if [ ${#entries[@]} -eq 0 ]; then
+        log_success "No hay entradas para quitar"
+        return 0
+    fi
+    checklist_select "Menú de arranque de la BIOS (F8)" "Marca las entradas que quieres QUITAR" "${entries[@]}" || return 2
+    [ ${#CHOSEN[@]} -gt 0 ] || { echo -e "${YELLOW}ℹ No se cambió nada${NC}"; return 0; }
+    confirm "${YELLOW}¿Quitar ${#CHOSEN[@]} entrada(s) del menú de arranque?${NC}" || return 2
+
+    # Respaldo de la lista completa, por si hace falta volver a crear alguna
+    mkdir -p "$STATE_DIR"
+    backup="$STATE_DIR/entradas-uefi-$(date '+%Y%m%d-%H%M%S').txt"
+    LC_ALL=C efibootmgr -v > "$backup" 2>&1
+    echo -e "${CYAN}💾 Respaldo de la lista: $backup${NC}"
+
+    local folders=() f
+    for num in "${CHOSEN[@]}"; do
+        line=$(printf '%s\n' "${info[@]}" | grep "^$num|")
+        IFS='|' read -r _ name uuid path state <<< "$line"
+        if run "No se pudo quitar la entrada $num" sudo efibootmgr -b "$num" -B; then
+            echo -e "  ${GREEN}✓ Quitada: $name${NC}"
+            # Carpeta de esa entrada en la partición EFI de este equipo (p. ej. EFI/debian)
+            f=$(cut -d/ -f1-2 <<< "${path#/}")
+            [[ "$f" =~ ^[Ee][Ff][Ii]/ ]] && [ "$uuid" = "$(findmnt -no PARTUUID "$ESP_DIR" 2>/dev/null | tr 'A-F' 'a-f')" ] \
+                && folders+=("$f")
+        else
+            echo -e "  ${RED}✗ No se pudo quitar: $name${NC}"
+        fi
+    done
+
+    # Carpetas viejas en la partición EFI: solo si ya ninguna entrada las usa y no son de este sistema ni de Windows
+    local left d real
+    left=$(uefi_entries_info | cut -d'|' -f4 | tr 'A-Z' 'a-z')
+    mapfile -t folders < <(printf '%s\n' "${folders[@]}" | sort -fu | grep .)
+    for d in "${folders[@]}"; do
+        real=$(find "$ESP_DIR" -maxdepth 2 -ipath "$ESP_DIR/$d" -type d 2>/dev/null | head -n1)
+        [ -n "$real" ] || continue
+        case ${d,,} in
+            efi/boot|efi/microsoft|"efi/${EFI_ID,,}") continue ;;
+        esac
+        grep -q "^/${d,,}/" <<< "$left" && continue
+        if confirm "${YELLOW}¿Borrar también la carpeta $d de la partición EFI? (queda una copia en el respaldo)${NC}"; then
+            sudo tar -czf "$backup.${d##*/}.tar.gz" -C "$(dirname "$real")" "$(basename "$real")" 2>> "$LOG_FILE" \
+                && sudo chown "$(id -u):$(id -g)" "$backup.${d##*/}.tar.gz" \
+                && run "No se pudo borrar $d" sudo rm -r -- "${real:?}" \
+                && echo -e "  ${GREEN}✓ Carpeta borrada: $d (copia en $backup.${d##*/}.tar.gz)${NC}"
+        fi
+    done
+    echo ""
+    log_success "Listo: la próxima vez que abras el menú F8 ya no aparecen"
 }
 
 esp_check_repair() {

@@ -2698,7 +2698,7 @@ grub_live_repair() {
 #@parte arranque: set_grub_var grub_menu_entries grub_default_entry_menu
 
 GRUB_OTHERS_FIRST="/etc/grub.d/09_arch_ultimate_tools_otros_primero"
-#@parte arranque: others_visible grub_os_prober_toggle uefi_boot_order_menu esp_check_repair esp_fsck
+#@parte arranque: others_visible grub_os_prober_toggle uefi_boot_order_menu uefi_entries_info uefi_cleanup_menu esp_check_repair esp_fsck
 
 # ------------------------------------------------------------
 # Personalizar el menú de GRUB (sin programas externos)
