@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.11.1](#3111--2026-11-29) | 2026-11-29 | Subir de versión en KDE neon | 2 | | |
 | [3.11.0](#3110--2026-11-29) | 2026-11-29 | Menús numerados en orden | 4 | | |
 | [3.10.0](#3100--2026-11-29) | 2026-11-29 | Subir de versión | 1 | | |
 | [3.9.0](#390--2026-11-29) | 2026-11-29 | Limpiar el menú de arranque de la BIOS (F8) | 1 | | |
@@ -45,10 +46,19 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **148** | **59.153** | **3.784** |
+| **Total** | | | **150** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.11.1] — 2026-11-29
+
+**Subir de versión en KDE neon.** Arreglos de la prueba en la PC real.
+
+2 cambios
+
+- Arreglo: en KDE neon la búsqueda decía "Hay una versión nueva: 26.04.1 LTS" pero la subida respondía "No hay una versión de desarrollo de una LTS disponible" (el mensaje que la herramienta muestra cuando no encuentra nada). La búsqueda corría como usuario y la subida como administrador, y cada uno guarda su propia copia de la lista de versiones: la de root estaba vieja. Ahora se busca como administrador; si no ve nada, se borra su copia (es una caché) y se vuelve a buscar; y si solo el usuario ve la versión nueva, se explica que se use el aviso de KDE neon en lugar de fallar
+- La subida se hace en modo escritorio (`do-release-upgrade -m desktop`, como el aviso de KDE neon); antes usaba el modo servidor, que es el que toma la herramienta si no se le indica
 
 ## [3.11.0] — 2026-11-29
 
