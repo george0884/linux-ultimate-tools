@@ -412,7 +412,7 @@ usb_resolve_download() {
             echo -e "  no la puedo descargar sola). Pasos:"
             echo -e "  1. Entra a ${BOLD}$a${NC} y crea la cuenta o inicia sesión."
             echo -e "  2. Baja la ISO y copia la suma SHA-256 que muestra la página."
-            echo -e "  3. Vuelve aquí: ${BOLD}20 → 3) Grabar en un pendrive una ISO que ya tengo${NC}, y pega esa suma."
+            echo -e "  3. Vuelve aquí: ${BOLD}$(menu_n descargar) → 3) Grabar en un pendrive una ISO que ya tengo${NC}, y pega esa suma."
             if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open &> /dev/null \
                 && confirm "${CYAN}¿Abro la página en el navegador?${NC}"; then
                 xdg-open "$a" &> /dev/null &
@@ -884,7 +884,7 @@ usb_download_only() {
     USB_ISO="" USB_ISO_SHA=""
     usb_download_iso || return
     echo -e "\n${GREEN}✓ Lista: ${BOLD}$USB_ISO${NC}"
-    echo -e "${CYAN}💡 Para grabarla en un pendrive más tarde: opción 20 → 3.${NC}"
+    echo -e "${CYAN}💡 Para grabarla en un pendrive más tarde: opción $(menu_n descargar) → 3.${NC}"
 }
 
 # 20 → 1 (descargar y grabar) o 20 → 3 (grabar una ISO que ya tienes)
@@ -1293,7 +1293,7 @@ ventoy_add() {
     mkdir -p "$VENTOY_MNT/iso"
     while true; do
         echo -e "\n${CYAN}➕ Agregar al pendrive Ventoy${NC} (libre: ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC})"
-        echo -e "  ${CYAN}1)${NC} ⬇ Descargar un sistema directo al pendrive (la misma lista de la opción 20, verificada)"
+        echo -e "  ${CYAN}1)${NC} ⬇ Descargar un sistema directo al pendrive (la misma lista de la opción $(menu_n descargar), verificada)"
         echo -e "  ${CYAN}2)${NC} 📁 Copiar una ISO que ya tengo (se comprueba antes y después de copiar)"
         echo -e "  ${CYAN}0)${NC} Terminar"
         read -r -p "🔢 Opción: " option

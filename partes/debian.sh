@@ -18,6 +18,13 @@
 # CONFIGURACIÓN INICIAL
 # ============================================================
 
+# Opciones del menú principal, en orden (el número de cada una es su posición: ver menu_n)
+MAIN_MENU_KEYS=(
+    actualizar auditoria info eliminar_apps accesos software
+    alacritty tema deshacer revertir configurar gpu
+    kernel ram red perifericos energia arranque
+    descargar apagar
+)
 # El registro va en la carpeta del programa (donde está el script), en registros/.
 # Si ahí no se puede escribir (p. ej. el script está en /usr/local/bin), va con el estado del script.
 LOG_DIR="$(dirname "$(readlink -f "$0")")/registros"
@@ -67,7 +74,7 @@ print_header() {
 AUTO_MODE=false
 ASSUME_YES=false
 ACTIVE_PROFILE=""
-#@parte comun: clear pause confirm submenu_run menu_pause run show_command_errors progress_wanted progress_draw run_with_progress set_terminal_title run_visible
+#@parte comun: clear pause confirm submenu_run menu_pause run show_command_errors progress_wanted progress_draw run_with_progress set_terminal_title run_visible system_update_menu release_upgrade_header release_upgrade_warnings menu_n
 
 # Las salidas que el script interpreta se piden en inglés: con el sistema en español,
 # apt-cache escribe "Candidato:" o "Depende:" en lugar de "Candidate:" o "Depends:",
@@ -770,7 +777,7 @@ install_nvidia_driver() {
     if [ -z "$pkg" ]; then
         log_error "nvidia-detect no recomienda ningún driver para tu tarjeta"
         nvidia-detect 2>&1 | sed 's/^/   /' | head -8
-        echo -e "${YELLOW}  Si es una tarjeta muy nueva, prueba con el kernel de backports (opción 14) y vuelve.${NC}"
+        echo -e "${YELLOW}  Si es una tarjeta muy nueva, prueba con el kernel de backports (opción $(menu_n kernel)) y vuelve.${NC}"
         echo -e "${YELLOW}  Si es muy vieja, el driver libre (nouveau) ya es el que corresponde.${NC}"
         return 1
     fi
@@ -893,17 +900,25 @@ optimize_kernel_menu() {
 
         echo -e "${BLUE}🐧 Kernel en uso: ${BOLD}$(uname -r)${NC}"
         echo -e "\n${BLUE}📋 Kernels disponibles:${NC}\n"
+        # Testing y sid no tienen backports: las demás opciones se numeran seguidas igual
+        local bp=false n=1 last
+        debian_is_stable && bp=true
         echo -e "  ${BLUE}1)${NC} Kernel oficial de Debian (el de tu versión, máxima estabilidad)"
-        if debian_is_stable; then
-            echo -e "  ${BLUE}2)${NC} Kernel oficial de backports (más nuevo, para hardware reciente)"
+        if $bp; then
+            n=2; echo -e "  ${BLUE}2)${NC} Kernel oficial de backports (más nuevo, para hardware reciente)"
         fi
-        echo -e "  ${BLUE}3)${NC} Kernel Liquorix (basado en Zen, máximo rendimiento, gaming)"
-        echo -e "  ${BLUE}4)${NC} Kernel XanMod (rendimiento balanceado, escritorio)"
-        echo -e "  ${BLUE}5)${NC} Ajustes avanzados de kernel"
+        echo -e "  ${BLUE}$((n + 1)))${NC} Kernel Liquorix (basado en Zen, máximo rendimiento, gaming)"
+        echo -e "  ${BLUE}$((n + 2)))${NC} Kernel XanMod (rendimiento balanceado, escritorio)"
+        echo -e "  ${BLUE}$((n + 3)))${NC} Ajustes avanzados de kernel"
+        last=$((n + 3))
         echo -e "\n  ${BLUE}0)${NC} 🔙 Volver"
         echo -e "\n${YELLOW}ℹ Liquorix y XanMod no están firmados: con Secure Boot activo no arrancan${NC}"
         echo ""
-        read -r -p "📌 Opción (0-5): " kernel_option
+        read -r -p "📌 Opción (0-$last): " kernel_option
+        # Sin backports, lo que se ve como 2, 3 y 4 son las opciones 3, 4 y 5
+        if ! $bp; then
+            case $kernel_option in 2) kernel_option=3 ;; 3) kernel_option=4 ;; 4) kernel_option=5 ;; 5) kernel_option=x ;; esac
+        fi
 
         case $kernel_option in
             1) submenu_run debian_official_kernel ;;
@@ -1258,6 +1273,124 @@ do_system_update() {
     log_success "Sistema actualizado"
     [ -f /var/run/reboot-required ] && echo -e "${YELLOW}⚠ Hay que reiniciar para terminar la actualización${NC}"
     return 0
+}
+
+# ------------------------------------------------------------
+# Subir de versión (opción 1 → 2), como indican las notas de publicación de Debian:
+# sistema al día → fuentes oficiales con el nombre de la versión nueva → upgrade sin paquetes nuevos → full-upgrade.
+# Solo a la versión estable siguiente (nunca a testing). Las fuentes viejas quedan respaldadas.
+# ------------------------------------------------------------
+
+# Nombre de la versión siguiente de Debian
+debian_next_codename() {
+    case $1 in
+        buster) echo bullseye ;;
+        bullseye) echo bookworm ;;
+        bookworm) echo trixie ;;
+        trixie) echo forky ;;
+        forky) echo duke ;;
+    esac
+}
+
+# Cambia el nombre de la versión en las fuentes OFICIALES de Debian (las de *.debian.org), en
+# sources.list, *.list y *.sources. Las de terceros no se tocan
+debian_sources_switch() {
+    local from_cn="$1" to_cn="$2" f etc="${APT_ETC:-/etc/apt}"
+    for f in "$etc"/sources.list "$etc"/sources.list.d/*.list; do
+        [ -f "$f" ] || continue
+        sudo sed -i -E "/^[[:space:]]*deb(-src)?[[:space:]].*debian\.org/ s/([[:space:]])$from_cn([-[:space:]]|\$)/\1$to_cn\2/g" "$f"
+    done
+    for f in "$etc"/sources.list.d/*.sources; do
+        [ -f "$f" ] || continue
+        sudo awk -v o="$from_cn" -v n="$to_cn" 'BEGIN { RS = ""; ORS = "\n\n" }
+            /URIs:[^\n]*debian\.org/ {
+                k = split($0, l, "\n"); s = ""
+                for (i = 1; i <= k; i++) { if (l[i] ~ /^Suites:/) gsub(o, n, l[i]); s = s (i > 1 ? "\n" : "") l[i] }
+                print s; next }
+            { print }' "$f" | sudo tee "$f.nuevo" > /dev/null && sudo mv -f "$f.nuevo" "$f"
+    done
+}
+
+# Repositorios de terceros (no de debian.org): se avisan
+debian_third_party_sources() {
+    grep -lsE '^[[:space:]]*deb|^URIs:' "${APT_ETC:-/etc/apt}"/sources.list.d/*.list "${APT_ETC:-/etc/apt}"/sources.list.d/*.sources 2>/dev/null \
+        | while read -r f; do grep -q 'debian\.org' "$f" || basename "$f"; done
+}
+
+release_upgrade() {
+    release_upgrade_header
+    local cur stable next backup sim rm_pkgs=() third
+    cur=$(debian_codename)
+    if ! debian_is_stable; then
+        echo -e "${CYAN}ℹ Usas Debian testing/sid: se actualiza siempre con la opción 1 (Actualizar paquetes)${NC}"
+        return 0
+    fi
+    echo -e "${GREEN}🔎 Buscando cuál es la versión estable actual de Debian...${NC}"
+    stable=$(curl -fsSL --connect-timeout 5 -m 20 https://deb.debian.org/debian/dists/stable/Release 2>/dev/null \
+        | sed -n 's/^Codename: //p' | head -n1)
+    if [ -z "$stable" ]; then
+        log_error "No se pudo consultar deb.debian.org (¿sin internet?)"
+        return 1
+    fi
+    if [ "$cur" = "$stable" ]; then
+        echo -e "${GREEN}✓ Ya tienes la versión estable más nueva de Debian ($cur)${NC}"
+        return 0
+    fi
+    next=$(debian_next_codename "$cur")
+    if [ -z "$next" ]; then
+        log_error "No sé cuál es la versión siguiente a $cur"
+        return 1
+    fi
+    echo -e "${GREEN}⬆ Se puede subir de ${BOLD}$cur${NC}${GREEN} a ${BOLD}$next${NC}${GREEN} (la estable es $stable; se sube de a una versión)${NC}\n"
+    release_upgrade_warnings || return 1
+    third=$(debian_third_party_sources | tr '\n' ' ')
+    [ -n "$third" ] && echo -e "${YELLOW}ℹ Repositorios de terceros que no se cambian (actualízalos cuando tengan versión para $next): $third${NC}\n"
+    confirm "${GREEN}¿Subir a Debian $next?${NC}" || return 2
+
+    echo -e "${GREEN}[1/5] Poniendo el sistema al día...${NC}"
+    do_system_update || { log_error "Primero tiene que terminar la actualización normal"; return 1; }
+
+    echo -e "${GREEN}[2/5] Cambiando las fuentes oficiales a $next (respaldo de las actuales)...${NC}"
+    mkdir -p "$STATE_DIR"
+    backup="$STATE_DIR/fuentes-apt-$cur-$(date '+%Y%m%d-%H%M%S').tar.gz"
+    sudo tar -czf "$backup" -C /etc/apt sources.list sources.list.d 2>> "$LOG_FILE"
+    sudo chown "$(id -u):$(id -g)" "$backup" 2>/dev/null
+    debian_sources_switch "$cur" "$next"
+    if ! run_visible "No se pudo leer el repositorio de $next" sudo apt-get update; then
+        log_warning "Se vuelven las fuentes a $cur (no se cambió nada más)"
+        # shellcheck disable=SC2024  # el registro es del usuario: se escribe sin sudo
+        sudo tar -xzf "$backup" -C /etc/apt && sudo apt-get update >> "$LOG_FILE" 2>&1
+        return 1
+    fi
+
+    echo -e "${GREEN}[3/5] Revisando qué cambia...${NC}"
+    sim=$(LC_ALL=C apt-get -s full-upgrade 2>&1)
+    mapfile -t rm_pkgs < <(awk '/^Remv / {print $2}' <<< "$sim")
+    echo -e "   $(grep -E '^[0-9]+ upgraded' <<< "$sim")"
+    if [ ${#rm_pkgs[@]} -gt 0 ]; then
+        echo -e "${YELLOW}⚠ Se quitan (reemplazados u obsoletos en $next): ${rm_pkgs[*]}${NC}"
+    fi
+    if ! confirm "${GREEN}¿Seguir con la subida?${NC}"; then
+        log_warning "Se vuelven las fuentes a $cur (no se cambió nada más)"
+        # shellcheck disable=SC2024  # el registro es del usuario: se escribe sin sudo
+        sudo tar -xzf "$backup" -C /etc/apt && sudo apt-get update >> "$LOG_FILE" 2>&1
+        return 2
+    fi
+
+    echo -e "${GREEN}[4/5] Subiendo de versión (primero sin paquetes nuevos, como indica Debian)...${NC}"
+    run_visible "Falló la primera etapa" sudo env DEBIAN_FRONTEND=noninteractive \
+        apt-get "${APT_OPTS[@]}" upgrade --without-new-pkgs || repair_broken_packages
+    echo -e "${GREEN}[5/5] Completando la subida (full-upgrade)...${NC}"
+    if ! run_visible "Falló la subida de versión" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" full-upgrade; then
+        repair_broken_packages
+        if ! run_visible "Falló la subida de versión" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" full-upgrade; then
+            log_error "La subida quedó a medias: complétala con la opción 1 → 1 (las fuentes ya apuntan a $next)"
+            echo -e "${YELLOW}  Fuentes anteriores en $backup${NC}"
+            return 1
+        fi
+    fi
+    run "Falló autoremove" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" autoremove --purge
+    log_success "Subida a Debian $next terminada. Reinicia para usarla (fuentes anteriores en $backup)"
 }
 
 system_update() {
@@ -1780,7 +1913,7 @@ remove_apps_with_progress() {
     fi
 
     echo -e "${CYAN}══════════════════════════════════════════════════════════════════${NC}"
-    $AUTO_MODE || echo -e "${CYAN}ℹ Para quitar los íconos del escritorio o del panel usa la opción 6${NC}"
+    $AUTO_MODE || echo -e "${CYAN}ℹ Para quitar los íconos del escritorio o del panel usa la opción $(menu_n accesos)${NC}"
     echo ""
 }
 #@parte apt: setup_spotify_repo install_wine datos_flathub_fallback flathub_fallback_id install_flathub_apps
@@ -1980,8 +2113,8 @@ revert_changes() {
         echo -e "  • Restaurar el tema del escritorio (si el script lo cambió)"
     fi
     echo -e "  • Volver a los valores de fábrica los ajustes del script (RAM, DNS, ZRAM, energía...)"
-    echo -e "\n${YELLOW}ℹ No cambia el kernel (opción 14), los repositorios (opción 12) ni el arranque (opción 19).${NC}"
-    echo -e "${YELLOW}  Los programas que instaló el script se quitan desde la opción 10.${NC}\n"
+    echo -e "\n${YELLOW}ℹ No cambia el kernel (opción $(menu_n kernel)), los repositorios (opción $(menu_n configurar)) ni el arranque (opción $(menu_n arranque)).${NC}"
+    echo -e "${YELLOW}  Los programas que instaló el script se quitan desde la opción $(menu_n deshacer).${NC}\n"
 
     if ! confirm "${RED}⚠ ¿Revertir a la instalación original?${NC}"; then
         return 0
@@ -2200,7 +2333,7 @@ grub_live_repair() {
 #@parte arranque: set_grub_var grub_menu_entries grub_default_entry_menu
 
 GRUB_OTHERS_FIRST="/etc/grub.d/09_debian_ultimate_tools_otros_primero"
-#@parte arranque: others_visible grub_os_prober_toggle uefi_boot_order_menu esp_check_repair esp_fsck
+#@parte arranque: others_visible grub_os_prober_toggle uefi_boot_order_menu uefi_entries_info uefi_cleanup_menu esp_check_repair esp_fsck
 
 # ------------------------------------------------------------
 # Personalizar el menú de GRUB (sin programas externos)
@@ -2588,7 +2721,7 @@ rescue_card_text() {
     if $rc_crypt; then
         echo " ATENCIÓN: /boot está en un disco cifrado. Desde 'grub>' o"
         echo " 'grub rescue>' no se puede arrancar a mano: usa un Live USB y"
-        echo " este script, opción 19 -> 10 (reparación automática)."
+        echo " este script, opción $(menu_n arranque) -> 12 (reparación automática)."
         echo ""
     else
         echo "----------------------------------------------------------------"
@@ -2630,14 +2763,14 @@ rescue_card_text() {
     echo "----------------------------------------------------------------"
     echo " C) CUANDO VUELVAS A ENTRAR AL SISTEMA"
     echo "----------------------------------------------------------------"
-    echo " Arréglalo de forma permanente: este script, opción 19 -> 2"
+    echo " Arréglalo de forma permanente: este script, opción $(menu_n arranque) -> 2"
     echo " (reparación rápida) o 19 -> 3 (reparación completa)."
     echo ""
     echo "----------------------------------------------------------------"
     echo " D) SI NADA DE ESTO FUNCIONA"
     echo "----------------------------------------------------------------"
     echo " Arranca con un USB de instalación de tu distribución (modo Live),"
-    echo " abre este script desde el pendrive y usa la opción 19 -> 10."
+    echo " abre este script desde el pendrive y usa la opción $(menu_n arranque) -> 12."
     echo "    bash /media/\$USER/<pendrive>/debian-ultimate-tools.sh"
     echo "================================================================"
 }
@@ -2667,7 +2800,7 @@ rescue_copy_to_usb() {
     if cp "$RESCUE_CARD" "$dir/" 2>> "$LOG_FILE" && cp "$SCRIPT_PATH" "$dir/debian-ultimate-tools.sh" 2>> "$LOG_FILE"; then
         sync
         log_success "Copiados en $dir: el script y la tarjeta de rescate"
-        echo -e "${CYAN}ℹ Desde el Live USB: bash /media/\$USER/$(basename "$dir")/debian-ultimate-tools.sh → 18 → 10${NC}"
+        echo -e "${CYAN}ℹ Desde el Live USB: bash /media/\$USER/$(basename "$dir")/debian-ultimate-tools.sh → $(menu_n arranque) → 12${NC}"
     else
         log_error "No se pudo copiar al pendrive (¿está lleno o protegido contra escritura?)"
     fi
@@ -2940,7 +3073,7 @@ install_steam() {
         log_warning "No se pudo descargar el instalador de Valve: se usa el paquete de Debian"
         apt_install_recorded steam-installer || { rm -rf "$tmp"; return 1; }
     else
-        log_error "No se pudo descargar Steam y no está steam-installer (activa contrib/non-free en la opción 12)"
+        log_error "No se pudo descargar Steam y no está steam-installer (activa contrib/non-free en la opción $(menu_n configurar))"
         rm -rf "$tmp"
         return 1
     fi
@@ -3310,18 +3443,18 @@ boot_only_menu() {
             echo -e "${CYAN}  Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE. El resto del script es para Debian.${NC}\n"
         fi
         echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
-        echo -e "  ${CYAN}19)${NC} 🔧 ARRANQUE: reparar y personalizar GRUB/EFI"
+        echo -e "  ${CYAN} 1)${NC} 🔧 ARRANQUE: reparar y personalizar GRUB/EFI"
         echo ""
-        echo -e "  ${CYAN}20)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
+        echo -e "  ${CYAN} 2)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
         echo ""
-        echo -e "  ${CYAN}21)${NC} 🔌 Apagar / Reiniciar sistema"
+        echo -e "  ${CYAN} 3)${NC} 🔌 Apagar / Reiniciar sistema"
         echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
         echo ""
-        read -r -p "🔢 Opción (19, 20, 21 o 0): " option
+        read -r -p "🔢 Opción (0-3): " option
         case $option in
-            19|1) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
-            20) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
-            21|2) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
+            1|18) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
+            2|19) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
+            3|20) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
             0) echo -e "\n${GREEN}✅ ¡Hasta luego!${NC}"; exit 0 ;;
             *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
         esac
@@ -3334,60 +3467,57 @@ main_menu() {
     while true; do
         print_header
         echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
-        echo -e "  ${CYAN} 1)${NC} 🔄 ACTUALIZAR SISTEMA (update/full-upgrade/clean)"
+        echo -e "  ${CYAN} 1)${NC} 🔄 ACTUALIZAR SISTEMA (actualizar paquetes o subir de versión)"
         echo -e "  ${CYAN} 2)${NC} 🛡️ AUDITORÍA DE SEGURIDAD (Lynis, linaudit y registro)"
         echo -e "  ${CYAN} 3)${NC} 📊 Información del sistema y hardware"
         echo ""
         echo -e "  ${CYAN} 4)${NC} 🚮 Eliminar aplicaciones preinstaladas"
-        echo -e "  ${CYAN} 6)${NC} 🧹 Quitar accesos directos (escritorio y panel)"
+        echo -e "  ${CYAN} 5)${NC} 🧹 Quitar accesos directos (escritorio y panel)"
         echo ""
-        echo -e "  ${CYAN} 7)${NC} 📦 Instalar software opcional"
-        echo -e "  ${CYAN} 8)${NC} 💻 Instalar Alacritty (terminal GPU, con colores Tokyo Night)"
-        echo -e "  ${CYAN}22)${NC} 🎨 TEMA DEL ESCRITORIO: Tokyo Night completo (Plasma o GNOME)"
-        echo -e "  ${CYAN}10)${NC} 🩹 Deshacer optimizaciones / quitar programas"
-        echo -e "  ${CYAN}11)${NC} ⏪ Revertir a la instalación original"
+        echo -e "  ${CYAN} 6)${NC} 📦 Instalar software opcional"
+        echo -e "  ${CYAN} 7)${NC} 💻 Instalar Alacritty (terminal GPU, con colores Tokyo Night)"
+        echo -e "  ${CYAN} 8)${NC} 🎨 TEMA DEL ESCRITORIO: Tokyo Night completo (Plasma o GNOME)"
+        echo -e "  ${CYAN} 9)${NC} 🩹 Deshacer optimizaciones / quitar programas"
+        echo -e "  ${CYAN}10)${NC} ⏪ Revertir a la instalación original"
         echo ""
-        echo -e "  ${CYAN}12)${NC} 🔩 Configurar sistema (contrib/non-free, backports, manuales)"
-        echo -e "  ${CYAN}13)${NC} 🎮 GPU y drivers (NVIDIA/AMD/Intel)"
-        echo -e "  ${CYAN}14)${NC} 🐧 Kernel (oficial, backports, Liquorix, XanMod)"
-        echo -e "  ${CYAN}15)${NC} 💾 Optimizar Memoria RAM (automático)"
-        echo -e "  ${CYAN}16)${NC} 🌐 Red, DNS y firmware"
-        echo -e "  ${CYAN}23)${NC} 🔌 Periféricos: impresoras, escáneres, cámaras, Bluetooth, mandos..."
+        echo -e "  ${CYAN}11)${NC} 🔩 Configurar sistema (contrib/non-free, backports, manuales)"
+        echo -e "  ${CYAN}12)${NC} 🎮 GPU y drivers (NVIDIA/AMD/Intel)"
+        echo -e "  ${CYAN}13)${NC} 🐧 Kernel (oficial, backports, Liquorix, XanMod)"
+        echo -e "  ${CYAN}14)${NC} 💾 Optimizar Memoria RAM (automático)"
+        echo -e "  ${CYAN}15)${NC} 🌐 Red, DNS y firmware"
+        echo -e "  ${CYAN}16)${NC} 🔌 Periféricos: impresoras, escáneres, cámaras, Bluetooth, mandos..."
         echo -e "  ${CYAN}17)${NC} 🔋 Energía y rendimiento"
-        echo -e "  ${CYAN}19)${NC} 🔧 ARRANQUE: reparar y personalizar GRUB/EFI"
+        echo -e "  ${CYAN}18)${NC} 🔧 ARRANQUE: reparar y personalizar GRUB/EFI"
         echo ""
-        echo -e "  ${CYAN}20)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
+        echo -e "  ${CYAN}19)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
         echo ""
-        echo -e "  ${CYAN}21)${NC} 🔌 Apagar / Reiniciar sistema"
+        echo -e "  ${CYAN}20)${NC} 🔌 Apagar / Reiniciar sistema"
         echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
-        echo -e "\n${YELLOW}ℹ Versión beta: los números son los mismos que en Ubuntu. Snap (5 y 9) no aplica en${NC}"
-        echo -e "${YELLOW}  Debian y los perfiles automáticos (18) llegan en una próxima versión.${NC}"
+        echo -e "\n${YELLOW}ℹ Versión beta: los perfiles automáticos llegan en una próxima versión.${NC}"
         echo ""
-        read -r -p "🔢 Opción (0-23): " option
+        read -r -p "🔢 Opción (0-20): " option
 
         case $option in
-            1) ( MENU_SUBSHELL=1; system_update ) ;;
+            1) ( MENU_SUBSHELL=1; system_update_menu ) ;;
             2) ( MENU_SUBSHELL=1; security_menu ) ;;
             3) ( MENU_SUBSHELL=1; sysinfo_menu ) ;;
             4) ( MENU_SUBSHELL=1; select_apps_to_remove ) ;;
-            6) ( MENU_SUBSHELL=1; remove_shortcuts_menu ) ;;
-            7) ( MENU_SUBSHELL=1; select_optional_software ) ;;
-            8) ( MENU_SUBSHELL=1; install_custom_software ) ;;
-            10) ( MENU_SUBSHELL=1; undo_menu ) ;;
-            11) ( MENU_SUBSHELL=1; revert_changes ) ;;
-            12) ( MENU_SUBSHELL=1; configure_system ) ;;
-            13) ( MENU_SUBSHELL=1; optimize_gpu_menu ) ;;
-            14) ( MENU_SUBSHELL=1; optimize_kernel_menu ) ;;
-            15) ( MENU_SUBSHELL=1; optimize_ram_menu ) ;;
-            16) ( MENU_SUBSHELL=1; network_menu ) ;;
+            5) ( MENU_SUBSHELL=1; remove_shortcuts_menu ) ;;
+            6) ( MENU_SUBSHELL=1; select_optional_software ) ;;
+            7) ( MENU_SUBSHELL=1; install_custom_software ) ;;
+            9) ( MENU_SUBSHELL=1; undo_menu ) ;;
+            10) ( MENU_SUBSHELL=1; revert_changes ) ;;
+            11) ( MENU_SUBSHELL=1; configure_system ) ;;
+            12) ( MENU_SUBSHELL=1; optimize_gpu_menu ) ;;
+            13) ( MENU_SUBSHELL=1; optimize_kernel_menu ) ;;
+            14) ( MENU_SUBSHELL=1; optimize_ram_menu ) ;;
+            15) ( MENU_SUBSHELL=1; network_menu ) ;;
             17) ( MENU_SUBSHELL=1; power_menu ) ;;
-            19) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
-            20) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
-            21) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
-            22) ( MENU_SUBSHELL=1; desktop_theme_menu ) ;;
-            23) ( MENU_SUBSHELL=1; peripherals_menu ) ;;
-            4|8) echo -e "${YELLOW}ℹ Snap no se usa en Debian${NC}"; sleep 2 ;;
-            18) echo -e "${YELLOW}ℹ Los perfiles automáticos llegan en una próxima versión${NC}"; sleep 2 ;;
+            18) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
+            19) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
+            20) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
+            8) ( MENU_SUBSHELL=1; desktop_theme_menu ) ;;
+            16) ( MENU_SUBSHELL=1; peripherals_menu ) ;;
             0)
                 echo -e "\n${GREEN}✅ ¡Hasta luego!${NC}"
                 exit 0
@@ -3410,7 +3540,7 @@ first_run_notice() {
     echo -e "    o la ofreces como servicio en red, debes publicar su código con la misma licencia."
     echo -e "  • Se ofrece ${BOLD}SIN GARANTÍA${NC} de ningún tipo (secciones 15 y 16 de la licencia)."
     echo -e "  • ${YELLOW}⚠ Este script MODIFICA TU SISTEMA:${NC} quita programas, cambia el arranque (GRUB),"
-    echo -e "    instala kernels y drivers... Casi todo se puede deshacer (opciones 10 y 11 del menú),"
+    echo -e "    instala kernels y drivers... Casi todo se puede deshacer (opciones $(menu_n deshacer) y $(menu_n revertir) del menú),"
     echo -e "    pero conviene tener una copia de seguridad de tus archivos."
     echo -e "  • Créditos y licencias de todo el software que usa: CREDITOS.md"
     echo -e "\n${CYAN}No necesitas aceptar la licencia para usar el script: esto solo confirma que entiendes lo que hace.${NC}"

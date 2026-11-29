@@ -14,6 +14,9 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.11.0](#3110--2026-11-29) | 2026-11-29 | Menús numerados en orden | 4 | | |
+| [3.10.0](#3100--2026-11-29) | 2026-11-29 | Subir de versión | 1 | | |
+| [3.9.0](#390--2026-11-29) | 2026-11-29 | Limpiar el menú de arranque de la BIOS (F8) | 1 | | |
 | [3.8.0](#380--2026-11-29) | 2026-11-29 | Apps que se quitan del todo, Telegram y menú en orden | 5 | | |
 | [3.7.0](#370--2026-11-28) | 2026-11-28 | Kernels sin fallas también en Debian y Arch | 4 | | |
 | [3.6.5](#365--2026-11-28) | 2026-11-28 | htop en las vistas rápidas | 1 | | |
@@ -42,10 +45,37 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **142** | **59.153** | **3.784** |
+| **Total** | | | **148** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.11.0] — 2026-11-29
+
+**Menús numerados en orden.** Cambian los números del menú principal.
+
+4 cambios
+
+- Menú principal numerado seguido en los tres scripts: Tema del escritorio pasa a 9 y Periféricos a 18 (estaban en 22 y 23 en medio de la lista), y las que venían después se corren. Ubuntu: Deshacer 11, Revertir 12, Configurar 13, GPU 14, Kernel 15, RAM 16, Red 17, Energía 19, Perfiles 20, Arranque 21, Descargar sistemas 22, Apagar 23. Debian y Arch, sin saltos (no tienen Snap ni perfiles): del 1 al 20. Tabla de equivalencias en el README
+- Todos los mensajes del script calculan el número de la opción según el script que se usa (`menu_n`), así no vuelven a quedar viejos; se corrigieron además dos que ya estaban mal ("18 → 10" y "18 → 8" para el menú de arranque)
+- Arranque: numerado seguido por grupos (Arranque detallado 10, Limpiar menú F8 11, Reparar desde Live USB 12, guías 13 a 15, Tarjeta de rescate 16, Arranque de respaldo UEFI 17); las opciones que no sirven en el equipo se muestran en gris con "no aplica" en lugar de ocultarse, así los números no saltan
+- Menús que saltaban números según el equipo, ahora seguidos: kernel de Manjaro (1 a 4), kernel de Debian testing (sin backports), y el menú reducido de arranque (1 a 3, acepta también los números del menú completo). Se quitaron dos líneas viejas que nunca se usaban (avisos de Snap en Debian y Arch)
+
+## [3.10.0] — 2026-11-29
+
+**Subir de versión.**
+
+1 cambio
+
+- Actualizar sistema (1) ahora es un submenú: 1) Actualizar paquetes (lo de siempre) y 2) Subir de versión, con la herramienta oficial de cada sistema: `do-release-upgrade` en Ubuntu y KDE neon, `mintupgrade` en Linux Mint, `pop-upgrade` en Pop!_OS; en Debian, el procedimiento de sus notas de publicación (fuentes oficiales a la versión siguiente con respaldo, `upgrade --without-new-pkgs` y `full-upgrade`); en Arch y Manjaro explica que son rolling. Antes pone el sistema al día y avisa qué conviene hacer
+
+## [3.9.0] — 2026-11-29
+
+**Limpiar el menú de arranque de la BIOS (F8).**
+
+1 cambio
+
+- Arranque (19) → 17: quita las entradas UEFI de sistemas que ya no están (las que se ven en el menú F8 de la placa). Marca las viejas (su partición o su archivo ya no existen) y las repetidas, y se eligen con casillas; nunca toca la del sistema en uso, la de Windows ni las que agrega la placa. Guarda antes la lista completa y, si ninguna entrada la usa, ofrece borrar la carpeta vieja de la partición EFI dejando una copia. En los tres scripts
 
 ## [3.8.0] — 2026-11-29
 

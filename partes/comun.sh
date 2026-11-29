@@ -4,7 +4,7 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.8.0"
+UT_VERSION="3.11.0"
 UT_VERSION_DATE="2026-11-29"
 #@@ log
 
@@ -337,7 +337,7 @@ checklist_tool() {
         mkdir -p "$STATE_DIR"
         touch "$STATE_DIR/dialog-preguntado"
         echo -e "${CYAN}ℹ Las listas con casillas se ven mejor con 'dialog': resalta la línea donde está el cursor${NC}" >&2
-        echo -e "${CYAN}  (~300 KB, de los repositorios oficiales; se quita en 10 → 1).${NC}" >&2
+        echo -e "${CYAN}  (~300 KB, de los repositorios oficiales; se quita en $(menu_n deshacer) → 1).${NC}" >&2
         if confirm "${CYAN}¿Instalar dialog?${NC}" >&2; then
             if declare -F apt_install_recorded > /dev/null; then
                 { apt_update; apt_install_recorded dialog; } >&2
@@ -687,7 +687,7 @@ ram_swappiness_auto() {
         echo -e "  ${GREEN}✓ swappiness=10: el swap en disco se usa solo cuando la RAM se llena${NC}"
     else
         echo -e "  ${CYAN}ℹ No hay swap: swappiness no se cambia (sin swap no tiene efecto).${NC}"
-        echo -e "  ${CYAN}  Puedes crear un archivo swap o activar ZRAM en Optimizar RAM (opción 15).${NC}"
+        echo -e "  ${CYAN}  Puedes crear un archivo swap o activar ZRAM en Optimizar RAM (opción $(menu_n ram)).${NC}"
     fi
 }
 #@@ apply_ram_tweaks
@@ -1046,7 +1046,7 @@ desktop_theme_menu() {
             gnome) echo -e "Para ${BOLD}GNOME${NC}: tema GTK (ventanas y apps de GNOME), apps Qt, íconos Papirus-Dark,"
                    echo -e "fondo de pantalla y perfil de GNOME Terminal." ;;
             *) echo -e "${YELLOW}ℹ El tema completo es para KDE Plasma y GNOME (este escritorio: ${DESKTOP_NAME:-ninguno}).${NC}"
-               echo -e "${YELLOW}  La terminal Alacritty ya trae los colores Tokyo Night (opción 8).${NC}" ;;
+               echo -e "${YELLOW}  La terminal Alacritty ya trae los colores Tokyo Night (opción $(menu_n alacritty)).${NC}" ;;
         esac
         if tokyo_theme_active; then
             echo -e "\nEstado: ${GREEN}Tokyo Night aplicado${NC}"
@@ -1139,7 +1139,7 @@ install_tokyo_night_theme() {
     else
         echo -e "${CYAN}ℹ En Konsole: Configuración → Gestionar perfiles → Tokyo Night${NC}"
     fi
-    echo -e "${CYAN}ℹ Para volver al tema anterior: opción 22 → 2 (o 11, Revertir)${NC}"
+    echo -e "${CYAN}ℹ Para volver al tema anterior: opción $(menu_n tema) → 2 (o $(menu_n revertir), Revertir)${NC}"
 }
 #@@ datos_tokyo_gtk
 # Tema GTK Tokyo Night de Fausto-Korpsvart (GPL-3.0): se baja de su repositorio oficial y se instala
@@ -1208,7 +1208,7 @@ install_tokyo_night_gnome() {
         && log_success "Fondo de pantalla Tokyo Night aplicado"
     tokyo_night_qt
     tokyo_night_gnome_terminal
-    echo -e "${CYAN}ℹ Para volver al tema anterior: opción 22 → 2 (o 11, Revertir)${NC}"
+    echo -e "${CYAN}ℹ Para volver al tema anterior: opción $(menu_n tema) → 2 (o $(menu_n revertir), Revertir)${NC}"
 }
 #@@ tokyo_night_qt
 
@@ -1431,7 +1431,7 @@ install_seamonkey() {
     fi
     [ "$(uname -m)" = x86_64 ] || { log_error "SeaMonkey publica versiones solo para PC de 64 bits (x86_64)"; return 1; }
     echo -e "${CYAN}ℹ No está en los repositorios de ninguna distribución: se baja la versión oficial de${NC}"
-    echo -e "${CYAN}  seamonkey-project.org a $SEAMONKEY_DIR (se quita en 10 → 1)${NC}"
+    echo -e "${CYAN}  seamonkey-project.org a $SEAMONKEY_DIR (se quita en $(menu_n deshacer) → 1)${NC}"
     local page url root rel tmp sums expected got algo
     page=$(curl -fsSL -m 30 "$SEAMONKEY_PAGE") || { log_error "No se pudo leer $SEAMONKEY_PAGE"; return 1; }
     # Preferir la versión en castellano; si no, la en inglés
@@ -2195,11 +2195,11 @@ enable_steam_play() {
     if [ ! -f "$cfg" ]; then
         log_info "Abre Steam una vez e inicia sesión. Proton ya está activo para los juegos verificados;"
         log_info "para todos: Steam → Configuración → Compatibilidad → 'Activar Steam Play para todos los demás títulos'"
-        log_info "(o, con Steam cerrado, usa la opción 17 → 6 y se activa solo)"
+        log_info "(o, con Steam cerrado, usa la opción $(menu_n energia) → 6 y se activa solo)"
         return 0
     fi
     if pgrep -x steam &> /dev/null; then
-        log_warning "Steam está abierto: ciérralo y usa la opción 17 → 6 para activar Proton en todos los juegos"
+        log_warning "Steam está abierto: ciérralo y usa la opción $(menu_n energia) → 6 para activar Proton en todos los juegos"
         return 0
     fi
     tmp=$(mktemp)
@@ -2455,7 +2455,7 @@ info_gpu() {
         show && /^[^\t]/ { sub(/^[^ ]+ [^:]+: /, ""); print "  " $0 }
         show && /Kernel driver in use/ { sub(/.*: /, ""); print "    Driver en uso: " $0 }'
     if LC_ALL=C lspci -k 2>/dev/null | grep -A3 -i nvidia | grep -q 'driver in use: nouveau'; then
-        echo "  ⚠ La NVIDIA usa el driver libre 'nouveau': para juegos instala el de NVIDIA (opción 16 → 6)"
+        echo "  ⚠ La NVIDIA usa el driver libre 'nouveau': para juegos instala el de NVIDIA (opción $(menu_n red) → 6)"
     fi
 }
 #@@ info_temps
@@ -2606,7 +2606,7 @@ info_save_report() {
 info_htop() {
     if ! command -v htop &> /dev/null && ! $INFO_QUIET; then
         echo -e "${CYAN}ℹ htop muestra los procesos en vivo con colores, la CPU por núcleo y la memoria (~400 KB).${NC}"
-        if confirm "${CYAN}¿Instalar htop? (se quita en 10 → 1)${NC}"; then
+        if confirm "${CYAN}¿Instalar htop? (se quita en $(menu_n deshacer) → 1)${NC}"; then
             if declare -F apt_install_recorded > /dev/null; then
                 apt_update
                 apt_install_recorded htop
@@ -3283,7 +3283,7 @@ periph_gamepads() {
         sudo udevadm trigger 2>/dev/null
         log_success "Mandos listos (Xbox, PlayStation, Nintendo, 8BitDo, Steam Controller): desconéctalo y conéctalo"
     else
-        echo -e "${CYAN}ℹ En Arch los mandos funcionan con el kernel y las reglas vienen con Steam (opción 7 o 17 → 6).${NC}"
+        echo -e "${CYAN}ℹ En Arch los mandos funcionan con el kernel y las reglas vienen con Steam (opción $(menu_n software) o $(menu_n energia) → 6).${NC}"
     fi
     # Prueba: el sistema lo ve como mando
     if grep -qE 'js[0-9]' /proc/bus/input/devices 2>/dev/null; then
@@ -3608,7 +3608,7 @@ reinstall_system_drivers() {
             mesa lib32-mesa 'vulkan-radeon' 'vulkan-intel' 'xf86-video-*' 'linux-firmware*' intel-ucode amd-ucode | sort -u)
     fi
     if [ ${#pkgs[@]} -eq 0 ]; then
-        log_warning "No encontré controladores instalados para reinstalar: usa 16 → 6 para instalar los recomendados"
+        log_warning "No encontré controladores instalados para reinstalar: usa $(menu_n red) → 6 para instalar los recomendados"
         return 1
     fi
     echo -e "${CYAN}Se van a reinstalar:${NC} ${pkgs[*]}"
@@ -3625,4 +3625,71 @@ reinstall_system_drivers() {
     fi
     log_success "Controladores reinstalados"
     drivers_test
+}
+#@@ system_update_menu
+
+# Opción 1: actualizar los paquetes o subir a la versión nueva del sistema
+system_update_menu() {
+    local option
+    while true; do
+        clear
+        echo -e "${GREEN}${BOLD}"
+        echo "╔══════════════════════════════════════════════════════════════════╗"
+        echo "║                    🔄 ACTUALIZAR SISTEMA                         ║"
+        echo "╚══════════════════════════════════════════════════════════════════╝"
+        echo -e "${NC}"
+        echo -e "${GREEN}🐧 Sistema: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
+        echo -e "  ${GREEN}1)${NC} 🔄 Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)"
+        echo -e "  ${GREEN}2)${NC} ⬆️  Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
+        echo -e "\n  ${GREEN}0)${NC} 🔙 Volver"
+        echo ""
+        read -r -p "📌 Opción (0-2): " option
+        case $option in
+            1) submenu_run system_update ;;
+            2) submenu_run release_upgrade; menu_pause ;;
+            0|"") return 0 ;;
+            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
+        esac
+    done
+}
+#@@ release_upgrade_header
+
+release_upgrade_header() {
+    clear
+    echo -e "${GREEN}${BOLD}"
+    echo "╔══════════════════════════════════════════════════════════════════╗"
+    echo "║                    ⬆️  SUBIR DE VERSIÓN                           ║"
+    echo "╚══════════════════════════════════════════════════════════════════╝"
+    echo -e "${NC}"
+    echo -e "${GREEN}🐧 Versión actual: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
+}
+#@@ release_upgrade_warnings
+
+# Lo que conviene saber antes de subir de versión. Devuelve 1 si no se puede seguir
+release_upgrade_warnings() {
+    if [ -f /var/run/reboot-required ]; then
+        log_warning "Hay una actualización esperando un reinicio: reinicia primero y vuelve a esta opción"
+        return 1
+    fi
+    echo -e "${YELLOW}⚠ Antes de subir de versión:${NC}"
+    echo -e "${YELLOW}  • Haz una copia de tus archivos (o una instantánea con Timeshift).${NC}"
+    echo -e "${YELLOW}  • Tarda entre 30 minutos y un par de horas: deja la PC enchufada y con internet.${NC}"
+    echo -e "${YELLOW}  • No cierres esta ventana ni apagues la PC hasta que termine.${NC}"
+    echo -e "${YELLOW}  • Los repositorios de terceros (PPA, Chrome, Docker...) pueden quedar desactivados:${NC}"
+    echo -e "${YELLOW}    se vuelven a activar cuando tengan versión para el sistema nuevo.${NC}\n"
+    if [ -n "$SSH_CONNECTION" ]; then
+        echo -e "${YELLOW}ℹ Estás por SSH: si se corta, la subida se interrumpe. Mejor usar tmux o screen.${NC}\n"
+    fi
+    return 0
+}
+#@@ menu_n
+
+# Número de una opción del menú principal en ESTE script (cada script tiene su lista en MAIN_MENU_KEYS).
+# Los textos que dicen "opción N" usan esto, así no se desordenan si el menú cambia
+menu_n() {
+    local i
+    for i in "${!MAIN_MENU_KEYS[@]}"; do
+        [ "${MAIN_MENU_KEYS[$i]}" = "$1" ] && { echo $((i + 1)); return 0; }
+    done
+    echo "?"
 }

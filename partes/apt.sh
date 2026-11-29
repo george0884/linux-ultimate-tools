@@ -329,7 +329,7 @@ EOF
         echo -e "${GREEN}✓ Alacritty instalado (usando GPU para renderizado)${NC}"
     fi
 
-    echo -e "${CYAN}ℹ El tema Tokyo Night completo para el escritorio (Plasma o GNOME) está en la opción 22.${NC}"
+    echo -e "${CYAN}ℹ El tema Tokyo Night completo para el escritorio (Plasma o GNOME) está en la opción $(menu_n tema).${NC}"
 
     pause
 }
@@ -682,7 +682,7 @@ install_firefox_deb() {
     fi
     apt_install --allow-downgrades firefox || return 1
     record_installed firefox "repositorio de Mozilla (packages.mozilla.org)"
-    log_success "Firefox .deb instalado (se puede quitar en la opción 10 → Quitar programas)"
+    log_success "Firefox .deb instalado (se puede quitar en la opción $(menu_n deshacer) → Quitar programas)"
 }
 #@@ firefox_mozilla_installed
 
@@ -922,7 +922,7 @@ set_power_profile() {
     local profile="$1"
     if ! command -v powerprofilesctl &> /dev/null; then
         if installed_pkgs tlp | grep -qx tlp; then
-            log_error "Usas TLP: los perfiles de energía los maneja TLP (quítalo en la opción 10 para usar estos)"
+            log_error "Usas TLP: los perfiles de energía los maneja TLP (quítalo en la opción $(menu_n deshacer) para usar estos)"
             return 1
         fi
         # Xubuntu, Lubuntu y otros no lo traen: es el servicio estándar de perfiles de energía
@@ -1233,7 +1233,7 @@ info_disks() {
             echo "  (smartmontools no está instalado)"
             return 0
         fi
-        echo -e "${CYAN}ℹ Para leer la salud de los discos hace falta smartmontools (se puede quitar en la opción 10)${NC}"
+        echo -e "${CYAN}ℹ Para leer la salud de los discos hace falta smartmontools (se puede quitar en la opción $(menu_n deshacer))${NC}"
         confirm "${CYAN}¿Instalarlo?${NC}" || return 0
         apt_update
         apt_install_recorded smartmontools || return 1
@@ -1289,7 +1289,7 @@ security_audit_lynis() {
         lynis_cmd=(lynis)
     else
         echo -e "  ${CYAN}1)${NC} Usarlo SIN INSTALAR (se baja el paquete oficial, ~230 KB, y se borra al terminar)"
-        echo -e "  ${CYAN}2)${NC} Instalarlo (para usarlo cuando quieras; se quita en 10 → 1)"
+        echo -e "  ${CYAN}2)${NC} Instalarlo (para usarlo cuando quieras; se quita en $(menu_n deshacer) → 1)"
         echo -e "  ${CYAN}0)${NC} Volver"
         read -r -p "🔢 Opción: " choice
         case $choice in
