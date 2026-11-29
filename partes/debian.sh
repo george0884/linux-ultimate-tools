@@ -85,7 +85,7 @@ apt-cache() { LC_ALL=C command apt-cache "$@"; }
 # Sin preguntas: ante un archivo de configuración modificado se conserva el del usuario
 APT_OPTS=(-y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 APT_LISTS_FRESH=false
-#@parte apt: apt_update apt_install apt_purge apt_install_recorded forget_installed record_installed install_origin installed_pkgs purge_and_record flavor_meta_pkgs pkg_sources app_leftovers
+#@parte apt: apt_update apt_install apt_purge apt_install_recorded forget_installed record_installed install_origin installed_pkgs purge_and_record flavor_meta_pkgs pkg_sources app_leftovers datos_apt_red apt_update_failed apt_find_mirror apt_update_checked apt_update_cleanup
 
 SYSCTL_FILE="/etc/sysctl.d/99-debian-ultimate-tools.conf"
 BBR_MODULES_FILE="/etc/modules-load.d/debian-ultimate-tools-bbr.conf"
@@ -1241,7 +1241,8 @@ do_system_update() {
     fi
 
     echo -e "${GREEN}[1/5] Actualizando lista de paquetes...${NC}"
-    if ! run_visible "Falló 'apt update'" sudo apt-get update; then
+    apt_update_checked
+    if [ $? -eq 1 ]; then
         echo -e "${YELLOW}  Revisa tu conexión. Si el error menciona un repositorio externo, quítalo o${NC}"
         echo -e "${YELLOW}  corrígelo en /etc/apt/sources.list.d/ y vuelve a intentar.${NC}"
         return 1
@@ -1249,13 +1250,14 @@ do_system_update() {
     APT_LISTS_FRESH=true
 
     echo -e "${GREEN}[2/5] Actualizando paquetes del sistema...${NC}"
-    if ! run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" full-upgrade; then
+    if ! run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive \
+        apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" full-upgrade; then
         # Una instalación cortada a la mitad deja dpkg a medias: se intenta terminarla
         log_warning "Intentando reparar paquetes a medio instalar..."
         run_visible "dpkg no pudo terminar la configuración" sudo env DEBIAN_FRONTEND=noninteractive dpkg --configure -a \
             && run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" -f install \
-            && run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" full-upgrade \
-            || return 1
+            && run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" full-upgrade \
+            || { apt_update_cleanup; return 1; }
     fi
 
     echo -e "${GREEN}[3/5] Eliminando paquetes huérfanos...${NC}"
@@ -1269,6 +1271,11 @@ do_system_update() {
         run_visible "No se pudieron actualizar las apps Flatpak" flatpak update -y --noninteractive
     else
         echo -e "  ${GREEN}✓ Flatpak no está instalado${NC}"
+    fi
+    apt_update_cleanup
+    if $UPDATE_PARTIAL; then
+        log_warning "Actualización a medias: los repositorios que no respondieron quedaron sin actualizar (prueba más tarde)"
+        return 2
     fi
     log_success "Sistema actualizado"
     [ -f /var/run/reboot-required ] && echo -e "${YELLOW}⚠ Hay que reiniciar para terminar la actualización${NC}"

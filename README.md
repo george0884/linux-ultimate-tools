@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.11.1-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.11.3-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -68,7 +68,7 @@ el escritorio** y adaptan sus opciones:
 | **Edubuntu** | GNOME | Igual que Ubuntu |
 | **Ubuntu Kylin** | UKUI | Sin lista propia de apps: solo las comunes |
 | **Ubuntu Server** | sin escritorio | Kernel, GRUB, red, RAM, Snap y actualizaciones. **Opción 7: instalar un escritorio** |
-| **KDE neon** | KDE Plasma | Se reconoce como KDE neon (no como Kubuntu): se actualiza (opción 1) con su comando oficial, `pkcon refresh` y `pkcon update` (si pkcon no puede resolver las dependencias, sigue con `apt full-upgrade` mostrando antes qué se quita), y no se le ofrece el PPA de Kubuntu |
+| **KDE neon** | KDE Plasma | Se reconoce como KDE neon (no como Kubuntu): se actualiza (opción 1) como indica su documentación: `apt update` y `apt full-upgrade` (nunca `apt upgrade`), mostrando antes qué se quita o vuelve a la versión que neon fija, y no se le ofrece el PPA de Kubuntu |
 
 El sabor se detecta por su meta-paquete (`kubuntu-desktop`, `xubuntu-desktop`...). Si lo quitaste con la
 opción 13, se reconoce por su escritorio. Las opciones que no aplican a tu escritorio lo explican y no hacen nada.
@@ -244,7 +244,7 @@ o desde la terminal. Por ahora solo en el script de Ubuntu:
 
 | Opción | Qué hace |
 |---|---|
-| **1** Actualizar paquetes | Lo de todos los días: arreglos de seguridad y programas nuevos (`apt full-upgrade`, `pkcon` en KDE neon, `pacman -Syu` en Arch), limpieza y Flatpak |
+| **1** Actualizar paquetes | Lo de todos los días: arreglos de seguridad y programas nuevos (`apt full-upgrade`, `apt full-upgrade` también en KDE neon, `pacman -Syu` en Arch), limpieza y Flatpak |
 | **2** Subir de versión | Pasa a la versión nueva del sistema con su **herramienta oficial**: `do-release-upgrade` en Ubuntu y KDE neon, `mintupgrade` en Linux Mint, `pop-upgrade` en Pop!_OS. En Debian sigue sus notas de publicación: pone el sistema al día, cambia las fuentes **oficiales** a la versión siguiente (respaldo de las anteriores; las de terceros no se tocan), muestra qué se quita y hace `upgrade --without-new-pkgs` y `full-upgrade`. Arch y Manjaro no tienen versiones (rolling): basta con la 1 |
 
 Antes de subir avisa qué conviene hacer (copia de tus archivos, PC enchufada, no cerrar la ventana) y no sigue si hay
@@ -1033,7 +1033,7 @@ bash armar.sh   →   ubuntu-ultimate-tools.sh   debian-ultimate-tools.sh   arch
 
 ## 🔖 Versiones
 
-Versión actual: **3.11.1** (2026-11-28). Todos los cambios, contados por versión, están en
+Versión actual: **3.11.3** (2026-11-28). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

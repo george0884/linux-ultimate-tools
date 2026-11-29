@@ -14,6 +14,8 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.11.3](#3113--2026-11-29) | 2026-11-29 | KDE neon: apt full-upgrade, como su documentación | 2 | | |
+| [3.11.2](#3112--2026-11-29) | 2026-11-29 | Servidores de Ubuntu que no responden | 3 | | |
 | [3.11.1](#3111--2026-11-29) | 2026-11-29 | Subir de versión en KDE neon | 2 | | |
 | [3.11.0](#3110--2026-11-29) | 2026-11-29 | Menús numerados en orden | 4 | | |
 | [3.10.0](#3100--2026-11-29) | 2026-11-29 | Subir de versión | 1 | | |
@@ -46,10 +48,29 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **150** | **59.153** | **3.784** |
+| **Total** | | | **155** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.11.3] — 2026-11-29
+
+**KDE neon: apt full-upgrade, como su documentación.**
+
+2 cambios
+
+- KDE neon se actualiza como indica su documentación (neon.kde.org/faq): `apt update` y `apt full-upgrade`, nunca `apt upgrade`. Ya no se usa `pkcon` (la 3.5.1 lo había puesto por error: neon no lo recomienda y fue lo que dejó trabado `packagekit-tools`). Se mantiene la comprobación previa: muestra qué se quita o vuelve a la versión que neon fija y pide confirmación. Así neon también queda cubierto si los servidores de Ubuntu no responden
+- Si el espejo tampoco responde, la actualización vuelve a las fuentes oficiales en vez de seguir con la copia temporal
+
+## [3.11.2] — 2026-11-29
+
+**Servidores de Ubuntu que no responden.** Arreglos con el registro de la PC real, durante una caída de los servidores de Canonical.
+
+3 cambios
+
+- Arreglo: si los servidores de Ubuntu no respondían, apt pasaba casi 9 minutos reintentando, terminaba con advertencias y el script decía "¡Sistema actualizado completamente!" sin haber actualizado nada. Ahora detecta qué repositorios no respondieron, reintenta por IPv4 y, si son los de Ubuntu, busca un espejo que funcione y ofrece usarlo solo para esa actualización (con una copia temporal de las fuentes: no cambia nada del sistema). Si aun así no se puede, avisa que quedó a medias (Ubuntu y Debian)
+- Arreglo: la búsqueda de versión nueva comprueba primero que responda el servidor de versiones de Ubuntu; si no responde lo dice, en lugar de borrar la copia guardada y mostrar un aviso equivocado
+- Subir de versión no sigue si la actualización previa quedó a medias
 
 ## [3.11.1] — 2026-11-29
 

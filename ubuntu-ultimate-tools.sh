@@ -51,7 +51,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.11.1"
+UT_VERSION="3.11.3"
 UT_VERSION_DATE="2026-11-29"
 
 # ============================================================
@@ -477,6 +477,99 @@ app_leftovers() {
     dpkg-query -W -f='${Package} ${source:Package}\n' "${orphans[@]}" 2>/dev/null \
         | awk 'NR == FNR { src[$1] = 1; next } ($2 in src) { print $1 }' <(printf '%s\n' "$1") - | sort -u
 }
+# Opciones de red y de fuentes para la actualización en curso (las pone apt_update_checked):
+# APT_NET_OPTS = por IPv4 si por IPv6 no respondía; APT_SRC_OPTS = espejo temporal (sin tocar tus fuentes)
+APT_NET_OPTS=()
+APT_SRC_OPTS=()
+APT_SRC_TMP=""
+UPDATE_PARTIAL=false
+
+# Repositorios que no respondieron en el último "apt update" (lo que quedó en el registro desde la línea $1)
+apt_update_failed() {
+    tail -n +"$(( $1 + 1 ))" "$LOG_FILE" 2>/dev/null \
+        | grep -aE '^(W|E): (Fallo al obtener|Failed to fetch|No se pudo obtener|Some index files)' \
+        | grep -aoE 'https?://[^/ ]+' | sed 's#https\?://##' | sort -u | tr '\n' ' '
+}
+
+# Primer espejo de Ubuntu que responde (para cuando los servidores de Canonical no responden)
+apt_find_mirror() {
+    local code cc m
+    code=$(os_release_value UBUNTU_CODENAME)
+    [ -n "$code" ] || code=$(os_release_value VERSION_CODENAME)
+    cc=$(echo "${LANG:-}" | sed -n 's/^[a-z][a-z]_\([A-Z][A-Z]\).*/\1/p' | tr 'A-Z' 'a-z')
+    for m in ${cc:+"http://$cc.archive.ubuntu.com/ubuntu"} http://br.archive.ubuntu.com/ubuntu \
+             http://ubuntu.c3sl.ufpr.br/ubuntu http://mirror.math.princeton.edu/pub/ubuntu \
+             http://ftp.uni-stuttgart.de/ubuntu https://mirrors.edge.kernel.org/ubuntu; do
+        curl -fsI --connect-timeout 5 -m 10 "$m/dists/$code/Release" > /dev/null 2>&1 && { echo "$m"; return 0; }
+    done
+    return 1
+}
+
+# "apt update" que no da por buena una lista vieja. apt termina bien aunque un repositorio no responda
+# (solo deja una advertencia): aquí se detecta, se reintenta por IPv4 y, si los que fallan son los
+# servidores de Ubuntu, se ofrece un espejo solo para esta actualización (con una copia de tus fuentes:
+# los archivos del sistema no se cambian). Devuelve 1 si falla del todo, 2 si quedaron repositorios sin leer
+apt_update_checked() {
+    local start failed mirror f
+    APT_NET_OPTS=() APT_SRC_OPTS=()
+    UPDATE_PARTIAL=false
+    start=$(wc -l < "$LOG_FILE" 2>/dev/null || echo 0)
+    run_visible "Falló 'apt update'" sudo apt-get -o Acquire::http::Timeout=20 -o Acquire::Retries=1 update || return 1
+    failed=$(apt_update_failed "$start")
+    [ -z "$failed" ] && return 0
+
+    echo -e "${YELLOW}⚠ No respondieron: ${failed}→ se reintenta por IPv4${NC}"
+    APT_NET_OPTS=(-o Acquire::ForceIPv4=true)
+    start=$(wc -l < "$LOG_FILE" 2>/dev/null || echo 0)
+    run_visible "Falló 'apt update'" sudo apt-get "${APT_NET_OPTS[@]}" -o Acquire::http::Timeout=20 -o Acquire::Retries=1 update
+    failed=$(apt_update_failed "$start")
+    if [ -z "$failed" ]; then
+        echo -e "${GREEN}✓ Por IPv4 respondieron todos${NC}"
+        return 0
+    fi
+
+    if grep -qE 'ubuntu\.com' <<< "$failed"; then
+        echo -e "${CYAN}🔎 Los servidores de Ubuntu no responden: buscando un espejo que funcione...${NC}"
+        if mirror=$(apt_find_mirror) && confirm "${GREEN}¿Usar el espejo $mirror solo para esta actualización? (tus fuentes no se cambian)${NC}"; then
+            APT_SRC_TMP=$(mktemp -d)
+            mkdir -p "$APT_SRC_TMP/sources.list.d"
+            [ -f /etc/apt/sources.list ] && cp /etc/apt/sources.list "$APT_SRC_TMP/sources.list"
+            for f in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+                [ -f "$f" ] && cp "$f" "$APT_SRC_TMP/sources.list.d/"
+            done
+            touch "$APT_SRC_TMP/sources.list"
+            sed -i -E "s#https?://(archive|security|[a-z]{2}\.archive)\.ubuntu\.com/ubuntu/?#$mirror/#g" \
+                "$APT_SRC_TMP/sources.list" "$APT_SRC_TMP"/sources.list.d/* 2>/dev/null
+            APT_SRC_OPTS=(-o "Dir::Etc::sourcelist=$APT_SRC_TMP/sources.list" -o "Dir::Etc::sourceparts=$APT_SRC_TMP/sources.list.d")
+            start=$(wc -l < "$LOG_FILE" 2>/dev/null || echo 0)
+            run_visible "Falló 'apt update'" sudo apt-get "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" \
+                -o Acquire::http::Timeout=20 -o Acquire::Retries=1 update
+            failed=$(apt_update_failed "$start")
+            if [ -z "$failed" ]; then
+                echo -e "${GREEN}✓ Con el espejo respondieron todos (tus fuentes siguen siendo las oficiales)${NC}"
+                return 0
+            fi
+            # El espejo tampoco sirvió: se vuelve a las fuentes oficiales
+            rm -f -- "${APT_SRC_TMP:?}"/sources.list "${APT_SRC_TMP:?}"/sources.list.d/*
+            rmdir -- "${APT_SRC_TMP:?}/sources.list.d" "${APT_SRC_TMP:?}" 2>/dev/null
+            APT_SRC_TMP="" APT_SRC_OPTS=()
+        elif [ -z "${mirror:-}" ]; then
+            echo -e "${YELLOW}  No se encontró un espejo que responda${NC}"
+        fi
+    fi
+    UPDATE_PARTIAL=true
+    log_warning "No se pudo leer: ${failed}— lo de esos repositorios NO se actualiza ahora (prueba más tarde)"
+    return 2
+}
+
+# Borra la copia temporal de las fuentes (si se usó un espejo)
+apt_update_cleanup() {
+    if [ -n "$APT_SRC_TMP" ] && [ -d "$APT_SRC_TMP" ]; then
+        rm -f -- "${APT_SRC_TMP:?}"/sources.list "${APT_SRC_TMP:?}"/sources.list.d/*
+        rmdir -- "${APT_SRC_TMP:?}/sources.list.d" "${APT_SRC_TMP:?}" 2>/dev/null
+    fi
+    APT_SRC_TMP="" APT_SRC_OPTS=() APT_NET_OPTS=()
+}
 
 SYSCTL_FILE="/etc/sysctl.d/99-ubuntu-ultimate-tools.conf"
 BBR_MODULES_FILE="/etc/modules-load.d/ubuntu-ultimate-tools-bbr.conf"
@@ -737,7 +830,7 @@ detect_flavor() {
         FLAVOR=server FLAVOR_NAME="Ubuntu Server" FLAVOR_META="" DESKTOP=none DESKTOP_NAME="sin escritorio"
     fi
     # KDE neon tiene Plasma como Kubuntu, pero no es Kubuntu: sus propios repositorios (sin el PPA
-    # de Kubuntu), su meta-paquete (neon-desktop) y se actualiza con pkcon
+    # de Kubuntu), su meta-paquete (neon-desktop) y se actualiza con apt full-upgrade (su documentación)
     if [ "$(os_release_value ID)" = neon ]; then
         local variant
         variant=$(os_release_value VARIANT)   # "User Edition", "Testing Edition"...
@@ -3064,26 +3157,16 @@ enable_zram() {
 # OPCIÓN 1: ACTUALIZACIÓN DEL SISTEMA (COLOR: VERDE)
 # ============================================================
 
-# KDE neon se actualiza con PackageKit (pkcon), como indica su documentación: con apt full-upgrade
-# choca con los paquetes que neon fija y falla con "se instalaron versiones anteriores... sin --allow-downgrades"
 is_kde_neon() { [ "$(os_release_value ID)" = neon ]; }
 
-# pkcon devuelve 5 cuando no hay nada para actualizar: eso no es un error
-pkcon_ok() {
-    sudo pkcon "$@"
-    local rc=$?
-    [ "$rc" -eq 5 ] && return 0
-    return "$rc"
-}
-
-# KDE neon con apt (la otra forma que acepta neon). Sirve cuando pkcon no puede: PackageKit nunca
-# quita paquetes, y a veces hay que quitar o volver a la versión de neon alguno (p. ej. packagekit-tools
-# viejo que exige un packagekit anterior). Muestra antes qué se quita o vuelve atrás y pide confirmación.
+# KDE neon, como indica su documentación (neon.kde.org/faq): "sudo apt update" y "sudo apt full-upgrade"
+# (nunca "apt upgrade"). Antes se muestra qué se quita o vuelve a la versión que neon fija, y se pide
+# confirmación; solo entonces se permite volver atrás un paquete (--allow-downgrades).
 neon_apt_upgrade() {
     local sim removed=() downgraded=() opts=()
-    run_visible "Falló 'apt update'" sudo apt-get update || return 1
+    apt_update_checked; [ $? -eq 1 ] && return 1
     APT_LISTS_FRESH=true
-    sim=$(LC_ALL=C apt-get -s full-upgrade 2>&1)
+    sim=$(LC_ALL=C apt-get "${APT_SRC_OPTS[@]}" -s full-upgrade 2>&1)
     mapfile -t removed < <(awk '/^The following packages will be REMOVED:/ {f=1; next} /^[^ ]/ {f=0} f' <<< "$sim" | tr ' ' '\n' | sed '/^$/d; s/\*$//')
     mapfile -t downgraded < <(awk '/^The following packages will be DOWNGRADED:/ {f=1; next} /^[^ ]/ {f=0} f' <<< "$sim" | tr ' ' '\n' | sed '/^$/d')
     if [ ${#removed[@]} -gt 0 ]; then
@@ -3097,32 +3180,21 @@ neon_apt_upgrade() {
         confirm "${GREEN}¿Seguir con la actualización?${NC}" || return 1
     fi
     run_visible "Falló la actualización (apt full-upgrade)" \
-        sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" "${opts[@]}" full-upgrade
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" "${opts[@]}" full-upgrade
 }
 
 do_system_update() {
     if is_kde_neon; then
-        if command -v pkcon &> /dev/null; then
-            echo -e "${GREEN}[1/4] KDE neon: actualizando la lista de paquetes (pkcon refresh)...${NC}"
-            run_visible "Falló 'pkcon refresh'" pkcon_ok refresh || return 1
-            APT_LISTS_FRESH=true   # pkcon refresh también actualiza las listas de apt
-
-            echo -e "${GREEN}[2/4] KDE neon: actualizando el sistema (pkcon update)...${NC}"
-            if ! run_visible "Falló la actualización (pkcon update)" pkcon_ok update -y; then
-                echo -e "${YELLOW}↪ pkcon no pudo resolver las dependencias: se completa con apt full-upgrade${NC}"
-                neon_apt_upgrade || return 1
-            fi
-        else
-            echo -e "${GREEN}[1-2/4] KDE neon: actualizando con apt (pkcon no está instalado)...${NC}"
-            neon_apt_upgrade || return 1
-        fi
+        echo -e "${GREEN}[1-2/4] KDE neon: apt update y apt full-upgrade (como indica su documentación)...${NC}"
+        neon_apt_upgrade || { apt_update_cleanup; return 1; }
     else
         echo -e "${GREEN}[1/4] Actualizando lista de paquetes...${NC}"
-        run_visible "Falló 'apt update'" sudo apt-get update || return 1
+        apt_update_checked; [ $? -eq 1 ] && return 1
         APT_LISTS_FRESH=true
 
         echo -e "${GREEN}[2/4] Actualizando paquetes del sistema...${NC}"
-        run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" full-upgrade || return 1
+        run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive \
+            apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" full-upgrade || { apt_update_cleanup; return 1; }
     fi
 
     echo -e "${GREEN}[3/4] Eliminando paquetes huérfanos...${NC}"
@@ -3130,6 +3202,11 @@ do_system_update() {
 
     echo -e "${GREEN}[4/4] Limpiando caché de paquetes...${NC}"
     run "Falló autoclean" sudo apt-get autoclean -y
+    apt_update_cleanup
+    if $UPDATE_PARTIAL; then
+        log_warning "Actualización a medias: los repositorios que no respondieron quedaron sin actualizar"
+        return 2
+    fi
     log_success "Sistema actualizado"
 }
 
@@ -3144,10 +3221,19 @@ RELEASE_UPGRADES_CONF="/etc/update-manager/release-upgrades"
 # distintas de la lista de versiones, y la de root puede estar vieja (pasó en KDE neon: el usuario veía
 # 26.04.1 y la subida decía que no había nada). Si root no ve nada, se borra su copia y se pregunta de nuevo
 release_upgrade_check() {
-    local out user_out
+    local out user_out uri
     out=$(LC_ALL=C sudo do-release-upgrade -c 2>&1)
     if ! grep -q "^New release '" <<< "$out"; then
-        # Copia vieja de root: se borra (es solo una caché; se vuelve a bajar) y se pregunta de nuevo
+        # ¿Responde el servidor de la lista de versiones? (si no, no se puede saber nada ahora)
+        uri=$(sed -n 's/^URI_LTS *= *//p' /etc/update-manager/meta-release 2>/dev/null | head -n1)
+        uri=${uri:-https://changelogs.ubuntu.com/meta-release-lts}
+        if ! curl -fsI --connect-timeout 8 -m 15 "$uri" > /dev/null 2>&1 \
+            && ! curl -4 -fsI --connect-timeout 8 -m 15 "$uri" > /dev/null 2>&1; then
+            echo "$out" >> "$LOG_FILE"
+            echo "SERVIDOR-CAIDO $uri"
+            return 0
+        fi
+        # Responde: la copia de root puede estar vieja. Se borra (es una caché; se vuelve a bajar) y se pregunta de nuevo
         sudo find /var/lib/update-manager /root/.cache/update-manager-core -maxdepth 1 -name 'meta-release*' \
             -type f -delete 2> /dev/null
         out=$(LC_ALL=C sudo do-release-upgrade -c 2>&1)
@@ -3229,6 +3315,11 @@ release_upgrade() {
     fi
     check=$(release_upgrade_check)
     # La herramienta ve la versión nueva solo como tu usuario: subir desde ahí fallaría
+    if grep -q '^SERVIDOR-CAIDO' <<< "$check"; then
+        log_warning "El servidor de versiones de Ubuntu no responde ($(cut -d' ' -f2 <<< "$check")): no se puede saber ahora"
+        echo -e "${YELLOW}  si hay una versión nueva ni bajarla. Prueba de nuevo más tarde.${NC}"
+        return 1
+    fi
     if grep -q '^SOLO-USUARIO' <<< "$check"; then
         log_warning "La herramienta de subida no ve la versión nueva cuando corre como administrador"
         if is_kde_neon; then
@@ -3283,8 +3374,8 @@ system_update() {
 
     echo -e "\n${GREEN}📋 Se ejecutará:${NC}"
     if is_kde_neon; then
-        echo -e "  • sudo pkcon refresh      ${CYAN}(KDE neon se actualiza con PackageKit, como indica su documentación)${NC}"
-        echo -e "  • sudo pkcon update -y   ${CYAN}(si no puede, sudo apt full-upgrade mostrando antes qué cambia)${NC}"
+        echo -e "  • sudo apt update"
+        echo -e "  • sudo apt full-upgrade  ${CYAN}(lo que indica KDE neon; antes muestra qué se quita o vuelve atrás)${NC}"
     else
         echo -e "  • sudo apt update"
         echo -e "  • sudo apt full-upgrade -y"
@@ -3298,7 +3389,13 @@ system_update() {
     fi
 
     echo ""
-    if do_system_update; then
+    local urc
+    do_system_update
+    urc=$?
+    if [ $urc -eq 2 ]; then
+        echo ""
+        echo -e "${YELLOW}⚠ Se actualizó lo que se pudo: algunos repositorios no respondieron. Prueba de nuevo más tarde.${NC}"
+    elif [ $urc -eq 0 ]; then
         echo ""
         echo -e "${GREEN}✓ ¡SISTEMA ACTUALIZADO COMPLETAMENTE!${NC}"
         [ -f /var/run/reboot-required ] && echo -e "${YELLOW}⚠ Hay que reiniciar para terminar la actualización${NC}"
