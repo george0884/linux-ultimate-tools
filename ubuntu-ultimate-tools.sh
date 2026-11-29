@@ -51,7 +51,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.11.0"
+UT_VERSION="3.11.1"
 UT_VERSION_DATE="2026-11-29"
 
 # ============================================================
@@ -3140,6 +3140,33 @@ do_system_update() {
 
 RELEASE_UPGRADES_CONF="/etc/update-manager/release-upgrades"
 
+# ¿Hay versión nueva? Se pregunta como root, igual que la subida: root y tu usuario guardan copias
+# distintas de la lista de versiones, y la de root puede estar vieja (pasó en KDE neon: el usuario veía
+# 26.04.1 y la subida decía que no había nada). Si root no ve nada, se borra su copia y se pregunta de nuevo
+release_upgrade_check() {
+    local out user_out
+    out=$(LC_ALL=C sudo do-release-upgrade -c 2>&1)
+    if ! grep -q "^New release '" <<< "$out"; then
+        # Copia vieja de root: se borra (es solo una caché; se vuelve a bajar) y se pregunta de nuevo
+        sudo find /var/lib/update-manager /root/.cache/update-manager-core -maxdepth 1 -name 'meta-release*' \
+            -type f -delete 2> /dev/null
+        out=$(LC_ALL=C sudo do-release-upgrade -c 2>&1)
+        if ! grep -q "^New release '" <<< "$out"; then
+            user_out=$(LC_ALL=C do-release-upgrade -c 2>&1)
+            if grep -q "^New release '" <<< "$user_out"; then
+                {
+                    echo "$out"
+                    echo "(como usuario: $(grep "^New release '" <<< "$user_out"))"
+                } >> "$LOG_FILE"
+                echo "SOLO-USUARIO $(grep "^New release '" <<< "$user_out")"
+                return 0
+            fi
+        fi
+    fi
+    echo "$out" >> "$LOG_FILE"
+    echo "$out"
+}
+
 release_upgrade() {
     release_upgrade_header
     local id tool
@@ -3200,7 +3227,18 @@ release_upgrade() {
         sudo sed -i 's/^Prompt=.*/Prompt=lts/' "$RELEASE_UPGRADES_CONF"
         prompt=lts
     fi
-    check=$(LC_ALL=C do-release-upgrade -c 2>&1)
+    check=$(release_upgrade_check)
+    # La herramienta ve la versión nueva solo como tu usuario: subir desde ahí fallaría
+    if grep -q '^SOLO-USUARIO' <<< "$check"; then
+        log_warning "La herramienta de subida no ve la versión nueva cuando corre como administrador"
+        if is_kde_neon; then
+            echo -e "${YELLOW}  Usa el aviso de KDE neon (\"Actualización disponible\" → Actualizar): hace la misma subida${NC}"
+            echo -e "${YELLOW}  con su ventana propia. Si no lo ves, cierra sesión, vuelve a entrar y espera unos minutos.${NC}"
+        else
+            echo -e "${YELLOW}  Prueba de nuevo en unos minutos; el detalle quedó en $LOG_FILE${NC}"
+        fi
+        return 1
+    fi
     if ! grep -q "^New release '" <<< "$check"; then
         echo -e "${GREEN}✓ No hay una versión nueva para subir: ya tienes la última que corresponde${NC}"
         if [ "$prompt" = lts ]; then
@@ -3208,7 +3246,7 @@ release_upgrade() {
             echo -e "${CYAN}  sale su primera corrección (.1). Las versiones intermedias tienen 9 meses de soporte.${NC}"
             if confirm "${GREEN}¿Ofrecer también las versiones intermedias (no LTS)?${NC}"; then
                 sudo sed -i 's/^Prompt=.*/Prompt=normal/' "$RELEASE_UPGRADES_CONF"
-                check=$(LC_ALL=C do-release-upgrade -c 2>&1)
+                check=$(release_upgrade_check)
                 grep -q "^New release '" <<< "$check" || { echo -e "${GREEN}✓ Tampoco hay una intermedia nueva${NC}"; return 0; }
             else
                 return 0
@@ -3222,8 +3260,11 @@ release_upgrade() {
 
     echo -e "${GREEN}[3/3] Subiendo de versión con do-release-upgrade...${NC}"
     echo -e "${CYAN}ℹ La herramienta oficial va a hacer preguntas: lee cada una (Enter acepta lo recomendado)${NC}\n"
-    echo "[$(date '+%H:%M:%S')] \$ sudo do-release-upgrade" >> "$LOG_FILE"
-    if sudo do-release-upgrade; then
+    # Modo escritorio (como el aviso de actualización de KDE neon); sin -m usa el modo servidor
+    local mode=desktop
+    has_desktop || mode=server
+    echo "[$(date '+%H:%M:%S')] \$ sudo do-release-upgrade -m $mode" >> "$LOG_FILE"
+    if sudo do-release-upgrade -m "$mode"; then
         log_success "Subida de versión terminada: reinicia para usar la versión nueva"
     else
         log_error "do-release-upgrade no terminó. Sus registros están en /var/log/dist-upgrade/"
