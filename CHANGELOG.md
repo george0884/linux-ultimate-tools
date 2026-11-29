@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.8.0](#380--2026-11-29) | 2026-11-29 | Apps que se quitan del todo, Telegram y menú en orden | 4 | | |
 | [3.7.0](#370--2026-11-28) | 2026-11-28 | Kernels sin fallas también en Debian y Arch | 4 | | |
 | [3.6.5](#365--2026-11-28) | 2026-11-28 | htop en las vistas rápidas | 1 | | |
 | [3.6.4](#364--2026-11-28) | 2026-11-28 | Adaptar los paquetes del kernel antes de instalar | 2 | | |
@@ -41,10 +42,21 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **137** | **59.153** | **3.784** |
+| **Total** | | | **141** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.8.0] — 2026-11-29
+
+**Apps que se quitan del todo, Telegram y menú en orden.** Pedidos de la prueba en una PC real con KDE neon.
+
+4 cambios
+
+- Arreglo: eliminar aplicaciones (4) dejaba el programa instalado en casos como VLC, donde el paquete elegido es solo el ícono del menú (`vlc`) y el programa son otros paquetes (`vlc-bin`, complementos). Ahora también se quitan los paquetes del mismo programa que quedaron sin uso (nunca lo que usa el escritorio u otras apps, ni kernels) y se comprueba que no quedó nada instalado (Ubuntu y Debian)
+- Arreglo: Telegram no está en los repositorios de Ubuntu 24.04 (ni de KDE neon o Linux Mint 22): el software opcional (7) ahora lo instala desde Flathub. Lo mismo para cualquier programa de la lista que falte en tus repositorios o cuyo .deb oficial no se pueda bajar (QR, FileZilla, OBS, Discord, VS Code, Chrome, Spotify)
+- Arreglo: el selector de emojis usa `plasma-widgets-addons` en Plasma 5 (Ubuntu 24.04) y `kdeplasma-addons` en Plasma 6
+- Información del sistema (3): los números en orden (htop pasa a ser el 4, y el resto se corre uno), en los tres scripts
 
 ## [3.7.0] — 2026-11-28
 

@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.7.0-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.8.0-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -447,16 +447,16 @@ con 0 no se pide "Presiona Enter".
 | 👀 | **1** Resumen rápido | Sabor, kernel, CPU, GPU, RAM, disco, tiempo encendido y temperatura. Sin internet ni instalar nada |
 | | **2** Fastfetch | El instalado o, si no lo tienes, uno **temporal** (descarga oficial que se borra al terminar) |
 | | **3** inxi | Igual: el instalado o el paquete oficial de tu distribución usado **sin instalar**. Nivel normal o muy detallado |
-| | **13** htop (procesos en vivo) | **htop**: qué consume CPU y memoria, con colores y por núcleo. Si no lo tienes, ofrece instalarlo (~400 KB); si no, usa `top` |
-| 🔩 | **4** CPU y RAM | Modelo, núcleos, frecuencias y **cada módulo de RAM** (tamaño, tipo, velocidad, ranuras libres) |
-| | **5** Gráfica | Modelo y **driver en uso**; avisa si una NVIDIA usa el driver libre |
-| | **6** Discos | Particiones, espacio y **salud SMART** (horas de uso, desgaste, errores; instala `smartmontools` si hace falta) |
-| | **7** Temperaturas | CPU, GPU, discos y ventiladores, leídos del kernel |
-| | **8** Red | IP, Wi-Fi (señal y velocidad), velocidad del enlace, DNS y TCP |
-| | **9** Batería | Carga, **salud** (capacidad frente a la original) y ciclos |
-| | **10** USB | Dispositivos conectados |
-| 🩺 | **11** Diagnóstico | Servicios que fallaron, errores del último arranque, qué hace lento el arranque y procesos que más consumen |
-| | **12** Cambios del script | Kernel, GRUB, apps quitadas e instaladas y todos los ajustes aplicados |
+| | **4** htop (procesos en vivo) | **htop**: qué consume CPU y memoria, con colores y por núcleo. Si no lo tienes, ofrece instalarlo (~400 KB); si no, usa `top` |
+| 🔩 | **5** CPU y RAM | Modelo, núcleos, frecuencias y **cada módulo de RAM** (tamaño, tipo, velocidad, ranuras libres) |
+| | **6** Gráfica | Modelo y **driver en uso**; avisa si una NVIDIA usa el driver libre |
+| | **7** Discos | Particiones, espacio y **salud SMART** (horas de uso, desgaste, errores; instala `smartmontools` si hace falta) |
+| | **8** Temperaturas | CPU, GPU, discos y ventiladores, leídos del kernel |
+| | **9** Red | IP, Wi-Fi (señal y velocidad), velocidad del enlace, DNS y TCP |
+| | **10** Batería | Carga, **salud** (capacidad frente a la original) y ciclos |
+| | **11** USB | Dispositivos conectados |
+| 🩺 | **12** Diagnóstico | Servicios que fallaron, errores del último arranque, qué hace lento el arranque y procesos que más consumen |
+| | **13** Cambios del script | Kernel, GRUB, apps quitadas e instaladas y todos los ajustes aplicados |
 | 🧰 | **14** Buscar | Escribe una palabra (nvidia, temp, wifi, error...) y la busca en **toda** la información |
 | | **15** Guardar informe | Todo en `~/informe-sistema-<fecha>.txt`, **sin datos personales** (números de serie, MAC, IP, UUID, usuario, equipo y Wi-Fi) |
 | | **16** Rendimiento | Velocidad de lectura y escritura del disco, latencia y velocidad de descarga |
@@ -733,6 +733,10 @@ qué controlador usa cada placa. **16 → 6** (instalar los recomendados) tambi�
 
 ## 📦 Software opcional (opción 7)
 
+Si un programa **no está en los repositorios** de tu distribución (por ejemplo **Telegram** en Ubuntu 24.04, KDE neon
+y Linux Mint 22) o no se pudo bajar su .deb oficial, se instala desde **Flathub** (la versión oficial o verificada):
+Telegram, generador de QR, FileZilla, OBS, Discord, VS Code, Chrome y Spotify. Se quitan en la opción 4.
+
 Los **navegadores van juntos** al principio de la lista: Firefox, Chrome, Chromium, Brave, Edge, Tor Browser y
 SeaMonkey.
 
@@ -988,7 +992,7 @@ bash armar.sh   →   ubuntu-ultimate-tools.sh   debian-ultimate-tools.sh   arch
 
 ## 🔖 Versiones
 
-Versión actual: **3.7.0** (2026-11-28). Todos los cambios, contados por versión, están en
+Versión actual: **3.8.0** (2026-11-28). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

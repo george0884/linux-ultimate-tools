@@ -75,7 +75,7 @@ apt-cache() { LC_ALL=C command apt-cache "$@"; }
 # Sin preguntas: ante un archivo de configuración modificado se conserva el del usuario
 APT_OPTS=(-y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 APT_LISTS_FRESH=false
-#@parte apt: apt_update apt_install apt_purge apt_install_recorded forget_installed record_installed install_origin installed_pkgs purge_and_record flavor_meta_pkgs
+#@parte apt: apt_update apt_install apt_purge apt_install_recorded forget_installed record_installed install_origin installed_pkgs purge_and_record flavor_meta_pkgs pkg_sources app_leftovers
 
 SYSCTL_FILE="/etc/sysctl.d/99-debian-ultimate-tools.conf"
 BBR_MODULES_FILE="/etc/modules-load.d/debian-ultimate-tools-bbr.conf"
@@ -1636,6 +1636,13 @@ select_optional_software() {
     tor_installed && installed+=(torbrowser-launcher)
     seamonkey_installed && installed+=(seamonkey)
     chromium_installed && installed+=(chromium)
+    # Los que se instalaron desde Flathub porque no estaban en los repositorios
+    local fb
+    if command -v flatpak &> /dev/null; then
+        for fb in "${FLATHUB_FALLBACK[@]}"; do
+            flatpak info "${fb#*|}" &> /dev/null && installed+=("${fb%%|*}")
+        done
+    fi
     for app in "${software[@]}"; do
         pkg=${app%%|*}
         case $pkg in
@@ -1726,6 +1733,10 @@ remove_apps_with_progress() {
         fi
     fi
 
+    # De qué programa (paquete fuente) es cada app: después se quita lo que quedó sin uso de esos programas
+    local app_sources
+    app_sources=$(pkg_sources "${installed[@]}")
+
     if [ ${#installed[@]} -gt 0 ]; then
         protect_from_autoremove "${installed[@]}"
         echo -e "${CYAN}🗑 Eliminando ${#installed[@]} aplicaciones en una sola operación...${NC}"
@@ -1745,17 +1756,37 @@ remove_apps_with_progress() {
         fi
     fi
 
+    # El resto de cada programa: p. ej. "vlc" es solo el ícono del menú; el programa (vlc-bin) y sus
+    # complementos son otros paquetes. Se quitan solo los que son del mismo programa Y quedaron sin uso
+    # (nunca lo que sostenía el escritorio: eso no es del mismo programa)
+    if [ ${#installed[@]} -gt 0 ]; then
+        local orphans=()
+        mapfile -t orphans < <(app_leftovers "$app_sources")
+        if [ ${#orphans[@]} -gt 0 ]; then
+            echo -e "${CYAN}🧹 Quedaron sin uso (eran parte de esas apps) y se quitan: ${orphans[*]}${NC}"
+            purge_and_record "${orphans[@]}" > /dev/null
+        fi
+        # Comprobación: ¿quedó alguna instalada?
+        local left=()
+        mapfile -t left < <(installed_pkgs "${installed[@]}" "${orphans[@]}")
+        if [ ${#left[@]} -gt 0 ]; then
+            echo -e "  ${RED}✗ Siguen instaladas: ${left[*]} (motivo en $LOG_FILE)${NC}"
+        else
+            echo -e "  ${GREEN}🧪 ✓ Comprobado: ya no están instaladas${NC}"
+        fi
+    fi
+
     echo -e "${CYAN}══════════════════════════════════════════════════════════════════${NC}"
     $AUTO_MODE || echo -e "${CYAN}ℹ Para quitar los íconos del escritorio o del panel usa la opción 6${NC}"
     echo ""
 }
-#@parte apt: setup_spotify_repo install_wine
+#@parte apt: setup_spotify_repo install_wine datos_flathub_fallback flathub_fallback_id install_flathub_apps
 
 # Instala todo en una sola operación de apt. Los .deb externos (VSCode, Chrome,
 # Discord) se descargan en paralelo mientras se actualiza la lista de paquetes.
 install_optional_with_progress() {
     local repo=() deb_names=() deb_urls=() pids=() debs=() failed=() app i
-    local repo_changed=false tmp want_steam=false want_wine=false want_ge=false want_extra=()
+    local repo_changed=false tmp want_steam=false want_wine=false want_ge=false want_extra=() flathub_apps=() fp
     tmp=$(mktemp -d)
     chmod 755 "$tmp"
 
@@ -1785,7 +1816,9 @@ install_optional_with_progress() {
                 else
                     failed+=(spotify)
                 fi ;;
-            "emojier") repo+=(kdeplasma-addons) ;;
+            # Plasma 6 (KDE neon, versiones nuevas): kdeplasma-addons; Plasma 5 (Ubuntu 24.04): plasma-widgets-addons
+            "emojier")
+                if [ -n "$(available_pkgs kdeplasma-addons)" ]; then repo+=(kdeplasma-addons); else repo+=(plasma-widgets-addons); fi ;;
             "microsoft-edge-stable")
                 if setup_edge_repo; then
                     repo+=(microsoft-edge-stable)
@@ -1821,8 +1854,14 @@ install_optional_with_progress() {
         mapfile -t available < <(available_pkgs "${repo[@]}" | sort -u)
         for app in "${repo[@]}"; do
             if ! printf '%s\n' "${available[@]}" | grep -qx -- "$app"; then
-                log_error "No disponible en tus repositorios: $app"
-                failed+=("$app")
+                fp=$(flathub_fallback_id "$app")
+                if [ -n "$fp" ]; then
+                    echo -e "${YELLOW}ℹ $app no está en tus repositorios: se instala desde Flathub ($fp, versión oficial)${NC}"
+                    flathub_apps+=("$fp")
+                else
+                    log_error "No disponible en tus repositorios: $app"
+                    failed+=("$app")
+                fi
             fi
         done
         repo=("${available[@]}")
@@ -1833,8 +1872,14 @@ install_optional_with_progress() {
             chmod 644 "$tmp/${deb_names[$i]}.deb"
             debs+=("$tmp/${deb_names[$i]}.deb")
         else
-            log_error "No se pudo descargar ${deb_names[$i]}"
-            failed+=("${deb_names[$i]}")
+            fp=$(flathub_fallback_id "${deb_names[$i]}")
+            if [ -n "$fp" ]; then
+                echo -e "${YELLOW}ℹ No se pudo descargar ${deb_names[$i]}: se instala desde Flathub ($fp)${NC}"
+                flathub_apps+=("$fp")
+            else
+                log_error "No se pudo descargar ${deb_names[$i]}"
+                failed+=("${deb_names[$i]}")
+            fi
         fi
     done
 
@@ -1858,6 +1903,9 @@ install_optional_with_progress() {
     fi
     rm -rf "$tmp"
 
+    if [ ${#flathub_apps[@]} -gt 0 ]; then
+        install_flathub_apps "${flathub_apps[@]}" || failed+=("${flathub_apps[@]}")
+    fi
     if $want_steam; then install_steam || failed+=(steam); fi
     if $want_wine; then install_wine || failed+=(wine); fi
     if $want_ge; then install_proton_ge || failed+=(proton-ge); fi
@@ -3181,18 +3229,18 @@ sysinfo_menu() {
         echo -e "  ${CYAN} 1)${NC} Resumen rápido (sin internet ni instalar nada)"
         echo -e "  ${CYAN} 2)${NC} Fastfetch (el instalado o uno temporal)"
         echo -e "  ${CYAN} 3)${NC} inxi: informe completo (el instalado o uno temporal)"
-        echo -e "  ${CYAN}13)${NC} htop: procesos en vivo (qué consume CPU y memoria)"
+        echo -e "  ${CYAN} 4)${NC} htop: procesos en vivo (qué consume CPU y memoria)"
         echo -e "\n${CYAN}🔩 Hardware en detalle:${NC}"
-        echo -e "  ${CYAN} 4)${NC} CPU y memoria RAM (cada módulo y ranuras libres)"
-        echo -e "  ${CYAN} 5)${NC} Tarjeta gráfica y driver en uso"
-        echo -e "  ${CYAN} 6)${NC} Discos, espacio y salud (SMART)"
-        echo -e "  ${CYAN} 7)${NC} Temperaturas y ventiladores"
-        echo -e "  ${CYAN} 8)${NC} Red: IP, Wi-Fi, velocidad del enlace y DNS"
-        echo -e "  ${CYAN} 9)${NC} Batería: salud y ciclos"
-        echo -e "  ${CYAN}10)${NC} USB y periféricos"
+        echo -e "  ${CYAN} 5)${NC} CPU y memoria RAM (cada módulo y ranuras libres)"
+        echo -e "  ${CYAN} 6)${NC} Tarjeta gráfica y driver en uso"
+        echo -e "  ${CYAN} 7)${NC} Discos, espacio y salud (SMART)"
+        echo -e "  ${CYAN} 8)${NC} Temperaturas y ventiladores"
+        echo -e "  ${CYAN} 9)${NC} Red: IP, Wi-Fi, velocidad del enlace y DNS"
+        echo -e "  ${CYAN}10)${NC} Batería: salud y ciclos"
+        echo -e "  ${CYAN}11)${NC} USB y periféricos"
         echo -e "\n${CYAN}🩺 Estado del sistema:${NC}"
-        echo -e "  ${CYAN}11)${NC} Diagnóstico: servicios fallidos, errores, arranque y procesos"
-        echo -e "  ${CYAN}12)${NC} Qué cambió este script"
+        echo -e "  ${CYAN}12)${NC} Diagnóstico: servicios fallidos, errores, arranque y procesos"
+        echo -e "  ${CYAN}13)${NC} Qué cambió este script"
         echo -e "\n${CYAN}🧰 Herramientas:${NC}"
         echo -e "  ${CYAN}14)${NC} Buscar en toda la información"
         echo -e "  ${CYAN}15)${NC} Guardar informe completo para compartir (sin datos personales)"
@@ -3206,16 +3254,16 @@ sysinfo_menu() {
             3)
                 read -r -p "  Nivel: 1) normal  2) muy detallado [1]: " level
                 if [ "$level" = 2 ]; then info_inxi "-Fxxx"; else info_inxi "-F"; fi ;;
-            4) submenu_run info_cpu_ram ;;
-            5) submenu_run info_gpu ;;
-            6) submenu_run info_disks ;;
-            7) submenu_run info_temps ;;
-            8) submenu_run info_network ;;
-            9) submenu_run info_battery ;;
-            10) submenu_run info_usb ;;
-            11) submenu_run info_diagnostics ;;
-            12) submenu_run info_script_changes ;;
-            13) submenu_run info_htop ;;
+            4) submenu_run info_htop ;;
+            5) submenu_run info_cpu_ram ;;
+            6) submenu_run info_gpu ;;
+            7) submenu_run info_disks ;;
+            8) submenu_run info_temps ;;
+            9) submenu_run info_network ;;
+            10) submenu_run info_battery ;;
+            11) submenu_run info_usb ;;
+            12) submenu_run info_diagnostics ;;
+            13) submenu_run info_script_changes ;;
             14) submenu_run info_search ;;
             15) submenu_run info_save_report ;;
             16) submenu_run info_benchmark ;;
