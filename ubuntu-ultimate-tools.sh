@@ -3224,8 +3224,13 @@ RELEASE_UPGRADES_CONF="/etc/update-manager/release-upgrades"
 # distintas de la lista de versiones, y la de root puede estar vieja (pasó en KDE neon: el usuario veía
 # 26.04.1 y la subida decía que no había nada). Si root no ve nada, se borra su copia y se pregunta de nuevo
 release_upgrade_check() {
-    local out user_out uri
-    out=$(LC_ALL=C sudo do-release-upgrade -c 2>&1)
+    local out user_out uri user_cache v
+    # sudo no pasa el proxy del usuario: sin él, root no puede bajar la lista de versiones
+    local -a proxy_env=()
+    for v in http_proxy https_proxy HTTP_PROXY HTTPS_PROXY no_proxy NO_PROXY; do
+        [ -n "${!v:-}" ] && proxy_env+=("$v=${!v}")
+    done
+    out=$(LC_ALL=C sudo "${proxy_env[@]}" do-release-upgrade -c 2>&1)
     if ! grep -q "^New release '" <<< "$out"; then
         # ¿Responde el servidor de la lista de versiones? (si no, no se puede saber nada ahora)
         uri=$(sed -n 's/^URI_LTS *= *//p' /etc/update-manager/meta-release 2>/dev/null | head -n1)
@@ -3239,16 +3244,43 @@ release_upgrade_check() {
         # Responde: la copia de root puede estar vieja. Se borra (es una caché; se vuelve a bajar) y se pregunta de nuevo
         sudo find /var/lib/update-manager /root/.cache/update-manager-core -maxdepth 1 -name 'meta-release*' \
             -type f -delete 2> /dev/null
-        out=$(LC_ALL=C sudo do-release-upgrade -c 2>&1)
+        out=$(LC_ALL=C sudo "${proxy_env[@]}" do-release-upgrade -c 2>&1)
         if ! grep -q "^New release '" <<< "$out"; then
             user_out=$(LC_ALL=C do-release-upgrade -c 2>&1)
             if grep -q "^New release '" <<< "$user_out"; then
+                # Root bajó la lista recién y no la ve; el usuario sí. O la copia del usuario es vieja
+                # (el servidor contesta "no cambió" y se usa la guardada), o root no logra bajarla.
+                # 1) Se borra la copia del usuario y se pregunta de nuevo: si ya no aparece, el aviso era viejo
+                user_cache="${XDG_CACHE_HOME:-$HOME/.cache}/update-manager-core"
                 {
-                    echo "$out"
-                    echo "(como usuario: $(grep "^New release '" <<< "$user_out"))"
+                    echo "--- Diagnóstico de la lista de versiones (root) ---"
+                    LC_ALL=C sudo "${proxy_env[@]}" DEBUG_UPDATE_MANAGER=1 do-release-upgrade -c 2>&1 | tail -n 25
+                    echo "--- Copia del usuario antes de renovarla ---"
+                    ls -l --time-style=full-iso "$user_cache" 2> /dev/null
                 } >> "$LOG_FILE"
-                echo "SOLO-USUARIO $(grep "^New release '" <<< "$user_out")"
-                return 0
+                find "$user_cache" -maxdepth 1 -name 'meta-release*' -type f -delete 2> /dev/null
+                user_out=$(LC_ALL=C do-release-upgrade -c 2>&1)
+                if ! grep -q "^New release '" <<< "$user_out"; then
+                    { echo "$out"; echo "(como usuario, con la lista renovada: tampoco hay versión nueva)"; } >> "$LOG_FILE"
+                    echo "AVISO-VIEJO"
+                    return 0
+                fi
+                # 2) La lista nueva del usuario sí la tiene: se le da a root esa misma lista (recién bajada,
+                #    así el servidor contesta "no cambió" y root usa esta copia) y se pregunta de nuevo
+                local f
+                for f in "$user_cache"/meta-release*; do
+                    [ -s "$f" ] && sudo install -m 644 "$f" "/var/lib/update-manager/$(basename "$f")"
+                done
+                out=$(LC_ALL=C sudo "${proxy_env[@]}" do-release-upgrade -c 2>&1)
+                if ! grep -q "^New release '" <<< "$out"; then
+                    {
+                        echo "$out"
+                        echo "(como usuario: $(grep "^New release '" <<< "$user_out"))"
+                    } >> "$LOG_FILE"
+                    echo "SOLO-USUARIO $(grep "^New release '" <<< "$user_out")"
+                    return 0
+                fi
+                echo "(root no veía la versión nueva; se le pasó la lista que bajó tu usuario)" >> "$LOG_FILE"
             fi
         fi
     fi
@@ -3317,31 +3349,25 @@ release_upgrade() {
         prompt=lts
     fi
     check=$(release_upgrade_check)
-    # La herramienta ve la versión nueva solo como tu usuario: subir desde ahí fallaría
     if grep -q '^SERVIDOR-CAIDO' <<< "$check"; then
         log_warning "El servidor de versiones de Ubuntu no responde ($(cut -d' ' -f2 <<< "$check")): no se puede saber ahora"
         echo -e "${YELLOW}  si hay una versión nueva ni bajarla. Prueba de nuevo más tarde.${NC}"
         return 1
     fi
+    if grep -q '^AVISO-VIEJO' <<< "$check"; then
+        # El aviso salía de una copia vieja de la lista guardada por tu usuario; renovada, ya no hay versión nueva
+        echo -e "${GREEN}✓ No hay una versión nueva publicada para tu sistema todavía${NC}"
+        echo -e "${CYAN}ℹ El aviso de versión nueva venía de una lista vieja guardada en tu usuario: ya se renovó.${NC}"
+        echo -e "${CYAN}  Cuando la versión nueva se publique de verdad, esta opción la va a encontrar.${NC}"
+        return 0
+    fi
     if grep -q '^SOLO-USUARIO' <<< "$check"; then
-        # Como administrador no se ve la versión nueva, pero como tu usuario sí. Es lo que hace el aviso de
-        # KDE neon: abre la herramienta como tu usuario (busca igual que tú) y ella pide la contraseña
-        echo -e "${GREEN}⬆ $(sed "s/^SOLO-USUARIO New release '\(.*\)' available\./Hay una versión nueva: \1/" <<< "$check")${NC}"
-        if [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] && [ -f "${DISTUPGRADE_KDE_VIEW:-/usr/lib/python3/dist-packages/DistUpgrade/DistUpgradeViewKDE.py}" ]; then
-            echo -e "${CYAN}ℹ Se abre la herramienta de subida de KDE neon (la misma del aviso \"Actualización disponible\"):${NC}"
-            echo -e "${CYAN}  pide tu contraseña en una ventana y guía cada paso. No cierres esta terminal mientras tanto.${NC}"
-            confirm "${GREEN}¿Abrirla ahora?${NC}" || return 2
-            echo "[$(date '+%H:%M:%S')] \$ do-release-upgrade -m desktop -f DistUpgradeViewKDE (como usuario)" >> "$LOG_FILE"
-            if do-release-upgrade -m desktop -f DistUpgradeViewKDE; then
-                log_success "La herramienta de subida terminó: si te lo pidió, reinicia para usar la versión nueva"
-                return 0
-            fi
-            log_error "La herramienta de subida no terminó. Sus registros están en /var/log/dist-upgrade/"
-            return 1
-        fi
-        log_warning "La herramienta de subida no ve la versión nueva cuando corre como administrador"
-        echo -e "${YELLOW}  Usa el aviso de tu escritorio (\"Actualización disponible\" → Actualizar) o Discover:${NC}"
-        echo -e "${YELLOW}  hacen la misma subida con su ventana propia.${NC}"
+        # Ni con la lista renovada y copiada la ve root: la herramienta de subida (también la del aviso de neon,
+        # que pasa a administrador con pkexec) fallaría con "No hay una versión de desarrollo de una LTS"
+        echo -e "${GREEN}⬆ $(sed "s/^SOLO-USUARIO New release '\(.*\)' available\./Versión nueva vista por tu usuario: \1/" <<< "$check")${NC}"
+        log_warning "Como administrador no se logra bajar la lista de versiones: la subida fallaría (también desde el aviso)"
+        echo -e "${YELLOW}  El diagnóstico quedó en el registro: $LOG_FILE${NC}"
+        echo -e "${YELLOW}  Pásame ese registro para ver por qué; mientras tanto no subas de versión.${NC}"
         return 1
     fi
     if ! grep -q "^New release '" <<< "$check"; then
