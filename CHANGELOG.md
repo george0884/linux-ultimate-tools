@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.11.4](#3114--2026-11-30) | 2026-11-30 | Espejo sin borrar listas y subida de KDE neon | 2 | | |
 | [3.11.3](#3113--2026-11-29) | 2026-11-29 | KDE neon: apt full-upgrade, como su documentación | 2 | | |
 | [3.11.2](#3112--2026-11-29) | 2026-11-29 | Servidores de Ubuntu que no responden | 3 | | |
 | [3.11.1](#3111--2026-11-29) | 2026-11-29 | Subir de versión en KDE neon | 2 | | |
@@ -48,10 +49,19 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **155** | **59.153** | **3.784** |
+| **Total** | | | **157** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.11.4] — 2026-11-30
+
+**Espejo sin borrar listas y subida de KDE neon.**
+
+2 cambios
+
+- Arreglo: al usar el espejo temporal (3.11.2), apt borraba las listas de paquetes de los repositorios oficiales y de terceros, y después no encontraba ningún paquete hasta la siguiente actualización normal. Ahora se conservan (`APT::Get::List-Cleanup=false`). Probado con el apt real
+- Subir de versión en KDE neon: si la versión nueva solo se ve como tu usuario (como pasa en neon), se abre la misma herramienta que el aviso "Actualización disponible" (`do-release-upgrade -m desktop -f DistUpgradeViewKDE`, como tu usuario). Sin escritorio gráfico, explica que se use el aviso o Discover
 
 ## [3.11.3] — 2026-11-29
 
