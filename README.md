@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.12.1-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.12.2-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -581,7 +581,7 @@ Fedora, openSUSE...). Tiene cinco opciones:
      | **Fedora y Red Hat** | **Fedora** (Workstation o KDE), **CentOS Stream**, **AlmaLinux** y **Rocky Linux** (compatibles con Red Hat, gratis). **Red Hat Enterprise Linux** pide iniciar sesión con una cuenta gratuita: el script explica cómo bajarla, abre la página y después la comprueba con la opción 3 |
      | **openSUSE** | **Tumbleweed** (siempre al día) y **Leap** (estable) |
      | **Independientes e históricas** | **Slackware** (la más antigua que sigue viva: se comprueba con MD5 y además con la **firma GPG oficial**), **Gentoo** (LiveGUI o mínima), **Void Linux** y **NixOS** |
-     | **Windows** | **Windows 11** y **Windows 10** en español latinoamericano, de la página oficial de Microsoft (enlace temporal que da la misma página) y verificadas con la **SHA-256 que publica Microsoft**. Grabadas con `dd` no arrancan, así que si las eliges en **1)** o **3)** se ponen solas en un pendrive con **Ventoy** (usa el que ya tenga Ventoy sin borrarlo, o instala Ventoy primero). Si Microsoft rechaza la descarga automática (pasa a veces, sobre todo con VPN), muestra la página y la suma para bajarla desde el navegador. Para activar Windows hace falta una licencia |
+     | **Windows** | **Windows 11** y **Windows 10** en español latinoamericano, de la página oficial de Microsoft (enlace temporal que da la misma página) y verificadas con la **SHA-256 que publica Microsoft**. **Solo se descargan** (también desde **1)**): grabadas con `dd` no arrancan; después se pasan al pendrive Ventoy (**4 → 2**). Con una ISO de Windows que ya tengas, **3)** ofrece ponerla en un pendrive con Ventoy. Si Microsoft rechaza la descarga automática (pasa a veces, sobre todo con VPN), muestra la página y la suma para bajarla desde el navegador. Para activar Windows hace falta una licencia |
 
      ![Sistemas para descargar](screenshots/31-usb-distros.png)
 
@@ -1034,7 +1034,7 @@ bash armar.sh   →   ubuntu-ultimate-tools.sh   debian-ultimate-tools.sh   arch
 
 ## 🔖 Versiones
 
-Versión actual: **3.12.1** (2026-11-30). Todos los cambios, contados por versión, están en
+Versión actual: **3.12.2** (2026-11-30). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 
