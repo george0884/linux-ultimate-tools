@@ -51,7 +51,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.11.4"
+UT_VERSION="3.11.5"
 UT_VERSION_DATE="2026-11-30"
 
 # ============================================================
@@ -3354,14 +3354,33 @@ release_upgrade() {
         echo -e "${YELLOW}  si hay una versión nueva ni bajarla. Prueba de nuevo más tarde.${NC}"
         return 1
     fi
-    if grep -q '^AVISO-VIEJO' <<< "$check"; then
+    # KDE neon publica primero su versión nueva como vista previa (la que ofrece su aviso con UseDevel, en la
+    # lista "-development"). Si la normal no la tiene, se mira esa lista
+    local -a devel_opt=()
+    if is_kde_neon && ! grep -q "^New release '" <<< "$check"; then
+        local devel_check
+        devel_check=$(LC_ALL=C sudo do-release-upgrade -c -d 2>&1)
+        echo "$devel_check" >> "$LOG_FILE"
+        if grep -q "^New release '" <<< "$devel_check"; then
+            echo -e "${YELLOW}⚠ KDE neon tiene la versión nueva solo como VISTA PREVIA (todavía no la publicó para todos):${NC}"
+            echo -e "${YELLOW}  $(grep "^New release '" <<< "$devel_check" | sed "s/New release '\(.*\)' available\./\1/")${NC}"
+            echo -e "${YELLOW}  Puede tener fallos. Lo seguro es esperar a que neon la publique (entonces aparece sola aquí).${NC}"
+            if confirm "${YELLOW}¿Subir igual a la vista previa?${NC}"; then
+                check=$devel_check
+                devel_opt=(-d)
+            else
+                return 2
+            fi
+        fi
+    fi
+    if [ ${#devel_opt[@]} -eq 0 ] && grep -q '^AVISO-VIEJO' <<< "$check"; then
         # El aviso salía de una copia vieja de la lista guardada por tu usuario; renovada, ya no hay versión nueva
         echo -e "${GREEN}✓ No hay una versión nueva publicada para tu sistema todavía${NC}"
         echo -e "${CYAN}ℹ El aviso de versión nueva venía de una lista vieja guardada en tu usuario: ya se renovó.${NC}"
         echo -e "${CYAN}  Cuando la versión nueva se publique de verdad, esta opción la va a encontrar.${NC}"
         return 0
     fi
-    if grep -q '^SOLO-USUARIO' <<< "$check"; then
+    if [ ${#devel_opt[@]} -eq 0 ] && grep -q '^SOLO-USUARIO' <<< "$check"; then
         # Ni con la lista renovada y copiada la ve root: la herramienta de subida (también la del aviso de neon,
         # que pasa a administrador con pkexec) fallaría con "No hay una versión de desarrollo de una LTS"
         echo -e "${GREEN}⬆ $(sed "s/^SOLO-USUARIO New release '\(.*\)' available\./Versión nueva vista por tu usuario: \1/" <<< "$check")${NC}"
@@ -3372,7 +3391,8 @@ release_upgrade() {
     fi
     if ! grep -q "^New release '" <<< "$check"; then
         echo -e "${GREEN}✓ No hay una versión nueva para subir: ya tienes la última que corresponde${NC}"
-        if [ "$prompt" = lts ]; then
+        # KDE neon solo sale sobre versiones LTS de Ubuntu: las intermedias no existen para neon
+        if [ "$prompt" = lts ] && ! is_kde_neon; then
             echo -e "${CYAN}ℹ Tu sistema sigue solo las versiones LTS (soporte de 5 años). La próxima LTS se ofrece cuando${NC}"
             echo -e "${CYAN}  sale su primera corrección (.1). Las versiones intermedias tienen 9 meses de soporte.${NC}"
             if confirm "${GREEN}¿Ofrecer también las versiones intermedias (no LTS)?${NC}"; then
@@ -3394,8 +3414,8 @@ release_upgrade() {
     # Modo escritorio (como el aviso de actualización de KDE neon); sin -m usa el modo servidor
     local mode=desktop
     has_desktop || mode=server
-    echo "[$(date '+%H:%M:%S')] \$ sudo do-release-upgrade -m $mode" >> "$LOG_FILE"
-    if sudo do-release-upgrade -m "$mode"; then
+    echo "[$(date '+%H:%M:%S')] \$ sudo do-release-upgrade -m $mode ${devel_opt[*]}" >> "$LOG_FILE"
+    if sudo do-release-upgrade -m "$mode" "${devel_opt[@]}"; then
         log_success "Subida de versión terminada: reinicia para usar la versión nueva"
     else
         log_error "do-release-upgrade no terminó. Sus registros están en /var/log/dist-upgrade/"
