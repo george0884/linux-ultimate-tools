@@ -87,8 +87,8 @@ USB_DISTROS=(
     "gentoo-min|Gentoo mínima (instalación por terminal)|gentoo|https://distfiles.gentoo.org/releases/amd64/autobuilds|install-amd64-minimal-[0-9TZ]+\\.iso"
     "void|Void Linux Xfce (independiente, sin systemd)|lista|https://repo-default.voidlinux.org/live/current|sha256sum.txt|void-live-x86_64-[0-9]+-xfce\\.iso"
     "nixos|NixOS (todo el sistema en un archivo de configuración)|nixos|graphical|nixos-graphical-.+-x86_64-linux\\.iso"
-    "#Windows|Windows 11 y 10 en español latinoamericano (solo descargar: para Ventoy o una máquina virtual)"
-    "windows11|Windows 11 en español latinoamericano (para Ventoy o máquina virtual)|windows|3813|windows11|Spanish (Mexico)|Win11_.*Spanish_?Mexico.*x64.*\\.iso"
+    "#Windows|Windows 11 y 10 en español latinoamericano (solo descargar)"
+    "windows11|Windows 11 en español latinoamericano|windows|3813|windows11|Spanish (Mexico)|Win11_.*Spanish_?Mexico.*x64.*\\.iso"
     "windows10|Windows 10 en español latinoamericano (sin soporte de Microsoft desde octubre de 2025)|windows|2618|windows10ISO|Spanish (Mexico)|Win10_.*Spanish_?Mexico.*x64.*\\.iso"
 )
 #@@ usb_download_dir
@@ -454,7 +454,6 @@ usb_resolve_download() {
                 echo -e "  A veces rechaza las descargas automáticas (sobre todo con VPN): prueba más tarde, o bájala"
                 echo -e "  desde ${BOLD}https://www.microsoft.com/es-mx/software-download/$b${NC} (idioma ${BOLD}Español (México)${NC}, 64 bits)."
                 [ -n "$h" ] && echo -e "  Suma oficial SHA-256: ${CYAN}${h,,}${NC}"
-                echo -e "  Para pasarla a tu pendrive Ventoy: ${BOLD}$(menu_n descargar) → 4 → 2 → copiar una ISO que ya tengo${NC} (se comprueba sola)."
                 if [ -t 1 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open &> /dev/null \
                     && confirm "${CYAN}¿Abro la página en el navegador?${NC}"; then
                     xdg-open "https://www.microsoft.com/es-mx/software-download/$b" &> /dev/null &
@@ -486,7 +485,7 @@ usb_resolve_download() {
 # Elige un sistema en dos pasos (familia y sistema); deja la línea de USB_DISTROS en USB_CHOSEN
 usb_choose_distro() {
     local groups=() entry group="" i choice shown=() names
-    # Ya elegido antes (Windows desde la opción 1 pasa a Ventoy sin volver a preguntar)
+    # Ya elegido antes (Windows en la opción 1 pasa a solo descargar sin volver a preguntar)
     if [ -n "${USB_PRESET:-}" ]; then
         USB_CHOSEN=$USB_PRESET
         return 0
@@ -537,7 +536,7 @@ usb_download_iso() {
     usb_choose_distro || return
     entry=$USB_CHOSEN
     IFS='|' read -r _ USB_CHOSEN_NAME _ <<< "$entry"
-    # Windows no arranca grabado con dd: usb_burn lo pone en un pendrive con Ventoy
+    # Windows no arranca grabado con dd: usb_burn solo la descarga
     [[ "$entry" == *"|windows|"* ]] && [ "${USB_FOR_DD:-false}" = true ] && return 3
     command -v curl &> /dev/null || { log_error "Falta curl para descargar"; return 1; }
     echo -e "${BLUE}🔍 Buscando la última versión y su suma oficial...${NC}"
@@ -644,10 +643,6 @@ usb_test_all() {
 # Busca ISOs en las carpetas habituales y deja la elegida en USB_ISO
 usb_pick_local_iso() {
     local isos=() i choice f path
-    if [ -n "${USB_ISO_PRESET:-}" ]; then
-        USB_ISO=$USB_ISO_PRESET USB_ISO_SHA=""
-        return 0
-    fi
     mapfile -t isos < <(find "$(usb_download_dir)" "$HOME" "$HOME/Escritorio" "$HOME/Desktop" /media /run/media \
         -maxdepth 3 -type f -iname '*.iso' -size +50M 2>/dev/null | sort -u)
     echo ""
@@ -832,8 +827,8 @@ usb_check_iso() {
     sig=$(dd if="$iso" bs=1 skip=510 count=2 2>/dev/null | od -An -tx1 | tr -d ' \n')
     echo -e "   Nombre del disco: ${CYAN}${label:-(sin nombre)}${NC}, tamaño ${CYAN}$(du -h "$iso" | cut -f1)${NC}"
     if [[ "$label" =~ ^(CCCOMA|CPBA|CCSA|CENA|ESD-ISO|J_CCSA|IR[0-9]) ]] || [[ "$(basename "$iso")" =~ [Ww]in(dows)?[0-9._-] ]]; then
-        # usb_burn la pone en un pendrive con Ventoy
-        return 3
+        log_error "Es una ISO de Windows: grabada con dd no arranca, por eso no se graba"
+        return 1
     fi
     if [ "$sig" != 55aa ]; then
         log_warning "Esta ISO no es 'híbrida': grabada con dd puede no arrancar desde USB"
@@ -930,7 +925,7 @@ create_usb_menu() {
         echo -e "para instalarla o probarla en cualquier PC. También sirve para solo descargarla."
         echo -e "${YELLOW}⚠ Al grabar, se borra todo lo que tenga el pendrive.${NC} El disco de tu sistema nunca aparece.\n"
         echo -e "  ${BLUE}1)${NC} 💿 Descargar un sistema y grabarlo en un pendrive"
-        echo -e "  ${BLUE}2)${NC} ⬇  Solo descargar la imagen ISO (para grabarla después, Ventoy o una máquina virtual)"
+        echo -e "  ${BLUE}2)${NC} ⬇  Solo descargar la imagen ISO (para grabarla después o usarla en una máquina virtual)"
         echo -e "  ${BLUE}3)${NC} 🔥 Grabar en un pendrive una ISO que ya tengo (la busco sola)"
         echo -e "  ${BLUE}4)${NC} 🧰 VENTOY: varios sistemas en un solo pendrive (live, con persistencia)"
         echo -e "  ${BLUE}5)${NC} 🧪 Probar que todas las descargas funcionen (no baja nada)"
@@ -954,8 +949,7 @@ usb_download_only() {
     usb_download_iso || return
     echo -e "\n${GREEN}✓ Lista: ${BOLD}$USB_ISO${NC}"
     if [[ "$USB_CHOSEN" == *"|windows|"* ]]; then
-        echo -e "${CYAN}💡 Para el pendrive Ventoy: opción $(menu_n descargar) → 4 → 2 → copiar una ISO que ya tengo.${NC}"
-        echo -e "${CYAN}   Para activar Windows hace falta una licencia (la descarga es gratis).${NC}"
+        echo -e "${CYAN}💡 Para activar Windows hace falta una licencia (la descarga es gratis).${NC}"
     else
         echo -e "${CYAN}💡 Para grabarla en un pendrive más tarde: opción $(menu_n descargar) → 3.${NC}"
     fi
@@ -971,7 +965,7 @@ usb_burn() {
         rc=$?
         if [ $rc -eq 3 ]; then
             # Windows no se graba con dd: en su lista dice "solo descargar", así que solo se descarga
-            echo -e "\n${CYAN}ℹ Windows no se graba directo en un pendrive: solo se descarga (después la pasas a Ventoy).${NC}"
+            echo -e "\n${CYAN}ℹ Windows no se graba directo en un pendrive: solo se descarga.${NC}"
             USB_FOR_DD=false USB_PRESET=$USB_CHOSEN usb_download_only
             return
         fi
@@ -981,10 +975,7 @@ usb_burn() {
     fi
 
     echo -e "\n${CYAN}💿 ISO:${NC} $USB_ISO"
-    usb_check_iso "$USB_ISO"
-    rc=$?
-    [ $rc -eq 3 ] && { usb_windows_ventoy copy "$USB_ISO"; return; }
-    [ $rc -eq 0 ] || return 1
+    usb_check_iso "$USB_ISO" || return 1
     # Las descargadas ya se comprobaron; las que ya tenías, ahora
     if [ "$option" = 3 ]; then
         usb_verify_local_iso "$USB_ISO" || return
@@ -1039,33 +1030,6 @@ usb_burn() {
     if [ -n "$USB_ISO_SHA" ] && confirm "${CYAN}¿Borrar la ISO descargada para liberar espacio?${NC}"; then
         rm -f -- "$USB_ISO" && log_success "ISO borrada"
     fi
-}
-#@@ usb_windows_ventoy
-
-# Windows desde la opción 1 o 3: grabada con dd no arranca, así que va a un pendrive con Ventoy.
-# Usa uno que ya tenga Ventoy (no se borra nada) o instala Ventoy en uno; después la baja o la copia ahí
-usb_windows_ventoy() {
-    local mode="$1" what="$2"
-    echo -e "\n${CYAN}ℹ Windows no arranca grabado directo en el pendrive (con dd): se pone con ${BOLD}Ventoy${NC}${CYAN}.${NC}"
-    echo -e "${CYAN}  El pendrive queda con Ventoy y Windows adentro, y le puedes sumar más sistemas cuando quieras.${NC}"
-    if [ -n "$(ventoy_candidates)" ]; then
-        echo -e "${GREEN}✓ Tienes un pendrive con Ventoy conectado: se agrega ahí (no se borra lo que tiene)${NC}"
-        confirm "${GREEN}¿Seguir?${NC}" || return 2
-    else
-        echo -e "${YELLOW}  Primero se instala Ventoy en el pendrive (se borra todo lo que tenga) y después se pone Windows.${NC}"
-        confirm "${GREEN}¿Seguir?${NC}" || return 2
-        VENTOY_SKIP_ADD=true ventoy_install || return
-        [ -n "$(ventoy_candidates)" ] || return 0
-    fi
-    ventoy_pick_and_mount || return
-    mkdir -p "$VENTOY_MNT/iso"
-    if [ "$mode" = download ]; then
-        USB_FOR_DD=false USB_PRESET=$what ventoy_add_download || return
-    else
-        USB_ISO_PRESET=$what ventoy_add_copy || return
-    fi
-    echo -e "${CYAN}💡 Para instalar: arranca la PC desde el pendrive y elige Windows en el menú de Ventoy.${NC}"
-    echo -e "${CYAN}   Para activar Windows hace falta una licencia.${NC}"
 }
 #@@ datos_ventoy_dir
 
@@ -1352,7 +1316,6 @@ ventoy_install() {
         echo -e "   y reinicia. Se hace una sola vez por PC.${NC}"
     fi
     sleep 2
-    [ "${VENTOY_SKIP_ADD:-false}" = true ] && return 0
     confirm "${CYAN}¿Agregar sistemas al pendrive ahora?${NC}" && ventoy_add
     return 0
 }
