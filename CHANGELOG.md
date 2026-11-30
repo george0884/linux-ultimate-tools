@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.12.1](#3121--2026-11-30) | 2026-11-30 | Windows en las opciones 1 y 3, con Ventoy | 1 | | |
 | [3.12.0](#3120--2026-11-30) | 2026-11-30 | Windows 11 y 10 para Ventoy | 1 | | |
 | [3.11.5](#3115--2026-11-30) | 2026-11-30 | Vista previa de KDE neon | 2 | | |
 | [3.11.4](#3114--2026-11-30) | 2026-11-30 | Espejo sin borrar listas y subida de KDE neon | 3 | | |
@@ -51,10 +52,18 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **161** | **59.153** | **3.784** |
+| **Total** | | | **162** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.12.1] — 2026-11-30
+
+**Windows en las opciones 1 y 3, con Ventoy.**
+
+1 cambio
+
+- Arreglo: elegir Windows en "Descargar un sistema y grabarlo" (1) terminaba en un error. Ahora, como Windows no arranca grabado con `dd`, se pone en un pendrive con Ventoy: si hay uno con Ventoy conectado se agrega ahí sin borrar nada; si no, se instala Ventoy (pidiendo BORRAR) y después se baja Windows directo al pendrive. Lo mismo con una ISO de Windows que ya tengas en "Grabar una ISO que ya tengo" (3): se comprueba con la suma de Microsoft y se copia al pendrive con Ventoy. Probado recorriendo los menús con el pendrive, Ventoy y Microsoft simulados: con y sin Ventoy, Microsoft rechazando el pedido, cancelando en BORRAR, solo descargar, y una ISO de Linux (sigue con `dd` como siempre)
 
 ## [3.12.0] — 2026-11-30
 
