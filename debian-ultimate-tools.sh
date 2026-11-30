@@ -540,7 +540,10 @@ apt_update_checked() {
             touch "$APT_SRC_TMP/sources.list"
             sed -i -E "s#https?://(archive|security|[a-z]{2}\.archive)\.ubuntu\.com/ubuntu/?#$mirror/#g" \
                 "$APT_SRC_TMP/sources.list" "$APT_SRC_TMP"/sources.list.d/* 2>/dev/null
-            APT_SRC_OPTS=(-o "Dir::Etc::sourcelist=$APT_SRC_TMP/sources.list" -o "Dir::Etc::sourceparts=$APT_SRC_TMP/sources.list.d")
+            # List-Cleanup=false: sin esto, apt borra las listas de los repositorios que no están en la copia
+            # (las oficiales) y después no encuentra ningún paquete hasta la próxima actualización normal
+            APT_SRC_OPTS=(-o APT::Get::List-Cleanup=false
+                -o "Dir::Etc::sourcelist=$APT_SRC_TMP/sources.list" -o "Dir::Etc::sourceparts=$APT_SRC_TMP/sources.list.d")
             start=$(wc -l < "$LOG_FILE" 2>/dev/null || echo 0)
             run_visible "Falló 'apt update'" sudo apt-get "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" \
                 -o Acquire::http::Timeout=20 -o Acquire::Retries=1 update

@@ -540,7 +540,10 @@ apt_update_checked() {
             touch "$APT_SRC_TMP/sources.list"
             sed -i -E "s#https?://(archive|security|[a-z]{2}\.archive)\.ubuntu\.com/ubuntu/?#$mirror/#g" \
                 "$APT_SRC_TMP/sources.list" "$APT_SRC_TMP"/sources.list.d/* 2>/dev/null
-            APT_SRC_OPTS=(-o "Dir::Etc::sourcelist=$APT_SRC_TMP/sources.list" -o "Dir::Etc::sourceparts=$APT_SRC_TMP/sources.list.d")
+            # List-Cleanup=false: sin esto, apt borra las listas de los repositorios que no están en la copia
+            # (las oficiales) y después no encuentra ningún paquete hasta la próxima actualización normal
+            APT_SRC_OPTS=(-o APT::Get::List-Cleanup=false
+                -o "Dir::Etc::sourcelist=$APT_SRC_TMP/sources.list" -o "Dir::Etc::sourceparts=$APT_SRC_TMP/sources.list.d")
             start=$(wc -l < "$LOG_FILE" 2>/dev/null || echo 0)
             run_visible "Falló 'apt update'" sudo apt-get "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" \
                 -o Acquire::http::Timeout=20 -o Acquire::Retries=1 update
@@ -3321,13 +3324,24 @@ release_upgrade() {
         return 1
     fi
     if grep -q '^SOLO-USUARIO' <<< "$check"; then
-        log_warning "La herramienta de subida no ve la versión nueva cuando corre como administrador"
-        if is_kde_neon; then
-            echo -e "${YELLOW}  Usa el aviso de KDE neon (\"Actualización disponible\" → Actualizar): hace la misma subida${NC}"
-            echo -e "${YELLOW}  con su ventana propia. Si no lo ves, cierra sesión, vuelve a entrar y espera unos minutos.${NC}"
-        else
-            echo -e "${YELLOW}  Prueba de nuevo en unos minutos; el detalle quedó en $LOG_FILE${NC}"
+        # Como administrador no se ve la versión nueva, pero como tu usuario sí. Es lo que hace el aviso de
+        # KDE neon: abre la herramienta como tu usuario (busca igual que tú) y ella pide la contraseña
+        echo -e "${GREEN}⬆ $(sed "s/^SOLO-USUARIO New release '\(.*\)' available\./Hay una versión nueva: \1/" <<< "$check")${NC}"
+        if [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] && [ -f "${DISTUPGRADE_KDE_VIEW:-/usr/lib/python3/dist-packages/DistUpgrade/DistUpgradeViewKDE.py}" ]; then
+            echo -e "${CYAN}ℹ Se abre la herramienta de subida de KDE neon (la misma del aviso \"Actualización disponible\"):${NC}"
+            echo -e "${CYAN}  pide tu contraseña en una ventana y guía cada paso. No cierres esta terminal mientras tanto.${NC}"
+            confirm "${GREEN}¿Abrirla ahora?${NC}" || return 2
+            echo "[$(date '+%H:%M:%S')] \$ do-release-upgrade -m desktop -f DistUpgradeViewKDE (como usuario)" >> "$LOG_FILE"
+            if do-release-upgrade -m desktop -f DistUpgradeViewKDE; then
+                log_success "La herramienta de subida terminó: si te lo pidió, reinicia para usar la versión nueva"
+                return 0
+            fi
+            log_error "La herramienta de subida no terminó. Sus registros están en /var/log/dist-upgrade/"
+            return 1
         fi
+        log_warning "La herramienta de subida no ve la versión nueva cuando corre como administrador"
+        echo -e "${YELLOW}  Usa el aviso de tu escritorio (\"Actualización disponible\" → Actualizar) o Discover:${NC}"
+        echo -e "${YELLOW}  hacen la misma subida con su ventana propia.${NC}"
         return 1
     fi
     if ! grep -q "^New release '" <<< "$check"; then
