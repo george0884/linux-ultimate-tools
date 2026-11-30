@@ -49,7 +49,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.11.5"
+UT_VERSION="3.12.0"
 UT_VERSION_DATE="2026-11-30"
 
 # ============================================================
@@ -9415,7 +9415,11 @@ boot_only_menu() {
 #   slackware: espejo oficial|patrón (suma MD5 y firma GPG oficial de Slackware)
 #   nixos:   variante|patrón (la última versión estable, de channels.nixos.org)
 #   enlace:  página de descarga|patrón (pide iniciar sesión: se explica cómo bajarla a mano)
+#   windows: código de la edición|página de Microsoft|idioma|patrón (enlace temporal de 24 h que da la misma
+#            API que usa la página; la suma SHA-256 de cada idioma está publicada en la página)
 # La subcarpeta de "carpeta" puede seguir con una ruta fija: "[0-9]+/isos/x86_64"
+# Navegador de Linux: así la página de Microsoft ofrece la ISO (a Windows le ofrece la herramienta)
+USB_WIN_UA="Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0"
 USB_DISTROS=(
     "#Ubuntu y sus derivadas|Ubuntu y sus sabores, KDE neon, Linux Mint, Zorin OS, Pop!_OS"
     "ubuntu|Ubuntu (GNOME), última LTS|ubuntu|releases|ubuntu-[0-9.]+-desktop-amd64\\.iso"
@@ -9468,6 +9472,9 @@ USB_DISTROS=(
     "gentoo-min|Gentoo mínima (instalación por terminal)|gentoo|https://distfiles.gentoo.org/releases/amd64/autobuilds|install-amd64-minimal-[0-9TZ]+\\.iso"
     "void|Void Linux Xfce (independiente, sin systemd)|lista|https://repo-default.voidlinux.org/live/current|sha256sum.txt|void-live-x86_64-[0-9]+-xfce\\.iso"
     "nixos|NixOS (todo el sistema en un archivo de configuración)|nixos|graphical|nixos-graphical-.+-x86_64-linux\\.iso"
+    "#Windows|Windows 11 y 10 en español latinoamericano (solo descargar: para Ventoy o una máquina virtual)"
+    "windows11|Windows 11 en español latinoamericano (para Ventoy o máquina virtual)|windows|3813|windows11|Spanish (Mexico)|Win11_.*Spanish_?Mexico.*x64.*\\.iso"
+    "windows10|Windows 10 en español latinoamericano (sin soporte de Microsoft desde octubre de 2025)|windows|2618|windows10ISO|Spanish (Mexico)|Win10_.*Spanish_?Mexico.*x64.*\\.iso"
 )
 
 usb_download_dir() {
@@ -9554,6 +9561,15 @@ usb_sorted() {
         base=${n##*/}
         [[ "$base" =~ $re ]] && printf '%s\t%s\n' "$(sed 's/[^0-9.]//g' <<< "$base")" "$n"
     done | sort -t$'\t' -k1,1V | cut -f2
+}
+
+# Suma SHA-256 de la ISO de 64 bits de un idioma, de la tabla que publica la página de Microsoft
+usb_windows_sum() {
+    local page="$1" lang re
+    re=$(sed 's/[][().*+?^$|]/\\&/g' <<< "$2")
+    curl -sSfL -m 30 -A "$USB_WIN_UA" "https://www.microsoft.com/en-us/software-download/$page" 2>/dev/null \
+        | sed 's/<[^>]*>/ /g; s/&nbsp;/ /g' | tr -s ' \n\t' ' ' \
+        | grep -oE "$re 64-bit[^0-9A-Fa-f]{0,40}[0-9A-Fa-f]{64}" | head -1 | grep -oE '[0-9A-Fa-f]{64}$'
 }
 
 # Deja en USB_ISO_URL, USB_ISO_FILE y USB_ISO_SHA la descarga elegida
@@ -9782,6 +9798,43 @@ usb_resolve_download() {
                 fi
                 url=""
             done ;;
+        windows)
+            # Como la página de Microsoft (y Fido, de Rufus): una sesión, la lista de idiomas y el enlace del
+            # idioma elegido. Microsoft a veces rechaza los pedidos automáticos (sobre todo con VPN)
+            local page_url="https://www.microsoft.com/en-us/software-download/$b" api sid skus sku_id links ms_err
+            api="https://www.microsoft.com/software-download-connector/api"
+            h=$(usb_windows_sum "$b" "$c")
+            if [ -n "$h" ]; then
+                sid=$(cat /proc/sys/kernel/random/uuid 2>/dev/null)
+                curl -sS -m 30 -A "$USB_WIN_UA" -o /dev/null \
+                    "https://vlscppe.microsoft.com/tags?org_id=y6jn8c31&session_id=$sid" 2>/dev/null
+                skus=$(curl -sSfL -m 30 -A "$USB_WIN_UA" -H "Referer: $page_url" \
+                    "$api/getskuinformationbyproductedition?profile=606624d44113&ProductEditionId=$a&SKU=undefined&friendlyFileName=undefined&Locale=en-US&sessionID=$sid" 2>/dev/null)
+                sku_id=$(sed 's/},{/}\n{/g' <<< "$skus" | grep -F "\"Language\":\"$c\"" \
+                    | grep -oE '"Id":"[0-9]+"' | head -1 | grep -oE '[0-9]+')
+                if [ -n "$sku_id" ]; then
+                    links=$(curl -sSfL -m 30 -A "$USB_WIN_UA" -H "Referer: $page_url" \
+                        "$api/GetProductDownloadLinksBySku?profile=606624d44113&ProductEditionId=undefined&SKU=$sku_id&friendlyFileName=undefined&Locale=en-US&sessionID=$sid" 2>/dev/null \
+                        | sed 's/\\u0026/\&/g; s#\\/#/#g')
+                    url=$(grep -oE '"Uri":"[^"]+"' <<< "$links" | cut -d'"' -f4 | grep -i 'x64' | head -1)
+                    iso=$(basename "${url%%\?*}")
+                    [ -n "$url" ] && [[ "$iso" == *.iso ]] && picked="$h $iso"
+                fi
+                ms_err=$(grep -oE '"Value":"[^"]+"' <<< "$skus$links" | head -1 | cut -d'"' -f4)
+            fi
+            if [ -z "$picked" ]; then
+                [ -n "$ms_err" ] && echo "[$(date '+%H:%M:%S')] Microsoft ($b): $ms_err" >> "$LOG_FILE"
+                log_error "Microsoft no entregó el enlace de descarga${ms_err:+ (respondió: $ms_err)}"
+                echo -e "  A veces rechaza las descargas automáticas (sobre todo con VPN): prueba más tarde, o bájala"
+                echo -e "  desde ${BOLD}https://www.microsoft.com/es-mx/software-download/$b${NC} (idioma ${BOLD}Español (México)${NC}, 64 bits)."
+                [ -n "$h" ] && echo -e "  Suma oficial SHA-256: ${CYAN}${h,,}${NC}"
+                echo -e "  Después agrégala al pendrive: ${BOLD}$(menu_n descargar) → 4 → 2 → copiar una ISO que ya tengo${NC} (se comprueba sola)."
+                if [ -t 1 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open &> /dev/null \
+                    && confirm "${CYAN}¿Abro la página en el navegador?${NC}"; then
+                    xdg-open "https://www.microsoft.com/es-mx/software-download/$b" &> /dev/null &
+                fi
+                return 1
+            fi ;;
         enlace)
             echo -e "\n${YELLOW}ℹ ${name%% (*} se baja con una cuenta gratuita de su sitio${NC} (hay que iniciar sesión, por eso"
             echo -e "  no la puedo descargar sola). Pasos:"
@@ -9851,6 +9904,10 @@ usb_download_iso() {
     usb_choose_distro || return
     entry=$USB_CHOSEN
     IFS='|' read -r _ USB_CHOSEN_NAME _ <<< "$entry"
+    if [[ "$entry" == *"|windows|"* ]] && [ "${USB_FOR_DD:-false}" = true ]; then
+        log_error "Windows no arranca grabado con dd: elige 2 (solo descargar) o 4 (Ventoy → Agregar sistemas)"
+        return 1
+    fi
     command -v curl &> /dev/null || { log_error "Falta curl para descargar"; return 1; }
     echo -e "${BLUE}🔍 Buscando la última versión y su suma oficial...${NC}"
     usb_resolve_download "$entry" || return 1
@@ -9997,6 +10054,7 @@ usb_entry_pattern() {
         sf) echo "$c" ;;
         # fijo: neon-user-current.iso también reconoce las fechadas (neon-user-20261101-0700.iso)
         fijo) sed -e 's/[.]/\\./g' -e 's/[Cc]urrent/.*/' <<< "$b" ;;
+        windows) echo "$d" ;;
         *) echo "$b" ;;
     esac
 }
@@ -10036,6 +10094,9 @@ usb_official_sum_for() {
                 curl -sSfL -m 30 "https://downloads.sourceforge.net/project/$a/${url%/download}.$d" 2>/dev/null \
                     | usb_first_hash | grep . && return 0
             fi ;;
+        windows)
+            # Microsoft publica solo la suma de la versión actual
+            usb_windows_sum "$b" "$c" | tr 'A-F' 'a-f' | grep . && return 0 ;;
         *)
             # El resto: solo si es la versión que se descargaría hoy
             ( usb_resolve_download "$entry" > /dev/null 2>&1 && [ "$USB_ISO_FILE" = "$name" ] && echo "$USB_ISO_SHA" ) \
@@ -10245,12 +10306,17 @@ usb_download_only() {
     USB_ISO="" USB_ISO_SHA=""
     usb_download_iso || return
     echo -e "\n${GREEN}✓ Lista: ${BOLD}$USB_ISO${NC}"
-    echo -e "${CYAN}💡 Para grabarla en un pendrive más tarde: opción $(menu_n descargar) → 3.${NC}"
+    if [[ "$USB_CHOSEN" == *"|windows|"* ]]; then
+        echo -e "${CYAN}💡 Para el pendrive Ventoy: opción $(menu_n descargar) → 4 → 2 → copiar una ISO que ya tengo.${NC}"
+        echo -e "${CYAN}   Para activar Windows hace falta una licencia (la descarga es gratis).${NC}"
+    else
+        echo -e "${CYAN}💡 Para grabarla en un pendrive más tarde: opción $(menu_n descargar) → 3.${NC}"
+    fi
 }
 
 # 20 → 1 (descargar y grabar) o 20 → 3 (grabar una ISO que ya tienes)
 usb_burn() {
-    local option="$1"
+    local option="$1" USB_FOR_DD=true
     USB_ISO="" USB_ISO_SHA=""
     if [ "$option" = 1 ]; then
         usb_download_iso || return

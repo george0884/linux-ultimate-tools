@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.12.0](#3120--2026-11-30) | 2026-11-30 | Windows 11 y 10 para Ventoy | 1 | | |
 | [3.11.5](#3115--2026-11-30) | 2026-11-30 | Vista previa de KDE neon | 2 | | |
 | [3.11.4](#3114--2026-11-30) | 2026-11-30 | Espejo sin borrar listas y subida de KDE neon | 3 | | |
 | [3.11.3](#3113--2026-11-29) | 2026-11-29 | KDE neon: apt full-upgrade, como su documentación | 2 | | |
@@ -50,10 +51,18 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **160** | **59.153** | **3.784** |
+| **Total** | | | **161** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.12.0] — 2026-11-30
+
+**Windows 11 y 10 para Ventoy.**
+
+1 cambio
+
+- Descargar sistemas: nueva familia **Windows** con Windows 11 y Windows 10 en español latinoamericano, para Ventoy o una máquina virtual. Se baja de Microsoft con el mismo enlace temporal que da su página (como Fido, de Rufus) y se verifica con la SHA-256 que Microsoft publica para ese idioma. También sirve "Ventoy → Agregar sistemas" (baja directo al pendrive) y comprobar una ISO de Windows que ya tengas. No se ofrece grabarla con `dd` (no arrancaría). Si Microsoft rechaza el pedido automático, muestra la página en español y la suma oficial para bajarla desde el navegador
 
 ## [3.11.5] — 2026-11-30
 
