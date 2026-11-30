@@ -14,7 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
-| [3.12.2](#3122--2026-11-30) | 2026-11-30 | Windows en la opción 1: solo descargar | 1 | | |
+| [3.12.2](#3122--2026-11-30) | 2026-11-30 | Windows solo se descarga; sin Ventoy en la descarga | 2 | | |
 | [3.12.1](#3121--2026-11-30) | 2026-11-30 | Windows en las opciones 1 y 3, con Ventoy | 1 | | |
 | [3.12.0](#3120--2026-11-30) | 2026-11-30 | Windows 11 y 10 para Ventoy | 1 | | |
 | [3.11.5](#3115--2026-11-30) | 2026-11-30 | Vista previa de KDE neon | 2 | | |
@@ -53,18 +53,19 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **163** | **59.153** | **3.784** |
+| **Total** | | | **164** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
 
 ## [3.12.2] — 2026-11-30
 
-**Windows en la opción 1: solo descargar.**
+**Windows solo se descarga; sin Ventoy en la descarga.**
 
-1 cambio
+2 cambios
 
-- Elegir Windows en "Descargar un sistema y grabarlo" (1) ahora solo la descarga, como dice su lista ("solo descargar"), sin preguntar por Ventoy. Al final indica cómo pasarla al pendrive Ventoy (4 → 2). Probado recorriendo los menús: con y sin pendrive Ventoy conectado, y con Microsoft rechazando el pedido
+- Elegir Windows en "Descargar un sistema y grabarlo" (1) ahora solo la descarga, como dice su lista ("solo descargar"), sin preguntar por Ventoy. Se quitó lo que hacía la 3.12.1 (llevarla a un pendrive con Ventoy desde las opciones 1 y 3): una ISO de Windows en "Grabar una ISO que ya tengo" (3) solo avisa que con `dd` no arranca
+- La descarga de ISOs ya no menciona Ventoy en ningún sistema (nombres de la lista, consejos al terminar y avisos): Ventoy tiene su propia opción (4), desde donde se puede bajar cualquier sistema, Windows incluido, directo al pendrive. Probado recorriendo los menús: 1 y 2 con Windows (con y sin pendrive Ventoy conectado), Microsoft rechazando el pedido, 3 con una ISO de Windows y 4 → Agregar → Windows
 
 ## [3.12.1] — 2026-11-30
 

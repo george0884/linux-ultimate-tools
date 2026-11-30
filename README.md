@@ -40,7 +40,7 @@ el escritorio** y adaptan sus opciones:
 - ⚡ **Cambiar de kernel** (Liquorix, XanMod, oficial LTS/HWE, backports...) y **reparar o personalizar GRUB**
 - 🎮 **Optimizar** GPU, RAM, red, DNS y energía, o aplicar un **perfil automático** (gaming, productividad...)
 - 📦 **Instalar** software popular, la terminal Alacritty y el tema **Tokyo Night** para KDE Plasma y GNOME, o **un escritorio completo**
-- 💿 **Descargar sistemas y crear un USB de instalación**: descarga la imagen ISO oficial de más de 40 sistemas (Ubuntu, Mint, Zorin, Pop!_OS, Debian, MX, Kali, Arch, Manjaro, CachyOS, Fedora, AlmaLinux, Rocky, openSUSE, Slackware, Gentoo, NixOS... y también **Windows 11 y 10** para Ventoy), la verifica y la graba en un pendrive sin riesgo de borrar otro disco, o solo la descarga. Con **Ventoy**, varios sistemas en un mismo pendrive, con persistencia
+- 💿 **Descargar sistemas y crear un USB de instalación**: descarga la imagen ISO oficial de más de 40 sistemas (Ubuntu, Mint, Zorin, Pop!_OS, Debian, MX, Kali, Arch, Manjaro, CachyOS, Fedora, AlmaLinux, Rocky, openSUSE, Slackware, Gentoo, NixOS... y también **Windows 11 y 10**), la verifica y la graba en un pendrive sin riesgo de borrar otro disco, o solo la descarga. Con **Ventoy**, varios sistemas en un mismo pendrive, con persistencia
 - ↩️ **Deshacer** cualquier cambio o **revertir** a la distribución original
 - 🖥️ **Ver** toda la información del sistema y del hardware, con fastfetch e inxi sin instalar
 
@@ -563,7 +563,7 @@ sin riesgo de borrar el disco equivocado. Funciona en todas las distribuciones (
 Fedora, openSUSE...). Tiene cinco opciones:
 
 - **1) Descargar un sistema y grabarlo en un pendrive.**
-- **2) Solo descargar la imagen ISO**, para grabarla después, usarla con Ventoy o en una máquina virtual.
+- **2) Solo descargar la imagen ISO**, para grabarla después o usarla en una máquina virtual.
 - **3) Grabar en un pendrive una ISO que ya tengo.**
 - **4) Ventoy**: varios sistemas en un solo pendrive, con persistencia (ver más abajo).
 - **5) Probar que todas las descargas funcionen**: revisa los más de 40 sistemas (encuentra cada ISO y su suma oficial y comprueba que el archivo esté en el servidor) sin bajar nada. Si una distribución cambió de lugar sus descargas, aparece con ✗: avísanos en Issues.
@@ -581,7 +581,7 @@ Fedora, openSUSE...). Tiene cinco opciones:
      | **Fedora y Red Hat** | **Fedora** (Workstation o KDE), **CentOS Stream**, **AlmaLinux** y **Rocky Linux** (compatibles con Red Hat, gratis). **Red Hat Enterprise Linux** pide iniciar sesión con una cuenta gratuita: el script explica cómo bajarla, abre la página y después la comprueba con la opción 3 |
      | **openSUSE** | **Tumbleweed** (siempre al día) y **Leap** (estable) |
      | **Independientes e históricas** | **Slackware** (la más antigua que sigue viva: se comprueba con MD5 y además con la **firma GPG oficial**), **Gentoo** (LiveGUI o mínima), **Void Linux** y **NixOS** |
-     | **Windows** | **Windows 11** y **Windows 10** en español latinoamericano, de la página oficial de Microsoft (enlace temporal que da la misma página) y verificadas con la **SHA-256 que publica Microsoft**. **Solo se descargan** (también desde **1)**): grabadas con `dd` no arrancan; después se pasan al pendrive Ventoy (**4 → 2**). Con una ISO de Windows que ya tengas, **3)** ofrece ponerla en un pendrive con Ventoy. Si Microsoft rechaza la descarga automática (pasa a veces, sobre todo con VPN), muestra la página y la suma para bajarla desde el navegador. Para activar Windows hace falta una licencia |
+     | **Windows** | **Windows 11** y **Windows 10** en español latinoamericano, de la página oficial de Microsoft (enlace temporal que da la misma página) y verificadas con la **SHA-256 que publica Microsoft**. **Solo se descargan** (también si las eliges en **1)**): grabadas con `dd` no arrancan. Si Microsoft rechaza la descarga automática (pasa a veces, sobre todo con VPN), muestra la página y la suma para bajarla desde el navegador. Para activar Windows hace falta una licencia |
 
      ![Sistemas para descargar](screenshots/31-usb-distros.png)
 
@@ -592,7 +592,7 @@ Fedora, openSUSE...). Tiene cinco opciones:
      `.sha256`, `.sha512sum`, `CHECKSUM`...), con la **lista oficial** si es de una distribución de la lista (también versiones anteriores de
      Ubuntu), o pegando la suma que publica el sitio de tu distribución. Si no coincide, no se graba; si no hay
      suma, puedes grabarla igual (avisa) o volver.
-   - Revisa que sirva para `dd`: las ISO de **Windows** no arrancan así (se ponen solas en un pendrive con Ventoy) y las que no
+   - Revisa que sirva para `dd`: las ISO de **Windows** no arrancan así (no se graban) y las que no
      son "híbridas" piden confirmación.
 2. **Elige el pendrive:** solo aparecen **discos USB y tarjetas SD**. **Nunca** el disco del sistema, ni uno con algo
    del sistema montado (raíz, `/boot`, `/home`, swap, el propio Live USB). Si no hay ninguno conectado, **espera a que
