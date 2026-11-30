@@ -454,7 +454,7 @@ usb_resolve_download() {
                 echo -e "  A veces rechaza las descargas automáticas (sobre todo con VPN): prueba más tarde, o bájala"
                 echo -e "  desde ${BOLD}https://www.microsoft.com/es-mx/software-download/$b${NC} (idioma ${BOLD}Español (México)${NC}, 64 bits)."
                 [ -n "$h" ] && echo -e "  Suma oficial SHA-256: ${CYAN}${h,,}${NC}"
-                echo -e "  Después usa ${BOLD}$(menu_n descargar) → 3${NC} y elígela: se pone en un pendrive con Ventoy y se comprueba sola."
+                echo -e "  Para pasarla a tu pendrive Ventoy: ${BOLD}$(menu_n descargar) → 4 → 2 → copiar una ISO que ya tengo${NC} (se comprueba sola)."
                 if [ -t 1 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open &> /dev/null \
                     && confirm "${CYAN}¿Abro la página en el navegador?${NC}"; then
                     xdg-open "https://www.microsoft.com/es-mx/software-download/$b" &> /dev/null &
@@ -969,7 +969,12 @@ usb_burn() {
     if [ "$option" = 1 ]; then
         usb_download_iso
         rc=$?
-        [ $rc -eq 3 ] && { usb_windows_ventoy download "$USB_CHOSEN"; return; }
+        if [ $rc -eq 3 ]; then
+            # Windows no se graba con dd: en su lista dice "solo descargar", así que solo se descarga
+            echo -e "\n${CYAN}ℹ Windows no se graba directo en un pendrive: solo se descarga (después la pasas a Ventoy).${NC}"
+            USB_FOR_DD=false USB_PRESET=$USB_CHOSEN usb_download_only
+            return
+        fi
         [ $rc -eq 0 ] || return $rc
     else
         usb_pick_local_iso || return
