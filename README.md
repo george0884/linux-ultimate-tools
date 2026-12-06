@@ -36,7 +36,7 @@ el escritorio** y adaptan sus opciones:
 
 - 🗑️ **Eliminar** las apps preinstaladas: las conocidas de tu sabor y **todas las demás que detecta en el menú** y en
   Flatpak (con un seguro que nunca quita piezas del escritorio)
-- 🗂️ **Orígenes del software** (Ubuntu y derivadas): activar main, universe, restricted, multiverse y el código
+- 🗂️ **Orígenes del software** (Ubuntu y sus sabores oficiales): activar main, universe, restricted, multiverse y el código
   fuente, y elegir el servidor de descarga, comprobando que cada repositorio exista y con vuelta atrás
 - 🛡️ **Auditar la seguridad** con Lynis y linaudit (puntaje y consejos) y llevar un registro de auditoría
 - ⚡ **Cambiar de kernel** (Liquorix, XanMod, oficial LTS/HWE, backports...) y **reparar o personalizar GRUB**
@@ -87,7 +87,7 @@ documento los números son los de Ubuntu; en Debian y Arch son estos:
 | Opción | Ubuntu | Debian y Arch |
 |---|---:|---:|
 | Actualizar | 1 | 1 |
-| Orígenes del software (repositorios de Ubuntu) | 2 | — |
+| Orígenes del software (solo Ubuntu y sus sabores) | 2 | — |
 | Auditoría, Información, Eliminar apps | 3–5 | 2–4 |
 | Eliminación nuclear de Snap | 6 | — |
 | Quitar accesos directos | 7 | 5 |
@@ -258,8 +258,11 @@ también las versiones intermedias.
 ## 🗂️ Orígenes del software (opción 2)
 
 Lo mismo que la ventana **"Orígenes del software"** de Ubuntu, desde la terminal: qué repositorios oficiales de
-Ubuntu usa tu sistema y de qué servidor se descargan. Sirve en **Ubuntu y todos sus sabores, Linux Mint, Pop!_OS y
-KDE neon** (solo en el script de Ubuntu).
+Ubuntu usa tu sistema y de qué servidor se descargan. **Solo en Ubuntu y sus sabores oficiales** de Canonical
+(Kubuntu, Xubuntu, Lubuntu, Ubuntu MATE, Ubuntu Budgie, Ubuntu Studio...). En **KDE neon, Linux Mint, Pop!_OS** y las
+demás derivadas aparece en gris con "(no aplica en …)": manejan sus repositorios a su manera y tocarlos puede
+romperlas; si la eliges igual, no cambia nada y te dice qué herramienta usar (en neon, Discover → Configuración;
+en Mint, "Fuentes de software"; en Pop!_OS, Pop!_Shop → Repositorios).
 
 | Opción | Qué hace |
 |---|---|
@@ -272,11 +275,11 @@ KDE neon** (solo en el script de Ubuntu).
 | **7** Guardar los cambios | Comprueba en el servidor que **exista cada repositorio** (cada versión, componente y código fuente), muestra qué cambia en cada archivo, guarda una **copia** y actualiza la lista de paquetes. Si los repositorios de Ubuntu no responden con el cambio, **vuelve solo a como estaba** |
 | **8** Volver atrás | Deja las fuentes como estaban antes del último cambio (aparece cuando hay una copia) |
 
-- Solo toca las entradas **oficiales de Ubuntu**: los repositorios propios de Linux Mint, KDE neon y Pop!_OS, los
-  PPAs y los de terceros (Docker, Chrome...) quedan como están. El servidor de seguridad (`security.ubuntu.com`)
-  no cambia al elegir otro servidor, igual que en la ventana de Ubuntu.
-- Lee y escribe los dos formatos: el de una línea por repositorio (`sources.list`, `*.list`, Ubuntu 22.04 y
-  anteriores, Linux Mint) y el de Ubuntu 24.04 en adelante (`*.sources`, también Pop!_OS y KDE neon).
+- Solo toca las entradas **oficiales de Ubuntu**: los PPAs y los repositorios de terceros (Docker, Chrome...) quedan
+  como están. El servidor de seguridad (`security.ubuntu.com`) no cambia al elegir otro servidor, igual que en la
+  ventana de Ubuntu.
+- Lee y escribe los dos formatos: el de una línea por repositorio (`sources.list`, Ubuntu 22.04 y anteriores) y el
+  de Ubuntu 24.04 en adelante (`ubuntu.sources`).
 - Las copias quedan en `~/.local/share/ubuntu-ultimate-tools/origenes-copias/`.
 
 ## 🌐 Red, DNS y drivers (opción 18)
