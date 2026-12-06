@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.12.2-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.13.0-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -25,8 +25,8 @@
 | `debian-ultimate-tools.sh` — **Debian Ultimate Tools** (beta) | Debian 12/13 y derivadas (LMDE, MX Linux, Kali, GoldenDog...) |
 | `arch-ultimate-tools.sh` — **Arch Ultimate Tools** (beta) | Arch, Manjaro, EndeavourOS, CachyOS, Garuda... |
 
-Los tres tienen el **mismo menú, numerado seguido** (Debian y Arch no tienen las opciones de Snap ni los perfiles,
-así que desde la 5 sus números van uno o dos por debajo: ver la [tabla](#-versiones-beta-para-debian-y-arch)).
+Los tres tienen el **mismo menú, numerado seguido** (Debian y Arch no tienen Orígenes del software, las opciones de
+Snap ni los perfiles, así que desde la 2 sus números van uno, dos o tres por debajo: ver la [tabla](#-versiones-beta-para-debian-y-arch)).
 Cada uno **detecta la distribución**, y si abres el que no
 corresponde te dice cuál usar y ofrece abrirlo. El menú de arranque (GRUB y EFI) y crear un USB de instalación
 sirven también en Fedora, openSUSE y otras.
@@ -36,6 +36,8 @@ el escritorio** y adaptan sus opciones:
 
 - 🗑️ **Eliminar** las apps preinstaladas: las conocidas de tu sabor y **todas las demás que detecta en el menú** y en
   Flatpak (con un seguro que nunca quita piezas del escritorio)
+- 🗂️ **Orígenes del software** (Ubuntu y derivadas): activar main, universe, restricted, multiverse y el código
+  fuente, y elegir el servidor de descarga, comprobando que cada repositorio exista y con vuelta atrás
 - 🛡️ **Auditar la seguridad** con Lynis y linaudit (puntaje y consejos) y llevar un registro de auditoría
 - ⚡ **Cambiar de kernel** (Liquorix, XanMod, oficial LTS/HWE, backports...) y **reparar o personalizar GRUB**
 - 🎮 **Optimizar** GPU, RAM, red, DNS y energía, o aplicar un **perfil automático** (gaming, productividad...)
@@ -71,7 +73,7 @@ el escritorio** y adaptan sus opciones:
 | **KDE neon** | KDE Plasma | Se reconoce como KDE neon (no como Kubuntu): se actualiza (opción 1) como indica su documentación: `apt update` y `apt full-upgrade` (nunca `apt upgrade`), mostrando antes qué se quita o vuelve a la versión que neon fija, y no se le ofrece el PPA de Kubuntu |
 
 El sabor se detecta por su meta-paquete (`kubuntu-desktop`, `xubuntu-desktop`...). Si lo quitaste con la
-opción 13, se reconoce por su escritorio. Las opciones que no aplican a tu escritorio lo explican y no hacen nada.
+opción 14, se reconoce por su escritorio. Las opciones que no aplican a tu escritorio lo explican y no hacen nada.
 
 ---
 
@@ -84,26 +86,28 @@ documento los números son los de Ubuntu; en Debian y Arch son estos:
 
 | Opción | Ubuntu | Debian y Arch |
 |---|---:|---:|
-| Actualizar, Auditoría, Información, Eliminar apps | 1–4 | 1–4 |
-| Eliminación nuclear de Snap | 5 | — |
-| Quitar accesos directos | 6 | 5 |
-| Software opcional | 7 | 6 |
-| Alacritty | 8 | 7 |
-| Tema del escritorio | 9 | 8 |
-| Reinstalar Snap | 10 | — |
-| Deshacer optimizaciones | 11 | 9 |
-| Revertir | 12 | 10 |
-| Configurar sistema | 13 | 11 |
-| GPU | 14 | 12 |
-| Kernel | 15 | 13 |
-| RAM | 16 | 14 |
-| Red | 17 | 15 |
-| Periféricos | 18 | 16 |
-| Energía | 19 | 17 |
-| Perfiles automáticos | 20 | — |
-| Arranque | 21 | 18 |
-| Descargar sistemas y crear USB | 22 | 19 |
-| Apagar / Reiniciar | 23 | 20 |
+| Actualizar | 1 | 1 |
+| Orígenes del software (repositorios de Ubuntu) | 2 | — |
+| Auditoría, Información, Eliminar apps | 3–5 | 2–4 |
+| Eliminación nuclear de Snap | 6 | — |
+| Quitar accesos directos | 7 | 5 |
+| Software opcional | 8 | 6 |
+| Alacritty | 9 | 7 |
+| Tema del escritorio | 10 | 8 |
+| Reinstalar Snap | 11 | — |
+| Deshacer optimizaciones | 12 | 9 |
+| Revertir | 13 | 10 |
+| Configurar sistema | 14 | 11 |
+| GPU | 15 | 12 |
+| Kernel | 16 | 13 |
+| RAM | 17 | 14 |
+| Red | 18 | 15 |
+| Periféricos | 19 | 16 |
+| Energía | 20 | 17 |
+| Perfiles automáticos | 21 | — |
+| Arranque | 22 | 18 |
+| Descargar sistemas y crear USB | 23 | 19 |
+| Apagar / Reiniciar | 24 | 20 |
 
 Los mensajes del script siempre dicen el número que corresponde al script que estás usando.
 
@@ -211,7 +215,7 @@ Para no buscar: `UT_SIN_ACTUALIZAR=1 ./ubuntu-ultimate-tools.sh`.
 
 ## 🚀 Perfiles automáticos
 
-Aplican varias optimizaciones de una vez, sin preguntas intermedias. Se eligen desde el menú (opción 20)
+Aplican varias optimizaciones de una vez, sin preguntas intermedias. Se eligen desde el menú (opción 21)
 o desde la terminal. Por ahora solo en el script de Ubuntu:
 
 ```bash
@@ -234,8 +238,8 @@ o desde la terminal. Por ahora solo en el script de Ubuntu:
 - El perfil `gaming` omite Liquorix si Secure Boot está activado (y `gaming-extremo`, XanMod).
 - **`gaming-extremo` no es CachyOS**: CachyOS además recompila *todo* el sistema para tu procesador, y eso no se
   puede copiar en Ubuntu. Lo que no está en tus repositorios oficiales (ananicy-cpp, sched-ext) se omite con un aviso:
-  no se usan PPAs experimentales. Todos sus ajustes se deshacen en **11 → 14** (o en 11 → 5, con el resto); los
-  programas, en 11 → 1. Para algo más "pelado", aplica antes el perfil `minimalista`.
+  no se usan PPAs experimentales. Todos sus ajustes se deshacen en **12 → 14** (o en 12 → 5, con el resto); los
+  programas, en 12 → 1. Para algo más "pelado", aplica antes el perfil `minimalista`.
 - El perfil `minimalista` copia antes los perfiles de Firefox/Thunderbird del snap para no perder marcadores.
 
 ---
@@ -251,7 +255,31 @@ Antes de subir avisa qué conviene hacer (copia de tus archivos, PC enchufada, n
 un reinicio pendiente. Ubuntu LTS se ofrece cuando sale la .1 de la siguiente LTS; si quieres, se pueden activar
 también las versiones intermedias.
 
-## 🌐 Red, DNS y drivers (opción 17)
+## 🗂️ Orígenes del software (opción 2)
+
+Lo mismo que la ventana **"Orígenes del software"** de Ubuntu, desde la terminal: qué repositorios oficiales de
+Ubuntu usa tu sistema y de qué servidor se descargan. Sirve en **Ubuntu y todos sus sabores, Linux Mint, Pop!_OS y
+KDE neon** (solo en el script de Ubuntu).
+
+| Opción | Qué hace |
+|---|---|
+| **1** main | Software libre y abierto mantenido por Canonical. Siempre activo: ahí está el sistema base |
+| **2** universe | Software libre y abierto mantenido por la comunidad |
+| **3** restricted | Controladores privativos para dispositivos |
+| **4** multiverse | Software restringido por copyright o cuestiones legales |
+| **5** Código fuente | Agrega o quita los repositorios `deb-src` |
+| **6** Descargar desde | **Servidor principal** (`archive.ubuntu.com`), el **de tu país** (según tu idioma, por ejemplo `ar.archive.ubuntu.com`) u **otro espejo** que escribas. Antes de aceptarlo comprueba que responda y tenga tu versión |
+| **7** Guardar los cambios | Comprueba en el servidor que **exista cada repositorio** (cada versión, componente y código fuente), muestra qué cambia en cada archivo, guarda una **copia** y actualiza la lista de paquetes. Si los repositorios de Ubuntu no responden con el cambio, **vuelve solo a como estaba** |
+| **8** Volver atrás | Deja las fuentes como estaban antes del último cambio (aparece cuando hay una copia) |
+
+- Solo toca las entradas **oficiales de Ubuntu**: los repositorios propios de Linux Mint, KDE neon y Pop!_OS, los
+  PPAs y los de terceros (Docker, Chrome...) quedan como están. El servidor de seguridad (`security.ubuntu.com`)
+  no cambia al elegir otro servidor, igual que en la ventana de Ubuntu.
+- Lee y escribe los dos formatos: el de una línea por repositorio (`sources.list`, `*.list`, Ubuntu 22.04 y
+  anteriores, Linux Mint) y el de Ubuntu 24.04 en adelante (`*.sources`, también Pop!_OS y KDE neon).
+- Las copias quedan en `~/.local/share/ubuntu-ultimate-tools/origenes-copias/`.
+
+## 🌐 Red, DNS y drivers (opción 18)
 
 - **DNS**: Cloudflare, Cloudflare con bloqueo de malware, Google, Quad9 o AdGuard (bloquea anuncios), con DNS
   cifrado cuando el servidor lo permite. También puede **medir cuál responde más rápido** desde tu conexión.
@@ -265,7 +293,7 @@ también las versiones intermedias.
 
 ---
 
-## 💾 Memoria RAM y swap (opción 16)
+## 💾 Memoria RAM y swap (opción 17)
 
 ![Memoria RAM y swap](screenshots/30-ram-y-swap.png)
 
@@ -284,7 +312,7 @@ primer cambio (`/etc/fstab.antes-de-ultimate-tools`).
 
 ---
 
-## 🔋 Energía y rendimiento (opción 19)
+## 🔋 Energía y rendimiento (opción 20)
 
 Perfiles rendimiento / equilibrado / ahorro, TLP para portátiles, activar o desactivar el indexador
 de archivos Baloo, y herramientas de juego: GameMode, MangoHud, Steam y Proton-GE.
@@ -298,16 +326,16 @@ Shift derecho + F12 oculta el panel · Shift izquierdo + F2 pausa/reanuda la gra
 - **Steam**: se instala el `.deb` oficial de Valve y se activan las librerías de 32 bits (`i386`) que necesitan
   Steam y los juegos, incluida la parte de 32 bits del driver de NVIDIA si lo usas.
 - **Proton** viene dentro de Steam. El script lo activa para **todos los juegos** (Proton Experimental):
-  si Steam todavía no se abrió nunca, ábrelo una vez, inicia sesión, ciérralo y usa la opción 19 → 6;
+  si Steam todavía no se abrió nunca, ábrelo una vez, inicia sesión, ciérralo y usa la opción 20 → 6;
   o actívalo a mano en *Steam → Configuración → Compatibilidad*. Si ya elegiste una versión, no se cambia.
 - **Proton-GE**: la última versión se descarga de la página oficial del proyecto, se comprueba que llegó
   entera (suma SHA-512) y se instala en `compatibilitytools.d`. Se elige por juego en
   *Propiedades → Compatibilidad*. Funciona también con Steam de Flatpak.
-- Se quitan desde la opción 11: Steam en "Quitar programas" y Proton-GE en "Quitar Proton-GE".
+- Se quitan desde la opción 12: Steam en "Quitar programas" y Proton-GE en "Quitar Proton-GE".
 
 ---
 
-## 🔧 Arranque: reparar y personalizar GRUB/EFI (opción 21)
+## 🔧 Arranque: reparar y personalizar GRUB/EFI (opción 22)
 
 Todo lo hace el propio script, sin instalar programas externos.
 
@@ -332,7 +360,7 @@ Todo lo hace el propio script, sin instalar programas externos.
 - **En Ubuntu y sus derivadas** (Kubuntu, Mint, Pop!_OS...) está todo el script. **En las demás distribuciones**
   el menú principal muestra solo **1) Arranque**, **2) Descargar sistemas y crear USB de instalación** y **3) Apagar** (también acepta los números del menú completo), así la tarjeta de
   rescate y las guías sirven igual.
-- Desde el USB de cualquiera de estas distribuciones, la **reparación desde Live USB (21 → 12)** detecta qué
+- Desde el USB de cualquiera de estas distribuciones, la **reparación desde Live USB (22 → 12)** detecta qué
   sistema hay en el disco y usa sus comandos (también con btrfs, `/boot` aparte y discos cifrados).
 - Si el sistema usa **systemd-boot** en lugar de GRUB (algunos Arch y EndeavourOS), el script lo detecta y lo
   avisa: siguen sirviendo el diagnóstico, la partición EFI, el orden UEFI y las guías.
@@ -369,7 +397,7 @@ ejecuta `<script>_ubuntu_ultimate_tools`, que lo llama y quita las entradas de l
 (sin entradas duplicadas) hasta que se vuelva a usar la opción. No se pueden ocultar todas las
 entradas de tu sistema.
 
-Si usaste **Grub Customizer**, la opción 21 → 9 → 7 deja `/etc/grub.d` como lo instala Ubuntu: devuelve
+Si usaste **Grub Customizer**, la opción 22 → 9 → 7 deja `/etc/grub.d` como lo instala Ubuntu: devuelve
 cada script a su nombre, quita sus `*_proxy` (que duplican entradas) y guarda antes una copia
 completa en `/etc/grub.d.antes-de-deshacer-grub-customizer-<fecha>`.
 
@@ -383,9 +411,9 @@ La reparación automática desde Live USB:
 
 #### Prepárate antes de necesitarlo
 
-Con el sistema funcionando, usa la opción 21 → 16 y la 21 → 17. Son tres pasos:
+Con el sistema funcionando, usa la opción 22 → 16 y la 22 → 17. Son tres pasos:
 
-1. **Tarjeta de rescate (21 → 16).** Calcula los comandos exactos para tu PC: el nombre que GRUB le da a
+1. **Tarjeta de rescate (22 → 16).** Calcula los comandos exactos para tu PC: el nombre que GRUB le da a
    tu partición (por ejemplo `(hd0,gpt2)`), su UUID y las rutas del kernel. Funciona con ext4, btrfs y
    `/boot` en partición aparte.
    - **Sácale una foto con el celular**: cuando aparece `grub>` no puedes abrir archivos de tu disco.
@@ -394,7 +422,7 @@ Con el sistema funcionando, usa la opción 21 → 16 y la 21 → 17. Son tres pa
    - Se actualiza sola cada vez que el script cambia GRUB.
 2. **Pendrive.** En esa misma opción, el script copia **la tarjeta y el propio script** al pendrive que
    elijas. Así lo tienes a mano aunque el Live USB no tenga internet.
-3. **Arranque de respaldo UEFI (21 → 17).** El firmware guarda una lista de sistemas para arrancar, y
+3. **Arranque de respaldo UEFI (22 → 17).** El firmware guarda una lista de sistemas para arrancar, y
    a veces la pierde: al actualizar la BIOS, por un reseteo o al cambiar el disco de PC. Entonces la PC
    no arranca o va directo a Windows, aunque Ubuntu esté bien.
    - El script copia el arranque de Ubuntu a la ruta de emergencia `EFI/BOOT/BOOTX64.EFI`, la que el
@@ -403,9 +431,9 @@ Con el sistema funcionando, usa la opción 21 → 16 y la 21 → 17. Son tres pa
    - Funciona con Secure Boot y se mantiene al día con cada actualización (un hook de apt).
    - Si esa ruta la usa Windows, no se toca. Si la usaba otro sistema, se guarda una copia y al
      quitarlo vuelve como estaba.
-   - La reparación completa (21 → 3) también lo ofrece.
+   - La reparación completa (22 → 3) también lo ofrece.
 
-Ten a mano también un **USB de instalación de tu distribución** (el Live USB): lo puedes descargar y crear con la opción 22.
+Ten a mano también un **USB de instalación de tu distribución** (el Live USB): lo puedes descargar y crear con la opción 23.
 
 #### Cuando el sistema no arranca
 
@@ -418,7 +446,7 @@ Ten a mano también un **USB de instalación de tu distribución** (el Live USB)
 
 ```bash
 cd /media/$USER/PENDRIVE
-bash ubuntu-ultimate-tools.sh      # opción 21 → 12 (o el script de tu distribución)
+bash ubuntu-ultimate-tools.sh      # opción 22 → 12 (o el script de tu distribución)
 ```
 
 - Se usa `bash …` y no `./…` porque los pendrives FAT32/exFAT no guardan el permiso de ejecución.
@@ -430,13 +458,13 @@ bash ubuntu-ultimate-tools.sh      # opción 21 → 12 (o el script de tu distri
 
 ## ☑️ Selección con barra espaciadora
 
-En "Eliminar aplicaciones" (opción 4) y "Software opcional" (opción 7) las listas usan casillas:
+En "Eliminar aplicaciones" (opción 5) y "Software opcional" (opción 8) las listas usan casillas:
 **Espacio** marca o desmarca, **flechas** para moverse, **Enter** para aceptar. La lista de eliminación
 solo muestra las apps instaladas, y la de software marca las que ya tienes.
 
 - Con **`dialog`** la **línea donde está el cursor se resalta** al moverte con las flechas. La primera vez que se
   usa una lista, si no está instalado, el script ofrece instalarlo (~300 KB, repositorios oficiales; se quita en
-  11 → 1). Si no lo quieres, se usa `whiptail`, que viene en todas las distros pero solo marca la casilla del cursor.
+  12 → 1). Si no lo quieres, se usa `whiptail`, que viene en todas las distros pero solo marca la casilla del cursor.
 - El recuadro se ajusta al ancho de la terminal y las descripciones largas se recortan con "…": nada se sale del
   borde.
 - Si no hay ninguno de los dos, o no es una terminal interactiva, se elige escribiendo números (0 o Enter = volver).
@@ -446,7 +474,7 @@ solo muestra las apps instaladas, y la de software marca las que ya tienes.
 
 ---
 
-## ↩️ Deshacer optimizaciones (opción 11)
+## ↩️ Deshacer optimizaciones (opción 12)
 
 - **Quitar programas instalados por el script**, con casillas. El script anota en
   `~/.local/share/<script>/paquetes-instalados.txt` (por ejemplo `ubuntu-ultimate-tools`) solo los programas que
@@ -469,18 +497,18 @@ solo muestra las apps instaladas, y la de software marca las que ya tienes.
 - **Quitar el registro de auditoría** (Ubuntu 13; Debian y Arch 11): borra las reglas de auditd del script y, si
   lo instaló, auditd.
 - **Restaurar todos los ajustes** de una vez, sin desinstalar programas. "Revertir a
-  distribución original" (opción 12) también lo hace.
+  distribución original" (opción 13) también lo hace.
 
 ---
 
 En todos los menús y submenús, **0** vuelve al menú anterior (en el principal, sale del script). En las preguntas
-**s/n** también: **0** vuelve **al menú donde elegiste esa opción** (por ejemplo, de una descarga en 20 → Ventoy →
+**s/n** también: **0** vuelve **al menú donde elegiste esa opción** (por ejemplo, de una descarga en 23 → Ventoy →
 Agregar, vuelve a "Agregar"), sin seguir con las demás preguntas; lo que ya se hizo queda hecho. Después de volver
 con 0 no se pide "Presiona Enter".
 
 ---
 
-## 🖥️ Información del sistema y hardware (opción 3)
+## 🖥️ Información del sistema y hardware (opción 4)
 
 | | Opción | Qué muestra |
 |---|---|---|
@@ -503,7 +531,7 @@ con 0 no se pide "Presiona Enter".
 
 ---
 
-## 🛡️ Auditoría de seguridad (opción 2)
+## 🛡️ Auditoría de seguridad (opción 3)
 
 ![Menú de auditoría de seguridad](screenshots/26-registro-auditoria.png)
 
@@ -519,22 +547,22 @@ con 0 no se pide "Presiona Enter".
 - **Lynis** ([CISOfy](https://cisofy.com/lynis/), GPL-3.0) solo **revisa**: no cambia nada. El resumen sale en castellano
   (puntaje, advertencias y sugerencias) y el informe completo queda en `~/auditoria-seguridad/<fecha>/`
   (solo lo puede leer tu usuario: contiene datos del sistema, no lo compartas en público). Usado sin instalar,
-  se borra al terminar y no deja nada; instalado (en Arch siempre, desde sus repositorios oficiales), se quita en 11 → 1.
+  se borra al terminar y no deja nada; instalado (en Arch siempre, desde sus repositorios oficiales), se quita en 12 → 1.
 - **linaudit** ([Alexia Michelle](https://github.com/alexiarstein/linaudit), AGPL-3.0) también **solo revisa**. Usa el
   programa si ya lo tienes, el paquete de la distro cuando llegue a los repositorios, o lo compila:
   - baja el código oficial (`git clone`, o el `.tar.gz` si no hay git) a `/var/tmp/linaudit.*`;
   - usa tu Rust si es 1.85 o más nuevo; si no, baja **rustup oficial** (verificado con su SHA-256) dentro de esa
     misma carpeta, sin tocar tu sistema ni tu `~/.cargo`;
-  - si no tienes compilador de C, ofrece instalar `gcc` (queda registrado, se quita en 11 → 1);
+  - si no tienes compilador de C, ofrece instalar `gcc` (queda registrado, se quita en 12 → 1);
   - necesita ~3 GB libres y tarda de 5 a 15 minutos; al terminar **borra la carpeta entera**;
   - si eliges dejarlo instalado: `/usr/local/bin/linaudit` y su manual en castellano (`man linaudit`), con la
-    versión (commit) anotada; se quita en 2 → 6.
+    versión (commit) anotada; se quita en 3 → 6.
 - **auditd** usa reglas **propias del script** en `/etc/audit/rules.d/60-ultimate-tools.rules`:
   - solo vigila archivos que existen y llamadas que existen en tu procesador;
   - **sin `-e 2`**: las reglas nunca quedan bloqueadas hasta reiniciar, y nunca provoca un *kernel panic*;
   - si el sistema no las acepta (por ejemplo en un contenedor o WSL), se quitan solas y todo queda como estaba.
   - **Ver qué se registró**: resumen por categoría y los últimos cambios en usuarios, sudo y SSH.
-  - **Quitar**: 2 → 5 (o Deshacer: Ubuntu 11 → 13, Debian y Arch 9 → 11) borra las reglas; si auditd lo instaló el script, ofrece desinstalarlo y
+  - **Quitar**: 3 → 5 (o Deshacer: Ubuntu 12 → 13, Debian y Arch 9 → 11) borra las reglas; si auditd lo instaló el script, ofrece desinstalarlo y
     borrar sus registros.
 **Lynis (opción 1)**: puntaje, advertencias y sugerencias:
 
@@ -554,7 +582,7 @@ categoría y lo más urgente; con Enter se abre el detalle de cada hallazgo y c�
 
 ---
 
-## 💿 Descargar sistemas y crear USB de instalación (opción 22)
+## 💿 Descargar sistemas y crear USB de instalación (opción 23)
 
 ![Descargar sistemas y crear USB de instalación](screenshots/27-crear-usb.png)
 
@@ -578,7 +606,7 @@ Fedora, openSUSE...). Tiene cinco opciones:
      | **Ubuntu** | Ubuntu, Kubuntu, Xubuntu, Lubuntu, Ubuntu MATE, Ubuntu Budgie y Ubuntu Server (la **última LTS se detecta sola**; si un sabor todavía no sacó la nueva, se usa la anterior), **KDE neon** (User, Testing o Unstable; sigue a KDE aunque cambie la carpeta de sus descargas), **Linux Mint** (Cinnamon, Xfce o MATE), **Zorin OS** Core y **Pop!_OS** (normal o NVIDIA) |
      | **Debian** | Debian **estable** (KDE o GNOME live, o netinst), Debian **testing** (KDE live o netinst, se arma cada semana), **LMDE**, **MX Linux** (Xfce o KDE), **GoldenDog Linux** y **Kali Linux** |
      | **Arch** | Arch Linux, **Manjaro** (KDE, GNOME o Xfce), **CachyOS** y **EndeavourOS** |
-     | **Fedora y Red Hat** | **Fedora** (Workstation o KDE), **CentOS Stream**, **AlmaLinux** y **Rocky Linux** (compatibles con Red Hat, gratis). **Red Hat Enterprise Linux** pide iniciar sesión con una cuenta gratuita: el script explica cómo bajarla, abre la página y después la comprueba con la opción 3 |
+     | **Fedora y Red Hat** | **Fedora** (Workstation o KDE), **CentOS Stream**, **AlmaLinux** y **Rocky Linux** (compatibles con Red Hat, gratis). **Red Hat Enterprise Linux** pide iniciar sesión con una cuenta gratuita: el script explica cómo bajarla, abre la página y después la comprueba con la opción 4 |
      | **openSUSE** | **Tumbleweed** (siempre al día) y **Leap** (estable) |
      | **Independientes e históricas** | **Slackware** (la más antigua que sigue viva: se comprueba con MD5 y además con la **firma GPG oficial**), **Gentoo** (LiveGUI o mínima), **Void Linux** y **NixOS** |
      | **Windows** | **Windows 11** y **Windows 10** en español latinoamericano, de la página oficial de Microsoft (enlace temporal que da la misma página) y verificadas con la **SHA-256 que publica Microsoft**. **Solo se descargan** (también si las eliges en **1)**): grabadas con `dd` no arrancan. Si Microsoft rechaza la descarga automática (pasa a veces, sobre todo con VPN), muestra la página y la suma para bajarla desde el navegador. Para activar Windows hace falta una licencia |
@@ -604,7 +632,7 @@ Fedora, openSUSE...). Tiene cinco opciones:
    ISO** byte a byte y lo **expulsa**. Al final explica cómo arrancar desde el USB (F12, F11, F10, F8 o Esc según la
    marca, y Secure Boot) y ofrece borrar la ISO descargada.
 
-### 🧰 Ventoy: varios sistemas en un solo pendrive (22 → 4)
+### 🧰 Ventoy: varios sistemas en un solo pendrive (23 → 4)
 
 ![Ventoy](screenshots/32-ventoy.png)
 
@@ -635,11 +663,11 @@ script no lo toca y te avisa.
 - Los `.deb` externos (VSCode, Chrome, Discord) se descargan en paralelo.
 - `apt update` se ejecuta una vez por sesión (o se omite si el sistema lo hizo hace menos de 30 minutos).
 - Cambiar de kernel no regenera GRUB: se usa `GRUB_DEFAULT=saved` + `grub-set-default`.
-- La opción 13 permite desactivar la indexación de manuales (`man-db`), lo más lento de cada instalación.
+- La opción 14 permite desactivar la indexación de manuales (`man-db`), lo más lento de cada instalación.
 
 ---
 
-## ⚡ Cambio de kernel (opción 15)
+## ⚡ Cambio de kernel (opción 16)
 
 | Opción | Kernel | Notas |
 |--------|--------|-------|
@@ -664,7 +692,7 @@ Dentro de la opción 6:
   lo dejó así, el script lo arregla solo al abrirse.
 - GRUB queda arrancando el kernel nuevo; el oficial sigue de respaldo. **Quitar** (última opción de la lista)
   borra un kernel de kernel.org que no esté en uso.
-- No se actualizan solos: para pasar a una versión más nueva, vuelve a 15 → 6.
+- No se actualizan solos: para pasar a una versión más nueva, vuelve a 16 → 6.
 
 Dentro de la opción 3:
 
@@ -691,12 +719,12 @@ Dentro de la opción 3:
 
 ---
 
-## ↩️ Revertir a distribución original (opción 12)
+## ↩️ Revertir a distribución original (opción 13)
 
 Deja tu Ubuntu como vino de fábrica, sea cual sea el sabor (muestra cuál detectó antes de empezar):
 
 - Reinstala el meta-paquete de tu sabor **con todas sus aplicaciones** (`kubuntu-desktop`, `xubuntu-desktop`,
-  `ubuntu-desktop-minimal`...). Si lo quitaste con la opción 13, recuerda cuál era: un Ubuntu mínimo no se
+  `ubuntu-desktop-minimal`...). Si lo quitaste con la opción 14, recuerda cuál era: un Ubuntu mínimo no se
   convierte en uno completo.
 - Reinstala todo lo que el script eliminó (incluidas dependencias); la lista está en
   `~/.local/share/ubuntu-ultimate-tools/paquetes-eliminados.txt`.
@@ -710,16 +738,16 @@ Deja tu Ubuntu como vino de fábrica, sea cual sea el sabor (muestra cuál detec
 - Vuelve a fábrica todos los ajustes (RAM, DNS, ZRAM, energía, indexador...).
 - En Ubuntu Server hace lo que aplica: paquetes, Snap y ajustes.
 
-No cambia el kernel (opción 15) ni el arranque (opción 21). Los programas que instaló el script se quitan
-desde la opción 11.
+No cambia el kernel (opción 16) ni el arranque (opción 22). Los programas que instaló el script se quitan
+desde la opción 12.
 
 ---
 
-## 🎨 Tema del escritorio: Tokyo Night completo (opción 9)
+## 🎨 Tema del escritorio: Tokyo Night completo (opción 10)
 
 ![Tema del escritorio](screenshots/35-tema-escritorio.png)
 
-Un tema completo para todo el escritorio (la opción 8 queda solo para la terminal Alacritty, que ya trae los
+Un tema completo para todo el escritorio (la opción 9 queda solo para la terminal Alacritty, que ya trae los
 colores Tokyo Night). Funciona también si corres el script **por SSH** (por ejemplo desde Termux): se aplica en tu
 sesión abierta.
 
@@ -735,17 +763,17 @@ descargas ni de licencias de terceros:
 
 ![Fondo Tokyo Night](screenshots/36-fondo-tokyo-night.png)
 
-**Volver atrás:** 9 → 2 (o 12, Revertir) deja los colores, íconos, fondos y perfiles de terminal que tenías antes.
+**Volver atrás:** 10 → 2 (o 13, Revertir) deja los colores, íconos, fondos y perfiles de terminal que tenías antes.
 
 ---
 
-## 🔌 Periféricos: detectar e instalar (opción 18)
+## 🔌 Periféricos: detectar e instalar (opción 19)
 
 ![Periféricos](screenshots/37-perifericos.png)
 
 Muestra lo que está conectado (lo lee del sistema, sin instalar nada para mirar) y prepara cada cosa con paquetes
 de los **repositorios oficiales** de tu distribución (nada de AUR ni descargas sueltas). Lo que instala se quita en
-**18 → 10 → 4** o en 11 → 1 (solo lo que instaló el script).
+**19 → 10 → 4** o en 12 → 1 (solo lo que instaló el script).
 
 | Opción | Qué hace |
 |---|---|
@@ -766,17 +794,17 @@ Bluetooth encendido y los dispositivos cerca, y que el sistema reconozca el mand
 impresora **ya estaba configurada** pero no imprime (o Chrome no la ve), la muestra con su controlador y estado y le
 pone el de su modelo (para HP, `hpcups`).
 
-Los **controladores de video y Wi-Fi** se reinstalan en **14 → 5** (GPU) o **17 → 8** (Red): reinstala los que ya
+Los **controladores de video y Wi-Fi** se reinstalan en **15 → 5** (GPU) o **18 → 8** (Red): reinstala los que ya
 tienes (NVIDIA, Mesa, firmware, microcódigo), recompila los módulos externos y rehace el arranque; después prueba
-qué controlador usa cada placa. **17 → 6** (instalar los recomendados) también termina con esa prueba.
+qué controlador usa cada placa. **18 → 6** (instalar los recomendados) también termina con esa prueba.
 
 ---
 
-## 📦 Software opcional (opción 7)
+## 📦 Software opcional (opción 8)
 
 Si un programa **no está en los repositorios** de tu distribución (por ejemplo **Telegram** en Ubuntu 24.04, KDE neon
 y Linux Mint 22) o no se pudo bajar su .deb oficial, se instala desde **Flathub** (la versión oficial o verificada):
-Telegram, generador de QR, FileZilla, OBS, Discord, VS Code, Chrome y Spotify. Se quitan en la opción 4.
+Telegram, generador de QR, FileZilla, OBS, Discord, VS Code, Chrome y Spotify. Se quitan en la opción 5.
 
 Los **navegadores van juntos** al principio de la lista: Firefox, Chrome, Chromium, Brave, Edge, Tor Browser y
 SeaMonkey.
@@ -789,7 +817,7 @@ SeaMonkey.
 | Chromium | La base libre de Chrome, sin cuenta de Google | Ubuntu: Flathub (el de apt es Snap) · Debian: repos oficiales · Arch: repos oficiales |
 | Microsoft Edge | Navegador de Microsoft | Repositorio oficial de Microsoft (`packages.microsoft.com`) · Arch: Flathub |
 | Tor Browser | Navegación anónima por la red Tor | `torbrowser-launcher` de los repositorios oficiales (baja el navegador del sitio de Tor y **verifica su firma**); si la distro no lo trae (Debian sin `contrib`), Flathub |
-| SeaMonkey | Navegador, correo, editor HTML y chat de la comunidad de Mozilla | Descarga oficial de seamonkey-project.org en `/opt/seamonkey` (no está en ningún repositorio); se verifica con su suma oficial si la publica. Se quita en 10 → 1 |
+| SeaMonkey | Navegador, correo, editor HTML y chat de la comunidad de Mozilla | Descarga oficial de seamonkey-project.org en `/opt/seamonkey` (no está en ningún repositorio); se verifica con su suma oficial si la publica. Se quita en 12 → 1 |
 | Telegram | Mensajería | Ubuntu |
 | Telnet | Cliente para conectarse a otros equipos o probar si un puerto responde | Ubuntu (`telnet`) · Arch: `inetutils` |
 | FileZilla | Cliente FTP/SFTP | Ubuntu |
@@ -843,8 +871,8 @@ Primera opción de la lista de software opcional. Instala el escritorio que elij
 - **Si ya tienes escritorio**, se conserva tu pantalla de inicio de sesión (GDM, SDDM, LightDM).
 - **Red**: en Server pasa la red a NetworkManager con `netplan try` (si en 60 s no confirmas, vuelve
   sola a como estaba). Por SSH no se cambia, para no dejarte sin conexión.
-- **Otros escritorios** (instalados a mano o que ya venían): se quitan en la opción 11 → 12, con las mismas protecciones.
-- **Se puede quitar**: opción 11 → 11 quita solo los paquetes que trajo, y vuelve el arranque y la red
+- **Otros escritorios** (instalados a mano o que ya venían): se quitan en la opción 12 → 12, con las mismas protecciones.
+- **Se puede quitar**: opción 12 → 11 quita solo los paquetes que trajo, y vuelve el arranque y la red
   a como estaban (si quitarlo arrastrara algo que ya tenías, no se quita).
 
 ### 🤖 Compilar APK
@@ -859,10 +887,10 @@ cd mi-proyecto
 
 - **NDK y CMake** (proyectos con C/C++): Gradle baja solo la versión exacta que pide el proyecto,
   porque ya aceptaste las licencias del SDK (el script te las muestra la primera vez).
-- **Actualizar**: vuelve a usar la opción 7 → Compilar APK y se actualiza el SDK.
+- **Actualizar**: vuelve a usar la opción 8 → Compilar APK y se actualiza el SDK.
 - El perfil `desarrollo` también instala las herramientas para compilar APK.
-- **Quitar**: opción 11 → 7 (Android Studio y SDK; tus claves de firma en `~/.android` no se tocan)
-  y 11 → 8 (SDK de Flatpak).
+- **Quitar**: opción 12 → 7 (Android Studio y SDK; tus claves de firma en `~/.android` no se tocan)
+  y 12 → 8 (SDK de Flatpak).
 
 ### 🐳 Compilar con Docker
 
@@ -878,7 +906,7 @@ docker run --rm -v "$PWD":/home/source mi-compilador  # la ruta la indica el REA
 - Para usar `docker` sin `sudo`, el script ofrece sumar tu usuario al grupo `docker` (avisa que ese grupo
   equivale a ser administrador).
 - Si había configuración de un Docker anterior, se guarda un respaldo antes de instalar.
-- **Quitar** (opción 11 → 9): solo los programas, conservando imágenes y volúmenes; o la **eliminación
+- **Quitar** (opción 12 → 9): solo los programas, conservando imágenes y volúmenes; o la **eliminación
   nuclear**, que borra todo (datos, configuración y grupo) después de guardar un respaldo de la
   configuración y, si quieres, de tus volúmenes.
 
@@ -891,7 +919,7 @@ respaldo anterior.
 
 ---
 
-## 🗑️ Aplicaciones que puedes eliminar (opción 4)
+## 🗑️ Aplicaciones que puedes eliminar (opción 5)
 
 Además de la lista conocida, **el script detecta solo todas las demás apps instaladas**, también en distros
 derivadas que traen sus propias apps:
@@ -940,13 +968,13 @@ graph LR
     F --> G[21: Reiniciar]
 ```
 
-Si algo no te convence, la opción 11 deshace optimizaciones y quita programas, y la 12 vuelve a la distribución original.
+Si algo no te convence, la opción 12 deshace optimizaciones y quita programas, y la 13 vuelve a la distribución original.
 
 ---
 
 ## 🛡️ Seguridad
 
-- ✅ **Reversible**: cada ajuste se puede deshacer (opción 11) y todo se puede revertir (opción 12).
+- ✅ **Reversible**: cada ajuste se puede deshacer (opción 12) y todo se puede revertir (opción 13).
 - ✅ **Confirmaciones**: cada acción importante pide confirmación y muestra qué se va a cambiar.
 - ✅ **Seguro de dependencias**: nunca quita una app que arrastre piezas esenciales del sistema.
 - ✅ **Copias antes de tocar el arranque**: `/etc/default/grub` se guarda antes del primer cambio, y `/etc/grub.d` entero antes de deshacer Grub Customizer.
@@ -983,12 +1011,12 @@ tarjeta de rescate, arranque de respaldo UEFI, reparación desde Live USB) y **d
 **¿Qué pasa si elimino Snap?**
 
 Se van Firefox y la tienda Snap. Al terminar, el script ofrece instalar **Firefox .deb del repositorio oficial de
-Mozilla** (en Ubuntu `apt install firefox` solo instala el snap); también está en la opción 7. Snap se puede
-reinstalar con la opción 10.
+Mozilla** (en Ubuntu `apt install firefox` solo instala el snap); también está en la opción 8. Snap se puede
+reinstalar con la opción 11.
 
 **¿Cómo vuelvo atrás?**
 
-Para quitar ajustes o programas sueltos, usa la opción 11. Para volver del todo, la opción 12: reinstala el meta-paquete de tu sabor con todas sus apps y restaura Snap.
+Para quitar ajustes o programas sueltos, usa la opción 12. Para volver del todo, la opción 13: reinstala el meta-paquete de tu sabor con todas sus apps y restaura Snap.
 
 **¿Usaba la versión anterior, "Kubuntu Lite"?**
 
@@ -1034,7 +1062,7 @@ bash armar.sh   →   ubuntu-ultimate-tools.sh   debian-ultimate-tools.sh   arch
 
 ## 🔖 Versiones
 
-Versión actual: **3.12.2** (2026-11-30). Todos los cambios, contados por versión, están en
+Versión actual: **3.13.0** (2026-12-06). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 
@@ -1053,7 +1081,7 @@ misma licencia AGPL v3.
 ![Aviso del primer uso](screenshots/28-aviso-primer-uso.png)
 
 La primera vez que se ejecuta, el script muestra un aviso **antes de pedir la contraseña o tocar nada**: la licencia,
-que no tiene garantía, que **modifica el sistema** (y que casi todo se deshace con las opciones 11 y 12) y dónde están
+que no tiene garantía, que **modifica el sistema** (y que casi todo se deshace con las opciones 12 y 13) y dónde están
 los créditos. Si respondes que no, se cierra sin cambiar nada. Si respondes que sí, no vuelve a aparecer.
 
 No es una condición para usar el programa: la AGPL permite ejecutarlo sin aceptar la licencia (sección 9), así que

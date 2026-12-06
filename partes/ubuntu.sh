@@ -20,7 +20,7 @@
 
 # Opciones del menú principal, en orden (el número de cada una es su posición: ver menu_n)
 MAIN_MENU_KEYS=(
-    actualizar auditoria info eliminar_apps snap_nuclear accesos
+    actualizar origenes auditoria info eliminar_apps snap_nuclear accesos
     software alacritty tema reinstalar_snap deshacer revertir
     configurar gpu kernel ram red perifericos
     energia perfiles arranque descargar apagar
@@ -118,14 +118,14 @@ FLAVORS=(
     "ubuntu|Ubuntu|ubuntu-desktop-minimal|gnome|GNOME|gnome-shell"
 )
 
-# Detecta el sabor por su meta-paquete o, si se quitó (opción 12), por su escritorio
+# Detecta el sabor por su meta-paquete o, si se quitó ("Revertir a distribución original"), por su escritorio
 detect_flavor() {
     local entry meta marker found=""
     for entry in "${FLAVORS[@]}"; do
         IFS='|' read -r _ _ meta _ _ marker <<< "$entry"
         if installed_pkgs "$meta" | grep -qx -- "$meta"; then found=$entry; break; fi
     done
-    # Si se quitó con la opción 12, queda anotado: así un Ubuntu mínimo no se confunde con el completo
+    # Si se quitó con "Revertir a distribución original", queda anotado: así un Ubuntu mínimo no se confunde con el completo
     if [ -z "$found" ] && [ -s "$REMOVED_LIST" ]; then
         for entry in "${FLAVORS[@]}"; do
             IFS='|' read -r _ _ meta _ _ _ <<< "$entry"
@@ -1923,6 +1923,360 @@ system_update() {
     fi
     pause
 }
+
+# ============================================================
+# ORÍGENES DEL SOFTWARE: los repositorios oficiales de Ubuntu (main, universe, restricted, multiverse),
+# el código fuente y el servidor de descarga, como la ventana "Orígenes del software".
+# Sirve en Ubuntu y sus sabores, Linux Mint, Pop!_OS y KDE neon: solo toca las entradas de Ubuntu
+# (las de Mint, neon, Pop!_OS, PPAs y terceros quedan como están). Lee y escribe los dos formatos:
+# una línea por repositorio (sources.list, *.list) y el de Ubuntu 24.04 en adelante (*.sources)
+# ============================================================
+SRC_APT_ETC="${SRC_APT_ETC:-/etc/apt}"
+ORIGINS_BACKUP_DIR="$STATE_DIR/origenes-copias"
+UBUNTU_COMPONENTS=(main universe restricted multiverse)
+
+origins_component_desc() {
+    case $1 in
+        main) echo "Software libre y abierto mantenido por Canonical" ;;
+        universe) echo "Software libre y abierto mantenido por la comunidad" ;;
+        restricted) echo "Controladores privativos para dispositivos" ;;
+        multiverse) echo "Software restringido por copyright o cuestiones legales" ;;
+    esac
+}
+
+origins_codename() {
+    local cn
+    cn=$(os_release_value UBUNTU_CODENAME)
+    [ -n "$cn" ] || cn=$(os_release_value VERSION_CODENAME)
+    echo "$cn"
+}
+
+origins_files() {
+    local f
+    for f in "$SRC_APT_ETC/sources.list" "$SRC_APT_ETC"/sources.list.d/*.list "$SRC_APT_ETC"/sources.list.d/*.sources; do
+        [ -f "$f" ] && echo "$f"
+    done
+}
+
+# Reglas comunes de los dos programas awk: qué es una entrada oficial de Ubuntu
+ORIGINS_AWK_COMMON='
+function okuri(u) { return u ~ /^https?:\/\/[^ ]+\/ubuntu(-ports)?\/?$/ && u !~ /ppa\.launchpad(content)?\.net/ }
+function oksuites(s,   n, a, i) {
+    n = split(s, a, " "); if (!n) return 0
+    for (i = 1; i <= n; i++) if (a[i] !~ ("^" cn "(-(updates|security|backports|proposed))?$")) return 0
+    return 1
+}
+function okcomps(c,   n, a, i) {
+    n = split(c, a, " "); if (!n) return 0
+    for (i = 1; i <= n; i++) if (a[i] !~ /^(main|restricted|universe|multiverse)$/) return 0
+    return 1
+}
+function okuris(us,   n, a, i) { n = split(us, a, " "); if (!n) return 0; for (i = 1; i <= n; i++) if (!okuri(a[i])) return 0; return 1 }
+function keyval(line) { sub(/^[^:]*:[ \t]*/, "", line); sub(/[ \t]+$/, "", line); return line }
+'
+
+# Entradas oficiales de Ubuntu activas: "tipos|uri|suites|componentes" (una por URI)
+origins_read() {
+    local cn="$1" f
+    for f in $(origins_files); do
+        awk -v cn="$cn" "$ORIGINS_AWK_COMMON"'
+        function flush(   n, a, i) {
+            if (types != "" && tolower(enabled) != "no" && okuris(uris) && oksuites(suites) && okcomps(comps)) {
+                n = split(uris, a, " "); for (i = 1; i <= n; i++) print types "|" a[i] "|" suites "|" comps
+            }
+            types = uris = suites = comps = enabled = ""
+        }
+        FILENAME ~ /\.sources$/ {
+            if ($0 ~ /^[ \t]*$/) { flush(); next }
+            if ($0 ~ /^#/ || $0 ~ /^[ \t]/) next
+            k = tolower($0); sub(/:.*/, "", k)
+            if (k == "types") types = keyval($0); else if (k == "uris") uris = keyval($0)
+            else if (k == "suites") suites = keyval($0); else if (k == "components") comps = keyval($0)
+            else if (k == "enabled") enabled = keyval($0)
+            next
+        }
+        /^[ \t]*deb(-src)?[ \t]/ {
+            line = $0; sub(/#.*/, "", line); n = split(line, t, /[ \t]+/); i = 1; if (t[1] == "") i = 2
+            typ = t[i++]
+            if (t[i] ~ /^\[/) { while (i <= n && t[i] !~ /\]$/) i++; i++ }
+            uri = t[i++]; suite = t[i++]; c = ""
+            for (; i <= n; i++) if (t[i] != "") c = c (c == "" ? "" : " ") t[i]
+            if (okuri(uri) && oksuites(suite) && okcomps(c)) print typ "|" uri "|" suite "|" c
+        }
+        END { flush() }' "$f"
+    done
+}
+
+# Escribe una copia de un archivo de fuentes con los componentes, el código fuente (0/1) y el servidor
+# nuevos (vacío = el mismo). El servidor de seguridad (security.ubuntu.com) y el de ports no cambian
+origins_rewrite() {
+    local f="$1" cn="$2" comps="$3" src="$4" newuri="$5"
+    awk -v cn="$cn" -v comps="$comps" -v src="$src" -v newuri="$newuri" "$ORIGINS_AWK_COMMON"'
+    function moveuri(u) { return newuri != "" && u !~ /security\.ubuntu\.com/ && u !~ /ubuntu-ports\/?$/ }
+    function flush(   i, k, n, a, out) {
+        if (nl == 0) return
+        if (types != "" && tolower(enabled) != "no" && okuris(uris) && oksuites(suites) && okcomps(comps_old)) {
+            for (i = 1; i <= nl; i++) {
+                k = tolower(L[i]); sub(/:.*/, "", k)
+                if (L[i] ~ /^#/ || L[i] ~ /^[ \t]/) { print L[i]; continue }
+                if (k == "types") print "Types: " (src == 1 ? "deb deb-src" : "deb")
+                else if (k == "components") print "Components: " comps
+                else if (k == "uris") {
+                    n = split(uris, a, " "); out = ""
+                    for (j = 1; j <= n; j++) out = out (out == "" ? "" : " ") (moveuri(a[j]) ? newuri : a[j])
+                    print "URIs: " out
+                } else print L[i]
+            }
+        } else for (i = 1; i <= nl; i++) print L[i]
+        nl = 0; types = uris = suites = comps_old = enabled = ""
+    }
+    FILENAME ~ /\.sources$/ {
+        if ($0 ~ /^[ \t]*$/) { flush(); print; next }
+        L[++nl] = $0
+        if ($0 ~ /^#/ || $0 ~ /^[ \t]/) next
+        k = tolower($0); sub(/:.*/, "", k)
+        if (k == "types") types = keyval($0); else if (k == "uris") uris = keyval($0)
+        else if (k == "suites") suites = keyval($0); else if (k == "components") comps_old = keyval($0)
+        else if (k == "enabled") enabled = keyval($0)
+        next
+    }
+    /^[ \t]*deb(-src)?[ \t]/ {
+        line = $0; sub(/#.*/, "", line); n = split(line, t, /[ \t]+/); i = 1; if (t[1] == "") i = 2
+        typ = t[i++]; opts = ""
+        if (t[i] ~ /^\[/) { while (i <= n && t[i] !~ /\]$/) opts = opts t[i++] " "; opts = opts t[i++] " " }
+        uri = t[i++]; suite = t[i++]; c = ""
+        for (; i <= n; i++) if (t[i] != "") c = c (c == "" ? "" : " ") t[i]
+        if (okuri(uri) && oksuites(suite) && okcomps(c)) {
+            # Las deb-src se vuelven a escribir junto a cada deb (o se quitan si no se quiere el código fuente)
+            if (typ == "deb-src") next
+            if (moveuri(uri)) uri = newuri
+            # En el formato viejo cada componente puede ir en su línea: queda una sola por servidor y versión
+            if ((uri " " suite) in done) next
+            done[uri " " suite] = 1
+            print "deb " opts uri " " suite " " comps
+            if (src == 1) print "deb-src " opts uri " " suite " " comps
+            next
+        }
+    }
+    { print }
+    END { flush() }' "$f"
+}
+
+# Nombre del servidor para mostrar
+origins_server_name() {
+    local host
+    host=$(sed -E 's#^https?://([^/]+).*#\1#' <<< "$1")
+    case $host in
+        archive.ubuntu.com) echo "Servidor principal" ;;
+        [a-z][a-z].archive.ubuntu.com) echo "Servidor de $(tr 'a-z' 'A-Z' <<< "${host%%.*}") (del país)" ;;
+        apt.pop-os.org) echo "Servidor de Pop!_OS" ;;
+        *) echo "Espejo: $host" ;;
+    esac
+}
+
+# Comprueba en el servidor que exista cada repositorio que quedaría: su lista (InRelease) y, en ella,
+# cada componente (y el código fuente, si se pide). Devuelve 1 si falta algo
+origins_verify() {
+    local to_check="$1" src="$2" line uri suite c rel ok=0 want_comps
+    declare -A seen=()
+    while IFS='|' read -r _ uri suite want_comps; do
+        uri=${uri%/}
+        for suite in $suite; do
+            [ -n "${seen[$uri $suite]:-}" ] && continue
+            seen[$uri $suite]=1
+            rel=$(curl -fsSL --connect-timeout 10 -m 30 "$uri/dists/$suite/InRelease" 2>/dev/null) \
+                || rel=$(curl -fsSL --connect-timeout 10 -m 30 "$uri/dists/$suite/Release" 2>/dev/null)
+            if [ -z "$rel" ]; then
+                echo -e "  ${RED}✗${NC} $uri $suite: no existe o no responde"
+                ok=1
+                continue
+            fi
+            line=$(grep -m1 '^Components:' <<< "$rel")
+            for c in $want_comps; do
+                if [[ " ${line#Components:} " != *" $c "* ]]; then
+                    echo -e "  ${RED}✗${NC} $uri $suite: no tiene el componente $c"
+                    ok=1
+                elif [ "$src" = 1 ] && ! grep -q " $c/source/Sources" <<< "$rel"; then
+                    echo -e "  ${RED}✗${NC} $uri $suite: no tiene el código fuente de $c"
+                    ok=1
+                fi
+            done
+            [ $ok -eq 0 ] && echo -e "  ${GREEN}✓${NC} $uri $suite"
+        done
+    done <<< "$to_check"
+    return $ok
+}
+
+# Cambia el servidor: el principal, el del país (por tu idioma) o un espejo que escribas. Deja ORIGINS_NEW_URI
+origins_pick_server() {
+    local cur="$1" cn="$2" cc choice url
+    ORIGINS_NEW_URI=""
+    if [[ "$cur" == *ubuntu-ports* ]]; then
+        log_warning "Este equipo usa el servidor de ports (ARM y otros): no se cambia desde aquí"
+        return 1
+    fi
+    cc=$(echo "${LANG:-}" | sed -n 's/^[a-z][a-z]_\([A-Z][A-Z]\).*/\1/p' | tr 'A-Z' 'a-z')
+    echo -e "\n${CYAN}🌐 Servidor de descarga${NC} (ahora: $(origins_server_name "$cur"))\n"
+    echo -e "  ${CYAN}1)${NC} Servidor principal (archive.ubuntu.com)"
+    if [ -n "$cc" ]; then
+        echo -e "  ${CYAN}2)${NC} Servidor de tu país ($cc.archive.ubuntu.com)"
+        echo -e "  ${CYAN}3)${NC} Otro espejo (escribes su dirección)"
+    else
+        echo -e "  ${CYAN}2)${NC} Otro espejo (escribes su dirección)"
+    fi
+    echo -e "  ${CYAN}0)${NC} Volver"
+    read -r -p "🔢 Opción: " choice
+    [ -z "$cc" ] && [ "$choice" = 2 ] && choice=3
+    case $choice in
+        1) url=http://archive.ubuntu.com/ubuntu/ ;;
+        2) url=http://$cc.archive.ubuntu.com/ubuntu/ ;;
+        3)
+            read -r -p "🔗 Dirección del espejo (p. ej. https://mirror.ejemplo.org/ubuntu/): " url
+            url=$(tr -d ' ' <<< "$url")
+            [[ "$url" =~ ^https?://[^/]+/.*ubuntu/?$ ]] || { log_error "Tiene que ser una dirección http(s) que termine en /ubuntu"; return 1; }
+            [[ "$url" == */ ]] || url="$url/" ;;
+        *) return 2 ;;
+    esac
+    echo -e "${BLUE}🔍 Comprobando que el servidor tenga $cn...${NC}"
+    if ! curl -fsSI --connect-timeout 10 -m 20 "${url}dists/$cn/InRelease" > /dev/null 2>&1; then
+        log_error "Ese servidor no responde o no tiene $cn: no se cambia"
+        return 1
+    fi
+    echo -e "${GREEN}✓ Responde y tiene $cn${NC}"
+    ORIGINS_NEW_URI=$url
+}
+
+# Escribe los cambios con copia de seguridad, actualiza la lista de paquetes y, si apt falla con
+# los repositorios de Ubuntu, vuelve a la copia
+origins_apply() {
+    local cn="$1" comps="$2" src="$3" newuri="$4" tmp f files_changed=() backup start failed
+    tmp=$(mktemp -d)
+    for f in $(origins_files); do
+        origins_rewrite "$f" "$cn" "$comps" "$src" "$newuri" > "$tmp/$(basename "$f")"
+        cmp -s "$f" "$tmp/$(basename "$f")" || files_changed+=("$f")
+    done
+    if [ ${#files_changed[@]} -eq 0 ]; then
+        echo -e "${GREEN}✓ No hay nada que cambiar${NC}"
+        rm -rf "$tmp"
+        return 0
+    fi
+    echo -e "\n${CYAN}📝 Se cambian:${NC}"
+    for f in "${files_changed[@]}"; do
+        echo "   $f"
+        diff -u "$f" "$tmp/$(basename "$f")" | grep '^[-+][^-+]' | sed 's/^/     /'
+    done
+    confirm "${GREEN}¿Guardar los cambios? (se guarda una copia para volver atrás)${NC}" || { rm -rf "$tmp"; return 2; }
+    backup="$ORIGINS_BACKUP_DIR/$(date '+%Y%m%d-%H%M%S')"
+    mkdir -p "$backup"
+    for f in "${files_changed[@]}"; do
+        cp -p "$f" "$backup/" && echo "$f" >> "$backup/archivos.txt"
+    done
+    for f in "${files_changed[@]}"; do
+        sudo cp "$tmp/$(basename "$f")" "$f" && sudo chmod 644 "$f"
+    done
+    rm -rf "$tmp"
+    log_success "Fuentes guardadas (copia en $backup)"
+    echo -e "${BLUE}🔄 Actualizando la lista de paquetes...${NC}"
+    start=$(wc -l < "$LOG_FILE" 2>/dev/null || echo 0)
+    run_visible "Falló 'apt update'" sudo apt-get -o Acquire::http::Timeout=20 -o Acquire::Retries=1 update
+    failed=$(apt_update_failed "$start")
+    if [ -n "$failed" ] && grep -qE 'ubuntu|pop-os|'"$(sed -E 's#^https?://([^/]+).*#\1#' <<< "${newuri:-x}")" <<< "$failed"; then
+        log_error "Los repositorios de Ubuntu no respondieron con el cambio (${failed% }): se vuelve a como estaba"
+        origins_restore "$backup"
+        return 1
+    fi
+    log_success "Orígenes del software actualizados"
+}
+
+origins_restore() {
+    local backup="$1" f
+    [ -f "$backup/archivos.txt" ] || { log_error "La copia $backup está incompleta"; return 1; }
+    while IFS= read -r f; do
+        sudo cp "$backup/$(basename "$f")" "$f" && sudo chmod 644 "$f"
+    done < "$backup/archivos.txt"
+    log_success "Fuentes restauradas desde $backup"
+    run_visible "Falló 'apt update'" sudo apt-get -o Acquire::http::Timeout=20 -o Acquire::Retries=1 update
+}
+
+origins_menu() {
+    clear
+    echo -e "${CYAN}${BOLD}"
+    echo "╔══════════════════════════════════════════════════════════════════╗"
+    echo "║               🗂️  ORÍGENES DEL SOFTWARE (REPOSITORIOS)            ║"
+    echo "╚══════════════════════════════════════════════════════════════════╝"
+    echo -e "${NC}"
+    local cn entries main cur_uri cur_comps cur_src sel_uri sel_comps sel_src c i option last pending
+    cn=$(origins_codename)
+    [ -n "$cn" ] || { log_error "No se pudo saber la versión de Ubuntu de este sistema"; return 1; }
+    entries=$(origins_read "$cn")
+    if [ -z "$entries" ]; then
+        log_warning "No encontré los repositorios oficiales de Ubuntu ($cn) en tus fuentes de apt"
+        return 1
+    fi
+    # El repositorio principal ($cn): de ahí salen los componentes y el servidor que se muestran
+    main=$(awk -F'|' -v cn="$cn" '$1 ~ /(^| )deb( |$)/ && (" " $3 " ") ~ (" " cn " ") {print; exit}' <<< "$entries")
+    [ -n "$main" ] || main=$(head -1 <<< "$entries")
+    cur_uri=$(cut -d'|' -f2 <<< "$main")
+    # Los componentes activos: los de todas las entradas (en el formato viejo van en líneas separadas)
+    cur_comps=" "
+    for c in "${UBUNTU_COMPONENTS[@]}"; do
+        awk -F'|' '$1 ~ /(^| )deb( |$)/ {print " " $4 " "}' <<< "$entries" | grep -q " $c " && cur_comps="$cur_comps$c "
+    done
+    cur_src=0
+    cut -d'|' -f1 <<< "$entries" | grep -q 'deb-src' && cur_src=1
+    sel_uri=$cur_uri sel_comps=$cur_comps sel_src=$cur_src
+    echo -e "Los repositorios oficiales de Ubuntu ${BOLD}$cn${NC} de tu sistema (como la ventana \"Orígenes del software\")."
+    echo -e "Los de tu distribución (Mint, neon, Pop!_OS), PPAs y otros no se tocan."
+    while true; do
+        pending=""
+        [ "$sel_uri$sel_comps$sel_src" != "$cur_uri$cur_comps$cur_src" ] && pending=" ${YELLOW}(hay cambios sin guardar)${NC}"
+        echo -e "\n${CYAN}📦 Descargable desde Internet${NC}$pending"
+        i=1
+        for c in "${UBUNTU_COMPONENTS[@]}"; do
+            printf "  ${CYAN}%d)${NC} [%s] %s (%s)\n" "$i" "$([[ "$sel_comps" == *" $c "* ]] && echo x || echo ' ')" "$(origins_component_desc "$c")" "$c"
+            i=$((i + 1))
+        done
+        printf "  ${CYAN}%d)${NC} [%s] Código fuente\n" 5 "$([ "$sel_src" = 1 ] && echo x || echo ' ')"
+        echo -e "  ${CYAN}6)${NC} 🌐 Descargar desde: ${BOLD}$(origins_server_name "$sel_uri")${NC} ($sel_uri)"
+        echo -e "  ${CYAN}7)${NC} ✅ Guardar los cambios (comprueba que existan y actualiza la lista de paquetes)"
+        last=$(ls -1d "$ORIGINS_BACKUP_DIR"/*/ 2>/dev/null | tail -1)
+        [ -n "$last" ] && echo -e "  ${CYAN}8)${NC} ⏪ Volver a como estaba antes del último cambio ($(basename "$last"))"
+        echo -e "  ${CYAN}0)${NC} 🔙 Volver"
+        read -r -p "🔢 Opción: " option
+        case $option in
+            1) log_warning "main no se puede quitar: ahí está el sistema base" ;;
+            2|3|4)
+                c=${UBUNTU_COMPONENTS[$((option - 1))]}
+                if [[ "$sel_comps" == *" $c "* ]]; then sel_comps=${sel_comps/ $c / }; else sel_comps="$sel_comps$c "; fi ;;
+            5) sel_src=$((1 - sel_src)) ;;
+            6) origins_pick_server "$sel_uri" "$cn" && sel_uri=$ORIGINS_NEW_URI ;;
+            7)
+                local comps="" new_entries
+                for c in "${UBUNTU_COMPONENTS[@]}"; do [[ "$sel_comps" == *" $c "* ]] && comps="$comps $c"; done
+                comps=${comps# }
+                # Lo que quedaría, para comprobarlo en el servidor antes de tocar nada
+                new_entries=$(while IFS='|' read -r t u s _; do
+                        [ "$t" = deb-src ] && continue
+                        if [ "$sel_uri" != "$cur_uri" ] && [[ "$u" != *security.ubuntu.com* && "$u" != *ubuntu-ports* ]]; then u=$sel_uri; fi
+                        echo "deb|$u|$s|$comps"
+                    done <<< "$entries")
+                echo -e "\n${BLUE}🔍 Comprobando en el servidor que existan los repositorios...${NC}"
+                if ! origins_verify "$new_entries" "$sel_src"; then
+                    log_error "Falta algo en el servidor: no se cambió nada"
+                    continue
+                fi
+                origins_apply "$cn" "$comps" "$sel_src" "$([ "$sel_uri" != "$cur_uri" ] && echo "$sel_uri")"
+                return
+                ;;
+            8)
+                [ -n "$last" ] || { echo -e "${RED}❌ Opción inválida${NC}"; continue; }
+                confirm "${YELLOW}¿Volver las fuentes a como estaban el $(basename "$last")?${NC}" && origins_restore "${last%/}"
+                return ;;
+            0|"") return 0 ;;
+            *) echo -e "${RED}❌ Opción inválida${NC}" ;;
+        esac
+    done
+}
 #@parte comun: tokyo_color_group write_tokyo_night_colors write_tokyo_night_konsole
 
 THEME_BACKUP="$STATE_DIR/tema-anterior.txt"
@@ -2175,7 +2529,7 @@ GUIA
 # - solo en Ubuntu (no en derivadas como Mint, Pop!_OS o Zorin, cuyo escritorio es parte de la distro)
 # - se simula antes con apt: si fuera a QUITAR un solo paquete, no se instala nada
 # - si ya hay un escritorio, se conserva su gestor de inicio de sesión
-# - queda anotado lo que se instaló para poder quitarlo (opción 10)
+# - queda anotado lo que se instaló para poder quitarlo ("Deshacer optimizaciones / quitar programas")
 # ------------------------------------------------------------
 DESKTOP_STATE="$STATE_DIR/escritorio-instalado.txt"
 DESKTOP_PKGS_LIST="$STATE_DIR/escritorio-paquetes.txt"
@@ -2282,7 +2636,7 @@ install_desktop() {
 
     # 2. El sistema de paquetes tiene que estar sano antes de tocar nada
     if [ -n "$(sudo dpkg --audit 2>/dev/null)" ] || ! sudo apt-get check >> "$LOG_FILE" 2>&1; then
-        log_error "Hay paquetes a medio instalar o rotos: arréglalo antes con la opción 1 (Actualizar)"
+        log_error "Hay paquetes a medio instalar o rotos: arréglalo antes con la opción $(menu_n actualizar) (Actualizar)"
         return 1
     fi
 
@@ -2383,7 +2737,7 @@ install_desktop() {
     run_visible "No se pudo instalar $name" sudo env DEBIAN_FRONTEND=noninteractive \
         apt-get install "${APT_OPTS[@]}" "${opts[@]}" "${list[@]}" || {
         echo "$new" > "$DESKTOP_PKGS_LIST.parcial"
-        log_error "Quedó a medias: vuelve a intentarlo o usa la opción 1 para reparar"
+        log_error "Quedó a medias: vuelve a intentarlo o usa la opción $(menu_n actualizar) para reparar"
         return 1
     }
     echo "$new" > "$DESKTOP_PKGS_LIST"
@@ -3061,7 +3415,7 @@ revert_changes() {
     fi
 
     echo -e "${RED}[2/6] Desbloqueando Snap...${NC}"
-    # La eliminación nuclear (opción 5) bloquea snapd; hay que desbloquearlo antes
+    # La ELIMINACIÓN NUCLEAR DE SNAP bloquea snapd; hay que desbloquearlo antes
     sudo apt-mark unhold snapd >> "$LOG_FILE" 2>&1
     sudo rm -f /etc/apt/preferences.d/nosnap.pref
     if $mozilla && ! $keep_firefox; then
@@ -5212,84 +5566,96 @@ boot_only_menu() {
 }
 #@parte usb: datos_usb_distros usb_download_dir usb_norm_sums usb_pick_from_sums usb_first_hash usb_hash_of usb_hash_name usb_check_signature usb_index_names usb_sorted usb_windows_sum usb_resolve_download usb_choose_distro usb_download_iso usb_write_sum_file usb_pick_local_iso usb_entry_pattern usb_official_sum_for usb_sum_lookup usb_known_sum usb_verify_local_iso usb_check_iso usb_candidates usb_pick_device usb_unmount_dev create_usb_menu datos_ventoy_dir ventoy_get_tool ventoy_has ventoy_need_partitioner ventoy_part_label ventoy_find_part ventoy_run ventoy_candidates ventoy_pick_and_mount ventoy_list_images ventoy_write_json ventoy_conf_set ventoy_alias_for ventoy_install ventoy_add ventoy_guess_name ventoy_manage ventoy_persistence_kind ventoy_persistence ventoy_update ventoy_menu
 
+# Texto de cada opción del menú principal (el número sale de su lugar en MAIN_MENU_KEYS)
+main_menu_item() {
+    case $1 in
+        actualizar) echo "🔄 ACTUALIZAR SISTEMA (actualizar paquetes o subir de versión)" ;;
+        origenes) echo "🗂️  Orígenes del software: repositorios de Ubuntu (main, universe...) y servidor" ;;
+        auditoria) echo "🛡️ AUDITORÍA DE SEGURIDAD (Lynis, linaudit y registro)" ;;
+        info) echo "📊 Información del sistema y hardware" ;;
+        eliminar_apps) echo "🚮 Eliminar aplicaciones preinstaladas" ;;
+        snap_nuclear) echo "💥 ELIMINACIÓN NUCLEAR DE SNAP" ;;
+        accesos) echo "🧹 Quitar accesos directos (escritorio y panel)" ;;
+        software)
+            if has_desktop; then echo "📦 Instalar software opcional"
+            else echo "📦 Instalar software opcional o un ESCRITORIO (KDE, GNOME, Xfce...)"; fi ;;
+        alacritty) echo "💻 Instalar Alacritty (terminal GPU, con colores Tokyo Night)" ;;
+        tema) echo "🎨 TEMA DEL ESCRITORIO: Tokyo Night completo (Plasma o GNOME)" ;;
+        reinstalar_snap) echo "📥 Reinstalar Snap" ;;
+        deshacer) echo "🩹 Deshacer optimizaciones / quitar programas" ;;
+        revertir) echo "⏪ Revertir a distribución original" ;;
+        configurar)
+            if [ "$FLAVOR" = kubuntu ]; then echo "🔩 Configurar sistema (meta-paquete, manuales, Rolling Release solo Kubuntu)"
+            else echo "🔩 Configurar sistema (meta-paquete y manuales)"; fi ;;
+        gpu) echo "🎮 Optimizar GPU (NVIDIA/AMD/Intel)" ;;
+        kernel) echo "🐧 Kernel: Liquorix, XanMod, oficial o el más nuevo de kernel.org" ;;
+        ram) echo "💾 Optimizar Memoria RAM (automático)" ;;
+        red) echo "🌐 Red, DNS y drivers" ;;
+        perifericos) echo "🔌 Periféricos: impresoras, escáneres, cámaras, Bluetooth, mandos..." ;;
+        energia) echo "🔋 Energía y rendimiento" ;;
+        perfiles) echo "🚀 PERFILES AUTOMÁTICOS (gaming, productividad...)" ;;
+        arranque) echo "🔧 ARRANQUE: reparar y personalizar GRUB/EFI" ;;
+        descargar) echo "💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN" ;;
+        apagar) echo "🔌 Apagar / Reiniciar sistema" ;;
+    esac
+}
+
+main_menu_run() {
+    case $1 in
+        actualizar) system_update_menu ;;
+        origenes) origins_menu ;;
+        auditoria) security_menu ;;
+        info) sysinfo_menu ;;
+        eliminar_apps) select_apps_to_remove ;;
+        snap_nuclear) nuclear_snap_removal ;;
+        accesos) remove_shortcuts_menu ;;
+        software) select_optional_software ;;
+        alacritty) install_custom_software ;;
+        tema) desktop_theme_menu ;;
+        reinstalar_snap) reinstall_snap ;;
+        deshacer) undo_menu ;;
+        revertir) revert_changes ;;
+        configurar) configure_system ;;
+        gpu) optimize_gpu_menu ;;
+        kernel) optimize_kernel_menu ;;
+        ram) optimize_ram_menu ;;
+        red) network_menu ;;
+        perifericos) peripherals_menu ;;
+        energia) power_menu ;;
+        perfiles) profiles_menu ;;
+        arranque) grub_repair_menu ;;
+        descargar) create_usb_menu ;;
+        apagar) shutdown_menu ;;
+    esac
+}
+
+# Después de estas opciones va una línea en blanco (grupos del menú)
+MAIN_MENU_BREAKS=" info accesos revertir arranque descargar "
+
 main_menu() {
     $BOOT_ONLY && boot_only_menu
+    local i key total=${#MAIN_MENU_KEYS[@]}
     while true; do
         print_header
         echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
-        echo -e "  ${CYAN} 1)${NC} 🔄 ACTUALIZAR SISTEMA (actualizar paquetes o subir de versión)"
-        echo -e "  ${CYAN} 2)${NC} 🛡️ AUDITORÍA DE SEGURIDAD (Lynis, linaudit y registro)"
-        echo -e "  ${CYAN} 3)${NC} 📊 Información del sistema y hardware"
-        echo ""
-        echo -e "  ${CYAN} 4)${NC} 🚮 Eliminar aplicaciones preinstaladas"
-        echo -e "  ${CYAN} 5)${NC} 💥 ELIMINACIÓN NUCLEAR DE SNAP"
-        echo -e "  ${CYAN} 6)${NC} 🧹 Quitar accesos directos (escritorio y panel)"
-        echo ""
-        if has_desktop; then
-            echo -e "  ${CYAN} 7)${NC} 📦 Instalar software opcional"
-        else
-            echo -e "  ${CYAN} 7)${NC} 📦 Instalar software opcional o un ESCRITORIO (KDE, GNOME, Xfce...)"
-        fi
-        echo -e "  ${CYAN} 8)${NC} 💻 Instalar Alacritty (terminal GPU, con colores Tokyo Night)"
-        echo -e "  ${CYAN} 9)${NC} 🎨 TEMA DEL ESCRITORIO: Tokyo Night completo (Plasma o GNOME)"
-        echo -e "  ${CYAN}10)${NC} 📥 Reinstalar Snap"
-        echo -e "  ${CYAN}11)${NC} 🩹 Deshacer optimizaciones / quitar programas"
-        echo -e "  ${CYAN}12)${NC} ⏪ Revertir a distribución original"
-        echo ""
-        if [ "$FLAVOR" = kubuntu ]; then
-            echo -e "  ${CYAN}13)${NC} 🔩 Configurar sistema (meta-paquete, manuales, Rolling Release solo Kubuntu)"
-        else
-            echo -e "  ${CYAN}13)${NC} 🔩 Configurar sistema (meta-paquete y manuales)"
-        fi
-        echo -e "  ${CYAN}14)${NC} 🎮 Optimizar GPU (NVIDIA/AMD/Intel)"
-        echo -e "  ${CYAN}15)${NC} 🐧 Kernel: Liquorix, XanMod, oficial o el más nuevo de kernel.org"
-        echo -e "  ${CYAN}16)${NC} 💾 Optimizar Memoria RAM (automático)"
-        echo -e "  ${CYAN}17)${NC} 🌐 Red, DNS y drivers"
-        echo -e "  ${CYAN}18)${NC} 🔌 Periféricos: impresoras, escáneres, cámaras, Bluetooth, mandos..."
-        echo -e "  ${CYAN}19)${NC} 🔋 Energía y rendimiento"
-        echo -e "  ${CYAN}20)${NC} 🚀 PERFILES AUTOMÁTICOS (gaming, productividad...)"
-        echo -e "  ${CYAN}21)${NC} 🔧 ARRANQUE: reparar y personalizar GRUB/EFI"
-        echo ""
-        echo -e "  ${CYAN}22)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
-        echo ""
-        echo -e "  ${CYAN}23)${NC} 🔌 Apagar / Reiniciar sistema"
+        for i in "${!MAIN_MENU_KEYS[@]}"; do
+            key=${MAIN_MENU_KEYS[$i]}
+            echo -e "  ${CYAN}$(printf '%2d' $((i + 1))))${NC} $(main_menu_item "$key")"
+            [[ "$MAIN_MENU_BREAKS" == *" $key "* ]] && echo ""
+        done
         echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
         echo ""
-        read -r -p "🔢 Opción (0-23): " option
+        read -r -p "🔢 Opción (0-$total): " option
 
-        case $option in
-            1) ( MENU_SUBSHELL=1; system_update_menu ) ;;
-            2) ( MENU_SUBSHELL=1; security_menu ) ;;
-            3) ( MENU_SUBSHELL=1; sysinfo_menu ) ;;
-            4) ( MENU_SUBSHELL=1; select_apps_to_remove ) ;;
-            5) ( MENU_SUBSHELL=1; nuclear_snap_removal ) ;;
-            6) ( MENU_SUBSHELL=1; remove_shortcuts_menu ) ;;
-            7) ( MENU_SUBSHELL=1; select_optional_software ) ;;
-            8) ( MENU_SUBSHELL=1; install_custom_software ) ;;
-            10) ( MENU_SUBSHELL=1; reinstall_snap ) ;;
-            11) ( MENU_SUBSHELL=1; undo_menu ) ;;
-            12) ( MENU_SUBSHELL=1; revert_changes ) ;;
-            13) ( MENU_SUBSHELL=1; configure_system ) ;;
-            14) ( MENU_SUBSHELL=1; optimize_gpu_menu ) ;;
-            15) ( MENU_SUBSHELL=1; optimize_kernel_menu ) ;;
-            16) ( MENU_SUBSHELL=1; optimize_ram_menu ) ;;
-            17) ( MENU_SUBSHELL=1; network_menu ) ;;
-            19) ( MENU_SUBSHELL=1; power_menu ) ;;
-            20) ( MENU_SUBSHELL=1; profiles_menu ) ;;
-            21) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
-            22) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
-            23) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
-            9) ( MENU_SUBSHELL=1; desktop_theme_menu ) ;;
-            18) ( MENU_SUBSHELL=1; peripherals_menu ) ;;
-            0)
-                echo -e "\n${GREEN}✅ ¡Hasta luego!${NC}"
-                exit 0
-                ;;
-            *)
-                echo -e "${RED}❌ Opción inválida${NC}"
-                sleep 1
-                ;;
-        esac
+        if [[ "$option" =~ ^[0-9]+$ ]] && [ "$option" -ge 1 ] && [ "$option" -le "$total" ]; then
+            ( MENU_SUBSHELL=1; main_menu_run "${MAIN_MENU_KEYS[$((option - 1))]}" )
+        elif [ "$option" = 0 ]; then
+            echo -e "\n${GREEN}✅ ¡Hasta luego!${NC}"
+            exit 0
+        else
+            echo -e "${RED}❌ Opción inválida${NC}"
+            sleep 1
+        fi
     done
 }
 #@parte comun: datos_notice_version
