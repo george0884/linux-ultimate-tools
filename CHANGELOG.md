@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.13.0](#3130--2026-12-06) | 2026-12-06 | Orígenes del software | 2 | | |
 | [3.12.2](#3122--2026-11-30) | 2026-11-30 | Windows solo se descarga; sin Ventoy en la descarga | 2 | | |
 | [3.12.1](#3121--2026-11-30) | 2026-11-30 | Windows en las opciones 1 y 3, con Ventoy | 1 | | |
 | [3.12.0](#3120--2026-11-30) | 2026-11-30 | Windows 11 y 10 para Ventoy | 1 | | |
@@ -53,10 +54,19 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **164** | **59.153** | **3.784** |
+| **Total** | | | **166** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.13.0] — 2026-12-06
+
+**Orígenes del software.**
+
+2 cambios
+
+- Nueva opción **2 · Orígenes del software** (script de Ubuntu: Ubuntu y sus sabores, Linux Mint, Pop!_OS y KDE neon), como la ventana de Ubuntu: activar **universe**, **restricted**, **multiverse** y el **código fuente** (main siempre queda) y elegir el **servidor de descarga** (principal, el de tu país u otro espejo). Antes de guardar comprueba en el servidor que exista cada repositorio, muestra qué cambia, guarda una copia y actualiza la lista de paquetes; si los repositorios de Ubuntu no responden con el cambio, vuelve solo a como estaba. Solo toca las entradas oficiales de Ubuntu (las de Mint, neon, Pop!_OS, PPAs y terceros no) y lee y escribe los dos formatos de fuentes (`.list` y `.sources`). Probado con las fuentes de Ubuntu 24.04, Ubuntu 22.04, Linux Mint, Pop!_OS y KDE neon, y con el apt real descargando de verdad con las fuentes reescritas
+- El menú principal del script de Ubuntu se arma solo desde su lista de opciones: los números siempre quedan seguidos (del 2 en adelante subieron uno). README actualizado con los números nuevos (y arreglados dos que ya estaban mal: "10 → 1" de SeaMonkey y "20 → Ventoy")
 
 ## [3.12.2] — 2026-11-30
 

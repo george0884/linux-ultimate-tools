@@ -4,8 +4,8 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.12.2"
-UT_VERSION_DATE="2026-11-30"
+UT_VERSION="3.13.0"
+UT_VERSION_DATE="2026-12-06"
 #@@ log
 
 # ============================================================
