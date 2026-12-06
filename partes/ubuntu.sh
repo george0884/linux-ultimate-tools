@@ -74,7 +74,7 @@ print_header() {
 AUTO_MODE=false
 ASSUME_YES=false
 ACTIVE_PROFILE=""
-#@parte comun: clear pause confirm submenu_run menu_pause run show_command_errors progress_wanted progress_draw run_with_progress set_terminal_title run_visible system_update_menu release_upgrade_header release_upgrade_warnings menu_n boot_menu_key
+#@parte comun: clear pause confirm submenu_run menu_pause run show_command_errors progress_wanted progress_draw run_with_progress set_terminal_title run_visible flatpak_install system_update_menu release_upgrade_header release_upgrade_warnings menu_n boot_menu_key
 
 # Las salidas que el script interpreta se piden en inglés: con el sistema en español,
 # apt-cache escribe "Candidato:" o "Depende:" en lugar de "Candidate:" o "Depends:",

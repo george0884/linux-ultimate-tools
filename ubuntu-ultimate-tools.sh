@@ -51,7 +51,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.13.1"
+UT_VERSION="3.13.2"
 UT_VERSION_DATE="2026-12-06"
 
 # ============================================================
@@ -302,6 +302,31 @@ run_visible() {
     if [ "$rc" -ne 0 ]; then
         log_error "$desc (código $rc). Detalles en: $LOG_FILE"
     fi
+    return "$rc"
+}
+
+# Instala desde Flatpak mostrando qué baja, cuánto pesa y el avance (porcentaje y velocidad).
+# Flatpak solo muestra la barra si escribe en una terminal: por eso no se pasa por tee, sino
+# por "script", que le da una terminal y a la vez guarda lo que muestra en el registro.
+# Uso: flatpak_install "mensaje si falla" [--system] remoto ref...
+flatpak_install() {
+    local desc="$1" cmd tmp rc
+    shift
+    echo -e "${CYAN}  ⬇ Flathub: primero sale qué se descarga y cuánto pesa, después el avance.${NC}"
+    echo -e "${CYAN}    La primera vez también baja la base que usa la app (puede pesar varios cientos de MB).${NC}"
+    echo "[$(date '+%H:%M:%S')] \$ sudo flatpak install -y $*" >> "$LOG_FILE"
+    if [ -t 0 ] && [ -t 1 ] && command -v script &> /dev/null && tmp=$(mktemp 2>/dev/null); then
+        printf -v cmd '%q ' sudo flatpak install -y "$@"
+        script -qec "$cmd" "$tmp"
+        rc=$?
+        # Al registro sin colores ni las líneas repetidas de la barra
+        tr -d '\000' < "$tmp" | tr '\r' '\n' | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' | grep -v -e '^[[:space:]]*$' -e '^Script \(started\|done\) on ' | awk '!seen[$0]++' >> "$LOG_FILE"
+        rm -f "$tmp"
+    else
+        sudo flatpak install -y --noninteractive "$@" 2>&1 | tee -a "$LOG_FILE"
+        rc=${PIPESTATUS[0]}
+    fi
+    [ "$rc" -ne 0 ] && log_error "$desc (código $rc). Detalles en: $LOG_FILE"
     return "$rc"
 }
 
@@ -5507,8 +5532,8 @@ install_flatpak_builder() {
     done
     if [ ${#refs[@]} -gt 0 ]; then
         echo -e "${BLUE}⬇ Instalando ${refs[*]}...${NC}"
-        if run_visible "No se pudieron instalar los SDK de Flatpak" \
-            sudo flatpak install -y --noninteractive --system flathub "${refs[@]}"; then
+        if flatpak_install "No se pudieron instalar los SDK de Flatpak" \
+            --system flathub "${refs[@]}"; then
             mkdir -p "$STATE_DIR"
             printf '%s\n' "${refs[@]}" >> "$FLATPAK_SDK_LIST"
             sort -u -o "$FLATPAK_SDK_LIST" "$FLATPAK_SDK_LIST"
@@ -6285,7 +6310,7 @@ install_brave() {
     # Alternativa: Flathub
     if confirm "${BLUE}¿Instalar Brave desde Flathub?${NC}"; then
         command -v flatpak &> /dev/null && flatpak remotes 2>/dev/null | grep -qw flathub || install_flatpak || return 1
-        run_visible "No se pudo instalar Brave desde Flathub" sudo flatpak install -y --noninteractive flathub com.brave.Browser \
+        flatpak_install "No se pudo instalar Brave desde Flathub" flathub com.brave.Browser \
             && record_installed "flatpak:com.brave.Browser" "Flathub (com.brave.Browser)" \
             && log_success "Brave instalado desde Flathub"
         return
@@ -6306,8 +6331,8 @@ chromium_installed() { chromium_deb_installed || chromium_flatpak_installed; }
 
 install_chromium_flatpak() {
     command -v flatpak &> /dev/null && flatpak remotes 2>/dev/null | grep -qw flathub || install_flatpak || return 1
-    run_visible "No se pudo instalar Chromium desde Flathub" \
-        sudo flatpak install -y --noninteractive flathub "$CHROMIUM_FLATPAK" || return 1
+    flatpak_install "No se pudo instalar Chromium desde Flathub" \
+        flathub "$CHROMIUM_FLATPAK" || return 1
     record_installed "flatpak:$CHROMIUM_FLATPAK" "Flathub ($CHROMIUM_FLATPAK)"
     log_success "Chromium instalado desde Flathub (se actualiza con el sistema; se quita en 10 → Quitar programas)"
 }
@@ -6364,8 +6389,8 @@ install_tor() {
     else
         echo -e "${CYAN}ℹ Tu distribución no lo trae (en Debian está en 'contrib'): se instala desde Flathub${NC}"
         command -v flatpak &> /dev/null && flatpak remotes 2>/dev/null | grep -qw flathub || install_flatpak || return 1
-        run_visible "No se pudo instalar Tor Browser desde Flathub" \
-            sudo flatpak install -y --noninteractive flathub "$TOR_FLATPAK" || return 1
+        flatpak_install "No se pudo instalar Tor Browser desde Flathub" \
+            flathub "$TOR_FLATPAK" || return 1
         record_installed "flatpak:$TOR_FLATPAK" "Flathub ($TOR_FLATPAK)" 2>/dev/null
     fi
     log_success "Tor Browser instalado: la primera vez que lo abras, descarga y verifica el navegador"
@@ -6702,7 +6727,7 @@ install_flathub_apps() {
     local id ok=true
     command -v flatpak &> /dev/null && flatpak remotes 2>/dev/null | grep -qw flathub || install_flatpak || return 1
     for id in "$@"; do
-        if run_visible "No se pudo instalar $id desde Flathub" sudo flatpak install -y --noninteractive flathub "$id"; then
+        if flatpak_install "No se pudo instalar $id desde Flathub" flathub "$id"; then
             echo -e "  ${GREEN}✓ Instalado desde Flathub: $id${NC}"
         else
             ok=false
