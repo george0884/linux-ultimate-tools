@@ -1026,6 +1026,7 @@ usb_burn() {
     fi
     echo -e "\n${CYAN}💡 Para arrancar desde el pendrive: enchúfalo, enciende la PC y pulsa la tecla del menú de"
     echo -e "   arranque (suele ser F12, F11, F10, F8 o Esc según la marca) y elige el USB.${NC}"
+    [ "$(boot_menu_key)" != "F8, F11 o F12" ] && echo -e "${CYAN}   En esta PC: $(boot_menu_key --texto).${NC}"
     echo -e "${CYAN}   Si no aparece, desactiva \"Secure Boot\" o activa el arranque USB en la BIOS.${NC}"
     if [ -n "$USB_ISO_SHA" ] && confirm "${CYAN}¿Borrar la ISO descargada para liberar espacio?${NC}"; then
         rm -f -- "$USB_ISO" && log_success "ISO borrada"

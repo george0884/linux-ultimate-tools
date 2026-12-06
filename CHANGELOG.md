@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.13.1](#3131--2026-12-06) | 2026-12-06 | Tecla del menú de arranque según la marca de la placa | 2 | | |
 | [3.13.0](#3130--2026-12-06) | 2026-12-06 | Orígenes del software | 2 | | |
 | [3.12.2](#3122--2026-11-30) | 2026-11-30 | Windows solo se descarga; sin Ventoy en la descarga | 2 | | |
 | [3.12.1](#3121--2026-11-30) | 2026-11-30 | Windows en las opciones 1 y 3, con Ventoy | 1 | | |
@@ -54,10 +55,22 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **166** | **59.153** | **3.784** |
+| **Total** | | | **168** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.13.1] — 2026-12-06
+
+**Tecla del menú de arranque según la marca de la placa.**
+
+2 cambios
+
+- Arranque → 11 (Limpiar el menú de arranque de la BIOS) ya no dice siempre **F8**: muestra la tecla de **tu** placa o
+  notebook según la marca (ASUS F8 / notebook Esc, MSI F11, Gigabyte F12, ASRock F11, Dell F12, HP F9, Lenovo F12,
+  Acer F12, Toshiba F12, Sony F11, Biostar F9, Samsung F10, Intel NUC F10, Huawei F12, Framework F12). Si la marca no se
+  reconoce dice "F8, F11 o F12 según tu placa". Lo mismo en el aviso de la ruta de respaldo UEFI.
+- Crear USB: al terminar de grabar, además de la lista general de teclas, dice cuál es la de esta PC.
 
 ## [3.13.0] — 2026-12-06
 

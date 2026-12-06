@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.13.0-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.13.1-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -384,7 +384,7 @@ Todo lo hace el propio script, sin instalar programas externos.
 | | **8** Orden de arranque UEFI | Poner una entrada primera, o arrancarla solo la próxima vez |
 | | **9** Personalizar menú | **Ocultar cualquier entrada** marcándola con la barra espaciadora (cada kernel, Windows, cada memtest, UEFI...), mostrar otros sistemas antes que Kubuntu, recordar el último elegido, colores, imagen de fondo, resolución, parámetros del kernel, **restaurar el menú original** y **deshacer los cambios de Grub Customizer** |
 | | **10** Arranque detallado (verbose) | **Quita la pantalla de carga (splash, la dibuja Plymouth) y el arranque silencioso (quiet)**, que tapan los errores: ves cada paso del sistema al encender y en qué se traba. Reconoce `quiet splash` (Ubuntu, Debian), `rhgb quiet` (Fedora, también en cada kernel con `grubby`), `splash=silent` (openSUSE) y `loglevel=3` (Arch). Recuerda cómo estaba y la misma opción **restaura la pantalla de carga**. En Ubuntu y Debian usa un archivo propio en `/etc/default/grub.d/` (no toca `/etc/default/grub` y respeta los ajustes de las imágenes de la nube) |
-| | **11** Limpiar el menú de arranque de la BIOS (F8) | Quita las **entradas UEFI** de sistemas que ya no están (cada sistema que instalas agrega la suya al menú F8 de la placa y al borrarlo queda). Marca las **viejas** (su partición o su archivo ya no existen) y las **repetidas**; eliges con casillas. Nunca toca la del sistema en uso, la de Windows ni las que agrega la placa (discos, USB). Guarda antes la lista completa y, si ninguna entrada la usa, ofrece borrar la carpeta vieja de la partición EFI (p. ej. `EFI/debian`) dejando una copia |
+| | **11** Limpiar el menú de arranque de la BIOS (F8, F11, F12... muestra la de tu placa) | Quita las **entradas UEFI** de sistemas que ya no están (cada sistema que instalas agrega la suya al menú F8 de la placa y al borrarlo queda). Marca las **viejas** (su partición o su archivo ya no existen) y las **repetidas**; eliges con casillas. Nunca toca la del sistema en uso, la de Windows ni las que agrega la placa (discos, USB). Guarda antes la lista completa y, si ninguna entrada la usa, ofrece borrar la carpeta vieja de la partición EFI (p. ej. `EFI/debian`) dejando una copia |
 | 🚑 | **12** Reparar desde Live USB | Reparación automática con chroot cuando el sistema no arranca |
 | | **13–15** Guías | Prompt `grub>`, `grub rescue>` y reparación manual desde Live USB. Las de `grub>` y `grub rescue>` muestran primero **los comandos exactos de tu PC** y luego cómo hacer que GRUB busque solo dónde está Ubuntu |
 | 🛟 | **16** Tarjeta de rescate | Los comandos exactos de **tu** PC para `grub>` y `grub rescue>`, para fotografiar y copiar al pendrive junto con el script |
@@ -1065,7 +1065,7 @@ bash armar.sh   →   ubuntu-ultimate-tools.sh   debian-ultimate-tools.sh   arch
 
 ## 🔖 Versiones
 
-Versión actual: **3.13.0** (2026-12-06). Todos los cambios, contados por versión, están en
+Versión actual: **3.13.1** (2026-12-06). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 
