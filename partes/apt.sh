@@ -519,8 +519,8 @@ install_flatpak_builder() {
     done
     if [ ${#refs[@]} -gt 0 ]; then
         echo -e "${BLUE}⬇ Instalando ${refs[*]}...${NC}"
-        if run_visible "No se pudieron instalar los SDK de Flatpak" \
-            sudo flatpak install -y --noninteractive --system flathub "${refs[@]}"; then
+        if flatpak_install "No se pudieron instalar los SDK de Flatpak" \
+            --system flathub "${refs[@]}"; then
             mkdir -p "$STATE_DIR"
             printf '%s\n' "${refs[@]}" >> "$FLATPAK_SDK_LIST"
             sort -u -o "$FLATPAK_SDK_LIST" "$FLATPAK_SDK_LIST"
@@ -773,7 +773,7 @@ install_brave() {
     # Alternativa: Flathub
     if confirm "${BLUE}¿Instalar Brave desde Flathub?${NC}"; then
         command -v flatpak &> /dev/null && flatpak remotes 2>/dev/null | grep -qw flathub || install_flatpak || return 1
-        run_visible "No se pudo instalar Brave desde Flathub" sudo flatpak install -y --noninteractive flathub com.brave.Browser \
+        flatpak_install "No se pudo instalar Brave desde Flathub" flathub com.brave.Browser \
             && record_installed "flatpak:com.brave.Browser" "Flathub (com.brave.Browser)" \
             && log_success "Brave instalado desde Flathub"
         return
@@ -795,8 +795,8 @@ chromium_installed() { chromium_deb_installed || chromium_flatpak_installed; }
 
 install_chromium_flatpak() {
     command -v flatpak &> /dev/null && flatpak remotes 2>/dev/null | grep -qw flathub || install_flatpak || return 1
-    run_visible "No se pudo instalar Chromium desde Flathub" \
-        sudo flatpak install -y --noninteractive flathub "$CHROMIUM_FLATPAK" || return 1
+    flatpak_install "No se pudo instalar Chromium desde Flathub" \
+        flathub "$CHROMIUM_FLATPAK" || return 1
     record_installed "flatpak:$CHROMIUM_FLATPAK" "Flathub ($CHROMIUM_FLATPAK)"
     log_success "Chromium instalado desde Flathub (se actualiza con el sistema; se quita en 10 → Quitar programas)"
 }
@@ -831,8 +831,8 @@ install_tor() {
     else
         echo -e "${CYAN}ℹ Tu distribución no lo trae (en Debian está en 'contrib'): se instala desde Flathub${NC}"
         command -v flatpak &> /dev/null && flatpak remotes 2>/dev/null | grep -qw flathub || install_flatpak || return 1
-        run_visible "No se pudo instalar Tor Browser desde Flathub" \
-            sudo flatpak install -y --noninteractive flathub "$TOR_FLATPAK" || return 1
+        flatpak_install "No se pudo instalar Tor Browser desde Flathub" \
+            flathub "$TOR_FLATPAK" || return 1
         record_installed "flatpak:$TOR_FLATPAK" "Flathub ($TOR_FLATPAK)" 2>/dev/null
     fi
     log_success "Tor Browser instalado: la primera vez que lo abras, descarga y verifica el navegador"
@@ -1718,7 +1718,7 @@ install_flathub_apps() {
     local id ok=true
     command -v flatpak &> /dev/null && flatpak remotes 2>/dev/null | grep -qw flathub || install_flatpak || return 1
     for id in "$@"; do
-        if run_visible "No se pudo instalar $id desde Flathub" sudo flatpak install -y --noninteractive flathub "$id"; then
+        if flatpak_install "No se pudo instalar $id desde Flathub" flathub "$id"; then
             echo -e "  ${GREEN}✓ Instalado desde Flathub: $id${NC}"
         else
             ok=false

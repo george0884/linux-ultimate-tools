@@ -72,7 +72,7 @@ print_header() {
 AUTO_MODE=false
 ASSUME_YES=false
 ACTIVE_PROFILE=""
-#@parte comun: clear pause confirm submenu_run menu_pause run show_command_errors progress_wanted progress_draw run_with_progress set_terminal_title run_visible system_update_menu release_upgrade_header release_upgrade_warnings menu_n boot_menu_key
+#@parte comun: clear pause confirm submenu_run menu_pause run show_command_errors progress_wanted progress_draw run_with_progress set_terminal_title run_visible flatpak_install system_update_menu release_upgrade_header release_upgrade_warnings menu_n boot_menu_key
 
 # Las salidas que el script interpreta se piden en inglés: con el sistema en español,
 # apt-cache escribe "Candidato:" o "Depende:" en lugar de "Candidate:" o "Depends:",
@@ -251,7 +251,7 @@ FLATPAK_APPS_LIST="$STATE_DIR/flatpak-apps.txt"
 flathub_install() {
     local id="$1"
     command -v flatpak &> /dev/null && flatpak remotes 2>/dev/null | grep -qw flathub || install_flatpak || return 1
-    run_visible "No se pudo instalar $id desde Flathub" sudo flatpak install -y --noninteractive flathub "$id" || return 1
+    flatpak_install "No se pudo instalar $id desde Flathub" flathub "$id" || return 1
     mkdir -p "$STATE_DIR"
     echo "$id" >> "$FLATPAK_APPS_LIST"
     sort -u -o "$FLATPAK_APPS_LIST" "$FLATPAK_APPS_LIST"
@@ -1966,8 +1966,8 @@ install_flatpak_builder() {
     done
     if [ ${#refs[@]} -gt 0 ]; then
         echo -e "${BLUE}⬇ Instalando ${refs[*]}...${NC}"
-        if run_visible "No se pudieron instalar los SDK de Flatpak" \
-            sudo flatpak install -y --noninteractive --system flathub "${refs[@]}"; then
+        if flatpak_install "No se pudieron instalar los SDK de Flatpak" \
+            --system flathub "${refs[@]}"; then
             mkdir -p "$STATE_DIR"
             printf '%s\n' "${refs[@]}" >> "$FLATPAK_SDK_LIST"
             sort -u -o "$FLATPAK_SDK_LIST" "$FLATPAK_SDK_LIST"

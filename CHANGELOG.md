@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.13.2](#3132--2026-12-06) | 2026-12-06 | Avance visible al instalar desde Flathub | 1 | | |
 | [3.13.1](#3131--2026-12-06) | 2026-12-06 | Tecla del menú de arranque según la marca de la placa | 2 | | |
 | [3.13.0](#3130--2026-12-06) | 2026-12-06 | Orígenes del software | 2 | | |
 | [3.12.2](#3122--2026-11-30) | 2026-11-30 | Windows solo se descarga; sin Ventoy en la descarga | 2 | | |
@@ -55,10 +56,21 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **168** | **59.153** | **3.784** |
+| **Total** | | | **169** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.13.2] — 2026-12-06
+
+**Avance visible al instalar desde Flathub.**
+
+1 cambio
+
+- Al instalar desde Flathub (Telegram, Brave, Chromium, Tor Browser, las apps que no están en tus repositorios y los
+  SDK) ya no queda solo "Instalando …" sin saber si está colgado: muestra qué se descarga, cuánto pesa y la barra de
+  avance con la velocidad, y avisa que la primera vez también baja la base que usa la app. Lo que se ve queda igual
+  en el registro.
 
 ## [3.13.1] — 2026-12-06
 

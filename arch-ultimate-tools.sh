@@ -49,7 +49,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.13.1"
+UT_VERSION="3.13.2"
 UT_VERSION_DATE="2026-12-06"
 
 # ============================================================
@@ -300,6 +300,31 @@ run_visible() {
     if [ "$rc" -ne 0 ]; then
         log_error "$desc (código $rc). Detalles en: $LOG_FILE"
     fi
+    return "$rc"
+}
+
+# Instala desde Flatpak mostrando qué baja, cuánto pesa y el avance (porcentaje y velocidad).
+# Flatpak solo muestra la barra si escribe en una terminal: por eso no se pasa por tee, sino
+# por "script", que le da una terminal y a la vez guarda lo que muestra en el registro.
+# Uso: flatpak_install "mensaje si falla" [--system] remoto ref...
+flatpak_install() {
+    local desc="$1" cmd tmp rc
+    shift
+    echo -e "${CYAN}  ⬇ Flathub: primero sale qué se descarga y cuánto pesa, después el avance.${NC}"
+    echo -e "${CYAN}    La primera vez también baja la base que usa la app (puede pesar varios cientos de MB).${NC}"
+    echo "[$(date '+%H:%M:%S')] \$ sudo flatpak install -y $*" >> "$LOG_FILE"
+    if [ -t 0 ] && [ -t 1 ] && command -v script &> /dev/null && tmp=$(mktemp 2>/dev/null); then
+        printf -v cmd '%q ' sudo flatpak install -y "$@"
+        script -qec "$cmd" "$tmp"
+        rc=$?
+        # Al registro sin colores ni las líneas repetidas de la barra
+        tr -d '\000' < "$tmp" | tr '\r' '\n' | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' | grep -v -e '^[[:space:]]*$' -e '^Script \(started\|done\) on ' | awk '!seen[$0]++' >> "$LOG_FILE"
+        rm -f "$tmp"
+    else
+        sudo flatpak install -y --noninteractive "$@" 2>&1 | tee -a "$LOG_FILE"
+        rc=${PIPESTATUS[0]}
+    fi
+    [ "$rc" -ne 0 ] && log_error "$desc (código $rc). Detalles en: $LOG_FILE"
     return "$rc"
 }
 
@@ -578,7 +603,7 @@ FLATPAK_APPS_LIST="$STATE_DIR/flatpak-apps.txt"
 flathub_install() {
     local id="$1"
     command -v flatpak &> /dev/null && flatpak remotes 2>/dev/null | grep -qw flathub || install_flatpak || return 1
-    run_visible "No se pudo instalar $id desde Flathub" sudo flatpak install -y --noninteractive flathub "$id" || return 1
+    flatpak_install "No se pudo instalar $id desde Flathub" flathub "$id" || return 1
     mkdir -p "$STATE_DIR"
     echo "$id" >> "$FLATPAK_APPS_LIST"
     sort -u -o "$FLATPAK_APPS_LIST" "$FLATPAK_APPS_LIST"
@@ -4153,8 +4178,8 @@ install_flatpak_builder() {
     done
     if [ ${#refs[@]} -gt 0 ]; then
         echo -e "${BLUE}⬇ Instalando ${refs[*]}...${NC}"
-        if run_visible "No se pudieron instalar los SDK de Flatpak" \
-            sudo flatpak install -y --noninteractive --system flathub "${refs[@]}"; then
+        if flatpak_install "No se pudieron instalar los SDK de Flatpak" \
+            --system flathub "${refs[@]}"; then
             mkdir -p "$STATE_DIR"
             printf '%s\n' "${refs[@]}" >> "$FLATPAK_SDK_LIST"
             sort -u -o "$FLATPAK_SDK_LIST" "$FLATPAK_SDK_LIST"
