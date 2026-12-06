@@ -51,7 +51,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.13.0"
+UT_VERSION="3.13.1"
 UT_VERSION_DATE="2026-12-06"
 
 # ============================================================
@@ -366,6 +366,41 @@ menu_n() {
         [ "${MAIN_MENU_KEYS[$i]}" = "$1" ] && { echo $((i + 1)); return 0; }
     done
     echo "?"
+}
+
+# Tecla del menú de arranque de la placa (el que se abre al encender para elegir disco o USB).
+# Cada marca usa la suya: se busca por el fabricante de la placa (o de la notebook).
+# Sin argumento: "F12"; con "--texto": "F12 en tu placa Gigabyte" (o "en tu notebook ...").
+# Si la marca no se conoce: "F8, F11 o F12" (con "--texto": "F8, F11 o F12 según tu placa")
+boot_menu_key() {
+    local dmi="${DMI_DIR:-/sys/class/dmi/id}" vendor chassis key="" brand="" laptop=false
+    vendor="$(cat "$dmi/board_vendor" "$dmi/sys_vendor" 2>/dev/null | tr '[:upper:]' '[:lower:]' | tr '\n' ' ')"
+    chassis="$(cat "$dmi/chassis_type" 2>/dev/null)"
+    case "$chassis" in 8|9|10|14|31|32) laptop=true ;; esac
+    case "$vendor" in
+        *asus*)             brand="ASUS";     if $laptop; then key="Esc"; else key="F8"; fi ;;
+        *micro-star*|*msi*) brand="MSI";      key="F11" ;;
+        *gigabyte*)         brand="Gigabyte"; key="F12" ;;
+        *asrock*)           brand="ASRock";   key="F11" ;;
+        *dell*)             brand="Dell";     key="F12" ;;
+        *hewlett*|hp\ *|*\ hp\ *) brand="HP"; key="F9" ;;
+        *lenovo*)           brand="Lenovo";   key="F12" ;;
+        *acer*)             brand="Acer";     key="F12" ;;
+        *toshiba*|*dynabook*) brand="Toshiba"; key="F12" ;;
+        *sony*)             brand="Sony";     key="F11" ;;
+        *biostar*)          brand="Biostar";  key="F9" ;;
+        *huawei*)           brand="Huawei";   key="F12" ;;
+        *framework*)        brand="Framework"; key="F12" ;;
+        *samsung*)          brand="Samsung";  key="F10" ;;
+        *intel*)            brand="Intel";    key="F10" ;;
+    esac
+    if [ -z "$key" ]; then
+        if [ "${1:-}" = "--texto" ]; then echo "F8, F11 o F12 según tu placa"; else echo "F8, F11 o F12"; fi
+    elif [ "${1:-}" = "--texto" ]; then
+        if $laptop; then echo "$key en tu notebook $brand"; else echo "$key en tu placa $brand"; fi
+    else
+        echo "$key"
+    fi
 }
 
 # Las salidas que el script interpreta se piden en inglés: con el sistema en español,
@@ -6088,7 +6123,7 @@ grub_repair_menu() {
         else
             boot_option 10 "🐞 ARRANQUE DETALLADO (verbose) - Quitar la pantalla de carga (splash) para ver errores"
         fi
-        boot_option 11 "🧹 LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS (F8) - Quitar entradas de sistemas que ya no están"
+        boot_option 11 "🧹 LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS ($(boot_menu_key --texto)) - Quitar entradas de sistemas que ya no están"
         boot_section "🚑 Cuando el sistema NO arranca:" 12 13 14 15
         if $BOOT_LIVE; then
             boot_option 12 "🚑 REPARAR EL SISTEMA DEL DISCO - Automático (chroot)"
@@ -6884,7 +6919,7 @@ uefi_boot_order_menu() {
     esac
 }
 
-# Entradas de arranque UEFI (las del menú F8 de la placa madre) que apuntan a un archivo .efi de un disco:
+# Entradas de arranque UEFI (las del menú de arranque de la placa madre: F8, F11, F12... según la marca) que apuntan a un archivo .efi de un disco:
 # "número|nombre|partuuid|ruta|estado". Estado: vieja-particion, vieja-archivo, repetida, en-uso, windows,
 # otro-disco u ok. Las que agrega la placa sola (discos, USB, "Enter Setup") no se listan.
 uefi_entries_info() {
@@ -6921,9 +6956,9 @@ uefi_entries_info() {
     done <<< "$out"
 }
 
-# Opción 17: limpiar el menú de arranque de la BIOS (F8): quitar entradas de sistemas que ya no están
+# Arranque → 11: limpiar el menú de arranque de la BIOS (F8, F11, F12... según la marca): quitar entradas de sistemas que ya no están
 uefi_cleanup_menu() {
-    grub_guide_header "🧹 LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS (F8)"
+    grub_guide_header "🧹 LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS ($(boot_menu_key --texto))"
     if ! $BOOT_UEFI; then
         log_warning "Este equipo arranca en modo BIOS (Legacy): no tiene entradas UEFI"
         return 0
@@ -6957,7 +6992,7 @@ uefi_cleanup_menu() {
         log_success "No hay entradas para quitar"
         return 0
     fi
-    checklist_select "Menú de arranque de la BIOS (F8)" "Marca las entradas que quieres QUITAR" "${entries[@]}" || return 2
+    checklist_select "Menú de arranque de la BIOS ($(boot_menu_key))" "Marca las entradas que quieres QUITAR" "${entries[@]}" || return 2
     [ ${#CHOSEN[@]} -gt 0 ] || { echo -e "${YELLOW}ℹ No se cambió nada${NC}"; return 0; }
     confirm "${YELLOW}¿Quitar ${#CHOSEN[@]} entrada(s) del menú de arranque?${NC}" || return 2
 
@@ -7001,7 +7036,7 @@ uefi_cleanup_menu() {
         fi
     done
     echo ""
-    log_success "Listo: la próxima vez que abras el menú F8 ya no aparecen"
+    log_success "Listo: la próxima vez que abras el menú de arranque ($(boot_menu_key)) ya no aparecen"
 }
 
 esp_check_repair() {
@@ -8209,7 +8244,7 @@ install_uefi_fallback() {
         windows)
             log_warning "La ruta de respaldo la usa Windows: no se toca (Windows dejaría de arrancar por esa vía)"
             echo -e "${YELLOW}  Si algún día la PC va directo a Windows sin mostrar GRUB: entra al menú de arranque${NC}"
-            echo -e "${YELLOW}  del BIOS (F12, F11, F8 o Esc al encender, según la marca), elige $EFI_ID y luego${NC}"
+            echo -e "${YELLOW}  del BIOS al encender ($(boot_menu_key --texto)), elige $EFI_ID y luego${NC}"
             echo -e "${YELLOW}  usa este script → $(menu_n arranque) → 8 para ponerlo primero.${NC}"
             return 0 ;;
         otro)
@@ -11570,6 +11605,7 @@ usb_burn() {
     fi
     echo -e "\n${CYAN}💡 Para arrancar desde el pendrive: enchúfalo, enciende la PC y pulsa la tecla del menú de"
     echo -e "   arranque (suele ser F12, F11, F10, F8 o Esc según la marca) y elige el USB.${NC}"
+    [ "$(boot_menu_key)" != "F8, F11 o F12" ] && echo -e "${CYAN}   En esta PC: $(boot_menu_key --texto).${NC}"
     echo -e "${CYAN}   Si no aparece, desactiva \"Secure Boot\" o activa el arranque USB en la BIOS.${NC}"
     if [ -n "$USB_ISO_SHA" ] && confirm "${CYAN}¿Borrar la ISO descargada para liberar espacio?${NC}"; then
         rm -f -- "$USB_ISO" && log_success "ISO borrada"

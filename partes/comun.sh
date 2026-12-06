@@ -4,7 +4,7 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.13.0"
+UT_VERSION="3.13.1"
 UT_VERSION_DATE="2026-12-06"
 #@@ log
 
@@ -3692,4 +3692,40 @@ menu_n() {
         [ "${MAIN_MENU_KEYS[$i]}" = "$1" ] && { echo $((i + 1)); return 0; }
     done
     echo "?"
+}
+#@@ boot_menu_key
+
+# Tecla del menú de arranque de la placa (el que se abre al encender para elegir disco o USB).
+# Cada marca usa la suya: se busca por el fabricante de la placa (o de la notebook).
+# Sin argumento: "F12"; con "--texto": "F12 en tu placa Gigabyte" (o "en tu notebook ...").
+# Si la marca no se conoce: "F8, F11 o F12" (con "--texto": "F8, F11 o F12 según tu placa")
+boot_menu_key() {
+    local dmi="${DMI_DIR:-/sys/class/dmi/id}" vendor chassis key="" brand="" laptop=false
+    vendor="$(cat "$dmi/board_vendor" "$dmi/sys_vendor" 2>/dev/null | tr '[:upper:]' '[:lower:]' | tr '\n' ' ')"
+    chassis="$(cat "$dmi/chassis_type" 2>/dev/null)"
+    case "$chassis" in 8|9|10|14|31|32) laptop=true ;; esac
+    case "$vendor" in
+        *asus*)             brand="ASUS";     if $laptop; then key="Esc"; else key="F8"; fi ;;
+        *micro-star*|*msi*) brand="MSI";      key="F11" ;;
+        *gigabyte*)         brand="Gigabyte"; key="F12" ;;
+        *asrock*)           brand="ASRock";   key="F11" ;;
+        *dell*)             brand="Dell";     key="F12" ;;
+        *hewlett*|hp\ *|*\ hp\ *) brand="HP"; key="F9" ;;
+        *lenovo*)           brand="Lenovo";   key="F12" ;;
+        *acer*)             brand="Acer";     key="F12" ;;
+        *toshiba*|*dynabook*) brand="Toshiba"; key="F12" ;;
+        *sony*)             brand="Sony";     key="F11" ;;
+        *biostar*)          brand="Biostar";  key="F9" ;;
+        *huawei*)           brand="Huawei";   key="F12" ;;
+        *framework*)        brand="Framework"; key="F12" ;;
+        *samsung*)          brand="Samsung";  key="F10" ;;
+        *intel*)            brand="Intel";    key="F10" ;;
+    esac
+    if [ -z "$key" ]; then
+        if [ "${1:-}" = "--texto" ]; then echo "F8, F11 o F12 según tu placa"; else echo "F8, F11 o F12"; fi
+    elif [ "${1:-}" = "--texto" ]; then
+        if $laptop; then echo "$key en tu notebook $brand"; else echo "$key en tu placa $brand"; fi
+    else
+        echo "$key"
+    fi
 }

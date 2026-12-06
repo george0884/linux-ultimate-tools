@@ -415,7 +415,7 @@ grub_repair_menu() {
         else
             boot_option 10 "🐞 ARRANQUE DETALLADO (verbose) - Quitar la pantalla de carga (splash) para ver errores"
         fi
-        boot_option 11 "🧹 LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS (F8) - Quitar entradas de sistemas que ya no están"
+        boot_option 11 "🧹 LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS ($(boot_menu_key --texto)) - Quitar entradas de sistemas que ya no están"
         boot_section "🚑 Cuando el sistema NO arranca:" 12 13 14 15
         if $BOOT_LIVE; then
             boot_option 12 "🚑 REPARAR EL SISTEMA DEL DISCO - Automático (chroot)"
@@ -1056,7 +1056,7 @@ uefi_boot_order_menu() {
 }
 #@@ uefi_entries_info
 
-# Entradas de arranque UEFI (las del menú F8 de la placa madre) que apuntan a un archivo .efi de un disco:
+# Entradas de arranque UEFI (las del menú de arranque de la placa madre: F8, F11, F12... según la marca) que apuntan a un archivo .efi de un disco:
 # "número|nombre|partuuid|ruta|estado". Estado: vieja-particion, vieja-archivo, repetida, en-uso, windows,
 # otro-disco u ok. Las que agrega la placa sola (discos, USB, "Enter Setup") no se listan.
 uefi_entries_info() {
@@ -1094,9 +1094,9 @@ uefi_entries_info() {
 }
 #@@ uefi_cleanup_menu
 
-# Opción 17: limpiar el menú de arranque de la BIOS (F8): quitar entradas de sistemas que ya no están
+# Arranque → 11: limpiar el menú de arranque de la BIOS (F8, F11, F12... según la marca): quitar entradas de sistemas que ya no están
 uefi_cleanup_menu() {
-    grub_guide_header "🧹 LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS (F8)"
+    grub_guide_header "🧹 LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS ($(boot_menu_key --texto))"
     if ! $BOOT_UEFI; then
         log_warning "Este equipo arranca en modo BIOS (Legacy): no tiene entradas UEFI"
         return 0
@@ -1130,7 +1130,7 @@ uefi_cleanup_menu() {
         log_success "No hay entradas para quitar"
         return 0
     fi
-    checklist_select "Menú de arranque de la BIOS (F8)" "Marca las entradas que quieres QUITAR" "${entries[@]}" || return 2
+    checklist_select "Menú de arranque de la BIOS ($(boot_menu_key))" "Marca las entradas que quieres QUITAR" "${entries[@]}" || return 2
     [ ${#CHOSEN[@]} -gt 0 ] || { echo -e "${YELLOW}ℹ No se cambió nada${NC}"; return 0; }
     confirm "${YELLOW}¿Quitar ${#CHOSEN[@]} entrada(s) del menú de arranque?${NC}" || return 2
 
@@ -1174,7 +1174,7 @@ uefi_cleanup_menu() {
         fi
     done
     echo ""
-    log_success "Listo: la próxima vez que abras el menú F8 ya no aparecen"
+    log_success "Listo: la próxima vez que abras el menú de arranque ($(boot_menu_key)) ya no aparecen"
 }
 #@@ esp_check_repair
 
@@ -1873,7 +1873,7 @@ install_uefi_fallback() {
         windows)
             log_warning "La ruta de respaldo la usa Windows: no se toca (Windows dejaría de arrancar por esa vía)"
             echo -e "${YELLOW}  Si algún día la PC va directo a Windows sin mostrar GRUB: entra al menú de arranque${NC}"
-            echo -e "${YELLOW}  del BIOS (F12, F11, F8 o Esc al encender, según la marca), elige $EFI_ID y luego${NC}"
+            echo -e "${YELLOW}  del BIOS al encender ($(boot_menu_key --texto)), elige $EFI_ID y luego${NC}"
             echo -e "${YELLOW}  usa este script → $(menu_n arranque) → 8 para ponerlo primero.${NC}"
             return 0 ;;
         otro)
