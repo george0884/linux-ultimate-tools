@@ -1927,13 +1927,26 @@ system_update() {
 # ============================================================
 # ORÍGENES DEL SOFTWARE: los repositorios oficiales de Ubuntu (main, universe, restricted, multiverse),
 # el código fuente y el servidor de descarga, como la ventana "Orígenes del software".
-# Sirve en Ubuntu y sus sabores, Linux Mint, Pop!_OS y KDE neon: solo toca las entradas de Ubuntu
-# (las de Mint, neon, Pop!_OS, PPAs y terceros quedan como están). Lee y escribe los dos formatos:
+# Solo en Ubuntu y sus sabores oficiales (ID=ubuntu): KDE neon, Linux Mint, Pop!_OS y las demás derivadas
+# manejan sus repositorios a su manera, y tocarlos puede romperlas. Aun en Ubuntu solo toca las entradas
+# oficiales (las de PPAs y terceros quedan como están). Lee y escribe los dos formatos:
 # una línea por repositorio (sources.list, *.list) y el de Ubuntu 24.04 en adelante (*.sources)
 # ============================================================
 SRC_APT_ETC="${SRC_APT_ETC:-/etc/apt}"
 ORIGINS_BACKUP_DIR="$STATE_DIR/origenes-copias"
 UBUNTU_COMPONENTS=(main universe restricted multiverse)
+
+# Solo Ubuntu y sus sabores oficiales de Canonical (Kubuntu, Xubuntu, Lubuntu...: todos dicen ID=ubuntu)
+origins_supported() { [ "$(os_release_value ID)" = ubuntu ]; }
+
+origins_distro_name() {
+    case $(os_release_value ID) in
+        neon) echo "KDE neon" ;;
+        linuxmint) echo "Linux Mint" ;;
+        pop) echo "Pop!_OS" ;;
+        *) os_release_value NAME ;;
+    esac
+}
 
 origins_component_desc() {
     case $1 in
@@ -2206,11 +2219,24 @@ origins_menu() {
     echo "╚══════════════════════════════════════════════════════════════════╝"
     echo -e "${NC}"
     local cn entries main cur_uri cur_comps cur_src sel_uri sel_comps sel_src c i option last pending
+    if ! origins_supported; then
+        echo -e "${YELLOW}ℹ Esta opción es solo para Ubuntu y sus sabores oficiales (Kubuntu, Xubuntu, Lubuntu, Ubuntu MATE...).${NC}"
+        echo -e "${YELLOW}  $(origins_distro_name) maneja sus repositorios a su manera: para no romperlo, aquí no se toca nada.${NC}"
+        case $(os_release_value ID) in
+            neon) echo -e "${CYAN}  Sus repositorios se ven en Discover → Configuración.${NC}" ;;
+            linuxmint) echo -e "${CYAN}  Usa \"Fuentes de software\" del menú de Linux Mint.${NC}" ;;
+            pop) echo -e "${CYAN}  Usa Pop!_Shop → Configuración → Repositorios.${NC}" ;;
+            *) echo -e "${CYAN}  Usa la herramienta de repositorios de tu distribución.${NC}" ;;
+        esac
+        pause
+        return 0
+    fi
     cn=$(origins_codename)
-    [ -n "$cn" ] || { log_error "No se pudo saber la versión de Ubuntu de este sistema"; return 1; }
+    [ -n "$cn" ] || { log_error "No se pudo saber la versión de Ubuntu de este sistema"; pause; return 1; }
     entries=$(origins_read "$cn")
     if [ -z "$entries" ]; then
         log_warning "No encontré los repositorios oficiales de Ubuntu ($cn) en tus fuentes de apt"
+        pause
         return 1
     fi
     # El repositorio principal ($cn): de ahí salen los componentes y el servidor que se muestran
@@ -2226,7 +2252,7 @@ origins_menu() {
     cut -d'|' -f1 <<< "$entries" | grep -q 'deb-src' && cur_src=1
     sel_uri=$cur_uri sel_comps=$cur_comps sel_src=$cur_src
     echo -e "Los repositorios oficiales de Ubuntu ${BOLD}$cn${NC} de tu sistema (como la ventana \"Orígenes del software\")."
-    echo -e "Los de tu distribución (Mint, neon, Pop!_OS), PPAs y otros no se tocan."
+    echo -e "Los PPAs y los repositorios de terceros no se tocan."
     while true; do
         pending=""
         [ "$sel_uri$sel_comps$sel_src" != "$cur_uri$cur_comps$cur_src" ] && pending=" ${YELLOW}(hay cambios sin guardar)${NC}"
@@ -2266,11 +2292,13 @@ origins_menu() {
                     continue
                 fi
                 origins_apply "$cn" "$comps" "$sel_src" "$([ "$sel_uri" != "$cur_uri" ] && echo "$sel_uri")"
+                pause
                 return
                 ;;
             8)
                 [ -n "$last" ] || { echo -e "${RED}❌ Opción inválida${NC}"; continue; }
                 confirm "${YELLOW}¿Volver las fuentes a como estaban el $(basename "$last")?${NC}" && origins_restore "${last%/}"
+                pause
                 return ;;
             0|"") return 0 ;;
             *) echo -e "${RED}❌ Opción inválida${NC}" ;;
@@ -5640,7 +5668,12 @@ main_menu() {
         echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
         for i in "${!MAIN_MENU_KEYS[@]}"; do
             key=${MAIN_MENU_KEYS[$i]}
-            echo -e "  ${CYAN}$(printf '%2d' $((i + 1))))${NC} $(main_menu_item "$key")"
+            if [ "$key" = origenes ] && ! origins_supported; then
+                # En gris: el número se mantiene igual en todos los sistemas
+                printf "  \033[2m%2d) %s  (no aplica en %s)\033[0m\n" $((i + 1)) "$(main_menu_item "$key")" "$(origins_distro_name)"
+            else
+                echo -e "  ${CYAN}$(printf '%2d' $((i + 1))))${NC} $(main_menu_item "$key")"
+            fi
             [[ "$MAIN_MENU_BREAKS" == *" $key "* ]] && echo ""
         done
         echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
