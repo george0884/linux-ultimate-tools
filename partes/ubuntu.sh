@@ -5747,7 +5747,7 @@ fi
 
 usage() {
     cat << EOF
-Uso: $0 [opciones]
+Uso: ${UT_COMANDO:-$0} [opciones]
 
   (sin opciones)          Menú interactivo
   -p, --perfil NOMBRE     Aplica un perfil automáticamente
@@ -5758,8 +5758,8 @@ Uso: $0 [opciones]
       --entiendo          No mostrar el aviso del primer uso (si ya lo leíste)
 
 Ejemplos:
-  $0 --perfil gaming
-  $0 --perfil productividad --si
+  ${UT_COMANDO:-$0} --perfil gaming
+  ${UT_COMANDO:-$0} --perfil productividad --si
 EOF
 }
 

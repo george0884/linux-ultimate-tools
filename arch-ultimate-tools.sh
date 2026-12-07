@@ -49,8 +49,8 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.13.2"
-UT_VERSION_DATE="2026-12-06"
+UT_VERSION="3.14.0"
+UT_VERSION_DATE="2026-12-07"
 
 # ============================================================
 # FUNCIONES DE LOG Y PROGRESO
@@ -11144,11 +11144,14 @@ update_version_newer() {
 }
 
 # Al iniciar: busca en el repositorio si hay una versión nueva del script y ofrece actualizarlo.
-# Sin internet o si GitHub no responde, sigue sin decir nada. Se salta con UT_SIN_ACTUALIZAR=1.
+# Sin internet o si GitHub no responde, sigue sin decir nada. Se salta con UT_SIN_ACTUALIZAR=1
+# y cuando está instalado como paquete (UT_EMPAQUETADO, lo pone el comando linux-ultimate-tools).
 # Lo bajado se comprueba con las sumas SHA-256 publicadas (SHA256SUMS) y con bash -n antes de reemplazar.
 update_check() {
     local name self here tmp remote answer want sum line
     [ "${UT_SIN_ACTUALIZAR:-0}" = 1 ] && return 0
+    # Instalado como paquete (apt o AUR): se actualiza con el gestor de paquetes, no solo
+    [ -n "${UT_EMPAQUETADO:-}" ] && return 0
     command -v curl &> /dev/null || return 0
     name="$SCRIPT_FAMILY-ultimate-tools.sh"
     self=$(readlink -f "$0")
@@ -11324,7 +11327,7 @@ fi
 UT_ARGS=("$@")   # para volver a abrirse igual después de actualizarse
 NOTICE_OK=false
 case ${1:-} in
-    -h|--ayuda) echo "Uso: $0 [--entiendo]   (menú interactivo; versión beta para Arch y derivadas)"
+    -h|--ayuda) echo "Uso: ${UT_COMANDO:-$0} [--entiendo]   (menú interactivo; versión beta para Arch y derivadas)"
                 echo "  --entiendo   No mostrar el aviso del primer uso (si ya lo leíste)"
                 echo "  --version    Muestra la versión"; exit 0 ;;
     --entiendo) NOTICE_OK=true ;;

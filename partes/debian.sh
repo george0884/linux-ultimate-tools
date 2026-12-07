@@ -3601,7 +3601,7 @@ fi
 UT_ARGS=("$@")   # para volver a abrirse igual después de actualizarse
 NOTICE_OK=false
 case ${1:-} in
-    -h|--ayuda) echo "Uso: $0 [--entiendo]   (menú interactivo; versión beta para Debian y derivadas)"
+    -h|--ayuda) echo "Uso: ${UT_COMANDO:-$0} [--entiendo]   (menú interactivo; versión beta para Debian y derivadas)"
                 echo "  --entiendo   No mostrar el aviso del primer uso (si ya lo leíste)"
                 echo "  --version    Muestra la versión"; exit 0 ;;
     --entiendo) NOTICE_OK=true ;;

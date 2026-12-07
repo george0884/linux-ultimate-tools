@@ -1,0 +1,24 @@
+Source: linux-ultimate-tools
+Section: admin
+Priority: optional
+Maintainer: Old The One Deluxe <george0884@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://github.com/george0884/linux-ultimate-tools
+Vcs-Browser: https://github.com/george0884/linux-ultimate-tools
+Vcs-Git: https://github.com/george0884/linux-ultimate-tools.git
+Rules-Requires-Root: no
+
+Package: linux-ultimate-tools
+Architecture: all
+Depends: ${misc:Depends}, sudo, curl, ca-certificates
+Recommends: dialog, wget, pciutils
+Description: personaliza y mantiene Ubuntu, Debian y derivadas desde un menú
+ Menú en la terminal para dejar el sistema a punto y mantenerlo: actualizar,
+ orígenes del software, quitar apps, Snap y Flatpak, instalar software,
+ drivers de video, kernel, RAM y swap, red, periféricos, energía, menú de
+ arranque (GRUB y UEFI), descargar sistemas y crear un USB de instalación.
+ .
+ Todo lo que instala o cambia queda anotado y se puede deshacer desde el
+ mismo menú. Se ejecuta como usuario normal y pide la contraseña de
+ administrador cuando hace falta.

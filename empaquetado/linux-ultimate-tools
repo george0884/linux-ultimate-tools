@@ -1,0 +1,26 @@
+#!/bin/bash
+# Linux Ultimate Tools instalado como paquete (apt o AUR): abre el script de este sistema.
+# Los tres scripts están en /usr/share/linux-ultimate-tools; se actualizan con el gestor de paquetes.
+DIR="${UT_DIR:-/usr/share/linux-ultimate-tools}"
+
+valor() { sed -n "s/^$1=//p" /etc/os-release 2>/dev/null | head -n1 | tr -d '"'; }
+ids=" $(valor ID) $(valor ID_LIKE) "
+if [[ "$ids" == *" ubuntu "* ]]; then
+    familia=ubuntu
+elif [[ "$ids" == *" debian "* ]]; then
+    familia=debian
+elif [[ "$ids" == *" arch "* || "$ids" == *" archlinux "* || "$ids" == *" manjaro "* ]]; then
+    familia=arch
+else
+    # Fedora, openSUSE y otras: el menú de arranque y crear un USB funcionan con cualquiera
+    familia=ubuntu
+fi
+
+script="$DIR/$familia-ultimate-tools.sh"
+if [ ! -f "$script" ]; then
+    echo "❌ No se encontró $script: reinstala el paquete linux-ultimate-tools" >&2
+    exit 1
+fi
+# Instalado como paquete: el script no se reemplaza solo (lo hace apt o pacman)
+export UT_EMPAQUETADO=1 UT_COMANDO=linux-ultimate-tools
+exec bash "$script" "$@"

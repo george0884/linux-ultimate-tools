@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.14.0](#3140--2026-12-07) | 2026-12-07 | Instalable como programa: paquetes para PPA y AUR | 4 | | |
 | [3.13.2](#3132--2026-12-06) | 2026-12-06 | Avance visible al instalar desde Flathub | 1 | | |
 | [3.13.1](#3131--2026-12-06) | 2026-12-06 | Tecla del menú de arranque según la marca de la placa | 2 | | |
 | [3.13.0](#3130--2026-12-06) | 2026-12-06 | Orígenes del software | 2 | | |
@@ -56,10 +57,25 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **169** | **59.153** | **3.784** |
+| **Total** | | | **173** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.14.0] — 2026-12-07
+
+**Instalable como programa: paquetes para PPA y AUR.**
+
+4 cambios
+
+- Nuevo comando **`linux-ultimate-tools`**: abre solo el script del sistema (Ubuntu, Debian o Arch y sus derivadas).
+  Con acceso en el **menú de aplicaciones** (con ícono) y página de ayuda (`man linux-ultimate-tools`). Se instala
+  desde el repositorio con `sudo make install`.
+- Paquete **.deb** listo para un **PPA de Launchpad** (carpeta `debian/`) y **PKGBUILD** para el **AUR** de Arch.
+  `empaquetado/subir-ppa.sh` lo arma, lo firma y lo sube para Ubuntu 22.04, 24.04 y 26.04 (con `--probar` solo arma
+  el .deb para probarlo); `empaquetado/subir-aur.sh` lo publica en el AUR. Los pasos, en `empaquetado/LEEME.md`.
+- Instalado como paquete, el script **no se actualiza solo**: lo actualiza `apt` o `pacman` con el resto del sistema.
+- README: cómo instalarlo como programa.
 
 ## [3.13.2] — 2026-12-06
 
