@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Linux Ultimate Tools
+GenericName=Herramientas del sistema
+Comment=Actualizar, quitar apps, drivers, kernel, arranque, USB de instalación y más
+Exec=linux-ultimate-tools
+Icon=linux-ultimate-tools
+Terminal=true
+Categories=System;
+Keywords=ubuntu;debian;arch;grub;kernel;snap;flatpak;drivers;usb;actualizar;

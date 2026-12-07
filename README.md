@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.13.2-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.14.0-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -210,6 +210,25 @@ pregunta si lo actualizas: baja el script nuevo, lo **comprueba con su suma SHA-
 [`SHA256SUMS`](SHA256SUMS), guarda el anterior de respaldo en `~/.local/share/<script>/respaldos` y se vuelve a abrir ya
 actualizado. Sin internet no dice nada y sigue normal. En una copia hecha con **`git clone`** ofrece actualizarla con `git pull` (solo si no tienes cambios propios en ella).
 Para no buscar: `UT_SIN_ACTUALIZAR=1 ./ubuntu-ultimate-tools.sh`.
+
+### 5. Instalarlo como programa (opcional)
+
+Así queda el comando **`linux-ultimate-tools`** (abre solo el script de tu sistema), un acceso en el **menú de
+aplicaciones** y la ayuda con `man linux-ultimate-tools`. Desde la carpeta del repositorio:
+
+```bash
+sudo make install       # en /usr/local; se quita con  sudo make uninstall
+```
+
+Pronto también como paquete, para instalarlo y actualizarlo con el gestor de paquetes:
+
+| Sistema | Cómo |
+|---|---|
+| Ubuntu y derivadas (Kubuntu, KDE neon, Mint...) | PPA en Launchpad: `sudo add-apt-repository ppa:…/linux-ultimate-tools` y `sudo apt install linux-ultimate-tools` |
+| Arch y derivadas | AUR: `yay -S linux-ultimate-tools` |
+
+Instalado como paquete **no se actualiza solo**: lo actualiza `apt` o `pacman` junto con el resto del sistema. Cómo se
+arman y publican los paquetes: [`empaquetado/LEEME.md`](empaquetado/LEEME.md).
 
 ---
 
@@ -1065,7 +1084,7 @@ bash armar.sh   →   ubuntu-ultimate-tools.sh   debian-ultimate-tools.sh   arch
 
 ## 🔖 Versiones
 
-Versión actual: **3.13.2** (2026-12-06). Todos los cambios, contados por versión, están en
+Versión actual: **3.14.0** (2026-12-07). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

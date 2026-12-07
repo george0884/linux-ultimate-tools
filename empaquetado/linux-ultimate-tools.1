@@ -1,0 +1,43 @@
+.TH LINUX-ULTIMATE-TOOLS 1 "" "Linux Ultimate Tools" "Comandos de usuario"
+.SH NOMBRE
+linux-ultimate-tools \- personaliza y mantiene Ubuntu, Debian, Arch y sus derivadas desde un menú
+.SH SINOPSIS
+.B linux-ultimate-tools
+[\fIopciones\fR]
+.SH DESCRIPCIÓN
+Abre el menú del script que corresponde al sistema (Ubuntu y derivadas, Debian y derivadas o Arch y
+derivadas): actualizar, quitar apps, Snap y Flatpak, software, drivers de video, kernel, red, energía,
+periféricos, menú de arranque (GRUB y UEFI), descargar sistemas y crear un USB de instalación, y deshacer
+lo hecho. Se ejecuta como usuario normal: pide la contraseña de administrador cuando hace falta.
+.SH OPCIONES
+Los perfiles (\fB\-p\fR, \fB\-y\fR, \fB\-l\fR) están en Ubuntu y derivadas; en Debian y Arch solo
+\fB\-\-entiendo\fR, \fB\-\-version\fR y \fB\-\-ayuda\fR.
+.TP
+.BR \-p ", " \-\-perfil " " \fINOMBRE\fR
+Aplica un perfil automáticamente.
+.TP
+.BR \-y ", " \-\-si
+No pide confirmación antes de aplicar el perfil.
+.TP
+.BR \-l ", " \-\-perfiles
+Lista los perfiles disponibles.
+.TP
+.BR \-v ", " \-\-version
+Muestra la versión.
+.TP
+.BR \-h ", " \-\-ayuda
+Muestra la ayuda.
+.TP
+.B \-\-entiendo
+No muestra el aviso del primer uso.
+.SH ARCHIVOS
+.TP
+.I /usr/share/linux-ultimate-tools/
+Los scripts de cada distribución.
+.TP
+.I ~/.local/share/*-ultimate-tools/
+Lo que se instaló y cambió, para poder deshacerlo.
+.SH NOTAS
+Instalado como paquete, el script no se actualiza solo: se actualiza con apt o pacman.
+.SH VÉASE TAMBIÉN
+https://github.com/george0884/linux-ultimate-tools

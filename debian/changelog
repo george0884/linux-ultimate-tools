@@ -1,0 +1,7 @@
+linux-ultimate-tools (3.14.0) unstable; urgency=medium
+
+  * Primera versión como paquete: comando linux-ultimate-tools, acceso en el
+    menú de aplicaciones y página de manual. Los cambios del programa están en
+    /usr/share/doc/linux-ultimate-tools/CHANGELOG.md.
+
+ -- Old The One Deluxe <george0884@users.noreply.github.com>  Mon, 07 Dec 2026 00:00:00 +0000
