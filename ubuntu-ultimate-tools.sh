@@ -1,7 +1,9 @@
 #!/bin/bash
+# Si lo lanzaron con "sh script.sh" (dash, o bash en modo sh), se vuelve a abrir con bash: el script usa cosas de bash.
+[ -n "${BASH_VERSION:-}" ] && ! shopt -qo posix 2>/dev/null || exec bash "$0" "$@"
 
 # ============================================================
-# Script: Ubuntu Ultimate Tools
+# Script: Linux Ultimate Tools — edición Ubuntu (ubuntu-ultimate-tools.sh)
 # Descripción: Transforma cualquier sabor de Ubuntu en un sistema minimalista
 #              con optimizaciones de rendimiento extremo
 # Versión: 7.0 - MENÚS UNIFORMES Y ESTÉTICA CUIDADA
@@ -51,7 +53,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.15.0"
+UT_VERSION="3.15.1"
 UT_VERSION_DATE="2026-12-08"
 
 # ============================================================
@@ -74,7 +76,7 @@ print_header() {
     clear
     echo -e "${CYAN}${BOLD}"
     echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    UBUNTU ULTIMATE TOOLS                         ║"
+    echo "║                       LINUX ULTIMATE TOOLS                       ║"
     echo "║              Transformación y Optimización Extrema               ║"
     echo "╚══════════════════════════════════════════════════════════════════╝"
     echo -e "${NC}"
@@ -9624,7 +9626,7 @@ rescue_card_text() {
     [ -d /sys/firmware/efi ] && mode=UEFI
     echo "================================================================"
     echo " TARJETA DE RESCATE DEL ARRANQUE - $(os_release_value PRETTY_NAME)"
-    echo " Generada el $(date '+%d/%m/%Y') con Ubuntu Ultimate Tools"
+    echo " Generada el $(date '+%d/%m/%Y') con Linux Ultimate Tools"
     echo "================================================================"
     echo ""
     echo " Partición de arranque: $rc_dev ($rc_fstype, $rc_size) - modo $mode"
@@ -12048,7 +12050,7 @@ info_script_changes() {
 info_full_report() {
     local was=$INFO_QUIET
     INFO_QUIET=true
-    echo "Informe de Ubuntu Ultimate Tools · $(date '+%Y-%m-%d %H:%M')"
+    echo "Informe de Linux Ultimate Tools (Ubuntu) · $(date '+%Y-%m-%d %H:%M')"
     info_summary
     info_cpu_ram
     info_gpu
@@ -12846,7 +12848,7 @@ migrate_from_kubuntu_lite() {
     # Los que llevan rutas dentro se reescriben con las nuevas
     [ -f "$GRUB_FILTER_AWK" ] && write_grub_filter
     [ -f "$GRUB_OTHERS_FIRST" ] && write_others_first_script
-    log_success "Configuración de \"Kubuntu Lite\" pasada a \"Ubuntu Ultimate Tools\""
+    log_success "Configuración de \"Kubuntu Lite\" pasada a \"Linux Ultimate Tools\""
     if $grub_changed; then
         regen_grub || log_warning "Revisa el menú de GRUB en la opción $(menu_n arranque)"
     fi
@@ -14567,7 +14569,7 @@ first_run_notice() {
     [ "$(sed -n 's/^version=//p' "$NOTICE_FILE" 2>/dev/null)" = "$NOTICE_VERSION" ] && return 0
     $NOTICE_OK && { notice_save; return 0; }
     echo -e "${CYAN}${BOLD}📜 AVISO ANTES DEL PRIMER USO${NC}\n"
-    echo -e "${BOLD}Ubuntu Ultimate Tools${NC} es software libre bajo la licencia ${BOLD}GNU AGPL-3.0${NC} (archivo LICENSE)."
+    echo -e "${BOLD}Linux Ultimate Tools${NC} es software libre bajo la licencia ${BOLD}GNU AGPL-3.0${NC} (archivo LICENSE)."
     echo -e "  • Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si distribuyes una versión modificada,"
     echo -e "    o la ofreces como servicio en red, debes publicar su código con la misma licencia."
     echo -e "  • Se ofrece ${BOLD}SIN GARANTÍA${NC} de ningún tipo (secciones 15 y 16 de la licencia)."
@@ -14845,14 +14847,14 @@ if [ "$EUID" -eq 0 ]; then
     exit 1
 fi
 
-set_terminal_title "Ubuntu Ultimate Tools · $(os_release_value PRETTY_NAME)"
+set_terminal_title "Linux Ultimate Tools · $(os_release_value PRETTY_NAME)"
 
 # Antes de pedir la contraseña o tocar nada
 first_run_notice
 update_check
 offer_right_script
 
-echo "=== Ubuntu Ultimate Tools ${UT_VERSION} - $(date) ===" > "$LOG_FILE"
+echo "=== Linux Ultimate Tools (Ubuntu) ${UT_VERSION} - $(date) ===" > "$LOG_FILE"
 
 # Pide la contraseña una sola vez y la mantiene activa mientras corre el script
 echo -e "${YELLOW}🔑 Se necesitan permisos de administrador${NC}"
