@@ -15,24 +15,100 @@
 
 ---
 
-## 📖 Descripción
+Linux Ultimate Tools es un programa de terminal, con menús, para **limpiar, optimizar, personalizar y reparar**
+Linux. Quita las aplicaciones que no usas, cambia el kernel, repara el arranque, mejora el rendimiento de la GPU,
+la RAM y la red, instala software y temas, y crea pendrives de instalación. **Todo cambio se puede deshacer.**
 
-**Linux Ultimate Tools** reúne en un solo repositorio un script interactivo para cada familia de distribuciones:
+Al abrirse detecta la distribución, el sabor y el escritorio, y muestra solo las opciones que aplican.
+
+---
+
+## 📥 Instalación
+
+### Ubuntu y derivadas: desde el PPA (recomendado)
+
+Para Ubuntu 22.04, 24.04 y 26.04 y todo lo basado en ellas: Kubuntu, Xubuntu, Lubuntu, KDE neon, Linux Mint,
+Pop!_OS...
+
+```bash
+sudo add-apt-repository ppa:theonex/linux-ultimate-tools
+sudo apt install linux-ultimate-tools
+```
+
+Se abre desde el **menú de aplicaciones** o con el comando `linux-ultimate-tools`. Se actualiza con
+`sudo apt upgrade`, junto con el resto del sistema. Ayuda: `man linux-ultimate-tools`.
+[Página del PPA en Launchpad](https://launchpad.net/~theonex/+archive/ubuntu/linux-ultimate-tools).
+
+### Arch y derivadas
+
+Pronto en el AUR (`yay -S linux-ultimate-tools`). Mientras tanto, usa el script sin instalar (abajo).
+
+### Sin instalar nada (cualquier distribución)
+
+Descarga el script de tu distribución y ábrelo con `bash`:
+
+```bash
+wget https://raw.githubusercontent.com/george0884/linux-ultimate-tools/main/ubuntu-ultimate-tools.sh
+bash ubuntu-ultimate-tools.sh
+```
 
 | Script | Para |
 |---|---|
-| `ubuntu-ultimate-tools.sh` — **Ubuntu Ultimate Tools** | Ubuntu y todos sus sabores, Linux Mint, Pop!_OS... |
-| `debian-ultimate-tools.sh` — **Debian Ultimate Tools** (beta) | Debian 12/13 y derivadas (LMDE, MX Linux, Kali, GoldenDog...) |
-| `arch-ultimate-tools.sh` — **Arch Ultimate Tools** (beta) | Arch, Manjaro, EndeavourOS, CachyOS, Garuda... |
+| `ubuntu-ultimate-tools.sh` | Ubuntu y sus sabores, Linux Mint, Pop!_OS, KDE neon... |
+| `debian-ultimate-tools.sh` (beta) | Debian 12/13 y derivadas: LMDE, MX Linux, Kali, GoldenDog... |
+| `arch-ultimate-tools.sh` (beta) | Arch, Manjaro, EndeavourOS, CachyOS, Garuda... |
 
-Los tres tienen el **mismo menú, numerado seguido** (Debian y Arch no tienen Orígenes del software, las opciones de
-Snap ni los perfiles, así que desde la 2 sus números van uno, dos o tres por debajo: ver la [tabla](#-versiones-beta-para-debian-y-arch)).
-Cada uno **detecta la distribución**, y si abres el que no
-corresponde te dice cuál usar y ofrece abrirlo. El menú de arranque (GRUB y EFI) y crear un USB de instalación
-sirven también en Fedora, openSUSE y otras.
+Si abres el que no corresponde a tu sistema, te dice cuál usar y ofrece abrirlo. El menú de arranque (GRUB y EFI)
+y crear un USB de instalación funcionan también en Fedora, openSUSE y otras.
 
-Sirven para dejar tu sistema más liviano, rápido y a tu gusto. Al iniciar **detectan la distribución, el sabor y
-el escritorio** y adaptan sus opciones:
+También puedes bajar todo el repositorio, con Git o como ZIP (**Code → Download ZIP** en GitHub):
+
+```bash
+git clone https://github.com/george0884/linux-ultimate-tools.git
+cd linux-ultimate-tools
+bash ubuntu-ultimate-tools.sh        # o debian-ultimate-tools.sh / arch-ultimate-tools.sh
+```
+
+Con `chmod +x *-ultimate-tools.sh` una vez, se abre también como `./ubuntu-ultimate-tools.sh`. Para tenerlo como
+programa en una distribución sin paquete: `sudo make install` desde esa carpeta (se quita con `sudo make uninstall`).
+
+💡 El repositorio antes se llamaba `ubuntu-ultimate-tools`: los enlaces viejos y `git pull` en copias anteriores
+siguen funcionando (GitHub redirige al nombre nuevo).
+
+### Requisitos
+
+- **Ubuntu 22.04 o superior**, **Debian 12 o superior** o **Arch**, y sus derivadas
+- Conexión a internet
+- Un usuario con `sudo`. No hace falta abrirlo como root: pide la contraseña cuando la necesita. La primera vez
+  muestra un [aviso](#aviso-del-primer-uso) con la licencia y lo que hace.
+
+### Formas de abrirlo y actualizaciones
+
+Todas abren el mismo programa y **comparten lo hecho**: guardan su estado en el mismo lugar
+(`~/.local/share/<script>/`), así que un cambio hecho con una se deshace desde otra.
+
+| Cómo se abre | Necesita | Se actualiza | Conviene para |
+|---|---|---|---|
+| `linux-ultimate-tools` o el menú de aplicaciones (PPA o AUR) | `apt install` / `yay -S` | Con `apt upgrade` o `pacman -Syu` | Uso habitual |
+| `bash ubuntu-ultimate-tools.sh` | Nada | Solo, desde GitHub (pregunta al abrirse) | Probarlo, usarlo una vez, llevarlo en un USB |
+| `./ubuntu-ultimate-tools.sh` | `chmod +x` una vez | Solo, desde GitHub | Lo mismo, más corto de escribir |
+| `sh ubuntu-ultimate-tools.sh` | Nada | Solo, desde GitHub | Funciona igual: se vuelve a abrir con `bash` |
+| `linux-ultimate-tools` tras `sudo make install` | El repositorio | `git pull && sudo make install` | Distribuciones sin paquete |
+
+Las opciones de terminal son las mismas en todas: `--version`, `--help`, `--perfiles`, `--perfil gaming`...
+
+- **Script suelto:** al abrirse **busca si hay una versión nueva** en este repositorio. Si la hay, muestra qué
+  cambió y pregunta si lo actualizas: baja el script nuevo, lo **comprueba con su suma SHA-256** publicada en
+  [`SHA256SUMS`](SHA256SUMS), guarda el anterior en `~/.local/share/<script>/respaldos` y se vuelve a abrir ya
+  actualizado. Sin internet no dice nada y sigue normal. En una copia hecha con `git clone` ofrece `git pull` (solo
+  si no tienes cambios propios en ella). Para no buscar: `UT_SIN_ACTUALIZAR=1 bash ubuntu-ultimate-tools.sh`.
+- **Paquete (PPA, AUR o `make install`):** no se actualiza solo desde GitHub, para no pisar los archivos del gestor
+  de paquetes; lo actualiza `apt` o `pacman`. Puede ir unas horas detrás de GitHub: la versión abierta se ve arriba
+  en el menú y con `--version`. Cómo se arman y publican los paquetes: [`empaquetado/LEEME.md`](empaquetado/LEEME.md).
+
+---
+
+## ✨ Qué hace
 
 - 🗑️ **Eliminar** las apps preinstaladas: las conocidas de tu sabor y **todas las demás que detecta en el menú** y en
   Flatpak (con un seguro que nunca quita piezas del escritorio)
@@ -54,7 +130,13 @@ el escritorio** y adaptan sus opciones:
 
 ---
 
-## 🐧 Ubuntu: sabores compatibles
+## 🐧 Distribuciones compatibles
+
+Hay un script por familia de distribuciones, con el **mismo menú**. Debian y Arch no tienen algunas opciones de
+Ubuntu (Orígenes del software, Snap y los perfiles automáticos), así que sus números van corridos: en este documento
+los números son los de Ubuntu, y la [tabla de Debian y Arch](#debian-y-arch-beta) da los equivalentes.
+
+### Ubuntu y sus sabores
 
 | Sabor | Escritorio | Notas |
 |-------|------------|-------|
@@ -69,15 +151,13 @@ el escritorio** y adaptan sus opciones:
 | **Ubuntu Studio** | KDE Plasma | Igual que Kubuntu, salvo Rolling Release |
 | **Edubuntu** | GNOME | Igual que Ubuntu |
 | **Ubuntu Kylin** | UKUI | Sin lista propia de apps: solo las comunes |
-| **Ubuntu Server** | sin escritorio | Kernel, GRUB, red, RAM, Snap y actualizaciones. **Opción 7: instalar un escritorio** |
+| **Ubuntu Server** | sin escritorio | Kernel, GRUB, red, RAM, Snap y actualizaciones. **Opción 8: instalar un escritorio** |
 | **KDE neon** | KDE Plasma | Se reconoce como KDE neon (no como Kubuntu): se actualiza (opción 1) como indica su documentación: `apt update` y `apt full-upgrade` (nunca `apt upgrade`), mostrando antes qué se quita o vuelve a la versión que neon fija, y no se le ofrece el PPA de Kubuntu |
 
 El sabor se detecta por su meta-paquete (`kubuntu-desktop`, `xubuntu-desktop`...). Si lo quitaste con la
 opción 14, se reconoce por su escritorio. Las opciones que no aplican a tu escritorio lo explican y no hacen nada.
 
----
-
-## 🧪 Versiones BETA para Debian y Arch
+### Debian y Arch (beta)
 
 Los scripts de Debian y Arch están en **versión beta**: el de Debian ya se probó en un equipo real (GoldenDog
 Linux, base Debian 13) y el de Arch, por ahora, solo con sistemas simulados. Úsalos con cuidado y reporta lo que
@@ -117,7 +197,7 @@ RAM/ZRAM, red y DNS, energía (incluidos Steam, Proton y herramientas de juego),
 crear un USB de instalación.
 **Todavía no:** los perfiles automáticos. Snap no aplica en Debian ni en Arch.
 
-### Debian (beta)
+#### Debian
 
 - **Repositorios (11):** activa `contrib`, `non-free` y `non-free-firmware` (drivers de NVIDIA, firmware de Wi-Fi,
   Steam) en el formato clásico y en el nuevo (`*.sources`). Desactiva el DVD/USB de instalación como fuente.
@@ -129,7 +209,7 @@ crear un USB de instalación.
   protege lo que quedaría huérfano para que `apt autoremove` no se lleve medio escritorio.
 - **Si falta `sudo`** (instalaste con contraseña de root) explica cómo agregarlo.
 
-### Arch (beta)
+#### Arch
 
 - **Paquetes:** nunca hace actualizaciones parciales. Si la base de paquetes está vieja (error 404) ofrece
   actualizar todo y reintentar; si fallan las firmas, actualiza el llavero; si `pacman` quedó bloqueado por un
@@ -151,115 +231,6 @@ crear un USB de instalación.
 
 **Las dos:** si no está `systemd-resolved` (lo normal en Debian y Arch), el DNS se cambia con NetworkManager.
 Si faltan `wget` o `lspci`, se instalan solos cuando hacen falta.
-
----
-
-## 📋 Requisitos
-
-- **Ubuntu 22.04 LTS o superior** (cualquier sabor y derivadas), **Debian 12 o superior** (y derivadas) o
-  **Arch** y derivadas; el menú de arranque y crear un USB también en Fedora, openSUSE y otras
-- Conexión a internet
-- Usuario con privilegios `sudo`
-
----
-
-## 🔧 Instalación
-
-### 1. Descargar
-
-**Opción A: todo el repositorio con Git** (recomendado: se actualiza con `git pull`)
-
-```bash
-git clone https://github.com/george0884/linux-ultimate-tools.git
-cd linux-ultimate-tools
-```
-
-**Opción B: solo el script de tu distribución**
-
-```bash
-wget https://raw.githubusercontent.com/george0884/linux-ultimate-tools/main/ubuntu-ultimate-tools.sh
-# o debian-ultimate-tools.sh / arch-ultimate-tools.sh
-```
-
-**Opción C: desde la web**: en la página del repositorio, **Code → Download ZIP**, y descomprímelo.
-
-💡 El repositorio antes se llamaba `ubuntu-ultimate-tools`: los enlaces viejos y `git pull` en copias anteriores
-siguen funcionando (GitHub redirige al nombre nuevo).
-
-### 2. Ejecutar
-
-Desde la carpeta donde está el script, con **`bash`** (no hace falta darle permisos):
-
-```bash
-bash ubuntu-ultimate-tools.sh     # Ubuntu, Kubuntu, Mint, Pop!_OS, KDE neon...
-bash debian-ultimate-tools.sh     # Debian y derivadas (beta)
-bash arch-ultimate-tools.sh       # Arch, Manjaro, EndeavourOS... (beta)
-```
-
-O dándole permisos una vez y abriéndolo directamente:
-
-```bash
-chmod +x *-ultimate-tools.sh
-./ubuntu-ultimate-tools.sh
-```
-
-💡 No hay que ejecutarlo como root: pide la contraseña de `sudo` cuando hace falta. La primera vez muestra un
-[aviso](#aviso-del-primer-uso) con la licencia y lo que hace.
-
-### 3. Formas de abrirlo y para qué sirve cada una
-
-Todas abren **el mismo programa** (el menú se llama *Linux Ultimate Tools* en las tres distribuciones); cambia de
-dónde sale el script y cómo se actualiza.
-
-| Cómo lo abres | Necesita | Se actualiza | Para qué conviene |
-|---|---|---|---|
-| `bash ubuntu-ultimate-tools.sh` | Nada: ni `chmod` ni instalar | Solo, desde GitHub (pregunta al abrirse) | Probarlo, usarlo una vez, llevarlo en un USB |
-| `./ubuntu-ultimate-tools.sh` | `chmod +x` una vez | Solo, desde GitHub | Lo mismo, más corto de escribir |
-| `sh ubuntu-ultimate-tools.sh` | Nada | Solo, desde GitHub | Funciona igual: se vuelve a abrir con `bash` solo |
-| `linux-ultimate-tools` o el **menú de aplicaciones** (paquete del PPA o del AUR) | `apt install` / `yay -S` | Con `apt upgrade` o `pacman -Syu`, junto con el sistema | Usarlo seguido sin buscar la carpeta; elige solo el script de tu sistema |
-| `linux-ultimate-tools` tras `sudo make install` | La carpeta del repositorio | `git pull && sudo make install` | Distribuciones sin paquete |
-
-- **No hay conflicto entre ellas**: la versión del script y la del paquete guardan lo que hacen en el mismo lugar
-  (`~/.local/share/<script>/`), así que lo que hiciste con una se **deshace** desde la otra.
-- Las **opciones de terminal** son las mismas en todas: `--version`, `--help`, `--perfiles`, `--perfil gaming`...
-  (por ejemplo `linux-ultimate-tools --perfil gaming` o `bash ubuntu-ultimate-tools.sh --perfil gaming`).
-- Instalado como paquete **no se actualiza solo** desde GitHub (lo hace el gestor de paquetes, para no pisar sus
-  archivos); el script suelto sí.
-- Si tienes las dos, la del PPA puede ir unas horas detrás de GitHub: la versión que abriste la muestra el menú
-  arriba y `--version`.
-
-### 4. Actualizaciones
-
-Al abrirse, el script **busca solo si hay una versión nueva** en este repositorio. Si la hay, muestra qué cambió y
-pregunta si lo actualizas: baja el script nuevo, lo **comprueba con su suma SHA-256** publicada en
-[`SHA256SUMS`](SHA256SUMS), guarda el anterior de respaldo en `~/.local/share/<script>/respaldos` y se vuelve a abrir ya
-actualizado. Sin internet no dice nada y sigue normal. En una copia hecha con **`git clone`** ofrece actualizarla con `git pull` (solo si no tienes cambios propios en ella).
-Para no buscar: `UT_SIN_ACTUALIZAR=1 bash ubuntu-ultimate-tools.sh`.
-
-### 5. Instalarlo como programa (opcional)
-
-Así queda el comando **`linux-ultimate-tools`** (abre solo el script de tu sistema), un acceso en el **menú de
-aplicaciones** y la ayuda con `man linux-ultimate-tools`.
-
-**Ubuntu y derivadas** (Kubuntu, Xubuntu, Lubuntu, KDE neon, Linux Mint, Pop!_OS...), desde el
-[PPA en Launchpad](https://launchpad.net/~theonex/+archive/ubuntu/linux-ultimate-tools), para Ubuntu 22.04, 24.04 y
-26.04:
-
-```bash
-sudo add-apt-repository ppa:theonex/linux-ultimate-tools
-sudo apt install linux-ultimate-tools
-```
-
-**Arch y derivadas**: pronto en el AUR (`yay -S linux-ultimate-tools`).
-
-**Cualquier otra**, desde la carpeta del repositorio:
-
-```bash
-sudo make install       # en /usr/local; se quita con  sudo make uninstall
-```
-
-Instalado como paquete **no se actualiza solo**: lo actualiza `apt` o `pacman` junto con el resto del sistema. Cómo se
-arman y publican los paquetes: [`empaquetado/LEEME.md`](empaquetado/LEEME.md).
 
 ---
 
@@ -769,7 +740,7 @@ Dentro de la opción 3:
 - El kernel oficial se conserva siempre como respaldo. Si un kernel no arranca, elige el `generic`
   en *Opciones avanzadas* de GRUB (Shift/Esc al encender) y usa la opción 3.
 - Los errores se muestran en pantalla y el detalle completo queda en el registro (`registros/ubuntu-ultimate-tools.log`, en la carpeta del programa).
-- En Debian y Arch el menú de kernel es distinto: ver la sección [beta](#-versiones-beta-para-debian-y-arch).
+- En Debian y Arch el menú de kernel es distinto: ver la sección [beta](#debian-y-arch-beta).
 
 ---
 
