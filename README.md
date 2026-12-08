@@ -25,52 +25,95 @@ Al abrirse detecta la distribución, el sabor y el escritorio, y muestra solo la
 
 ## 📥 Instalación
 
-### Ubuntu y derivadas: desde el PPA (recomendado)
+Elige tu distribución y copia los comandos. No hace falta abrirlo como root: pide la contraseña de `sudo` cuando la
+necesita. La primera vez muestra un [aviso](#aviso-del-primer-uso) con la licencia y lo que hace.
 
-Para Ubuntu 22.04, 24.04 y 26.04 y todo lo basado en ellas: Kubuntu, Xubuntu, Lubuntu, KDE neon, Linux Mint,
-Pop!_OS...
+| Distribución | Instalación recomendada | Estado |
+|---|---|---|
+| [Ubuntu y derivadas](#ubuntu-y-derivadas) | Paquete del PPA | Estable |
+| [Debian y derivadas](#debian-y-derivadas) | Script | Beta |
+| [Arch y derivadas](#arch-y-derivadas) | Script (AUR, pronto) | Beta |
+| [Fedora, openSUSE y otras](#fedora-opensuse-y-otras) | Script | Solo arranque y USB |
+
+### Ubuntu y derivadas
+
+Ubuntu 22.04, 24.04 y 26.04 y todo lo basado en ellas: Kubuntu, Xubuntu, Lubuntu, Ubuntu Server, KDE neon,
+Linux Mint, Pop!_OS, Zorin OS...
+
+**Con el paquete del PPA (recomendado):**
 
 ```bash
 sudo add-apt-repository ppa:theonex/linux-ultimate-tools
 sudo apt install linux-ultimate-tools
+linux-ultimate-tools
 ```
 
-Se abre desde el **menú de aplicaciones** o con el comando `linux-ultimate-tools`. Se actualiza con
-`sudo apt upgrade`, junto con el resto del sistema. Ayuda: `man linux-ultimate-tools`.
-[Página del PPA en Launchpad](https://launchpad.net/~theonex/+archive/ubuntu/linux-ultimate-tools).
+Queda en el **menú de aplicaciones**, se actualiza con `sudo apt upgrade` y tiene ayuda con
+`man linux-ultimate-tools`. [Página del PPA en Launchpad](https://launchpad.net/~theonex/+archive/ubuntu/linux-ultimate-tools).
 
-### Arch y derivadas
-
-Pronto en el AUR (`yay -S linux-ultimate-tools`). Mientras tanto, usa el script sin instalar (abajo).
-
-### Sin instalar nada (cualquier distribución)
-
-Descarga el script de tu distribución y ábrelo con `bash`:
+**Sin instalar:**
 
 ```bash
 wget https://raw.githubusercontent.com/george0884/linux-ultimate-tools/main/ubuntu-ultimate-tools.sh
 bash ubuntu-ultimate-tools.sh
 ```
 
-| Script | Para |
-|---|---|
-| `ubuntu-ultimate-tools.sh` | Ubuntu y sus sabores, Linux Mint, Pop!_OS, KDE neon... |
-| `debian-ultimate-tools.sh` (beta) | Debian 12/13 y derivadas: LMDE, MX Linux, Kali, GoldenDog... |
-| `arch-ultimate-tools.sh` (beta) | Arch, Manjaro, EndeavourOS, CachyOS, Garuda... |
+### Debian y derivadas
 
-Si abres el que no corresponde a tu sistema, te dice cuál usar y ofrece abrirlo. El menú de arranque (GRUB y EFI)
-y crear un USB de instalación funcionan también en Fedora, openSUSE y otras.
+Debian 12 y 13 y sus derivadas: LMDE, MX Linux, Kali, GoldenDog... El PPA es solo para Ubuntu: en Debian se
+usa el script.
 
-También puedes bajar todo el repositorio, con Git o como ZIP (**Code → Download ZIP** en GitHub):
+```bash
+wget https://raw.githubusercontent.com/george0884/linux-ultimate-tools/main/debian-ultimate-tools.sh
+bash debian-ultimate-tools.sh
+```
+
+Si tu usuario no tiene `sudo` (instalaste con contraseña de root), el script lo detecta y explica cómo agregarlo.
+
+### Arch y derivadas
+
+Arch, Manjaro, EndeavourOS, CachyOS, Garuda...
+
+```bash
+curl -LO https://raw.githubusercontent.com/george0884/linux-ultimate-tools/main/arch-ultimate-tools.sh
+bash arch-ultimate-tools.sh
+```
+
+Pronto también como paquete en el AUR (`yay -S linux-ultimate-tools`).
+
+### Fedora, openSUSE y otras
+
+Funcionan el **menú de arranque** (reparar y personalizar GRUB y EFI) y **descargar sistemas y crear un USB de
+instalación**. Se usa el script de Ubuntu, que en otras distribuciones muestra solo esas opciones:
+
+```bash
+curl -LO https://raw.githubusercontent.com/george0884/linux-ultimate-tools/main/ubuntu-ultimate-tools.sh
+bash ubuntu-ultimate-tools.sh
+```
+
+### Con Git (todas las distribuciones)
+
+Para tener los tres scripts y actualizarlos con `git pull`:
 
 ```bash
 git clone https://github.com/george0884/linux-ultimate-tools.git
 cd linux-ultimate-tools
-bash ubuntu-ultimate-tools.sh        # o debian-ultimate-tools.sh / arch-ultimate-tools.sh
+bash ubuntu-ultimate-tools.sh     # Ubuntu y derivadas
+bash debian-ultimate-tools.sh     # Debian y derivadas
+bash arch-ultimate-tools.sh       # Arch y derivadas
 ```
 
-Con `chmod +x *-ultimate-tools.sh` una vez, se abre también como `./ubuntu-ultimate-tools.sh`. Para tenerlo como
-programa en una distribución sin paquete: `sudo make install` desde esa carpeta (se quita con `sudo make uninstall`).
+Para tenerlo como programa (comando `linux-ultimate-tools` y acceso en el menú) en una distribución sin paquete:
+`sudo make install` desde esa carpeta; se quita con `sudo make uninstall`. También se puede bajar como ZIP desde
+GitHub (**Code → Download ZIP**).
+
+### Por qué los scripts se llaman ubuntu-, debian- y arch-ultimate-tools
+
+El programa es **Linux Ultimate Tools**, y es el nombre que se ve en el menú y en el paquete. Los archivos conservan el
+nombre de su distribución porque cada uno trae las órdenes de esa familia (`apt`, `pacman`...) y porque con ese nombre
+guarda lo que hiciste (`~/.local/share/<script>/`): cambiarlo rompería las actualizaciones y el **deshacer** de quien
+ya lo usa. Si abres el que no corresponde a tu sistema, te dice cuál usar y ofrece abrirlo. Con el paquete no hace
+falta elegir: `linux-ultimate-tools` abre solo el de tu sistema.
 
 💡 El repositorio antes se llamaba `ubuntu-ultimate-tools`: los enlaces viejos y `git pull` en copias anteriores
 siguen funcionando (GitHub redirige al nombre nuevo).
@@ -79,20 +122,19 @@ siguen funcionando (GitHub redirige al nombre nuevo).
 
 - **Ubuntu 22.04 o superior**, **Debian 12 o superior** o **Arch**, y sus derivadas
 - Conexión a internet
-- Un usuario con `sudo`. No hace falta abrirlo como root: pide la contraseña cuando la necesita. La primera vez
-  muestra un [aviso](#aviso-del-primer-uso) con la licencia y lo que hace.
+- Un usuario con `sudo`
 
 ### Formas de abrirlo y actualizaciones
 
-Todas abren el mismo programa y **comparten lo hecho**: guardan su estado en el mismo lugar
-(`~/.local/share/<script>/`), así que un cambio hecho con una se deshace desde otra.
+Todas abren el mismo programa y **comparten lo hecho**: un cambio hecho con una se deshace desde otra. En la tabla,
+`<distro>` es `ubuntu`, `debian` o `arch`.
 
 | Cómo se abre | Necesita | Se actualiza | Conviene para |
 |---|---|---|---|
 | `linux-ultimate-tools` o el menú de aplicaciones (PPA o AUR) | `apt install` / `yay -S` | Con `apt upgrade` o `pacman -Syu` | Uso habitual |
-| `bash ubuntu-ultimate-tools.sh` | Nada | Solo, desde GitHub (pregunta al abrirse) | Probarlo, usarlo una vez, llevarlo en un USB |
-| `./ubuntu-ultimate-tools.sh` | `chmod +x` una vez | Solo, desde GitHub | Lo mismo, más corto de escribir |
-| `sh ubuntu-ultimate-tools.sh` | Nada | Solo, desde GitHub | Funciona igual: se vuelve a abrir con `bash` |
+| `bash <distro>-ultimate-tools.sh` | Nada | Solo, desde GitHub (pregunta al abrirse) | Probarlo, usarlo una vez, llevarlo en un USB |
+| `./<distro>-ultimate-tools.sh` | `chmod +x *-ultimate-tools.sh` una vez | Solo, desde GitHub | Lo mismo, más corto de escribir |
+| `sh <distro>-ultimate-tools.sh` | Nada | Solo, desde GitHub | Funciona igual: se vuelve a abrir con `bash` |
 | `linux-ultimate-tools` tras `sudo make install` | El repositorio | `git pull && sudo make install` | Distribuciones sin paquete |
 
 Las opciones de terminal son las mismas en todas: `--version`, `--help`, `--perfiles`, `--perfil gaming`...
@@ -101,7 +143,7 @@ Las opciones de terminal son las mismas en todas: `--version`, `--help`, `--perf
   cambió y pregunta si lo actualizas: baja el script nuevo, lo **comprueba con su suma SHA-256** publicada en
   [`SHA256SUMS`](SHA256SUMS), guarda el anterior en `~/.local/share/<script>/respaldos` y se vuelve a abrir ya
   actualizado. Sin internet no dice nada y sigue normal. En una copia hecha con `git clone` ofrece `git pull` (solo
-  si no tienes cambios propios en ella). Para no buscar: `UT_SIN_ACTUALIZAR=1 bash ubuntu-ultimate-tools.sh`.
+  si no tienes cambios propios en ella). Para no buscar: `UT_SIN_ACTUALIZAR=1 bash <distro>-ultimate-tools.sh`.
 - **Paquete (PPA, AUR o `make install`):** no se actualiza solo desde GitHub, para no pisar los archivos del gestor
   de paquetes; lo actualiza `apt` o `pacman`. Puede ir unas horas detrás de GitHub: la versión abierta se ve arriba
   en el menú y con `--version`. Cómo se arman y publican los paquetes: [`empaquetado/LEEME.md`](empaquetado/LEEME.md).
