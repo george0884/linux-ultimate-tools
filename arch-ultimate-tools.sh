@@ -49,8 +49,8 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.14.0"
-UT_VERSION_DATE="2026-12-07"
+UT_VERSION="3.15.0"
+UT_VERSION_DATE="2026-12-08"
 
 # ============================================================
 # FUNCIONES DE LOG Y PROGRESO
@@ -2471,6 +2471,7 @@ remove_installed_programs() {
     for p in "${flatpaks[@]}"; do entries+=("$p|App Flatpak"); done
     # SeaMonkey no es un paquete: se instaló en /opt
     seamonkey_installed && entries+=("opt:seamonkey|SeaMonkey (descarga oficial en $SEAMONKEY_DIR)")
+    sysmon_installed && entries+=("opt:sysmonitorpro|SysMonitorPro (monitor en vivo, en $SYSMON_DIR)")
 
     if [ ${#entries[@]} -eq 0 ]; then
         echo -e "${YELLOW}ℹ No hay programas instalados por el script${NC}"
@@ -2486,6 +2487,7 @@ remove_installed_programs() {
     local pkgs=() apps=() extra=()
     for p in "${CHOSEN[@]}"; do
         if [ "$p" = opt:seamonkey ]; then remove_seamonkey
+        elif [ "$p" = opt:sysmonitorpro ]; then remove_sysmonitor
         elif printf '%s\n' "${flatpaks[@]}" | grep -qx -- "$p"; then apps+=("$p"); else pkgs+=("$p"); fi
     done
 
@@ -9339,6 +9341,144 @@ info_htop() {
     fi
 }
 
+# SysMonitorPro: monitor de sistema en vivo del mismo autor (github.com/george0884/sysmonitorpro).
+# Es un solo archivo de Python que necesita psutil (se usa el paquete de la distribución, sin venv)
+SYSMON_URL="https://raw.githubusercontent.com/george0884/sysmonitorpro/main/sysmonitorpro.py"
+SYSMON_DIR="/opt/sysmonitorpro"
+# ¿Lo instaló este script? (el instalador propio de SysMonitorPro deja otro 'sysmonitor')
+sysmon_installed() { [ -f "$SYSMON_DIR/sysmonitorpro.py" ]; }
+# Paquete de psutil de esta distribución
+sysmon_psutil_pkg() { if declare -F apt_install_recorded > /dev/null; then echo python3-psutil; else echo python-psutil; fi; }
+
+# Baja sysmonitorpro.py a $1 y comprueba que sea Python válido
+sysmon_download() {
+    curl -fsSL --connect-timeout 5 -m 60 -o "$1" "$SYSMON_URL" 2>> "$LOG_FILE" \
+        && python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$1" 2>> "$LOG_FILE"
+}
+
+# psutil sin instalar: el paquete oficial de la distribución, descomprimido en $1.
+# Imprime la carpeta que hay que poner en PYTHONPATH
+sysmon_temp_psutil() {
+    local tmp="$1" url dir file
+    mkdir -p "$tmp/x"
+    if declare -F apt_install_recorded > /dev/null; then
+        apt_update > /dev/null
+        (cd "$tmp" && apt-get download python3-psutil >> "$LOG_FILE" 2>&1) || return 1
+        dpkg-deb -x "$tmp"/python3-psutil_*.deb "$tmp/x" || return 1
+    else
+        url=$(pacman -Sp python-psutil 2>/dev/null | tail -n1)
+        [ -n "$url" ] || return 1
+        # Con el nombre original (.pkg.tar.zst) para que tar sepa cómo descomprimirlo
+        file="$tmp/$(basename "$url")"
+        if [[ "$url" == file://* ]]; then
+            cp "${url#file://}" "$file" || return 1
+        else
+            curl -fsSL -m 120 -o "$file" "$url" 2>> "$LOG_FILE" || return 1
+        fi
+        tar -xf "$file" -C "$tmp/x" 2>> "$LOG_FILE" || return 1
+    fi
+    dir=$(find "$tmp/x" -type d -name psutil -path '*-packages/psutil' | head -n1)
+    [ -n "$dir" ] && dirname "$dir"
+}
+
+# Instalación definitiva: psutil de los repositorios, el programa en /opt, comando y acceso en el menú
+install_sysmonitor() {
+    local tmp pkg
+    pkg=$(sysmon_psutil_pkg)
+    if ! python3 -c 'import psutil' 2> /dev/null; then
+        if declare -F apt_install_recorded > /dev/null; then
+            apt_update
+            apt_install_recorded "$pkg" || return 1
+        else
+            pkg_install_recorded "$pkg" || return 1
+        fi
+    fi
+    tmp=$(mktemp -d)
+    if ! sysmon_download "$tmp/sysmonitorpro.py"; then
+        log_error "No se pudo descargar SysMonitorPro de GitHub"
+        rm -rf -- "$tmp"
+        return 1
+    fi
+    sudo install -Dm644 "$tmp/sysmonitorpro.py" "$SYSMON_DIR/sysmonitorpro.py" || { rm -rf -- "$tmp"; return 1; }
+    rm -rf -- "$tmp"
+    printf '#!/bin/sh\n# Instalado por Linux Ultimate Tools\nexec python3 %s/sysmonitorpro.py "$@"\n' "$SYSMON_DIR" \
+        | sudo tee /usr/local/bin/sysmonitor > /dev/null
+    sudo chmod 755 /usr/local/bin/sysmonitor
+    sudo mkdir -p /usr/local/share/applications
+    printf '[Desktop Entry]\nType=Application\nName=SysMonitorPro\nGenericName=Monitor del sistema\nComment=CPU, RAM, temperaturas, GPU, red, discos, procesos y FPS en vivo\nExec=/usr/local/bin/sysmonitor\nIcon=utilities-system-monitor\nTerminal=true\nCategories=System;Monitor;\n' \
+        | sudo tee /usr/local/share/applications/sysmonitorpro.desktop > /dev/null
+    mkdir -p "$STATE_DIR"
+    date '+%Y-%m-%d %H:%M' > "$STATE_DIR/sysmonitorpro.txt"
+    log_success "SysMonitorPro instalado: menú de aplicaciones o 'sysmonitor' en la terminal (se quita en $(menu_n deshacer) → 1)"
+}
+
+remove_sysmonitor() {
+    sysmon_installed || return 0
+    [ "$SYSMON_DIR" = /opt/sysmonitorpro ] && sudo rm -rf -- /opt/sysmonitorpro
+    # El comando solo si es el de este script (el instalador propio deja otro)
+    grep -q 'Linux Ultimate Tools' /usr/local/bin/sysmonitor 2> /dev/null && sudo rm -f /usr/local/bin/sysmonitor
+    sudo rm -f /usr/local/share/applications/sysmonitorpro.desktop
+    rm -f "$STATE_DIR/sysmonitorpro.txt"
+    log_success "SysMonitorPro quitado (tu configuración en ~/.config/sysmonitorpro no se toca)"
+}
+
+# Monitor en vivo SysMonitorPro: el instalado, uno temporal o instalarlo
+info_sysmonitor() {
+    local tmp option pp=""
+    $INFO_QUIET && return 0
+    if command -v sysmonitor &> /dev/null; then
+        # Instalado por el script: si hay una versión nueva en GitHub, se ofrece
+        if sysmon_installed; then
+            tmp=$(mktemp -d)
+            if sysmon_download "$tmp/sysmonitorpro.py" && ! cmp -s "$tmp/sysmonitorpro.py" "$SYSMON_DIR/sysmonitorpro.py" \
+                && confirm "${CYAN}Hay una versión nueva de SysMonitorPro. ¿Actualizarla?${NC}"; then
+                sudo install -m644 "$tmp/sysmonitorpro.py" "$SYSMON_DIR/sysmonitorpro.py" && log_success "SysMonitorPro actualizado"
+            fi
+            rm -rf -- "$tmp"
+        fi
+        echo -e "${CYAN}ℹ Para salir pulsa q${NC}"
+        sleep 1
+        sysmonitor
+        return
+    fi
+    command -v python3 &> /dev/null || { log_error "SysMonitorPro necesita Python 3"; return 1; }
+    echo -e "${CYAN}ℹ SysMonitorPro muestra en vivo CPU por núcleo, temperaturas, RAM, GPU, red, discos, procesos${NC}"
+    echo -e "${CYAN}  y los FPS de los juegos (con MangoHud). Es del mismo autor: github.com/george0884/sysmonitorpro${NC}\n"
+    echo -e "  ${CYAN}1)${NC} Usarlo ahora sin instalar (se baja a una carpeta temporal y se borra al salir)"
+    echo -e "  ${CYAN}2)${NC} Instalarlo (menú de aplicaciones y comando 'sysmonitor'; se quita en $(menu_n deshacer) → 1)"
+    echo -e "  ${CYAN}0)${NC} Volver"
+    read -r -p "📌 Opción (0-2): " option
+    case $option in
+        1)
+            tmp=$(mktemp -d)
+            if ! sysmon_download "$tmp/sysmonitorpro.py"; then
+                log_error "No se pudo descargar SysMonitorPro de GitHub"
+                rm -rf -- "$tmp"
+                return 1
+            fi
+            # psutil: el del sistema o el paquete oficial usado sin instalar
+            if ! python3 -c 'import psutil' 2> /dev/null; then
+                echo -e "${CYAN}⏳ Bajando psutil (paquete oficial de tu distribución, sin instalarlo)...${NC}"
+                if ! pp=$(sysmon_temp_psutil "$tmp") || [ -z "$pp" ]; then
+                    log_error "No se pudo bajar psutil: instálalo con la opción 2"
+                    rm -rf -- "$tmp"
+                    return 1
+                fi
+            fi
+            echo -e "${CYAN}ℹ Para salir pulsa q${NC}"
+            sleep 1
+            if [ -n "$pp" ]; then
+                PYTHONPATH="$pp${PYTHONPATH:+:$PYTHONPATH}" python3 "$tmp/sysmonitorpro.py"
+            else
+                python3 "$tmp/sysmonitorpro.py"
+            fi
+            rm -rf -- "$tmp"
+            ;;
+        2) install_sysmonitor && { echo -e "${CYAN}ℹ Para salir pulsa q${NC}"; sleep 1; sysmonitor; } ;;
+        *) return 0 ;;
+    esac
+}
+
 sysinfo_menu() {
     $INFO_QUIET || ensure_lspci > /dev/null 2>&1
     local option level
@@ -9354,24 +9494,25 @@ sysinfo_menu() {
         echo -e "  ${CYAN} 2)${NC} Fastfetch (el instalado o uno temporal)"
         echo -e "  ${CYAN} 3)${NC} inxi: informe completo (el instalado o uno temporal)"
         echo -e "  ${CYAN} 4)${NC} htop: procesos en vivo (qué consume CPU y memoria)"
+        echo -e "  ${CYAN} 5)${NC} SysMonitorPro: todo en vivo, con temperaturas, GPU y FPS (temporal o instalado)"
         echo -e "\n${CYAN}🔩 Hardware en detalle:${NC}"
-        echo -e "  ${CYAN} 5)${NC} CPU y memoria RAM (cada módulo y ranuras libres)"
-        echo -e "  ${CYAN} 6)${NC} Tarjeta gráfica y driver en uso"
-        echo -e "  ${CYAN} 7)${NC} Discos, espacio y salud (SMART)"
-        echo -e "  ${CYAN} 8)${NC} Temperaturas y ventiladores"
-        echo -e "  ${CYAN} 9)${NC} Red: IP, Wi-Fi, velocidad del enlace y DNS"
-        echo -e "  ${CYAN}10)${NC} Batería: salud y ciclos"
-        echo -e "  ${CYAN}11)${NC} USB y periféricos"
+        echo -e "  ${CYAN} 6)${NC} CPU y memoria RAM (cada módulo y ranuras libres)"
+        echo -e "  ${CYAN} 7)${NC} Tarjeta gráfica y driver en uso"
+        echo -e "  ${CYAN} 8)${NC} Discos, espacio y salud (SMART)"
+        echo -e "  ${CYAN} 9)${NC} Temperaturas y ventiladores"
+        echo -e "  ${CYAN}10)${NC} Red: IP, Wi-Fi, velocidad del enlace y DNS"
+        echo -e "  ${CYAN}11)${NC} Batería: salud y ciclos"
+        echo -e "  ${CYAN}12)${NC} USB y periféricos"
         echo -e "\n${CYAN}🩺 Estado del sistema:${NC}"
-        echo -e "  ${CYAN}12)${NC} Diagnóstico: servicios fallidos, errores, arranque y procesos"
-        echo -e "  ${CYAN}13)${NC} Qué cambió este script"
+        echo -e "  ${CYAN}13)${NC} Diagnóstico: servicios fallidos, errores, arranque y procesos"
+        echo -e "  ${CYAN}14)${NC} Qué cambió este script"
         echo -e "\n${CYAN}🧰 Herramientas:${NC}"
-        echo -e "  ${CYAN}14)${NC} Buscar en toda la información"
-        echo -e "  ${CYAN}15)${NC} Guardar informe completo para compartir (sin datos personales)"
-        echo -e "  ${CYAN}16)${NC} Prueba de rendimiento (disco e internet)"
+        echo -e "  ${CYAN}15)${NC} Buscar en toda la información"
+        echo -e "  ${CYAN}16)${NC} Guardar informe completo para compartir (sin datos personales)"
+        echo -e "  ${CYAN}17)${NC} Prueba de rendimiento (disco e internet)"
         echo -e "\n  ${CYAN} 0)${NC} 🔙 Volver"
         echo ""
-        read -r -p "📌 Opción (0-16): " option
+        read -r -p "📌 Opción (0-17): " option
         case $option in
             1) submenu_run info_summary ;;
             2) submenu_run info_fastfetch ;;
@@ -9379,18 +9520,19 @@ sysinfo_menu() {
                 read -r -p "  Nivel: 1) normal  2) muy detallado [1]: " level
                 if [ "$level" = 2 ]; then info_inxi "-Fxxx"; else info_inxi "-F"; fi ;;
             4) submenu_run info_htop ;;
-            5) submenu_run info_cpu_ram ;;
-            6) submenu_run info_gpu ;;
-            7) submenu_run info_disks ;;
-            8) submenu_run info_temps ;;
-            9) submenu_run info_network ;;
-            10) submenu_run info_battery ;;
-            11) submenu_run info_usb ;;
-            12) submenu_run info_diagnostics ;;
-            13) submenu_run info_script_changes ;;
-            14) submenu_run info_search ;;
-            15) submenu_run info_save_report ;;
-            16) submenu_run info_benchmark ;;
+            5) submenu_run info_sysmonitor ;;
+            6) submenu_run info_cpu_ram ;;
+            7) submenu_run info_gpu ;;
+            8) submenu_run info_disks ;;
+            9) submenu_run info_temps ;;
+            10) submenu_run info_network ;;
+            11) submenu_run info_battery ;;
+            12) submenu_run info_usb ;;
+            13) submenu_run info_diagnostics ;;
+            14) submenu_run info_script_changes ;;
+            15) submenu_run info_search ;;
+            16) submenu_run info_save_report ;;
+            17) submenu_run info_benchmark ;;
             0) return 0 ;;
             *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
         esac
