@@ -35,6 +35,15 @@ bash armar.sh --comprobar
 version=$(sed -n 's/^UT_VERSION="\(.*\)"$/\1/p' partes/comun.sh)
 nombre="${DEBFULLNAME:-$(git config user.name || true)}"
 correo="${DEBEMAIL:-$(git config user.email || true)}"
+# En una PC o servidor sin nombre ni correo en git: se usan los de la única clave GPG que haya
+if [ -z "$nombre" ] || [ -z "$correo" ]; then
+    mapfile -t uids < <(gpg --list-secret-keys --with-colons 2>/dev/null | awk -F: '$1 == "uid" { print $10 }' | sort -u)
+    if [ ${#uids[@]} -eq 1 ]; then
+        [ -n "$nombre" ] || nombre=$(sed 's/ *[(<].*//' <<< "${uids[0]}")
+        [ -n "$correo" ] || correo=$(sed -n 's/.*<\([^>]*\)>.*/\1/p' <<< "${uids[0]}")
+        echo "ℹ Sin nombre o correo en git: se usan los de tu clave GPG ($nombre <$correo>)"
+    fi
+fi
 if [ -z "$nombre" ] || [ -z "$correo" ]; then
     echo "❌ Falta tu nombre o correo: ponlos con DEBFULLNAME=\"...\" DEBEMAIL=\"...\" (los de tu clave GPG)"
     exit 1
