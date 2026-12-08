@@ -3356,7 +3356,7 @@ LINAUDIT_BIN="/usr/local/bin/linaudit"
 LINAUDIT_STATE="$STATE_DIR/linaudit.txt"
 LINAUDIT_MIN_RUST="1.85"
 #@parte auditoria: version_ge linaudit_need_cc linaudit_get_cargo linaudit_build linaudit_run security_audit_linaudit remove_linaudit security_menu
-#@parte comun: info_htop
+#@parte comun: info_htop datos_sysmon sysmon_installed sysmon_psutil_pkg sysmon_download sysmon_temp_psutil install_sysmonitor remove_sysmonitor info_sysmonitor
 
 sysinfo_menu() {
     $INFO_QUIET || ensure_lspci > /dev/null 2>&1
@@ -3373,24 +3373,25 @@ sysinfo_menu() {
         echo -e "  ${CYAN} 2)${NC} Fastfetch (el instalado o uno temporal)"
         echo -e "  ${CYAN} 3)${NC} inxi: informe completo (el instalado o uno temporal)"
         echo -e "  ${CYAN} 4)${NC} htop: procesos en vivo (qué consume CPU y memoria)"
+        echo -e "  ${CYAN} 5)${NC} SysMonitorPro: todo en vivo, con temperaturas, GPU y FPS (temporal o instalado)"
         echo -e "\n${CYAN}🔩 Hardware en detalle:${NC}"
-        echo -e "  ${CYAN} 5)${NC} CPU y memoria RAM (cada módulo y ranuras libres)"
-        echo -e "  ${CYAN} 6)${NC} Tarjeta gráfica y driver en uso"
-        echo -e "  ${CYAN} 7)${NC} Discos, espacio y salud (SMART)"
-        echo -e "  ${CYAN} 8)${NC} Temperaturas y ventiladores"
-        echo -e "  ${CYAN} 9)${NC} Red: IP, Wi-Fi, velocidad del enlace y DNS"
-        echo -e "  ${CYAN}10)${NC} Batería: salud y ciclos"
-        echo -e "  ${CYAN}11)${NC} USB y periféricos"
+        echo -e "  ${CYAN} 6)${NC} CPU y memoria RAM (cada módulo y ranuras libres)"
+        echo -e "  ${CYAN} 7)${NC} Tarjeta gráfica y driver en uso"
+        echo -e "  ${CYAN} 8)${NC} Discos, espacio y salud (SMART)"
+        echo -e "  ${CYAN} 9)${NC} Temperaturas y ventiladores"
+        echo -e "  ${CYAN}10)${NC} Red: IP, Wi-Fi, velocidad del enlace y DNS"
+        echo -e "  ${CYAN}11)${NC} Batería: salud y ciclos"
+        echo -e "  ${CYAN}12)${NC} USB y periféricos"
         echo -e "\n${CYAN}🩺 Estado del sistema:${NC}"
-        echo -e "  ${CYAN}12)${NC} Diagnóstico: servicios fallidos, errores, arranque y procesos"
-        echo -e "  ${CYAN}13)${NC} Qué cambió este script"
+        echo -e "  ${CYAN}13)${NC} Diagnóstico: servicios fallidos, errores, arranque y procesos"
+        echo -e "  ${CYAN}14)${NC} Qué cambió este script"
         echo -e "\n${CYAN}🧰 Herramientas:${NC}"
-        echo -e "  ${CYAN}14)${NC} Buscar en toda la información"
-        echo -e "  ${CYAN}15)${NC} Guardar informe completo para compartir (sin datos personales)"
-        echo -e "  ${CYAN}16)${NC} Prueba de rendimiento (disco e internet)"
+        echo -e "  ${CYAN}15)${NC} Buscar en toda la información"
+        echo -e "  ${CYAN}16)${NC} Guardar informe completo para compartir (sin datos personales)"
+        echo -e "  ${CYAN}17)${NC} Prueba de rendimiento (disco e internet)"
         echo -e "\n  ${CYAN} 0)${NC} 🔙 Volver"
         echo ""
-        read -r -p "📌 Opción (0-16): " option
+        read -r -p "📌 Opción (0-17): " option
         case $option in
             1) submenu_run info_summary ;;
             2) submenu_run info_fastfetch ;;
@@ -3398,18 +3399,19 @@ sysinfo_menu() {
                 read -r -p "  Nivel: 1) normal  2) muy detallado [1]: " level
                 if [ "$level" = 2 ]; then info_inxi "-Fxxx"; else info_inxi "-F"; fi ;;
             4) submenu_run info_htop ;;
-            5) submenu_run info_cpu_ram ;;
-            6) submenu_run info_gpu ;;
-            7) submenu_run info_disks ;;
-            8) submenu_run info_temps ;;
-            9) submenu_run info_network ;;
-            10) submenu_run info_battery ;;
-            11) submenu_run info_usb ;;
-            12) submenu_run info_diagnostics ;;
-            13) submenu_run info_script_changes ;;
-            14) submenu_run info_search ;;
-            15) submenu_run info_save_report ;;
-            16) submenu_run info_benchmark ;;
+            5) submenu_run info_sysmonitor ;;
+            6) submenu_run info_cpu_ram ;;
+            7) submenu_run info_gpu ;;
+            8) submenu_run info_disks ;;
+            9) submenu_run info_temps ;;
+            10) submenu_run info_network ;;
+            11) submenu_run info_battery ;;
+            12) submenu_run info_usb ;;
+            13) submenu_run info_diagnostics ;;
+            14) submenu_run info_script_changes ;;
+            15) submenu_run info_search ;;
+            16) submenu_run info_save_report ;;
+            17) submenu_run info_benchmark ;;
             0) return 0 ;;
             *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
         esac

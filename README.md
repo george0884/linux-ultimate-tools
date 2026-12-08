@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.14.0-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.15.0-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -544,18 +544,19 @@ con 0 no se pide "Presiona Enter".
 | | **2** Fastfetch | El instalado o, si no lo tienes, uno **temporal** (descarga oficial que se borra al terminar) |
 | | **3** inxi | Igual: el instalado o el paquete oficial de tu distribución usado **sin instalar**. Nivel normal o muy detallado |
 | | **4** htop (procesos en vivo) | **htop**: qué consume CPU y memoria, con colores y por núcleo. Si no lo tienes, ofrece instalarlo (~400 KB); si no, usa `top` |
-| 🔩 | **5** CPU y RAM | Modelo, núcleos, frecuencias y **cada módulo de RAM** (tamaño, tipo, velocidad, ranuras libres) |
-| | **6** Gráfica | Modelo y **driver en uso**; avisa si una NVIDIA usa el driver libre |
-| | **7** Discos | Particiones, espacio y **salud SMART** (horas de uso, desgaste, errores; instala `smartmontools` si hace falta) |
-| | **8** Temperaturas | CPU, GPU, discos y ventiladores, leídos del kernel |
-| | **9** Red | IP, Wi-Fi (señal y velocidad), velocidad del enlace, DNS y TCP |
-| | **10** Batería | Carga, **salud** (capacidad frente a la original) y ciclos |
-| | **11** USB | Dispositivos conectados |
-| 🩺 | **12** Diagnóstico | Servicios que fallaron, errores del último arranque, qué hace lento el arranque y procesos que más consumen |
-| | **13** Cambios del script | Kernel, GRUB, apps quitadas e instaladas y todos los ajustes aplicados |
-| 🧰 | **14** Buscar | Escribe una palabra (nvidia, temp, wifi, error...) y la busca en **toda** la información |
-| | **15** Guardar informe | Todo en `~/informe-sistema-<fecha>.txt`, **sin datos personales** (números de serie, MAC, IP, UUID, usuario, equipo y Wi-Fi) |
-| | **16** Rendimiento | Velocidad de lectura y escritura del disco, latencia y velocidad de descarga |
+| | **5** SysMonitorPro | Monitor en vivo del mismo autor ([sysmonitorpro](https://github.com/george0884/sysmonitorpro)): CPU por núcleo, **temperaturas**, RAM, GPU, red, discos, procesos y **FPS** de los juegos (con MangoHud). **Temporal** (se baja y se borra al salir; si falta `psutil` usa el paquete oficial sin instalarlo) o **instalado** (menú de aplicaciones y comando `sysmonitor`; ofrece actualizarlo cuando hay versión nueva; se quita en Deshacer → 1). Si ya lo tienes, lo abre |
+| 🔩 | **6** CPU y RAM | Modelo, núcleos, frecuencias y **cada módulo de RAM** (tamaño, tipo, velocidad, ranuras libres) |
+| | **7** Gráfica | Modelo y **driver en uso**; avisa si una NVIDIA usa el driver libre |
+| | **8** Discos | Particiones, espacio y **salud SMART** (horas de uso, desgaste, errores; instala `smartmontools` si hace falta) |
+| | **9** Temperaturas | CPU, GPU, discos y ventiladores, leídos del kernel |
+| | **10** Red | IP, Wi-Fi (señal y velocidad), velocidad del enlace, DNS y TCP |
+| | **11** Batería | Carga, **salud** (capacidad frente a la original) y ciclos |
+| | **12** USB | Dispositivos conectados |
+| 🩺 | **13** Diagnóstico | Servicios que fallaron, errores del último arranque, qué hace lento el arranque y procesos que más consumen |
+| | **14** Cambios del script | Kernel, GRUB, apps quitadas e instaladas y todos los ajustes aplicados |
+| 🧰 | **15** Buscar | Escribe una palabra (nvidia, temp, wifi, error...) y la busca en **toda** la información |
+| | **16** Guardar informe | Todo en `~/informe-sistema-<fecha>.txt`, **sin datos personales** (números de serie, MAC, IP, UUID, usuario, equipo y Wi-Fi) |
+| | **17** Rendimiento | Velocidad de lectura y escritura del disco, latencia y velocidad de descarga |
 
 ---
 
@@ -1090,7 +1091,7 @@ bash armar.sh   →   ubuntu-ultimate-tools.sh   debian-ultimate-tools.sh   arch
 
 ## 🔖 Versiones
 
-Versión actual: **3.14.0** (2026-12-07). Todos los cambios, contados por versión, están en
+Versión actual: **3.15.0** (2026-12-08). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

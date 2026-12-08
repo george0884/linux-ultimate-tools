@@ -4,8 +4,8 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.14.0"
-UT_VERSION_DATE="2026-12-07"
+UT_VERSION="3.15.0"
+UT_VERSION_DATE="2026-12-08"
 #@@ log
 
 # ============================================================
@@ -2649,6 +2649,152 @@ info_htop() {
     else
         top
     fi
+}
+#@@ datos_sysmon
+
+# SysMonitorPro: monitor de sistema en vivo del mismo autor (github.com/george0884/sysmonitorpro).
+# Es un solo archivo de Python que necesita psutil (se usa el paquete de la distribución, sin venv)
+SYSMON_URL="https://raw.githubusercontent.com/george0884/sysmonitorpro/main/sysmonitorpro.py"
+SYSMON_DIR="/opt/sysmonitorpro"
+#@@ sysmon_installed
+# ¿Lo instaló este script? (el instalador propio de SysMonitorPro deja otro 'sysmonitor')
+sysmon_installed() { [ -f "$SYSMON_DIR/sysmonitorpro.py" ]; }
+#@@ sysmon_psutil_pkg
+# Paquete de psutil de esta distribución
+sysmon_psutil_pkg() { if declare -F apt_install_recorded > /dev/null; then echo python3-psutil; else echo python-psutil; fi; }
+#@@ sysmon_download
+
+# Baja sysmonitorpro.py a $1 y comprueba que sea Python válido
+sysmon_download() {
+    curl -fsSL --connect-timeout 5 -m 60 -o "$1" "$SYSMON_URL" 2>> "$LOG_FILE" \
+        && python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$1" 2>> "$LOG_FILE"
+}
+#@@ sysmon_temp_psutil
+
+# psutil sin instalar: el paquete oficial de la distribución, descomprimido en $1.
+# Imprime la carpeta que hay que poner en PYTHONPATH
+sysmon_temp_psutil() {
+    local tmp="$1" url dir file
+    mkdir -p "$tmp/x"
+    if declare -F apt_install_recorded > /dev/null; then
+        apt_update > /dev/null
+        (cd "$tmp" && apt-get download python3-psutil >> "$LOG_FILE" 2>&1) || return 1
+        dpkg-deb -x "$tmp"/python3-psutil_*.deb "$tmp/x" || return 1
+    else
+        url=$(pacman -Sp python-psutil 2>/dev/null | tail -n1)
+        [ -n "$url" ] || return 1
+        # Con el nombre original (.pkg.tar.zst) para que tar sepa cómo descomprimirlo
+        file="$tmp/$(basename "$url")"
+        if [[ "$url" == file://* ]]; then
+            cp "${url#file://}" "$file" || return 1
+        else
+            curl -fsSL -m 120 -o "$file" "$url" 2>> "$LOG_FILE" || return 1
+        fi
+        tar -xf "$file" -C "$tmp/x" 2>> "$LOG_FILE" || return 1
+    fi
+    dir=$(find "$tmp/x" -type d -name psutil -path '*-packages/psutil' | head -n1)
+    [ -n "$dir" ] && dirname "$dir"
+}
+#@@ install_sysmonitor
+
+# Instalación definitiva: psutil de los repositorios, el programa en /opt, comando y acceso en el menú
+install_sysmonitor() {
+    local tmp pkg
+    pkg=$(sysmon_psutil_pkg)
+    if ! python3 -c 'import psutil' 2> /dev/null; then
+        if declare -F apt_install_recorded > /dev/null; then
+            apt_update
+            apt_install_recorded "$pkg" || return 1
+        else
+            pkg_install_recorded "$pkg" || return 1
+        fi
+    fi
+    tmp=$(mktemp -d)
+    if ! sysmon_download "$tmp/sysmonitorpro.py"; then
+        log_error "No se pudo descargar SysMonitorPro de GitHub"
+        rm -rf -- "$tmp"
+        return 1
+    fi
+    sudo install -Dm644 "$tmp/sysmonitorpro.py" "$SYSMON_DIR/sysmonitorpro.py" || { rm -rf -- "$tmp"; return 1; }
+    rm -rf -- "$tmp"
+    printf '#!/bin/sh\n# Instalado por Linux Ultimate Tools\nexec python3 %s/sysmonitorpro.py "$@"\n' "$SYSMON_DIR" \
+        | sudo tee /usr/local/bin/sysmonitor > /dev/null
+    sudo chmod 755 /usr/local/bin/sysmonitor
+    sudo mkdir -p /usr/local/share/applications
+    printf '[Desktop Entry]\nType=Application\nName=SysMonitorPro\nGenericName=Monitor del sistema\nComment=CPU, RAM, temperaturas, GPU, red, discos, procesos y FPS en vivo\nExec=/usr/local/bin/sysmonitor\nIcon=utilities-system-monitor\nTerminal=true\nCategories=System;Monitor;\n' \
+        | sudo tee /usr/local/share/applications/sysmonitorpro.desktop > /dev/null
+    mkdir -p "$STATE_DIR"
+    date '+%Y-%m-%d %H:%M' > "$STATE_DIR/sysmonitorpro.txt"
+    log_success "SysMonitorPro instalado: menú de aplicaciones o 'sysmonitor' en la terminal (se quita en $(menu_n deshacer) → 1)"
+}
+#@@ remove_sysmonitor
+
+remove_sysmonitor() {
+    sysmon_installed || return 0
+    [ "$SYSMON_DIR" = /opt/sysmonitorpro ] && sudo rm -rf -- /opt/sysmonitorpro
+    # El comando solo si es el de este script (el instalador propio deja otro)
+    grep -q 'Linux Ultimate Tools' /usr/local/bin/sysmonitor 2> /dev/null && sudo rm -f /usr/local/bin/sysmonitor
+    sudo rm -f /usr/local/share/applications/sysmonitorpro.desktop
+    rm -f "$STATE_DIR/sysmonitorpro.txt"
+    log_success "SysMonitorPro quitado (tu configuración en ~/.config/sysmonitorpro no se toca)"
+}
+#@@ info_sysmonitor
+
+# Monitor en vivo SysMonitorPro: el instalado, uno temporal o instalarlo
+info_sysmonitor() {
+    local tmp option pp=""
+    $INFO_QUIET && return 0
+    if command -v sysmonitor &> /dev/null; then
+        # Instalado por el script: si hay una versión nueva en GitHub, se ofrece
+        if sysmon_installed; then
+            tmp=$(mktemp -d)
+            if sysmon_download "$tmp/sysmonitorpro.py" && ! cmp -s "$tmp/sysmonitorpro.py" "$SYSMON_DIR/sysmonitorpro.py" \
+                && confirm "${CYAN}Hay una versión nueva de SysMonitorPro. ¿Actualizarla?${NC}"; then
+                sudo install -m644 "$tmp/sysmonitorpro.py" "$SYSMON_DIR/sysmonitorpro.py" && log_success "SysMonitorPro actualizado"
+            fi
+            rm -rf -- "$tmp"
+        fi
+        echo -e "${CYAN}ℹ Para salir pulsa q${NC}"
+        sleep 1
+        sysmonitor
+        return
+    fi
+    command -v python3 &> /dev/null || { log_error "SysMonitorPro necesita Python 3"; return 1; }
+    echo -e "${CYAN}ℹ SysMonitorPro muestra en vivo CPU por núcleo, temperaturas, RAM, GPU, red, discos, procesos${NC}"
+    echo -e "${CYAN}  y los FPS de los juegos (con MangoHud). Es del mismo autor: github.com/george0884/sysmonitorpro${NC}\n"
+    echo -e "  ${CYAN}1)${NC} Usarlo ahora sin instalar (se baja a una carpeta temporal y se borra al salir)"
+    echo -e "  ${CYAN}2)${NC} Instalarlo (menú de aplicaciones y comando 'sysmonitor'; se quita en $(menu_n deshacer) → 1)"
+    echo -e "  ${CYAN}0)${NC} Volver"
+    read -r -p "📌 Opción (0-2): " option
+    case $option in
+        1)
+            tmp=$(mktemp -d)
+            if ! sysmon_download "$tmp/sysmonitorpro.py"; then
+                log_error "No se pudo descargar SysMonitorPro de GitHub"
+                rm -rf -- "$tmp"
+                return 1
+            fi
+            # psutil: el del sistema o el paquete oficial usado sin instalar
+            if ! python3 -c 'import psutil' 2> /dev/null; then
+                echo -e "${CYAN}⏳ Bajando psutil (paquete oficial de tu distribución, sin instalarlo)...${NC}"
+                if ! pp=$(sysmon_temp_psutil "$tmp") || [ -z "$pp" ]; then
+                    log_error "No se pudo bajar psutil: instálalo con la opción 2"
+                    rm -rf -- "$tmp"
+                    return 1
+                fi
+            fi
+            echo -e "${CYAN}ℹ Para salir pulsa q${NC}"
+            sleep 1
+            if [ -n "$pp" ]; then
+                PYTHONPATH="$pp${PYTHONPATH:+:$PYTHONPATH}" python3 "$tmp/sysmonitorpro.py"
+            else
+                python3 "$tmp/sysmonitorpro.py"
+            fi
+            rm -rf -- "$tmp"
+            ;;
+        2) install_sysmonitor && { echo -e "${CYAN}ℹ Para salir pulsa q${NC}"; sleep 1; sysmonitor; } ;;
+        *) return 0 ;;
+    esac
 }
 #@@ datos_notice_version
 

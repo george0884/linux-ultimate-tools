@@ -1076,6 +1076,7 @@ remove_installed_programs() {
     done
     # SeaMonkey no es un paquete: se instaló en /opt
     seamonkey_installed && entries+=("opt:seamonkey|SeaMonkey (descarga oficial en $SEAMONKEY_DIR)")
+    sysmon_installed && entries+=("opt:sysmonitorpro|SysMonitorPro (monitor en vivo, en $SYSMON_DIR)")
     for p in "${logged[@]}"; do
         [[ "$p" == flatpak:* ]] && continue
         desc=$(dpkg-query -W -f='${binary:Summary}' "$p" 2>/dev/null)
@@ -1104,6 +1105,7 @@ remove_installed_programs() {
     for p in "${CHOSEN[@]}"; do
         if [[ "$p" == flatpak:* ]]; then flatpaks+=("${p#flatpak:}")
         elif [ "$p" = opt:seamonkey ]; then remove_seamonkey
+        elif [ "$p" = opt:sysmonitorpro ]; then remove_sysmonitor
         else sel+=("$p"); fi
     done
     CHOSEN=("${sel[@]}")

@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.15.0](#3150--2026-12-08) | 2026-12-08 | SysMonitorPro en Información del sistema | 3 | | |
 | [3.14.0](#3140--2026-12-07) | 2026-12-07 | Instalable como programa: paquetes para PPA y AUR | 4 | | |
 | [3.13.2](#3132--2026-12-06) | 2026-12-06 | Avance visible al instalar desde Flathub | 1 | | |
 | [3.13.1](#3131--2026-12-06) | 2026-12-06 | Tecla del menú de arranque según la marca de la placa | 2 | | |
@@ -57,10 +58,26 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **173** | **59.153** | **3.784** |
+| **Total** | | | **176** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.15.0] — 2026-12-08
+
+**SysMonitorPro en Información del sistema.**
+
+3 cambios
+
+- Información del sistema → **5 · SysMonitorPro**, junto a fastfetch, inxi y htop: el monitor en vivo del mismo autor
+  (CPU por núcleo, temperaturas, RAM, GPU, red, discos, procesos y FPS con MangoHud). Si ya lo tienes, lo abre; si no,
+  **temporal** (se baja a una carpeta que se borra al salir y, si falta `psutil`, usa el paquete oficial de la
+  distribución sin instalarlo) o **instalado** (`psutil` de los repositorios, programa en `/opt/sysmonitorpro`, comando
+  `sysmonitor` y acceso en el menú de aplicaciones; si hay una versión nueva en GitHub, ofrece actualizarlo). En los tres
+  scripts; las opciones siguientes de ese menú suben un número (6 a 17).
+- Deshacer → Quitar programas: SysMonitorPro aparece para quitarlo (su configuración en `~/.config/sysmonitorpro` se
+  queda). No toca el comando `sysmonitor` que deja el instalador propio de SysMonitorPro.
+- README: la tabla de Información del sistema con la opción nueva y los números corridos.
 
 ## [3.14.0] — 2026-12-07
 
