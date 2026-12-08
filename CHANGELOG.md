@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.15.2](#3152--2026-12-08) | 2026-12-08 | Títulos legibles en terminales angostas (celular) | 1 | | |
 | [3.15.1](#3151--2026-12-08) | 2026-12-08 | Se llama Linux Ultimate Tools en pantalla; se abre también con sh | 3 | | |
 | [3.15.0](#3150--2026-12-08) | 2026-12-08 | SysMonitorPro en Información del sistema | 3 | | |
 | [3.14.0](#3140--2026-12-07) | 2026-12-07 | Instalable como programa: paquetes para PPA y AUR | 4 | | |
@@ -63,6 +64,16 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.15.2] — 2026-12-08
+
+**Títulos legibles en terminales angostas (celular).**
+
+1 cambio
+
+- En una terminal de menos de 70 columnas (por ejemplo, por SSH desde el teléfono) los recuadros de los títulos se
+  partían en pedazos. Ahí ahora van sin bordes, con una raya del ancho de la terminal; en una terminal normal se ven
+  igual que antes. En los tres scripts y en todos los menús.
 
 ## [3.15.1] — 2026-12-08
 

@@ -55,15 +55,12 @@ BOLD='\033[1m'
 SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 #@parte comun: datos_version
-#@parte comun: log log_info log_success log_error log_warning log_title
+#@parte comun: log log_info log_success log_error log_warning log_title box_title
 
 print_header() {
     clear
     echo -e "${CYAN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                       LINUX ULTIMATE TOOLS                       ║"
-    echo "║              Transformación y Optimización Extrema               ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                       LINUX ULTIMATE TOOLS                       ║" "║              Transformación y Optimización Extrema               ║"
     echo -e "${NC}"
     local version
     version=$(os_release_value VERSION_ID)
@@ -449,9 +446,7 @@ DETECT_SKIP_PKGS=(konsole gnome-terminal gnome-console kgx xfce4-terminal qtermi
 select_apps_to_remove() {
     clear
     echo -e "${CYAN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🚮 ELIMINAR APLICACIONES                      ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🚮 ELIMINAR APLICACIONES                      ║"
     echo -e "${NC}"
 
     echo -e "${CYAN}🖥️ Apps de ${FLAVOR_NAME} (${DESKTOP_NAME}) y comunes a todos los Ubuntu${NC}\n"
@@ -549,9 +544,7 @@ enable_backports() {
 configure_system() {
     clear
     echo -e "${GREEN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔩 CONFIGURAR SISTEMA                         ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔩 CONFIGURAR SISTEMA                         ║"
     echo -e "${NC}"
 
     if [ -z "$FLAVOR_META" ]; then
@@ -602,9 +595,7 @@ configure_system() {
 optimize_nvidia() {
     clear
     echo -e "${PURPLE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🟢 OPTIMIZACIÓN NVIDIA                        ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🟢 OPTIMIZACIÓN NVIDIA                        ║"
     echo -e "${NC}\n"
 
     if ! command -v nvidia-smi &> /dev/null; then
@@ -628,9 +619,7 @@ optimize_nvidia() {
 optimize_amd() {
     clear
     echo -e "${PURPLE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔴 OPTIMIZACIÓN AMD                           ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔴 OPTIMIZACIÓN AMD                           ║"
     echo -e "${NC}\n"
 
     echo -e "${PURPLE}🔧 Actualizando drivers AMD...${NC}"
@@ -652,9 +641,7 @@ optimize_amd() {
 optimize_intel() {
     clear
     echo -e "${PURPLE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔵 OPTIMIZACIÓN INTEL                         ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔵 OPTIMIZACIÓN INTEL                         ║"
     echo -e "${NC}\n"
 
     echo -e "${PURPLE}🔧 Actualizando driver Intel...${NC}"
@@ -697,9 +684,7 @@ optimize_kernel_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🐧 OPTIMIZACIÓN DEL KERNEL                    ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🐧 OPTIMIZACIÓN DEL KERNEL                    ║"
         echo -e "${NC}"
 
         echo -e "${BLUE}🐧 Kernel en uso: ${BOLD}$(uname -r)${NC}"
@@ -828,9 +813,7 @@ finish_custom_kernel() {
 install_liquorix_kernel() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🐧 KERNEL LIQUORIX                            ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🐧 KERNEL LIQUORIX                            ║"
     echo -e "${NC}\n"
 
     check_custom_kernel_requirements || return 1
@@ -854,9 +837,7 @@ install_liquorix_kernel() {
 install_xanmod_kernel() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🐧 KERNEL XANMOD                              ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🐧 KERNEL XANMOD                              ║"
     echo -e "${NC}\n"
 
     echo -e "${YELLOW}ℹ El kernel Zen no existe para Ubuntu; XanMod es la alternativa equivalente${NC}\n"
@@ -1127,9 +1108,7 @@ kernel_org_menu() {
     local items=() builds=() debs_of=() entry kind ver build debs kver mark label i choice running
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║             🐧 KERNEL DE KERNEL.ORG (ESTABLES Y PRUEBA)          ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║             🐧 KERNEL DE KERNEL.ORG (ESTABLES Y PRUEBA)          ║"
     echo -e "${NC}"
     running=$(uname -r)
     echo -e "${BLUE}🐧 Kernel en uso: ${BOLD}$running${NC}\n"
@@ -1541,9 +1520,7 @@ switch_to_official_kernel() {
 optimize_standard_kernel() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🐧 KERNEL OFICIAL UBUNTU                      ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🐧 KERNEL OFICIAL UBUNTU                      ║"
     echo -e "${NC}\n"
 
     choose_official_kernel true || return 1
@@ -1562,9 +1539,7 @@ optimize_standard_kernel() {
 install_standard_livepatch_kernel() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔰 KERNEL CON LIVEPATCH                       ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔰 KERNEL CON LIVEPATCH                       ║"
     echo -e "${NC}\n"
 
     if ! grep -q 'LTS' /etc/os-release; then
@@ -1886,9 +1861,7 @@ release_upgrade() {
 system_update() {
     clear
     echo -e "${GREEN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔄 ACTUALIZAR SISTEMA                         ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔄 ACTUALIZAR SISTEMA                         ║"
     echo -e "${NC}"
 
     echo -e "\n${GREEN}📋 Se ejecutará:${NC}"
@@ -2216,9 +2189,7 @@ origins_restore() {
 origins_menu() {
     clear
     echo -e "${CYAN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║               🗂️  ORÍGENES DEL SOFTWARE (REPOSITORIOS)            ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║               🗂️  ORÍGENES DEL SOFTWARE (REPOSITORIOS)            ║"
     echo -e "${NC}"
     local cn entries main cur_uri cur_comps cur_src sel_uri sel_comps sel_src c i option last pending
     if ! origins_supported; then
@@ -2999,9 +2970,7 @@ SEAMONKEY_PAGE="https://www.seamonkey-project.org/releases/"
 select_optional_software() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    📦 SOFTWARE OPCIONAL                          ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    📦 SOFTWARE OPCIONAL                          ║"
     echo -e "${NC}"
 
     local software=(
@@ -3399,9 +3368,7 @@ restore_ubuntu_firefox() {
 revert_changes() {
     clear
     echo -e "${RED}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                ⏪ REVERTIR A DISTRIBUCIÓN ORIGINAL               ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                ⏪ REVERTIR A DISTRIBUCIÓN ORIGINAL               ║"
     echo -e "${NC}"
     echo -e "${CYAN}🐧 Distribución detectada: ${FLAVOR_NAME} (${DESKTOP_NAME})${NC}"
 
@@ -3686,9 +3653,7 @@ Pin-Priority: -1' | sudo tee /etc/apt/preferences.d/nosnap.pref > /dev/null
 nuclear_snap_removal() {
     clear
     echo -e "${RED}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    💥 ELIMINACIÓN NUCLEAR DE SNAP                ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    💥 ELIMINACIÓN NUCLEAR DE SNAP                ║"
     echo -e "${NC}"
 
     local before
@@ -3759,9 +3724,7 @@ nuclear_snap_removal() {
 reinstall_snap() {
     clear
     echo -e "${GREEN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔄 REINSTALAR SNAP                            ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔄 REINSTALAR SNAP                            ║"
     echo -e "${NC}"
 
     echo -e "\n${YELLOW}⚠ Esta opción reinstalará Snap en el sistema${NC}\n"
@@ -5077,9 +5040,9 @@ run_profile() {
 
     clear
     echo -e "${PURPLE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    printf "║                    🚀 PERFIL: %-35s║\n" "${name^^}"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    local box_line
+    printf -v box_line "║                    🚀 PERFIL: %-35s║" "${name^^}"
+    box_title "$box_line"
     echo -e "${NC}"
     echo -e "${PURPLE}📋 Se aplicará lo siguiente:${NC}\n"
     for line in "${steps[@]}"; do
@@ -5133,9 +5096,7 @@ profiles_menu() {
     local i entry choice
     clear
     echo -e "${PURPLE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🚀 PERFILES AUTOMÁTICOS                       ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🚀 PERFILES AUTOMÁTICOS                       ║"
     echo -e "${NC}"
     echo -e "${PURPLE}Aplican varias optimizaciones de una vez, sin preguntas intermedias.${NC}\n"
     i=0
@@ -5249,9 +5210,7 @@ undo_menu() {
     while true; do
         clear
         echo -e "${RED}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🩹 DESHACER OPTIMIZACIONES                    ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🩹 DESHACER OPTIMIZACIONES                    ║"
         echo -e "${NC}"
 
         echo -e "  ${RED} 1)${NC} 📦 Ver y quitar PROGRAMAS instalados por el script"
@@ -5432,9 +5391,7 @@ sysinfo_menu() {
     while true; do
         clear
         echo -e "${CYAN}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    📊 INFORMACIÓN DEL SISTEMA                    ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    📊 INFORMACIÓN DEL SISTEMA                    ║"
         echo -e "${NC}"
         echo -e "${CYAN}👀 Vistas rápidas:${NC}"
         echo -e "  ${CYAN} 1)${NC} Resumen rápido (sin internet ni instalar nada)"

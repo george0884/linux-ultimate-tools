@@ -375,9 +375,7 @@ grub_repair_menu() {
 
         clear
         echo -e "${PURPLE}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🔧 ARRANQUE: GRUB Y EFI                       ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🔧 ARRANQUE: GRUB Y EFI                       ║"
         echo -e "${NC}"
 
         # Qué se detectó: así se entiende por qué hay opciones que no aparecen
@@ -617,13 +615,13 @@ grub_reinstall_to_disk() {
 grub_guide_header() {
     clear
     echo -e "${PURPLE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
     # Relleno según el ancho en pantalla: cada título empieza con un emoji, que ocupa 2 columnas
     local LC_ALL=C.UTF-8   # para contar letras y no bytes, sea cual sea el idioma del sistema
     local pad=$(( 46 - ${#1} - 1 ))
     [ "$pad" -lt 0 ] && pad=0
-    printf "║                    %s%*s║\n" "$1" "$pad" ""
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    local line
+    printf -v line "║                    %s%*s║" "$1" "$pad" ""
+    box_title "$line"
     echo -e "${NC}"
 }
 #@@ guide_my_commands

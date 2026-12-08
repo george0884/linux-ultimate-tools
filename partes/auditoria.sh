@@ -244,9 +244,7 @@ security_menu() {
     while true; do
         clear
         echo -e "${CYAN}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🔒 AUDITORÍA DE SEGURIDAD                     ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🔒 AUDITORÍA DE SEGURIDAD                     ║"
         echo -e "${NC}"
         echo -e "${CYAN}🔍 Revisar:${NC}"
         echo -e "  ${CYAN}1)${NC} Revisar la seguridad con Lynis (puntaje y consejos; solo mira, no cambia nada)"

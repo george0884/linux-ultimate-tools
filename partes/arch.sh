@@ -53,15 +53,12 @@ BOLD='\033[1m'
 SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 #@parte comun: datos_version
-#@parte comun: log log_info log_success log_error log_warning log_title
+#@parte comun: log log_info log_success log_error log_warning log_title box_title
 
 print_header() {
     clear
     echo -e "${CYAN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║               LINUX ULTIMATE TOOLS  ·  ARCH (BETA)               ║"
-    echo "║              Transformación y Optimización Extrema               ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║               LINUX ULTIMATE TOOLS  ·  ARCH (BETA)               ║" "║              Transformación y Optimización Extrema               ║"
     echo -e "${NC}"
     local version
     version=$(os_release_value VERSION_ID)
@@ -654,9 +651,7 @@ DETECT_SKIP_PKGS=(konsole gnome-terminal gnome-console kgx xfce4-terminal qtermi
 select_apps_to_remove() {
     clear
     echo -e "${CYAN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🚮 ELIMINAR APLICACIONES                      ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🚮 ELIMINAR APLICACIONES                      ║"
     echo -e "${NC}"
 
     echo -e "${CYAN}🖥️ Apps de ${FLAVOR_NAME} (${DESKTOP_NAME}) y comunes a todas las distribuciones${NC}\n"
@@ -770,9 +765,7 @@ tune_pacman_conf() {
 configure_system() {
     clear
     echo -e "${GREEN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔩 CONFIGURAR SISTEMA                         ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔩 CONFIGURAR SISTEMA                         ║"
     echo -e "${NC}"
     echo -e "${CYAN}🐧 $(os_release_value PRETTY_NAME)${NC}"
 
@@ -831,9 +824,7 @@ install_available() {
 optimize_nvidia() {
     clear
     echo -e "${PURPLE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🟢 OPTIMIZACIÓN NVIDIA                        ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🟢 OPTIMIZACIÓN NVIDIA                        ║"
     echo -e "${NC}\n"
     if command -v nvidia-smi &> /dev/null && nvidia-smi &> /dev/null; then
         log_success "El driver de NVIDIA ya está funcionando"
@@ -889,9 +880,7 @@ install_nvidia_driver() {
 optimize_amd() {
     clear
     echo -e "${PURPLE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔴 OPTIMIZACIÓN AMD                           ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔴 OPTIMIZACIÓN AMD                           ║"
     echo -e "${NC}\n"
     local pkgs=(mesa vulkan-radeon libva-mesa-driver mesa-utils)
     multilib_enabled && pkgs+=(lib32-mesa lib32-vulkan-radeon)
@@ -906,9 +895,7 @@ optimize_amd() {
 optimize_intel() {
     clear
     echo -e "${PURPLE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔵 OPTIMIZACIÓN INTEL                         ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔵 OPTIMIZACIÓN INTEL                         ║"
     echo -e "${NC}\n"
     # intel-media-driver: Broadwell (2014) en adelante; libva-intel-driver: las más viejas
     local pkgs=(mesa vulkan-intel intel-media-driver libva-intel-driver libva-utils intel-gpu-tools)
@@ -990,9 +977,7 @@ optimize_kernel_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🐧 OPTIMIZACIÓN DEL KERNEL                    ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🐧 OPTIMIZACIÓN DEL KERNEL                    ║"
         echo -e "${NC}"
         echo -e "${BLUE}🐧 Kernel en uso: ${BOLD}$(uname -r)${NC}"
         echo -e "${BLUE}📦 Instalados: $(arch_kernel_pkgs | tr '\n' ' ')${NC}\n"
@@ -1248,9 +1233,7 @@ os_release_value() {
 advanced_kernel_tweaks() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔧 AJUSTES AVANZADOS                          ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔧 AJUSTES AVANZADOS                          ║"
     echo -e "${NC}\n"
 
     echo -e "${YELLOW}⚠ ADVERTENCIA: Estos ajustes pueden afectar la seguridad${NC}\n"
@@ -1587,9 +1570,7 @@ release_upgrade() {
 system_update() {
     clear
     echo -e "${GREEN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔄 ACTUALIZAR SISTEMA                         ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔄 ACTUALIZAR SISTEMA                         ║"
     echo -e "${NC}"
     echo -e "\n${GREEN}📋 Se ejecutará:${NC}"
     echo -e "  • sudo pacman -Syu (si fallan las firmas, se actualiza el llavero y se reintenta)"
@@ -1622,9 +1603,7 @@ install_custom_software() {
     fi
     clear
     echo -e "${CYAN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    💻 ALACRITTY Y TEMA TOKYO NIGHT               ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    💻 ALACRITTY Y TEMA TOKYO NIGHT               ║"
     echo -e "${NC}"
 
     echo -e "\n${CYAN}✨ Alacritty es una terminal moderna que usa la GPU para renderizar${NC}\n"
@@ -2242,9 +2221,7 @@ arch_software_installed() {
 select_optional_software() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    📦 SOFTWARE OPCIONAL                          ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    📦 SOFTWARE OPCIONAL                          ║"
     echo -e "${NC}"
     local entries=() e key
     for e in "${ARCH_SOFTWARE[@]}"; do
@@ -2459,9 +2436,7 @@ install_missing_pkgs() {
 revert_changes() {
     clear
     echo -e "${RED}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                ⏪ REVERTIR A LA INSTALACIÓN ORIGINAL             ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                ⏪ REVERTIR A LA INSTALACIÓN ORIGINAL             ║"
     echo -e "${NC}"
     echo -e "${CYAN}🐧 Detectado: ${FLAVOR_NAME} (${DESKTOP_NAME})${NC}"
 
@@ -3592,9 +3567,7 @@ undo_menu() {
     while true; do
         clear
         echo -e "${RED}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🩹 DESHACER OPTIMIZACIONES                    ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🩹 DESHACER OPTIMIZACIONES                    ║"
         echo -e "${NC}"
 
         echo -e "  ${RED} 1)${NC} 📦 Ver y quitar PROGRAMAS instalados por el script"
@@ -3878,9 +3851,7 @@ sysinfo_menu() {
     while true; do
         clear
         echo -e "${CYAN}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    📊 INFORMACIÓN DEL SISTEMA                    ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    📊 INFORMACIÓN DEL SISTEMA                    ║"
         echo -e "${NC}"
         echo -e "${CYAN}👀 Vistas rápidas:${NC}"
         echo -e "  ${CYAN} 1)${NC} Resumen rápido (sin internet ni instalar nada)"

@@ -249,9 +249,7 @@ cleanup_pending_kernels() {
 advanced_kernel_tweaks() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔧 AJUSTES AVANZADOS                          ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔧 AJUSTES AVANZADOS                          ║"
     echo -e "${NC}\n"
 
     echo -e "${YELLOW}⚠ ADVERTENCIA: Estos ajustes pueden afectar la seguridad${NC}\n"
@@ -294,9 +292,7 @@ install_custom_software() {
     fi
     clear
     echo -e "${CYAN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    💻 ALACRITTY Y TEMA TOKYO NIGHT               ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    💻 ALACRITTY Y TEMA TOKYO NIGHT               ║"
     echo -e "${NC}"
 
     echo -e "\n${CYAN}✨ Alacritty es una terminal moderna que usa la GPU para renderizar${NC}\n"
