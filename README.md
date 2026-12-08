@@ -214,18 +214,24 @@ Para no buscar: `UT_SIN_ACTUALIZAR=1 ./ubuntu-ultimate-tools.sh`.
 ### 5. Instalarlo como programa (opcional)
 
 Así queda el comando **`linux-ultimate-tools`** (abre solo el script de tu sistema), un acceso en el **menú de
-aplicaciones** y la ayuda con `man linux-ultimate-tools`. Desde la carpeta del repositorio:
+aplicaciones** y la ayuda con `man linux-ultimate-tools`.
+
+**Ubuntu y derivadas** (Kubuntu, Xubuntu, Lubuntu, KDE neon, Linux Mint, Pop!_OS...), desde el
+[PPA en Launchpad](https://launchpad.net/~theonex/+archive/ubuntu/linux-ultimate-tools), para Ubuntu 22.04, 24.04 y
+26.04:
+
+```bash
+sudo add-apt-repository ppa:theonex/linux-ultimate-tools
+sudo apt install linux-ultimate-tools
+```
+
+**Arch y derivadas**: pronto en el AUR (`yay -S linux-ultimate-tools`).
+
+**Cualquier otra**, desde la carpeta del repositorio:
 
 ```bash
 sudo make install       # en /usr/local; se quita con  sudo make uninstall
 ```
-
-Pronto también como paquete, para instalarlo y actualizarlo con el gestor de paquetes:
-
-| Sistema | Cómo |
-|---|---|
-| Ubuntu y derivadas (Kubuntu, KDE neon, Mint...) | PPA en Launchpad: `sudo add-apt-repository ppa:…/linux-ultimate-tools` y `sudo apt install linux-ultimate-tools` |
-| Arch y derivadas | AUR: `yay -S linux-ultimate-tools` |
 
 Instalado como paquete **no se actualiza solo**: lo actualiza `apt` o `pacman` junto con el resto del sistema. Cómo se
 arman y publican los paquetes: [`empaquetado/LEEME.md`](empaquetado/LEEME.md).
