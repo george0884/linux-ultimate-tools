@@ -235,7 +235,10 @@ sus direcciones públicas. Cada uno tiene sus propios términos y política de p
 ## 🖥️ Drivers privativos
 
 Los drivers de **NVIDIA** son privativos (los módulos del kernel "open" son MIT/GPL-2.0). El script los
-instala desde los repositorios de cada distro; NVIDIA y la distro ponen sus condiciones.
+instala desde los repositorios de cada distro; NVIDIA y la distro ponen sus condiciones. En Debian, si lo eliges
+(por ejemplo para la serie RTX 50, que el driver de Debian no soporta), también desde el
+[repositorio oficial de NVIDIA para Debian](https://docs.nvidia.com/datacenter/tesla/driver-installation-guide/)
+(`developer.download.nvidia.com`, paquete `cuda-keyring`).
 
 ## ™️ Marcas
 

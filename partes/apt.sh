@@ -895,6 +895,31 @@ boot_pkg_reinstall() {
         suse) on_target zypper --non-interactive install --force "$@" ;;
     esac
 }
+#@@ nvidia_back_to_nouveau
+
+# Quita el driver de NVIDIA y vuelve al libre (nouveau). En Debian, si está el repositorio de NVIDIA,
+# ofrece quitarlo también (así apt vuelve a los drivers de Debian).
+nvidia_back_to_nouveau() {
+    local pkgs=()
+    mapfile -t pkgs < <(installed_pkgs 'nvidia-*' 'libnvidia-*' 'linux-modules-nvidia-*' 'linux-objects-nvidia-*' \
+        'linux-signatures-nvidia-*' 'xserver-xorg-video-nvidia*' 'firmware-nvidia-*' 'cuda-drivers*' | sort -u)
+    if [ ${#pkgs[@]} -eq 0 ]; then
+        log_success "No hay driver de NVIDIA instalado: ya se usa el libre (nouveau)"
+    else
+        echo -e "${PURPLE}Se van a quitar:${NC} ${pkgs[*]}"
+        echo -e "${YELLOW}Con nouveau la pantalla funciona, pero sin la aceleración completa (juegos, CUDA).${NC}"
+        confirm "${PURPLE}¿Quitar el driver de NVIDIA?${NC}" || return 2
+        apt_purge "${pkgs[@]}" || return 1
+        forget_installed "${pkgs[@]}"
+        [ -n "$(available_pkgs xserver-xorg-video-nouveau)" ] && apt_install xserver-xorg-video-nouveau
+        run "No se pudo rehacer el arranque (initramfs)" sudo update-initramfs -u
+        log_success "Driver de NVIDIA quitado: al reiniciar se usa nouveau"
+    fi
+    if [ -n "$(installed_pkgs cuda-keyring)" ] && confirm "${PURPLE}¿Quitar también el repositorio de NVIDIA?${NC}"; then
+        apt_purge cuda-keyring && forget_installed cuda-keyring && apt_update
+    fi
+    echo -e "${YELLOW}⚠ Reinicia el sistema para aplicar el cambio${NC}"
+}
 #@@ update_firmware
 
 # Firmware de BIOS/UEFI, SSD, docks, etc. desde LVFS
