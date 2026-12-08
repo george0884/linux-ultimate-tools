@@ -2,9 +2,11 @@
 #@ Las líneas "#@parte pieza: nombres" se reemplazan por esas funciones de partes/<pieza>.sh al correr "bash armar.sh".
 #@ Las líneas "#@" no pasan al script final.
 #!/bin/bash
+# Si lo lanzaron con "sh script.sh" (dash, o bash en modo sh), se vuelve a abrir con bash: el script usa cosas de bash.
+[ -n "${BASH_VERSION:-}" ] && ! shopt -qo posix 2>/dev/null || exec bash "$0" "$@"
 
 # ============================================================
-# Script: Debian Ultimate Tools — VERSIÓN BETA
+# Script: Linux Ultimate Tools — edición Debian (debian-ultimate-tools.sh) — VERSIÓN BETA
 # Descripción: Limpia, optimiza y repara Debian (y derivadas como MX Linux o LMDE)
 #              desde un solo menú. Hermano de ubuntu-ultimate-tools.sh.
 # Versión: 0.1 BETA — probado con sistemas simulados; úsalo con cuidado y reporta errores
@@ -59,7 +61,7 @@ print_header() {
     clear
     echo -e "${CYAN}${BOLD}"
     echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                DEBIAN ULTIMATE TOOLS  ·  BETA                    ║"
+    echo "║              LINUX ULTIMATE TOOLS  ·  DEBIAN (BETA)              ║"
     echo "║              Transformación y Optimización Extrema               ║"
     echo "╚══════════════════════════════════════════════════════════════════╝"
     echo -e "${NC}"
@@ -2718,7 +2720,7 @@ rescue_card_text() {
     [ -d /sys/firmware/efi ] && mode=UEFI
     echo "================================================================"
     echo " TARJETA DE RESCATE DEL ARRANQUE - $(os_release_value PRETTY_NAME)"
-    echo " Generada el $(date '+%d/%m/%Y') con Debian Ultimate Tools"
+    echo " Generada el $(date '+%d/%m/%Y') con Linux Ultimate Tools (Debian)"
     echo "================================================================"
     echo ""
     echo " Partición de arranque: $rc_dev ($rc_fstype, $rc_size) - modo $mode"
@@ -3259,7 +3261,7 @@ info_inxi() {
 info_full_report() {
     local was=$INFO_QUIET
     INFO_QUIET=true
-    echo "Informe de Debian Ultimate Tools · $(date '+%Y-%m-%d %H:%M')"
+    echo "Informe de Linux Ultimate Tools (Debian) · $(date '+%Y-%m-%d %H:%M')"
     info_summary
     info_cpu_ram
     info_gpu
@@ -3544,7 +3546,7 @@ first_run_notice() {
     [ "$(sed -n 's/^version=//p' "$NOTICE_FILE" 2>/dev/null)" = "$NOTICE_VERSION" ] && return 0
     $NOTICE_OK && { notice_save; return 0; }
     echo -e "${CYAN}${BOLD}📜 AVISO ANTES DEL PRIMER USO${NC}\n"
-    echo -e "${BOLD}Debian Ultimate Tools (beta)${NC} es software libre bajo la licencia ${BOLD}GNU AGPL-3.0${NC} (archivo LICENSE)."
+    echo -e "${BOLD}Linux Ultimate Tools · Debian (beta)${NC} es software libre bajo la licencia ${BOLD}GNU AGPL-3.0${NC} (archivo LICENSE)."
     echo -e "  • Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si distribuyes una versión modificada,"
     echo -e "    o la ofreces como servicio en red, debes publicar su código con la misma licencia."
     echo -e "  • Se ofrece ${BOLD}SIN GARANTÍA${NC} de ningún tipo (secciones 15 y 16 de la licencia)."
@@ -3611,7 +3613,7 @@ case ${1:-} in
     *) echo -e "${RED}❌ Opción desconocida: $1${NC} (en la beta no hay perfiles automáticos)"; exit 1 ;;
 esac
 
-set_terminal_title "Debian Ultimate Tools (beta) · $(os_release_value PRETTY_NAME)"
+set_terminal_title "Linux Ultimate Tools · Debian (beta) · $(os_release_value PRETTY_NAME)"
 
 # Antes de pedir la contraseña o tocar nada
 first_run_notice
@@ -3623,7 +3625,7 @@ if ! command -v sudo &> /dev/null; then
     exit 1
 fi
 
-echo "=== Debian Ultimate Tools (beta) ${UT_VERSION} - $(date) ===" > "$LOG_FILE"
+echo "=== Linux Ultimate Tools · Debian (beta) ${UT_VERSION} - $(date) ===" > "$LOG_FILE"
 
 # Pide la contraseña una sola vez y la mantiene activa mientras corre el script
 echo -e "${YELLOW}🔑 Se necesitan permisos de administrador${NC}"

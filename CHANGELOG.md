@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.15.1](#3151--2026-12-08) | 2026-12-08 | Se llama Linux Ultimate Tools en pantalla; se abre también con sh | 3 | | |
 | [3.15.0](#3150--2026-12-08) | 2026-12-08 | SysMonitorPro en Información del sistema | 3 | | |
 | [3.14.0](#3140--2026-12-07) | 2026-12-07 | Instalable como programa: paquetes para PPA y AUR | 4 | | |
 | [3.13.2](#3132--2026-12-06) | 2026-12-06 | Avance visible al instalar desde Flathub | 1 | | |
@@ -62,6 +63,22 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.15.1] — 2026-12-08
+
+**Se llama Linux Ultimate Tools en pantalla; se abre también con `sh`.**
+
+3 cambios
+
+- El nombre que se ve pasa a ser **Linux Ultimate Tools** en los tres scripts: cartel del menú (con "DEBIAN (BETA)" y
+  "ARCH (BETA)" en los otros dos), título de la terminal, aviso de licencia, informe, tarjeta de rescate y registro.
+  Los archivos (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`), su carpeta de estado y las marcas que dejan en
+  archivos del sistema **no cambian**, así que todo lo hecho con versiones anteriores se sigue reconociendo y
+  deshaciendo.
+- `sh ubuntu-ultimate-tools.sh` daba "Syntax error: "(" unexpected" (en Ubuntu y Debian `sh` es dash): ahora el script
+  se vuelve a abrir solo con `bash`. Lo mismo si `sh` es bash en modo POSIX.
+- README: cómo abrirlo (`bash script.sh` sin `chmod`, `./script.sh`, el comando `linux-ultimate-tools` del paquete o de
+  `make install`), cómo se actualiza cada forma y que todas comparten lo hecho, sin conflicto.
 
 ## [3.15.0] — 2026-12-08
 

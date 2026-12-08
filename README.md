@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.15.0-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.15.1-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -186,22 +186,47 @@ wget https://raw.githubusercontent.com/george0884/linux-ultimate-tools/main/ubun
 💡 El repositorio antes se llamaba `ubuntu-ultimate-tools`: los enlaces viejos y `git pull` en copias anteriores
 siguen funcionando (GitHub redirige al nombre nuevo).
 
-### 2. Dar permisos de ejecución
+### 2. Ejecutar
+
+Desde la carpeta donde está el script, con **`bash`** (no hace falta darle permisos):
+
+```bash
+bash ubuntu-ultimate-tools.sh     # Ubuntu, Kubuntu, Mint, Pop!_OS, KDE neon...
+bash debian-ultimate-tools.sh     # Debian y derivadas (beta)
+bash arch-ultimate-tools.sh       # Arch, Manjaro, EndeavourOS... (beta)
+```
+
+O dándole permisos una vez y abriéndolo directamente:
 
 ```bash
 chmod +x *-ultimate-tools.sh
-```
-
-### 3. Ejecutar
-
-```bash
-./ubuntu-ultimate-tools.sh     # Ubuntu, Mint, Pop!_OS...
-./debian-ultimate-tools.sh     # Debian y derivadas (beta)
-./arch-ultimate-tools.sh       # Arch, Manjaro, EndeavourOS... (beta)
+./ubuntu-ultimate-tools.sh
 ```
 
 💡 No hay que ejecutarlo como root: pide la contraseña de `sudo` cuando hace falta. La primera vez muestra un
 [aviso](#aviso-del-primer-uso) con la licencia y lo que hace.
+
+### 3. Formas de abrirlo y para qué sirve cada una
+
+Todas abren **el mismo programa** (el menú se llama *Linux Ultimate Tools* en las tres distribuciones); cambia de
+dónde sale el script y cómo se actualiza.
+
+| Cómo lo abres | Necesita | Se actualiza | Para qué conviene |
+|---|---|---|---|
+| `bash ubuntu-ultimate-tools.sh` | Nada: ni `chmod` ni instalar | Solo, desde GitHub (pregunta al abrirse) | Probarlo, usarlo una vez, llevarlo en un USB |
+| `./ubuntu-ultimate-tools.sh` | `chmod +x` una vez | Solo, desde GitHub | Lo mismo, más corto de escribir |
+| `sh ubuntu-ultimate-tools.sh` | Nada | Solo, desde GitHub | Funciona igual: se vuelve a abrir con `bash` solo |
+| `linux-ultimate-tools` o el **menú de aplicaciones** (paquete del PPA o del AUR) | `apt install` / `yay -S` | Con `apt upgrade` o `pacman -Syu`, junto con el sistema | Usarlo seguido sin buscar la carpeta; elige solo el script de tu sistema |
+| `linux-ultimate-tools` tras `sudo make install` | La carpeta del repositorio | `git pull && sudo make install` | Distribuciones sin paquete |
+
+- **No hay conflicto entre ellas**: la versión del script y la del paquete guardan lo que hacen en el mismo lugar
+  (`~/.local/share/<script>/`), así que lo que hiciste con una se **deshace** desde la otra.
+- Las **opciones de terminal** son las mismas en todas: `--version`, `--help`, `--perfiles`, `--perfil gaming`...
+  (por ejemplo `linux-ultimate-tools --perfil gaming` o `bash ubuntu-ultimate-tools.sh --perfil gaming`).
+- Instalado como paquete **no se actualiza solo** desde GitHub (lo hace el gestor de paquetes, para no pisar sus
+  archivos); el script suelto sí.
+- Si tienes las dos, la del PPA puede ir unas horas detrás de GitHub: la versión que abriste la muestra el menú
+  arriba y `--version`.
 
 ### 4. Actualizaciones
 
@@ -209,7 +234,7 @@ Al abrirse, el script **busca solo si hay una versión nueva** en este repositor
 pregunta si lo actualizas: baja el script nuevo, lo **comprueba con su suma SHA-256** publicada en
 [`SHA256SUMS`](SHA256SUMS), guarda el anterior de respaldo en `~/.local/share/<script>/respaldos` y se vuelve a abrir ya
 actualizado. Sin internet no dice nada y sigue normal. En una copia hecha con **`git clone`** ofrece actualizarla con `git pull` (solo si no tienes cambios propios en ella).
-Para no buscar: `UT_SIN_ACTUALIZAR=1 ./ubuntu-ultimate-tools.sh`.
+Para no buscar: `UT_SIN_ACTUALIZAR=1 bash ubuntu-ultimate-tools.sh`.
 
 ### 5. Instalarlo como programa (opcional)
 
@@ -1091,7 +1116,7 @@ bash armar.sh   →   ubuntu-ultimate-tools.sh   debian-ultimate-tools.sh   arch
 
 ## 🔖 Versiones
 
-Versión actual: **3.15.0** (2026-12-08). Todos los cambios, contados por versión, están en
+Versión actual: **3.15.1** (2026-12-08). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 
