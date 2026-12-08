@@ -51,7 +51,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.15.2"
+UT_VERSION="3.16.0"
 UT_VERSION_DATE="2026-12-08"
 
 # ============================================================
@@ -1500,6 +1500,121 @@ configure_system() {
     pause
 }
 
+# ------------------------------------------------------------
+# NVIDIA: qué tarjeta hay, de qué generación y qué driver usa. Cada script arma con esto
+# su menú de drivers (optimize_nvidia), con los paquetes de su distribución.
+# ------------------------------------------------------------
+
+# La línea de lspci de la primera GPU NVIDIA (con [10de:xxxx], el identificador de la tarjeta)
+nvidia_gpu_line() {
+    declare -F ensure_lspci > /dev/null && ensure_lspci
+    LC_ALL=C lspci -nn 2>/dev/null | grep -Ei 'vga|3d controller|display controller' | grep -i '10de:' | head -n1
+}
+
+# Nombre de la tarjeta para mostrar: "GeForce RTX 5060" (o la línea entera si no tiene corchetes)
+nvidia_gpu_name() {
+    local line name
+    line=$(nvidia_gpu_line)
+    name=$(sed -n 's/.*NVIDIA Corporation [^[]*\[\([^]]*\)\].*/\1/p' <<< "$line")
+    [ -n "$name" ] && [[ "$name" != 10de:* ]] && { echo "$name"; return; }
+    sed 's/^[^]]*\]: //; s/ \[10de:[^]]*\].*//' <<< "$line"
+}
+
+# Generación según el identificador de la tarjeta (los rangos que usa NVIDIA en sus PCI ID).
+# blackwell: RTX 50 · ada: RTX 40 · ampere: RTX 30 (y Hopper) · turing: RTX 20 / GTX 16 · vieja: anteriores
+nvidia_generation() {
+    local id
+    id=$(nvidia_gpu_line | grep -oiE '\[10de:[0-9a-f]{4}\]' | head -n1 | cut -c7-10)
+    [ -n "$id" ] || { echo desconocida; return; }
+    id=$((16#$id))
+    if   [ "$id" -ge $((16#2900)) ]; then echo blackwell
+    elif [ "$id" -ge $((16#2680)) ]; then echo ada
+    elif [ "$id" -ge $((16#2200)) ]; then echo ampere
+    elif [ "$id" -ge $((16#1e00)) ]; then echo turing
+    else echo vieja
+    fi
+}
+
+nvidia_generation_label() {
+    case $1 in
+        blackwell) echo "Blackwell (serie RTX 50): solo funciona el driver abierto, 570 o más nuevo" ;;
+        ada)       echo "Ada (serie RTX 40): driver abierto (recomendado) o propietario" ;;
+        ampere)    echo "Ampere (serie RTX 30): driver abierto (recomendado) o propietario" ;;
+        turing)    echo "Turing (RTX 20 / GTX 16): driver abierto o propietario" ;;
+        vieja)     echo "anterior a la GTX 16 (Pascal o más vieja): solo el driver propietario, el abierto no la soporta" ;;
+        *)         echo "no se pudo saber la generación" ;;
+    esac
+}
+
+# Driver de NVIDIA abierto: solo desde Turing (RTX 20 / GTX 16)
+nvidia_open_supported() { [[ "$1" =~ ^(blackwell|ada|ampere|turing)$ ]]; }
+
+# Driver que está usando la tarjeta ahora: "NVIDIA 580.95.05 (abierto)", "nouveau (libre)" o "ninguno"
+nvidia_driver_in_use() {
+    local drv ver lic
+    drv=$(LC_ALL=C lspci -k -d 10de: 2>/dev/null | awk -F': ' '/Kernel driver in use/ {print $2; exit}')
+    case $drv in
+        nvidia)
+            ver=$(cat /sys/module/nvidia/version 2>/dev/null)
+            lic=$(modinfo -F license nvidia 2>/dev/null)
+            if [[ "$lic" == *MIT* ]]; then lic=" (abierto)"; else lic=" (propietario)"; fi
+            echo "NVIDIA ${ver}${lic}"
+            ;;
+        nouveau) echo "nouveau (libre, sin aceleración completa)" ;;
+        "") echo "ninguno" ;;
+        *) echo "$drv" ;;
+    esac
+}
+
+nvidia_driver_working() { command -v nvidia-smi &> /dev/null && nvidia-smi -L &> /dev/null; }
+
+# Cabecera del menú de NVIDIA: tarjeta, generación, driver en uso y Secure Boot
+nvidia_status() {
+    local gen
+    gen=$(nvidia_generation)
+    echo -e "${PURPLE}🎮 Tarjeta:${NC} $(nvidia_gpu_name)"
+    echo -e "${PURPLE}🧬 Generación:${NC} $(nvidia_generation_label "$gen")"
+    echo -e "${PURPLE}🔧 Driver en uso:${NC} $(nvidia_driver_in_use)"
+    if declare -F secure_boot_enabled > /dev/null && secure_boot_enabled; then
+        echo -e "${PURPLE}🔒 Secure Boot:${NC} activo (el módulo de NVIDIA tiene que estar firmado)"
+    fi
+}
+
+# Modo persistente: la tarjeta queda lista y no se reinicializa en cada uso (menos demora al abrir juegos)
+nvidia_persistence() {
+    if ! nvidia_driver_working; then
+        log_warning "El driver de NVIDIA no está funcionando: instálalo y reinicia antes"
+        return 1
+    fi
+    if systemctl list-unit-files nvidia-persistenced.service &> /dev/null \
+        && systemctl list-unit-files nvidia-persistenced.service | grep -q nvidia-persistenced; then
+        run "No se pudo activar nvidia-persistenced" sudo systemctl enable --now nvidia-persistenced \
+            && log_success "Modo persistente activado (servicio nvidia-persistenced: sigue activo al reiniciar)"
+    else
+        run "No se pudo activar el modo persistente" sudo nvidia-smi -pm 1 \
+            && log_success "Modo persistente activado (hasta reiniciar)"
+    fi
+}
+
+# Aviso de Secure Boot después de instalar un driver que se compila (DKMS): hay que registrar la clave
+# con la que se firma el módulo, o no carga. Ubuntu lo pregunta solo durante la instalación.
+nvidia_secure_boot_mok() {
+    declare -F secure_boot_enabled > /dev/null && secure_boot_enabled || return 0
+    command -v mokutil &> /dev/null || return 0
+    local pub
+    for pub in /var/lib/dkms/mok.pub /var/lib/shim-signed/mok/MOK.der; do
+        [ -f "$pub" ] || continue
+        if sudo mokutil --test-key "$pub" 2>/dev/null | grep -qi 'already enrolled'; then
+            return 0
+        fi
+        log_warning "Secure Boot está activo: hay que registrar la clave que firma el módulo de NVIDIA"
+        echo -e "${YELLOW}  Ahora pide una contraseña nueva (la usas una sola vez). Al reiniciar aparece una pantalla${NC}"
+        echo -e "${YELLOW}  azul (MOK Manager): elige 'Enroll MOK' → 'Continue' → 'Yes', escribe esa contraseña y reinicia.${NC}"
+        sudo mokutil --import "$pub" || log_warning "No se registró la clave: el driver no va a cargar con Secure Boot activo"
+        return 0
+    done
+}
+
 # ============================================================
 # OPCIÓN 13: OPTIMIZACIÓN DE GPU (COLOR: MAGENTA)
 # ============================================================
@@ -1512,7 +1627,7 @@ optimize_gpu_menu() {
         echo -e "${NC}"
 
         echo -e "\n${PURPLE}🎮 Selecciona tu tarjeta gráfica:${NC}\n"
-        echo -e "  ${PURPLE}1)${NC} NVIDIA - Optimización completa"
+        echo -e "  ${PURPLE}1)${NC} NVIDIA - Elegir e instalar el driver"
         echo -e "  ${PURPLE}2)${NC} AMD   - Optimización completa"
         echo -e "  ${PURPLE}3)${NC} Intel - Optimización completa"
         echo -e "  ${PURPLE}4)${NC} Detectar automáticamente y optimizar"
@@ -1553,60 +1668,207 @@ install_available() {
     pkg_install_recorded "${have[@]}"
 }
 
-optimize_nvidia() {
-    clear
-    echo -e "${PURPLE}${BOLD}"
-    box_title "║                    🟢 OPTIMIZACIÓN NVIDIA                        ║"
-    echo -e "${NC}\n"
-    if command -v nvidia-smi &> /dev/null && nvidia-smi &> /dev/null; then
-        log_success "El driver de NVIDIA ya está funcionando"
-        run "No se pudo activar el modo persistente" sudo nvidia-smi -pm 1
-    else
-        install_nvidia_driver || return 1
-    fi
-    if confirm "${PURPLE}¿Instalar CUDA? (varios GB, solo para desarrollo/IA)${NC}"; then
-        install_available cuda && log_success "CUDA instalado"
-    fi
-    echo -e "${YELLOW}⚠ Reinicia el sistema para aplicar todos los cambios${NC}"
+# Paquete del driver abierto ya compilado para cada kernel (los demás kernels necesitan DKMS)
+arch_nvidia_prebuilt_pkg() {
+    case $1 in
+        linux) echo nvidia-open ;;
+        linux-lts) echo nvidia-open-lts ;;
+    esac
 }
 
-# Driver de NVIDIA. Manjaro: su herramienta mhwd elige el correcto (de sus repositorios
-# oficiales). Arch y derivadas: las tarjetas desde la serie 16/RTX usan los módulos abiertos
-# (nvidia-open); las más viejas necesitan un driver que solo está en el AUR (no se usa).
-install_nvidia_driver() {
+# Paquetes con el módulo de NVIDIA (chocan entre sí: hay que quitar uno para poner otro)
+ARCH_NVIDIA_MODULES=(nvidia-open nvidia-open-lts nvidia-open-dkms nvidia nvidia-lts nvidia-dkms)
+
+# Opciones de driver para esta tarjeta, una por línea: "clave|descripción|recomendado"
+arch_nvidia_choices() {
+    local gen kernels=() k p prebuilt=() ok=true name
     if is_manjaro && command -v mhwd &> /dev/null; then
-        echo -e "${PURPLE}🔧 Manjaro: mhwd instala el driver recomendado para tu tarjeta...${NC}"
-        run_visible "mhwd no pudo instalar el driver" sudo mhwd -a pci nonfree 0300 || return 1
-        log_success "Driver de NVIDIA instalado con mhwd"
+        echo "mhwd-auto|El que elige Manjaro para tu tarjeta (mhwd)|1"
+        while read -r name; do
+            echo "mhwd:$name|Configuración de Manjaro $name (mhwd)|0"
+        done < <(mhwd -l --pci 2>/dev/null | awk '$1 ~ /^video-nvidia/ {print $1}' | sort -u)
         return 0
     fi
-    ensure_lspci
-    local gpu kernels=() pkgs=() k
-    gpu=$(lspci 2>/dev/null | grep -Ei 'vga|3d controller' | grep -i nvidia | head -1)
-    echo -e "${PURPLE}🎮 $gpu${NC}"
-    if ! grep -Eqi 'RTX|GTX 16|TU1[0-9]{2}|GA1[0-9]{2}|AD1[0-9]{2}|GB2[0-9]{2}|\bA[0-9]{3,4}\b|L40|H100' <<< "$gpu"; then
-        log_warning "Parece una tarjeta anterior a la serie GTX 16/RTX: el driver actual de Arch ya no la soporta"
-        echo -e "${YELLOW}  El driver para esa tarjeta solo está en el AUR, que el script no usa por seguridad. Sigue funcionando${NC}"
-        echo -e "${YELLOW}  el driver libre (nouveau), que ya viene instalado. Si necesitas el de NVIDIA, puedes${NC}"
-        echo -e "${YELLOW}  instalarlo a mano revisando antes el PKGBUILD, bajo tu responsabilidad.${NC}"
+    gen=$(nvidia_generation)
+    nvidia_open_supported "$gen" || return 0
+    mapfile -t kernels < <(arch_kernel_pkgs)
+    [ ${#kernels[@]} -gt 0 ] || ok=false
+    for k in "${kernels[@]}"; do
+        p=$(arch_nvidia_prebuilt_pkg "$k")
+        if [ -n "$p" ] && [ -n "$(pkg_available "$p")" ]; then prebuilt+=("$p"); else ok=false; fi
+    done
+    if $ok; then
+        echo "prebuilt|${prebuilt[*]}: ya compilado para tus kernels (${kernels[*]}), se instala rápido|1"
+        echo "dkms|nvidia-open-dkms: se compila para cada kernel (sirve también con los que instales después)|0"
+    else
+        echo "dkms|nvidia-open-dkms: se compila para cada kernel (tus kernels no tienen versión ya compilada)|1"
+    fi
+}
+
+# Instala el driver elegido: prebuilt, dkms, mhwd-auto o mhwd:<configuración>
+arch_install_nvidia() {
+    local choice="$1" kernels=() k pkgs=() old_mods=() name
+    case $choice in
+        mhwd-auto|mhwd:*)
+            confirm "${PURPLE}¿Instalar el driver con mhwd?${NC}" || return 2
+            # Una configuración de NVIDIA a la vez: se quita la que haya antes de poner otra
+            if [ "$choice" != mhwd-auto ]; then
+                while read -r name; do
+                    [ "$name" = "${choice#mhwd:}" ] && continue
+                    run "mhwd no pudo quitar $name" sudo mhwd -r pci "$name" || return 1
+                done < <(mhwd -li 2>/dev/null | awk '$1 ~ /^video-nvidia/ {print $1}')
+                run_visible "mhwd no pudo instalar el driver" sudo mhwd -i pci "${choice#mhwd:}" || return 1
+            else
+                run_visible "mhwd no pudo instalar el driver" sudo mhwd -a pci nonfree 0300 || return 1
+            fi
+            ;;
+        prebuilt|dkms)
+            mapfile -t kernels < <(arch_kernel_pkgs)
+            if [ "$choice" = prebuilt ]; then
+                for k in "${kernels[@]}"; do pkgs+=("$(arch_nvidia_prebuilt_pkg "$k")"); done
+            else
+                pkgs=(nvidia-open-dkms)
+                for k in "${kernels[@]}"; do pkgs+=("$k-headers"); done
+            fi
+            # Los módulos instalados que no son los elegidos (chocan con el nuevo)
+            for k in $(pkg_installed "${ARCH_NVIDIA_MODULES[@]}"); do
+                printf '%s\n' "${pkgs[@]}" | grep -qx -- "$k" || old_mods+=("$k")
+            done
+            echo -e "${PURPLE}📦 Se va a instalar:${NC} ${pkgs[*]} nvidia-utils nvidia-settings"
+            [ ${#old_mods[@]} -gt 0 ] && echo -e "   ${YELLOW}Reemplaza a: ${old_mods[*]}${NC}"
+            if secure_boot_enabled; then
+                log_warning "Secure Boot está activo: el módulo de NVIDIA no está firmado y no va a cargar"
+                echo -e "${YELLOW}  Desactiva Secure Boot en la BIOS, o firma los módulos (por ejemplo con sbctl).${NC}"
+            fi
+            confirm "${PURPLE}¿Instalar?${NC}" || return 2
+            # El módulo anterior se quita sin sus dependencias (nvidia-utils se queda y se actualiza)
+            if [ ${#old_mods[@]} -gt 0 ]; then
+                pacman_unlock && run "No se pudo quitar ${old_mods[*]}" sudo pacman -Rdd --noconfirm "${old_mods[@]}" || return 1
+                arch_forget_installed "${old_mods[@]}"
+            fi
+            pkgs+=(nvidia-utils nvidia-settings)
+            multilib_enabled && pkgs+=(lib32-nvidia-utils)
+            pkg_install_recorded "${pkgs[@]}" || return 1
+            ;;
+        *) return 1 ;;
+    esac
+    log_success "Driver de NVIDIA instalado"
+    echo -e "${YELLOW}⚠ Reinicia el sistema para empezar a usarlo${NC}"
+}
+
+# Quita paquetes del registro de lo instalado por el script
+arch_forget_installed() {
+    local p
+    for p in "$@"; do
+        [ -f "$INSTALLED_LIST" ] && sed -i "/^${p//./\\.}\$/d" "$INSTALLED_LIST"
+    done
+    return 0
+}
+
+# Quita el driver de NVIDIA y vuelve al libre (nouveau)
+nvidia_back_to_nouveau() {
+    local pkgs=() name
+    if is_manjaro && command -v mhwd &> /dev/null; then
+        mapfile -t pkgs < <(mhwd -li 2>/dev/null | awk '$1 ~ /^video-nvidia/ {print $1}')
+        if [ ${#pkgs[@]} -eq 0 ]; then
+            log_success "No hay driver de NVIDIA instalado con mhwd: ya se usa el libre"
+            return 0
+        fi
+        echo -e "${PURPLE}Se van a quitar (mhwd):${NC} ${pkgs[*]}"
+        confirm "${PURPLE}¿Quitar el driver de NVIDIA y poner el libre (video-linux)?${NC}" || return 2
+        for name in "${pkgs[@]}"; do
+            run "mhwd no pudo quitar $name" sudo mhwd -r pci "$name" || return 1
+        done
+        run_visible "mhwd no pudo instalar el driver libre" sudo mhwd -i pci video-linux
+    else
+        mapfile -t pkgs < <(pkg_installed "${ARCH_NVIDIA_MODULES[@]}" nvidia-utils lib32-nvidia-utils nvidia-settings \
+            opencl-nvidia lib32-opencl-nvidia)
+        if [ ${#pkgs[@]} -eq 0 ]; then
+            log_success "No hay driver de NVIDIA instalado: ya se usa el libre (nouveau)"
+            return 0
+        fi
+        echo -e "${PURPLE}Se van a quitar:${NC} ${pkgs[*]}"
+        echo -e "${YELLOW}Con nouveau la pantalla funciona, pero sin la aceleración completa (juegos, CUDA).${NC}"
+        confirm "${PURPLE}¿Quitar el driver de NVIDIA?${NC}" || return 2
+        pkg_remove "${pkgs[@]}" || {
+            echo -e "${YELLOW}  Si otro programa depende del driver (por ejemplo CUDA), quítalo antes.${NC}"
+            return 1
+        }
+        arch_forget_installed "${pkgs[@]}"
+        regen_initramfs
+    fi
+    log_success "Driver de NVIDIA quitado: al reiniciar se usa el libre"
+    echo -e "${YELLOW}⚠ Reinicia el sistema para aplicar el cambio${NC}"
+}
+
+# El driver que conviene, sin menú (lo usa "instalar los drivers recomendados")
+install_nvidia_driver() {
+    local rec
+    rec=$(arch_nvidia_choices | awk -F'|' '$3 == 1 {print $1; exit}')
+    if [ -z "$rec" ]; then
+        arch_nvidia_old_card_note
         return 1
     fi
-    mapfile -t kernels < <(arch_kernel_pkgs)
-    # Con solo el kernel "linux" alcanza nvidia-open; con otros kernels se compila (DKMS)
-    if [ "${#kernels[@]}" -eq 1 ] && [ "${kernels[0]}" = linux ] && [ -n "$(pkg_available nvidia-open)" ]; then
-        pkgs=(nvidia-open)
-    else
-        pkgs=(nvidia-open-dkms)
-        for k in "${kernels[@]}"; do pkgs+=("$k-headers"); done
+    arch_install_nvidia "$rec"
+}
+
+arch_nvidia_old_card_note() {
+    log_warning "Parece una tarjeta anterior a la serie GTX 16/RTX: el driver actual de Arch ya no la soporta"
+    echo -e "${YELLOW}  El driver para esa tarjeta solo está en el AUR, que el script no usa por seguridad. Sigue funcionando${NC}"
+    echo -e "${YELLOW}  el driver libre (nouveau), que ya viene instalado. Si necesitas el de NVIDIA, puedes${NC}"
+    echo -e "${YELLOW}  instalarlo a mano revisando antes el PKGBUILD, bajo tu responsabilidad.${NC}"
+}
+
+# Menú de NVIDIA: muestra la tarjeta y el driver en uso, y deja elegir el driver
+optimize_nvidia() {
+    local choices=() keys=() i n opt e mark
+    if [ -z "$(nvidia_gpu_line)" ]; then
+        log_warning "No se encontró una tarjeta NVIDIA"
+        return 1
     fi
-    pkgs+=(nvidia-utils nvidia-settings)
-    multilib_enabled && pkgs+=(lib32-nvidia-utils)
-    if secure_boot_enabled; then
-        log_warning "Secure Boot está activo: el módulo de NVIDIA no está firmado y no va a cargar"
-        echo -e "${YELLOW}  Desactiva Secure Boot en la BIOS, o firma los módulos (por ejemplo con sbctl).${NC}"
-    fi
-    pkg_install_recorded "${pkgs[@]}" || return 1
-    log_success "Driver de NVIDIA instalado (${pkgs[0]})"
+    while true; do
+        mapfile -t choices < <(arch_nvidia_choices)
+        n=${#choices[@]}
+        keys=()
+        clear
+        echo -e "${PURPLE}${BOLD}"
+        box_title "║                    🟢 DRIVERS DE NVIDIA                          ║"
+        echo -e "${NC}"
+        nvidia_status
+        echo ""
+        if [ "$n" -eq 0 ]; then
+            arch_nvidia_old_card_note
+        else
+            echo -e "${PURPLE}📋 Drivers para tu tarjeta (repositorios oficiales):${NC}\n"
+        fi
+        for ((i = 0; i < n; i++)); do
+            e=${choices[i]}
+            keys+=("${e%%|*}")
+            e=${e#*|}
+            mark=""
+            [ "${e##*|}" = 1 ] && mark=" ${GREEN}← recomendado${NC}"
+            echo -e "  ${PURPLE}$((i + 1)))${NC} ${e%|*}${mark}"
+        done
+        echo ""
+        echo -e "  ${PURPLE}$((n + 1)))${NC} 🔙 Volver al driver libre (nouveau): quita el de NVIDIA"
+        echo -e "  ${PURPLE}$((n + 2)))${NC} 🧮 CUDA (varios GB, solo para desarrollo/IA)"
+        echo -e "  ${PURPLE}$((n + 3)))${NC} ⚡ Modo persistente (la tarjeta queda lista, menos demora al abrir juegos)"
+        echo -e "\n  ${PURPLE}0)${NC} 🔙 Volver"
+        echo ""
+        read -r -p "📌 Opción (0-$((n + 3))): " opt
+        if [[ "$opt" =~ ^[0-9]+$ ]] && [ "$opt" -ge 1 ] && [ "$opt" -le "$n" ]; then
+            submenu_run arch_install_nvidia "${keys[opt - 1]}"
+        else
+            case $opt in
+                $((n + 1))) submenu_run nvidia_back_to_nouveau ;;
+                $((n + 2))) submenu_run install_available cuda && log_success "CUDA instalado" ;;
+                $((n + 3))) submenu_run nvidia_persistence ;;
+                0|"") return 2 ;;
+                *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+            esac
+        fi
+        menu_pause
+    done
 }
 
 optimize_amd() {

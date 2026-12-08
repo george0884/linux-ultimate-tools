@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.15.2-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.16.0-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -244,7 +244,8 @@ crear un USB de instalación.
 - **Repositorios (11):** activa `contrib`, `non-free` y `non-free-firmware` (drivers de NVIDIA, firmware de Wi-Fi,
   Steam) en el formato clásico y en el nuevo (`*.sources`). Desactiva el DVD/USB de instalación como fuente.
   Activa **backports**. Antes guarda una copia y, si `apt update` falla, vuelve atrás solo.
-- **GPU (12):** NVIDIA con `nvidia-detect` (elige el driver correcto; avisa del paso de Secure Boot/MOK); AMD e
+- **GPU (12):** NVIDIA con menú de drivers: el de Debian (propietario o abierto), el de backports o, para la
+  serie RTX 50, el del repositorio oficial de NVIDIA (ver [GPU](#-gpu-opción-15)); AMD e
   Intel con su firmware y los drivers de vídeo.
 - **Kernel (13):** oficial, **backports** (más nuevo y firmado), Liquorix y XanMod.
 - **Eliminar apps (4):** en Debian los metapaquetes del escritorio dependen de las apps; antes de quitar una, se
@@ -262,7 +263,8 @@ crear un USB de instalación.
   actualiza paquetes del AUR que tengas instalados por tu cuenta.
 - **Configurar (11):** multilib (con vuelta atrás si falla), descargas en paralelo, servidores más rápidos
   (`reflector`; en Manjaro, `pacman-mirrors`) y limpieza automática de la caché.
-- **GPU (12):** NVIDIA según la tarjeta (`nvidia-open`, o DKMS si tienes otros kernels); en Manjaro usa `mhwd`.
+- **GPU (12):** NVIDIA con menú de drivers: `nvidia-open` ya compilado o `nvidia-open-dkms` para cualquier kernel;
+  en Manjaro, las configuraciones de `mhwd` (ver [GPU](#-gpu-opción-15)).
   Las anteriores a la serie 16/RTX necesitan un driver que solo está en el AUR: el script lo explica y deja el
   driver libre (nouveau). AMD e Intel con lib32 si hay
   multilib. Regenera la imagen de arranque con `mkinitcpio` o `dracut` (EndeavourOS).
@@ -344,6 +346,34 @@ en Mint, "Fuentes de software"; en Pop!_OS, Pop!_Shop → Repositorios).
 - Lee y escribe los dos formatos: el de una línea por repositorio (`sources.list`, Ubuntu 22.04 y anteriores) y el
   de Ubuntu 24.04 en adelante (`ubuntu.sources`).
 - Las copias quedan en `~/.local/share/ubuntu-ultimate-tools/origenes-copias/`.
+
+## 🎮 GPU (opción 15)
+
+| Opción | Qué hace |
+|---|---|
+| **1** NVIDIA | **Menú de drivers**: muestra tu tarjeta, su generación, el driver que usa ahora y si Secure Boot está activo, y deja **elegir qué driver instalar**, con el recomendado marcado |
+| **2** AMD | Mesa, Vulkan y firmware; overclocking y control de ventiladores con CoreCtrl |
+| **3** Intel | Driver de vídeo (códecs H.264/H.265) y GuC/HuC |
+| **4** Detectar | Detecta la tarjeta y abre lo que corresponde (con NVIDIA, el menú de drivers) |
+| **5** Reinstalar | Reinstala los controladores que ya tienes y los prueba |
+
+**Menú de drivers de NVIDIA.** Solo muestra los drivers que funcionan con tu tarjeta (por ejemplo, la serie
+**RTX 50** solo funciona con el driver **abierto 570 o más nuevo**, y las anteriores a la GTX 16 solo con el
+propietario) y dice cuántos ocultó. Además de los drivers, ofrece **volver al driver libre** (nouveau: quita el de
+NVIDIA), **CUDA** y el **modo persistente** (con el servicio `nvidia-persistenced`, que sigue activo al reiniciar).
+
+| Distribución | Drivers que ofrece |
+|---|---|
+| **Ubuntu** | Los que ofrece Ubuntu para tu tarjeta (`ubuntu-drivers`): cada versión abierta o propietaria, con el recomendado por Ubuntu marcado. Usa el módulo ya compilado y **firmado por Ubuntu** cuando existe: funciona con Secure Boot sin pasos extra. Cambiar de versión reemplaza la anterior |
+| **Debian** | El driver de Debian **propietario** (el que indica `nvidia-detect`) o **abierto**; el de **backports** si es más nuevo; y el del **repositorio oficial de NVIDIA** para Debian 12 y 13 (el único que funciona con la serie RTX 50, porque Debian trae el 550). Al usar el de NVIDIA, antes quita los paquetes de NVIDIA de Debian para no mezclarlos; volver al driver libre ofrece quitar también ese repositorio |
+| **Arch** | `nvidia-open` (y `nvidia-open-lts`) ya compilado, si tus kernels lo tienen, o `nvidia-open-dkms`, que se compila para cada kernel (`linux-zen`, los que instales después...). Las tarjetas anteriores a la GTX 16 solo tienen driver en el AUR, que el script no usa |
+| **Manjaro** | El que elige `mhwd` o cualquiera de sus configuraciones `video-nvidia*` |
+
+Con **Secure Boot** activo y un driver que se compila en tu PC (DKMS), el script pide registrar la clave que firma
+el módulo (`mokutil`): al reiniciar aparece una pantalla azul, se elige **Enroll MOK** y se escribe la contraseña.
+Lo que instala queda en **Deshacer → Quitar programas** (12 → 1).
+
+---
 
 ## 🌐 Red, DNS y drivers (opción 18)
 
@@ -1129,7 +1159,7 @@ bash armar.sh   →   ubuntu-ultimate-tools.sh   debian-ultimate-tools.sh   arch
 
 ## 🔖 Versiones
 
-Versión actual: **3.15.2** (2026-12-08). Todos los cambios, contados por versión, están en
+Versión actual: **3.16.0** (2026-12-08). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

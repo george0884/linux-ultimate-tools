@@ -4,7 +4,7 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.15.2"
+UT_VERSION="3.16.0"
 UT_VERSION_DATE="2026-12-08"
 #@@ log
 
@@ -649,6 +649,122 @@ system_app_pkgs() {
         fi
     done < <(desktop_file_owners) | sort -u
 }
+#@@ datos_nvidia
+
+# ------------------------------------------------------------
+# NVIDIA: qué tarjeta hay, de qué generación y qué driver usa. Cada script arma con esto
+# su menú de drivers (optimize_nvidia), con los paquetes de su distribución.
+# ------------------------------------------------------------
+
+# La línea de lspci de la primera GPU NVIDIA (con [10de:xxxx], el identificador de la tarjeta)
+nvidia_gpu_line() {
+    declare -F ensure_lspci > /dev/null && ensure_lspci
+    LC_ALL=C lspci -nn 2>/dev/null | grep -Ei 'vga|3d controller|display controller' | grep -i '10de:' | head -n1
+}
+
+# Nombre de la tarjeta para mostrar: "GeForce RTX 5060" (o la línea entera si no tiene corchetes)
+nvidia_gpu_name() {
+    local line name
+    line=$(nvidia_gpu_line)
+    name=$(sed -n 's/.*NVIDIA Corporation [^[]*\[\([^]]*\)\].*/\1/p' <<< "$line")
+    [ -n "$name" ] && [[ "$name" != 10de:* ]] && { echo "$name"; return; }
+    sed 's/^[^]]*\]: //; s/ \[10de:[^]]*\].*//' <<< "$line"
+}
+
+# Generación según el identificador de la tarjeta (los rangos que usa NVIDIA en sus PCI ID).
+# blackwell: RTX 50 · ada: RTX 40 · ampere: RTX 30 (y Hopper) · turing: RTX 20 / GTX 16 · vieja: anteriores
+nvidia_generation() {
+    local id
+    id=$(nvidia_gpu_line | grep -oiE '\[10de:[0-9a-f]{4}\]' | head -n1 | cut -c7-10)
+    [ -n "$id" ] || { echo desconocida; return; }
+    id=$((16#$id))
+    if   [ "$id" -ge $((16#2900)) ]; then echo blackwell
+    elif [ "$id" -ge $((16#2680)) ]; then echo ada
+    elif [ "$id" -ge $((16#2200)) ]; then echo ampere
+    elif [ "$id" -ge $((16#1e00)) ]; then echo turing
+    else echo vieja
+    fi
+}
+
+nvidia_generation_label() {
+    case $1 in
+        blackwell) echo "Blackwell (serie RTX 50): solo funciona el driver abierto, 570 o más nuevo" ;;
+        ada)       echo "Ada (serie RTX 40): driver abierto (recomendado) o propietario" ;;
+        ampere)    echo "Ampere (serie RTX 30): driver abierto (recomendado) o propietario" ;;
+        turing)    echo "Turing (RTX 20 / GTX 16): driver abierto o propietario" ;;
+        vieja)     echo "anterior a la GTX 16 (Pascal o más vieja): solo el driver propietario, el abierto no la soporta" ;;
+        *)         echo "no se pudo saber la generación" ;;
+    esac
+}
+
+# Driver de NVIDIA abierto: solo desde Turing (RTX 20 / GTX 16)
+nvidia_open_supported() { [[ "$1" =~ ^(blackwell|ada|ampere|turing)$ ]]; }
+
+# Driver que está usando la tarjeta ahora: "NVIDIA 580.95.05 (abierto)", "nouveau (libre)" o "ninguno"
+nvidia_driver_in_use() {
+    local drv ver lic
+    drv=$(LC_ALL=C lspci -k -d 10de: 2>/dev/null | awk -F': ' '/Kernel driver in use/ {print $2; exit}')
+    case $drv in
+        nvidia)
+            ver=$(cat /sys/module/nvidia/version 2>/dev/null)
+            lic=$(modinfo -F license nvidia 2>/dev/null)
+            if [[ "$lic" == *MIT* ]]; then lic=" (abierto)"; else lic=" (propietario)"; fi
+            echo "NVIDIA ${ver}${lic}"
+            ;;
+        nouveau) echo "nouveau (libre, sin aceleración completa)" ;;
+        "") echo "ninguno" ;;
+        *) echo "$drv" ;;
+    esac
+}
+
+nvidia_driver_working() { command -v nvidia-smi &> /dev/null && nvidia-smi -L &> /dev/null; }
+
+# Cabecera del menú de NVIDIA: tarjeta, generación, driver en uso y Secure Boot
+nvidia_status() {
+    local gen
+    gen=$(nvidia_generation)
+    echo -e "${PURPLE}🎮 Tarjeta:${NC} $(nvidia_gpu_name)"
+    echo -e "${PURPLE}🧬 Generación:${NC} $(nvidia_generation_label "$gen")"
+    echo -e "${PURPLE}🔧 Driver en uso:${NC} $(nvidia_driver_in_use)"
+    if declare -F secure_boot_enabled > /dev/null && secure_boot_enabled; then
+        echo -e "${PURPLE}🔒 Secure Boot:${NC} activo (el módulo de NVIDIA tiene que estar firmado)"
+    fi
+}
+
+# Modo persistente: la tarjeta queda lista y no se reinicializa en cada uso (menos demora al abrir juegos)
+nvidia_persistence() {
+    if ! nvidia_driver_working; then
+        log_warning "El driver de NVIDIA no está funcionando: instálalo y reinicia antes"
+        return 1
+    fi
+    if systemctl list-unit-files nvidia-persistenced.service &> /dev/null \
+        && systemctl list-unit-files nvidia-persistenced.service | grep -q nvidia-persistenced; then
+        run "No se pudo activar nvidia-persistenced" sudo systemctl enable --now nvidia-persistenced \
+            && log_success "Modo persistente activado (servicio nvidia-persistenced: sigue activo al reiniciar)"
+    else
+        run "No se pudo activar el modo persistente" sudo nvidia-smi -pm 1 \
+            && log_success "Modo persistente activado (hasta reiniciar)"
+    fi
+}
+
+# Aviso de Secure Boot después de instalar un driver que se compila (DKMS): hay que registrar la clave
+# con la que se firma el módulo, o no carga. Ubuntu lo pregunta solo durante la instalación.
+nvidia_secure_boot_mok() {
+    declare -F secure_boot_enabled > /dev/null && secure_boot_enabled || return 0
+    command -v mokutil &> /dev/null || return 0
+    local pub
+    for pub in /var/lib/dkms/mok.pub /var/lib/shim-signed/mok/MOK.der; do
+        [ -f "$pub" ] || continue
+        if sudo mokutil --test-key "$pub" 2>/dev/null | grep -qi 'already enrolled'; then
+            return 0
+        fi
+        log_warning "Secure Boot está activo: hay que registrar la clave que firma el módulo de NVIDIA"
+        echo -e "${YELLOW}  Ahora pide una contraseña nueva (la usas una sola vez). Al reiniciar aparece una pantalla${NC}"
+        echo -e "${YELLOW}  azul (MOK Manager): elige 'Enroll MOK' → 'Continue' → 'Yes', escribe esa contraseña y reinicia.${NC}"
+        sudo mokutil --import "$pub" || log_warning "No se registró la clave: el driver no va a cargar con Secure Boot activo"
+        return 0
+    done
+}
 #@@ optimize_gpu_menu
 
 # ============================================================
@@ -663,7 +779,7 @@ optimize_gpu_menu() {
         echo -e "${NC}"
 
         echo -e "\n${PURPLE}🎮 Selecciona tu tarjeta gráfica:${NC}\n"
-        echo -e "  ${PURPLE}1)${NC} NVIDIA - Optimización completa"
+        echo -e "  ${PURPLE}1)${NC} NVIDIA - Elegir e instalar el driver"
         echo -e "  ${PURPLE}2)${NC} AMD   - Optimización completa"
         echo -e "  ${PURPLE}3)${NC} Intel - Optimización completa"
         echo -e "  ${PURPLE}4)${NC} Detectar automáticamente y optimizar"

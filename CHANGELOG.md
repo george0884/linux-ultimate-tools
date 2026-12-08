@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.16.0](#3160--2026-12-08) | 2026-12-08 | Menú de drivers de NVIDIA | 5 | | |
 | [3.15.2](#3152--2026-12-08) | 2026-12-08 | Títulos legibles en terminales angostas (celular) | 1 | | |
 | [3.15.1](#3151--2026-12-08) | 2026-12-08 | Se llama Linux Ultimate Tools en pantalla; se abre también con sh | 3 | | |
 | [3.15.0](#3150--2026-12-08) | 2026-12-08 | SysMonitorPro en Información del sistema | 3 | | |
@@ -64,6 +65,30 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.16.0] — 2026-12-08
+
+**Menú de drivers de NVIDIA.**
+
+5 cambios
+
+- GPU → **NVIDIA** ya no instala un driver sin preguntar: abre un **menú de drivers** que muestra la tarjeta, su
+  generación (serie RTX 50, 40, 30, 20/GTX 16 o anterior), el driver en uso y si Secure Boot está activo, y deja
+  **elegir qué driver instalar**, con el recomendado marcado. Solo muestra los que funcionan con esa tarjeta (la
+  serie RTX 50 necesita el driver abierto 570 o más nuevo; las anteriores a la GTX 16, el propietario) y dice
+  cuántos ocultó. En los tres scripts.
+- **Ubuntu:** lista las versiones que ofrece `ubuntu-drivers` (abiertas y propietarias), con el módulo ya compilado y
+  firmado por Ubuntu cuando existe. Antes `ubuntu-drivers install` instalaba todos los drivers recomendados (también
+  los de Wi-Fi) y no dejaba elegir versión.
+- **Debian:** driver de Debian propietario o abierto, el de backports si es más nuevo, y el del **repositorio oficial
+  de NVIDIA** para Debian 12 y 13, el único que funciona con la serie RTX 50 (Debian trae el 550). Antes de usarlo
+  quita los paquetes de NVIDIA de Debian para no mezclarlos. Con una RTX 50, `nvidia-detect` no daba ningún driver y
+  el script sugería el kernel de backports, que no lo arreglaba.
+- **Arch:** `nvidia-open`/`nvidia-open-lts` ya compilado o `nvidia-open-dkms` para cualquier kernel; cambiar entre
+  ellos quita antes el que choca. **Manjaro:** el que elige `mhwd` o cualquiera de sus configuraciones.
+- En los tres: **volver al driver libre** (nouveau), **CUDA** y **modo persistente** con el servicio
+  `nvidia-persistenced` (antes `nvidia-smi -pm 1`, que se perdía al reiniciar). Con Secure Boot y un módulo
+  compilado en la PC, pide registrar la clave (MOK). README: sección nueva de GPU; CREDITOS: el repositorio de NVIDIA.
 
 ## [3.15.2] — 2026-12-08
 

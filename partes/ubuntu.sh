@@ -590,30 +590,127 @@ configure_system() {
 
     pause
 }
-#@parte comun: optimize_gpu_menu
+#@parte comun: datos_nvidia optimize_gpu_menu
+#@parte apt: nvidia_back_to_nouveau
 
-optimize_nvidia() {
-    clear
-    echo -e "${PURPLE}${BOLD}"
-    box_title "║                    🟢 OPTIMIZACIÓN NVIDIA                        ║"
-    echo -e "${NC}\n"
+# Drivers de NVIDIA que Ubuntu ofrece para esta tarjeta, uno por línea: "paquete|módulo precompilado|recomendado"
+# (el módulo precompilado viene firmado por Ubuntu: funciona con Secure Boot sin pasos extra)
+ubuntu_nvidia_drivers() {
+    local rec line drv mods
+    rec=$(ubuntu-drivers devices 2>/dev/null | awk '/^driver *: nvidia-driver-/ && /recommended/ {print $3; exit}')
+    while IFS= read -r line; do
+        drv=${line%%,*}
+        drv=${drv%% *}
+        [[ "$drv" =~ ^nvidia-driver-[0-9]+(-open)?$ ]] || continue
+        mods=$(sed -n 's/.*provided by \([^)]*\)).*/\1/p' <<< "$line")
+        echo "$drv|$mods|$([ "$drv" = "$rec" ] && echo 1 || echo 0)"
+    done < <(ubuntu-drivers list 2>/dev/null) | sort -t'|' -k1,1 -V -r | awk -F'|' '!visto[$1]++'
+}
 
-    if ! command -v nvidia-smi &> /dev/null; then
-        echo -e "${YELLOW}⚠ Driver NVIDIA no detectado. Instalando el recomendado para tu GPU...${NC}"
-        install_recommended_drivers || return 1
+# ¿Este driver sirve para esta generación? (la serie 50 solo con el abierto 570+; las viejas, sin el abierto)
+nvidia_driver_fits() {
+    local drv="$1" gen="$2" v
+    v=${drv#nvidia-driver-}
+    v=${v%%-*}
+    case $gen in
+        blackwell) [[ "$drv" == *-open ]] && [ "$v" -ge 570 ] ;;
+        vieja) [[ "$drv" != *-open ]] ;;
+        *) return 0 ;;
+    esac
+}
+
+ubuntu_install_nvidia() {
+    local drv="$1" mods="$2" pkgs old
+    old=$(installed_pkgs 'nvidia-driver-*' | grep -vx -- "$drv" | head -n1)
+    echo -e "${PURPLE}📦 Se va a instalar ${BOLD}$drv${NC}"
+    if [[ "$drv" == *-open ]]; then
+        echo -e "   Driver abierto de NVIDIA (el que NVIDIA recomienda desde la serie RTX 20)"
     else
-        echo -e "${PURPLE}🔧 Activando modo persistente del driver...${NC}"
-        run "No se pudo activar el modo persistente" sudo nvidia-smi -pm 1
+        echo -e "   Driver propietario de NVIDIA"
     fi
-
-    if confirm "${PURPLE}¿Instalar CUDA Toolkit? (varios GB, solo para desarrollo/IA)${NC}"; then
-        echo -e "${PURPLE}📦 Instalando CUDA Toolkit...${NC}"
-        apt_install_recorded nvidia-cuda-toolkit && log_success "CUDA Toolkit instalado"
+    if [ -n "$mods" ] && [ -n "$(available_pkgs "$mods")" ]; then
+        echo -e "   Con el módulo ya compilado y firmado por Ubuntu ($mods): funciona con Secure Boot"
+        pkgs=("$drv" "$mods")
+    else
+        echo -e "   El módulo se compila en tu PC (DKMS) para cada kernel"
+        pkgs=("$drv")
     fi
+    [ -n "$old" ] && echo -e "   ${YELLOW}Reemplaza al que tienes ahora ($old)${NC}"
+    confirm "${PURPLE}¿Instalar?${NC}" || return 2
+    apt_install_recorded "${pkgs[@]}" || return 1
+    [ "${#pkgs[@]}" -eq 1 ] && nvidia_secure_boot_mok
+    log_success "Driver $drv instalado"
+    echo -e "${YELLOW}⚠ Reinicia el sistema para empezar a usarlo${NC}"
+}
 
-    echo ""
-    echo -e "${GREEN}✓ ¡OPTIMIZACIÓN NVIDIA COMPLETADA!${NC}"
-    echo -e "${YELLOW}⚠ Reinicia el sistema para aplicar todos los cambios${NC}"
+# Menú de NVIDIA: muestra la tarjeta y el driver en uso, y deja elegir entre los que ofrece Ubuntu
+optimize_nvidia() {
+    local gen all=() drivers=() mods=() recs=() e drv hidden=0 i n opt mark
+    if [ -z "$(nvidia_gpu_line)" ]; then
+        log_warning "No se encontró una tarjeta NVIDIA"
+        return 1
+    fi
+    echo -e "${PURPLE}🔍 Buscando los drivers que ofrece Ubuntu para tu tarjeta...${NC}"
+    apt_update
+    command -v ubuntu-drivers &> /dev/null || apt_install ubuntu-drivers-common || return 1
+    gen=$(nvidia_generation)
+    mapfile -t all < <(ubuntu_nvidia_drivers)
+    for e in "${all[@]}"; do
+        drv=${e%%|*}
+        if nvidia_driver_fits "$drv" "$gen"; then
+            drivers+=("$drv")
+            e=${e#*|}
+            mods+=("${e%%|*}")
+            recs+=("${e#*|}")
+        else
+            hidden=$((hidden + 1))
+        fi
+    done
+    n=${#drivers[@]}
+    while true; do
+        clear
+        echo -e "${PURPLE}${BOLD}"
+        box_title "║                    🟢 DRIVERS DE NVIDIA                          ║"
+        echo -e "${NC}"
+        nvidia_status
+        echo ""
+        if [ "$n" -eq 0 ]; then
+            echo -e "  ${YELLOW}Ubuntu no ofrece drivers de NVIDIA para tu tarjeta en tus repositorios.${NC}"
+            echo -e "  ${YELLOW}Prueba después de actualizar el sistema (opción $(menu_n actualizar)).${NC}"
+        else
+            echo -e "${PURPLE}📋 Drivers que ofrece Ubuntu para tu tarjeta:${NC}\n"
+        fi
+        for ((i = 0; i < n; i++)); do
+            mark=""
+            [ "${recs[i]}" = 1 ] && mark=" ${GREEN}← recomendado por Ubuntu${NC}"
+            [ -n "$(installed_pkgs "${drivers[i]}")" ] && mark+=" ${CYAN}(instalado)${NC}"
+            if [[ "${drivers[i]}" == *-open ]]; then
+                echo -e "  ${PURPLE}$((i + 1)))${NC} ${drivers[i]}  · abierto${mark}"
+            else
+                echo -e "  ${PURPLE}$((i + 1)))${NC} ${drivers[i]}  · propietario${mark}"
+            fi
+        done
+        [ "$hidden" -gt 0 ] && echo -e "  ${CYAN}(se ocultan $hidden que no funcionan con tu tarjeta)${NC}"
+        echo ""
+        echo -e "  ${PURPLE}$((n + 1)))${NC} 🔙 Volver al driver libre (nouveau): quita el de NVIDIA"
+        echo -e "  ${PURPLE}$((n + 2)))${NC} 🧮 CUDA Toolkit (varios GB, solo para desarrollo/IA)"
+        echo -e "  ${PURPLE}$((n + 3)))${NC} ⚡ Modo persistente (la tarjeta queda lista, menos demora al abrir juegos)"
+        echo -e "\n  ${PURPLE}0)${NC} 🔙 Volver"
+        echo ""
+        read -r -p "📌 Opción (0-$((n + 3))): " opt
+        if [[ "$opt" =~ ^[0-9]+$ ]] && [ "$opt" -ge 1 ] && [ "$opt" -le "$n" ]; then
+            submenu_run ubuntu_install_nvidia "${drivers[opt - 1]}" "${mods[opt - 1]}"
+        else
+            case $opt in
+                $((n + 1))) submenu_run nvidia_back_to_nouveau ;;
+                $((n + 2))) submenu_run apt_install_recorded nvidia-cuda-toolkit && log_success "CUDA Toolkit instalado" ;;
+                $((n + 3))) submenu_run nvidia_persistence ;;
+                0|"") return 2 ;;
+                *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+            esac
+        fi
+        menu_pause
+    done
 }
 
 optimize_amd() {

@@ -53,7 +53,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.15.2"
+UT_VERSION="3.16.0"
 UT_VERSION_DATE="2026-12-08"
 
 # ============================================================
@@ -1641,6 +1641,121 @@ need_debian_nonfree() {
     confirm "${YELLOW}¿Activarlos ahora?${NC}" && enable_debian_components
 }
 
+# ------------------------------------------------------------
+# NVIDIA: qué tarjeta hay, de qué generación y qué driver usa. Cada script arma con esto
+# su menú de drivers (optimize_nvidia), con los paquetes de su distribución.
+# ------------------------------------------------------------
+
+# La línea de lspci de la primera GPU NVIDIA (con [10de:xxxx], el identificador de la tarjeta)
+nvidia_gpu_line() {
+    declare -F ensure_lspci > /dev/null && ensure_lspci
+    LC_ALL=C lspci -nn 2>/dev/null | grep -Ei 'vga|3d controller|display controller' | grep -i '10de:' | head -n1
+}
+
+# Nombre de la tarjeta para mostrar: "GeForce RTX 5060" (o la línea entera si no tiene corchetes)
+nvidia_gpu_name() {
+    local line name
+    line=$(nvidia_gpu_line)
+    name=$(sed -n 's/.*NVIDIA Corporation [^[]*\[\([^]]*\)\].*/\1/p' <<< "$line")
+    [ -n "$name" ] && [[ "$name" != 10de:* ]] && { echo "$name"; return; }
+    sed 's/^[^]]*\]: //; s/ \[10de:[^]]*\].*//' <<< "$line"
+}
+
+# Generación según el identificador de la tarjeta (los rangos que usa NVIDIA en sus PCI ID).
+# blackwell: RTX 50 · ada: RTX 40 · ampere: RTX 30 (y Hopper) · turing: RTX 20 / GTX 16 · vieja: anteriores
+nvidia_generation() {
+    local id
+    id=$(nvidia_gpu_line | grep -oiE '\[10de:[0-9a-f]{4}\]' | head -n1 | cut -c7-10)
+    [ -n "$id" ] || { echo desconocida; return; }
+    id=$((16#$id))
+    if   [ "$id" -ge $((16#2900)) ]; then echo blackwell
+    elif [ "$id" -ge $((16#2680)) ]; then echo ada
+    elif [ "$id" -ge $((16#2200)) ]; then echo ampere
+    elif [ "$id" -ge $((16#1e00)) ]; then echo turing
+    else echo vieja
+    fi
+}
+
+nvidia_generation_label() {
+    case $1 in
+        blackwell) echo "Blackwell (serie RTX 50): solo funciona el driver abierto, 570 o más nuevo" ;;
+        ada)       echo "Ada (serie RTX 40): driver abierto (recomendado) o propietario" ;;
+        ampere)    echo "Ampere (serie RTX 30): driver abierto (recomendado) o propietario" ;;
+        turing)    echo "Turing (RTX 20 / GTX 16): driver abierto o propietario" ;;
+        vieja)     echo "anterior a la GTX 16 (Pascal o más vieja): solo el driver propietario, el abierto no la soporta" ;;
+        *)         echo "no se pudo saber la generación" ;;
+    esac
+}
+
+# Driver de NVIDIA abierto: solo desde Turing (RTX 20 / GTX 16)
+nvidia_open_supported() { [[ "$1" =~ ^(blackwell|ada|ampere|turing)$ ]]; }
+
+# Driver que está usando la tarjeta ahora: "NVIDIA 580.95.05 (abierto)", "nouveau (libre)" o "ninguno"
+nvidia_driver_in_use() {
+    local drv ver lic
+    drv=$(LC_ALL=C lspci -k -d 10de: 2>/dev/null | awk -F': ' '/Kernel driver in use/ {print $2; exit}')
+    case $drv in
+        nvidia)
+            ver=$(cat /sys/module/nvidia/version 2>/dev/null)
+            lic=$(modinfo -F license nvidia 2>/dev/null)
+            if [[ "$lic" == *MIT* ]]; then lic=" (abierto)"; else lic=" (propietario)"; fi
+            echo "NVIDIA ${ver}${lic}"
+            ;;
+        nouveau) echo "nouveau (libre, sin aceleración completa)" ;;
+        "") echo "ninguno" ;;
+        *) echo "$drv" ;;
+    esac
+}
+
+nvidia_driver_working() { command -v nvidia-smi &> /dev/null && nvidia-smi -L &> /dev/null; }
+
+# Cabecera del menú de NVIDIA: tarjeta, generación, driver en uso y Secure Boot
+nvidia_status() {
+    local gen
+    gen=$(nvidia_generation)
+    echo -e "${PURPLE}🎮 Tarjeta:${NC} $(nvidia_gpu_name)"
+    echo -e "${PURPLE}🧬 Generación:${NC} $(nvidia_generation_label "$gen")"
+    echo -e "${PURPLE}🔧 Driver en uso:${NC} $(nvidia_driver_in_use)"
+    if declare -F secure_boot_enabled > /dev/null && secure_boot_enabled; then
+        echo -e "${PURPLE}🔒 Secure Boot:${NC} activo (el módulo de NVIDIA tiene que estar firmado)"
+    fi
+}
+
+# Modo persistente: la tarjeta queda lista y no se reinicializa en cada uso (menos demora al abrir juegos)
+nvidia_persistence() {
+    if ! nvidia_driver_working; then
+        log_warning "El driver de NVIDIA no está funcionando: instálalo y reinicia antes"
+        return 1
+    fi
+    if systemctl list-unit-files nvidia-persistenced.service &> /dev/null \
+        && systemctl list-unit-files nvidia-persistenced.service | grep -q nvidia-persistenced; then
+        run "No se pudo activar nvidia-persistenced" sudo systemctl enable --now nvidia-persistenced \
+            && log_success "Modo persistente activado (servicio nvidia-persistenced: sigue activo al reiniciar)"
+    else
+        run "No se pudo activar el modo persistente" sudo nvidia-smi -pm 1 \
+            && log_success "Modo persistente activado (hasta reiniciar)"
+    fi
+}
+
+# Aviso de Secure Boot después de instalar un driver que se compila (DKMS): hay que registrar la clave
+# con la que se firma el módulo, o no carga. Ubuntu lo pregunta solo durante la instalación.
+nvidia_secure_boot_mok() {
+    declare -F secure_boot_enabled > /dev/null && secure_boot_enabled || return 0
+    command -v mokutil &> /dev/null || return 0
+    local pub
+    for pub in /var/lib/dkms/mok.pub /var/lib/shim-signed/mok/MOK.der; do
+        [ -f "$pub" ] || continue
+        if sudo mokutil --test-key "$pub" 2>/dev/null | grep -qi 'already enrolled'; then
+            return 0
+        fi
+        log_warning "Secure Boot está activo: hay que registrar la clave que firma el módulo de NVIDIA"
+        echo -e "${YELLOW}  Ahora pide una contraseña nueva (la usas una sola vez). Al reiniciar aparece una pantalla${NC}"
+        echo -e "${YELLOW}  azul (MOK Manager): elige 'Enroll MOK' → 'Continue' → 'Yes', escribe esa contraseña y reinicia.${NC}"
+        sudo mokutil --import "$pub" || log_warning "No se registró la clave: el driver no va a cargar con Secure Boot activo"
+        return 0
+    done
+}
+
 # ============================================================
 # OPCIÓN 13: OPTIMIZACIÓN DE GPU (COLOR: MAGENTA)
 # ============================================================
@@ -1653,7 +1768,7 @@ optimize_gpu_menu() {
         echo -e "${NC}"
 
         echo -e "\n${PURPLE}🎮 Selecciona tu tarjeta gráfica:${NC}\n"
-        echo -e "  ${PURPLE}1)${NC} NVIDIA - Optimización completa"
+        echo -e "  ${PURPLE}1)${NC} NVIDIA - Elegir e instalar el driver"
         echo -e "  ${PURPLE}2)${NC} AMD   - Optimización completa"
         echo -e "  ${PURPLE}3)${NC} Intel - Optimización completa"
         echo -e "  ${PURPLE}4)${NC} Detectar automáticamente y optimizar"
@@ -1674,6 +1789,30 @@ optimize_gpu_menu() {
         menu_pause
         return 0
     done
+}
+
+# Quita el driver de NVIDIA y vuelve al libre (nouveau). En Debian, si está el repositorio de NVIDIA,
+# ofrece quitarlo también (así apt vuelve a los drivers de Debian).
+nvidia_back_to_nouveau() {
+    local pkgs=()
+    mapfile -t pkgs < <(installed_pkgs 'nvidia-*' 'libnvidia-*' 'linux-modules-nvidia-*' 'linux-objects-nvidia-*' \
+        'linux-signatures-nvidia-*' 'xserver-xorg-video-nvidia*' 'firmware-nvidia-*' 'cuda-drivers*' | sort -u)
+    if [ ${#pkgs[@]} -eq 0 ]; then
+        log_success "No hay driver de NVIDIA instalado: ya se usa el libre (nouveau)"
+    else
+        echo -e "${PURPLE}Se van a quitar:${NC} ${pkgs[*]}"
+        echo -e "${YELLOW}Con nouveau la pantalla funciona, pero sin la aceleración completa (juegos, CUDA).${NC}"
+        confirm "${PURPLE}¿Quitar el driver de NVIDIA?${NC}" || return 2
+        apt_purge "${pkgs[@]}" || return 1
+        forget_installed "${pkgs[@]}"
+        [ -n "$(available_pkgs xserver-xorg-video-nouveau)" ] && apt_install xserver-xorg-video-nouveau
+        run "No se pudo rehacer el arranque (initramfs)" sudo update-initramfs -u
+        log_success "Driver de NVIDIA quitado: al reiniciar se usa nouveau"
+    fi
+    if [ -n "$(installed_pkgs cuda-keyring)" ] && confirm "${PURPLE}¿Quitar también el repositorio de NVIDIA?${NC}"; then
+        apt_purge cuda-keyring && forget_installed cuda-keyring && apt_update
+    fi
+    echo -e "${YELLOW}⚠ Reinicia el sistema para aplicar el cambio${NC}"
 }
 
 # Instala los paquetes que existan en tus repositorios y avisa de los que no
@@ -1698,47 +1837,222 @@ kernel_headers_pkg() {
     fi
 }
 
-optimize_nvidia() {
-    clear
-    echo -e "${PURPLE}${BOLD}"
-    box_title "║                    🟢 OPTIMIZACIÓN NVIDIA                        ║"
-    echo -e "${NC}\n"
-
-    if command -v nvidia-smi &> /dev/null && nvidia-smi &> /dev/null; then
-        log_success "El driver de NVIDIA ya está funcionando"
-        run "No se pudo activar el modo persistente" sudo nvidia-smi -pm 1
-    else
-        install_nvidia_driver || return 1
-    fi
-
-    if confirm "${PURPLE}¿Instalar CUDA Toolkit? (varios GB, solo para desarrollo/IA)${NC}"; then
-        install_available nvidia-cuda-toolkit && log_success "CUDA Toolkit instalado"
-    fi
-    echo -e "${YELLOW}⚠ Reinicia el sistema para aplicar todos los cambios${NC}"
+# Versión de Debian en la que se basa el sistema (12, 13): el repositorio de NVIDIA existe para Debian 12 y 13
+debian_nvidia_repo_version() {
+    local v
+    v=$(cut -d. -f1 /etc/debian_version 2>/dev/null)
+    case $v in
+        12|bookworm*) echo 12 ;;
+        13|trixie*) echo 13 ;;
+    esac
 }
 
-# Driver de NVIDIA de Debian: nvidia-detect dice cuál corresponde a tu tarjeta
-install_nvidia_driver() {
-    need_debian_nonfree "El driver de NVIDIA" || return 1
+# Versión (número mayor) del driver de NVIDIA de Debian: "" = la de tu versión, "backports" = la de backports
+debian_nvidia_version() {
+    local v
+    if [ "${1:-}" = backports ]; then
+        v=$(apt-cache policy nvidia-driver 2>/dev/null \
+            | awk '/^     [^ ]/ || /^ \*\*\* / {v = ($1 == "***") ? $2 : $1} /-backports/ && v {print v; exit}')
+    else
+        v=$(apt-cache policy nvidia-driver 2>/dev/null | awk '/^  Candidate:/ && $2 != "(none)" {print $2}')
+    fi
+    v=${v#*:}
+    echo "${v%%.*}"
+}
+
+nvidia_repo_active() { [ -n "$(installed_pkgs cuda-keyring)" ]; }
+
+# Opciones de driver para esta tarjeta, una por línea: "clave|descripción|recomendado"
+debian_nvidia_choices() {
+    local gen v bv="" rec="" open_ok=false repo open_pkg=""
+    gen=$(nvidia_generation)
+    nvidia_open_supported "$gen" && open_ok=true
+    [ -n "$(available_pkgs nvidia-open-kernel-dkms)" ] && open_pkg=yes
+    v=$(debian_nvidia_version)
+    debian_backports_enabled && bv=$(debian_nvidia_version backports)
+    repo=$(debian_nvidia_repo_version)
+    [ "$(dpkg --print-architecture)" = amd64 ] || repo=""
+    # Qué conviene: la serie 50 necesita un driver más nuevo que el de Debian; las demás, el de Debian
+    if [ "$gen" = blackwell ]; then
+        if [ -n "$v" ] && [ "$v" -ge 570 ] && [ -n "$open_pkg" ]; then rec=debian-open
+        elif [ -n "$bv" ] && [ "$bv" -ge 570 ]; then rec=backports
+        elif [ -n "$repo" ]; then rec=nvidia-repo
+        fi
+    elif $open_ok && [ -n "$open_pkg" ]; then
+        rec=debian-open
+    else
+        rec=debian
+    fi
+    nvidia_repo_active && rec=nvidia-repo
+    if ! nvidia_repo_active; then
+        if [ -n "$v" ] && { [ "$gen" != blackwell ] || [ "$v" -ge 570 ]; }; then
+            [ "$gen" != blackwell ] \
+                && echo "debian|Driver de Debian $v, propietario|$([ "$rec" = debian ] && echo 1 || echo 0)"
+            $open_ok && [ -n "$open_pkg" ] \
+                && echo "debian-open|Driver de Debian $v, abierto|$([ "$rec" = debian-open ] && echo 1 || echo 0)"
+        fi
+        if [ -n "$bv" ] && [ "$bv" != "$v" ] && { [ "$gen" != blackwell ] || [ "$bv" -ge 570 ]; }; then
+            echo "backports|Driver de Debian $bv, de backports$($open_ok && [ -n "$open_pkg" ] && echo ", abierto")|$([ "$rec" = backports ] && echo 1 || echo 0)"
+        fi
+    fi
+    if [ -n "$repo" ] && $open_ok; then
+        echo "nvidia-repo|Driver abierto de NVIDIA, el más nuevo (repositorio oficial de NVIDIA para Debian $repo)|$([ "$rec" = nvidia-repo ] && echo 1 || echo 0)"
+    fi
+}
+
+# Instala el driver elegido: debian, debian-open, backports o nvidia-repo
+debian_install_nvidia() {
+    local choice="$1" pkgs=() target="" pkg url dir ver old_nv=()
+    case $choice in
+        debian|debian-open|backports)
+            need_debian_nonfree "El driver de NVIDIA" || return 1
+            pkgs=("$(kernel_headers_pkg)" firmware-misc-nonfree)
+            if [ "$choice" = backports ]; then
+                target="--target-release=$(debian_codename)-backports"
+                echo -e "${PURPLE}📦 Driver de NVIDIA de $(debian_codename)-backports${NC}"
+            fi
+            if [ "$choice" = debian ]; then
+                install_available nvidia-detect > /dev/null 2>&1
+                pkg=$(nvidia-detect 2>/dev/null | awk '/recommended to install the/ {getline; gsub(/^[ \t]+|[ \t]+$/, ""); print; exit}')
+                pkgs+=("${pkg:-nvidia-driver}")
+                echo -e "${PURPLE}📦 Driver propietario de Debian: ${pkg:-nvidia-driver}${NC}"
+            elif nvidia_open_supported "$(nvidia_generation)" && [ -n "$(available_pkgs nvidia-open-kernel-dkms)" ]; then
+                pkgs+=(nvidia-driver nvidia-open-kernel-dkms)
+                echo -e "${PURPLE}📦 Driver abierto de Debian (nvidia-open-kernel-dkms)${NC}"
+            else
+                pkgs+=(nvidia-driver)
+            fi
+            ;;
+        nvidia-repo)
+            ver=$(debian_nvidia_repo_version)
+            echo -e "${PURPLE}📦 Repositorio oficial de NVIDIA para Debian $ver${NC}"
+            echo -e "   Agrega el repositorio de NVIDIA (developer.download.nvidia.com) e instala su driver abierto,"
+            echo -e "   el más nuevo: el único que funciona con la serie RTX 50. Se actualiza con apt upgrade y se"
+            echo -e "   quita con \"Volver al driver libre\" en este menú."
+            # Los paquetes de NVIDIA de Debian y los del repositorio de NVIDIA no se mezclan: se quitan antes
+            if ! nvidia_repo_active; then
+                mapfile -t old_nv < <(installed_pkgs 'nvidia-*' 'libnvidia-*' 'firmware-nvidia-*' | grep -vx nvidia-detect)
+                [ ${#old_nv[@]} -gt 0 ] && echo -e "   ${YELLOW}Antes se quitan los drivers de NVIDIA de Debian: ${old_nv[*]}${NC}"
+            fi
+            ;;
+        *) return 1 ;;
+    esac
+    secure_boot_enabled && echo -e "${YELLOW}🔒 Secure Boot está activo: al terminar te pide registrar la clave que firma el módulo${NC}"
+    confirm "${PURPLE}¿Instalar?${NC}" || return 2
     apt_update
-    install_available nvidia-detect || return 1
-    local pkg
-    pkg=$(nvidia-detect 2>/dev/null | awk '/recommended to install the/ {getline; gsub(/^[ \t]+|[ \t]+$/, ""); print; exit}')
-    if [ -z "$pkg" ]; then
-        log_error "nvidia-detect no recomienda ningún driver para tu tarjeta"
-        nvidia-detect 2>&1 | sed 's/^/   /' | head -8
-        echo -e "${YELLOW}  Si es una tarjeta muy nueva, prueba con el kernel de backports (opción $(menu_n kernel)) y vuelve.${NC}"
-        echo -e "${YELLOW}  Si es muy vieja, el driver libre (nouveau) ya es el que corresponde.${NC}"
+    if [ "$choice" = nvidia-repo ]; then
+        if ! nvidia_repo_active; then
+            if [ ${#old_nv[@]} -gt 0 ]; then
+                apt_purge "${old_nv[@]}" || return 1
+                forget_installed "${old_nv[@]}"
+            fi
+            command -v wget &> /dev/null || apt_install wget || return 1
+            dir=$(mktemp -d)
+            url="https://developer.download.nvidia.com/compute/cuda/repos/debian${ver}/x86_64/cuda-keyring_1.1-1_all.deb"
+            if ! run "No se pudo descargar la llave del repositorio de NVIDIA" wget -q -O "$dir/cuda-keyring.deb" "$url" \
+                || ! apt_install_recorded "$dir/cuda-keyring.deb"; then
+                rm -rf "$dir"
+                return 1
+            fi
+            rm -rf "$dir"
+            apt_update
+        fi
+        pkgs=("$(kernel_headers_pkg)")
+        if [ -n "$(available_pkgs nvidia-open)" ]; then
+            pkgs+=(nvidia-open)
+        else
+            pkgs+=(nvidia-driver nvidia-kernel-open-dkms)
+        fi
+    fi
+    if [ -n "$target" ]; then
+        apt_install_recorded "$target" "${pkgs[@]}" || return 1
+    else
+        apt_install_recorded "${pkgs[@]}" || return 1
+    fi
+    nvidia_secure_boot_mok
+    log_success "Driver de NVIDIA instalado"
+    echo -e "${YELLOW}⚠ Reinicia el sistema para empezar a usarlo${NC}"
+}
+
+# El driver que conviene, sin menú (lo usa "instalar los drivers recomendados")
+install_nvidia_driver() {
+    local rec
+    apt_update
+    rec=$(debian_nvidia_choices | awk -F'|' '$3 == 1 {print $1; exit}')
+    if [ -z "$rec" ]; then
+        log_error "No hay un driver de NVIDIA para tu tarjeta en tus repositorios"
+        echo -e "${YELLOW}  Míralo en el menú de GPU → NVIDIA. Si es muy vieja, el driver libre (nouveau) ya es el que corresponde.${NC}"
         return 1
     fi
-    echo -e "${PURPLE}📦 Driver recomendado: $pkg${NC}"
-    if secure_boot_enabled; then
-        log_warning "Secure Boot está activo: el módulo de NVIDIA se firma con una clave propia (MOK)"
-        echo -e "${YELLOW}  Al reiniciar aparece una pantalla azul (MOK Manager): elige 'Enroll MOK',${NC}"
-        echo -e "${YELLOW}  escribe la contraseña que te pida apt ahora y reinicia. Sin eso el driver no carga.${NC}"
+    debian_install_nvidia "$rec"
+}
+
+# Menú de NVIDIA: muestra la tarjeta y el driver en uso, y deja elegir el driver
+optimize_nvidia() {
+    local choices=() keys=() i n opt e mark gen
+    if [ -z "$(nvidia_gpu_line)" ]; then
+        log_warning "No se encontró una tarjeta NVIDIA"
+        return 1
     fi
-    apt_install_recorded "$(kernel_headers_pkg)" "$pkg" firmware-misc-nonfree || return 1
-    log_success "Driver $pkg instalado"
+    echo -e "${PURPLE}🔍 Buscando los drivers disponibles para tu tarjeta...${NC}"
+    apt_update
+    gen=$(nvidia_generation)
+    while true; do
+        mapfile -t choices < <(debian_nvidia_choices)
+        n=${#choices[@]}
+        keys=()
+        clear
+        echo -e "${PURPLE}${BOLD}"
+        box_title "║                    🟢 DRIVERS DE NVIDIA                          ║"
+        echo -e "${NC}"
+        nvidia_status
+        echo ""
+        if [ "$n" -eq 0 ]; then
+            if [ "$gen" = blackwell ]; then
+                echo -e "  ${YELLOW}Tu tarjeta necesita el driver abierto 570 o más nuevo, que Debian no trae y el repositorio${NC}"
+                echo -e "  ${YELLOW}de NVIDIA no tiene para tu versión. Mientras tanto sigue funcionando nouveau.${NC}"
+            else
+                echo -e "  ${YELLOW}No hay drivers de NVIDIA para tu tarjeta en tus repositorios. Si es muy vieja,${NC}"
+                echo -e "  ${YELLOW}el driver libre (nouveau) ya es el que corresponde.${NC}"
+            fi
+        else
+            echo -e "${PURPLE}📋 Drivers para tu tarjeta:${NC}\n"
+        fi
+        for ((i = 0; i < n; i++)); do
+            e=${choices[i]}
+            keys+=("${e%%|*}")
+            e=${e#*|}
+            mark=""
+            [ "${e##*|}" = 1 ] && mark=" ${GREEN}← recomendado${NC}"
+            [ "${keys[i]}" = nvidia-repo ] && nvidia_repo_active && mark+=" ${CYAN}(activo)${NC}"
+            echo -e "  ${PURPLE}$((i + 1)))${NC} ${e%|*}${mark}"
+        done
+        if nvidia_repo_active; then
+            echo -e "  ${CYAN}(los drivers de Debian se ocultan mientras esté el repositorio de NVIDIA: para volver a ellos,${NC}"
+            echo -e "  ${CYAN} quita el repositorio con \"Volver al driver libre\")${NC}"
+        elif [ "$gen" = blackwell ]; then
+            echo -e "  ${CYAN}(la serie RTX 50 necesita el driver abierto 570 o más nuevo: se ocultan los de Debian más viejos)${NC}"
+        fi
+        echo ""
+        echo -e "  ${PURPLE}$((n + 1)))${NC} 🔙 Volver al driver libre (nouveau): quita el de NVIDIA"
+        echo -e "  ${PURPLE}$((n + 2)))${NC} 🧮 CUDA Toolkit (varios GB, solo para desarrollo/IA)"
+        echo -e "  ${PURPLE}$((n + 3)))${NC} ⚡ Modo persistente (la tarjeta queda lista, menos demora al abrir juegos)"
+        echo -e "\n  ${PURPLE}0)${NC} 🔙 Volver"
+        echo ""
+        read -r -p "📌 Opción (0-$((n + 3))): " opt
+        if [[ "$opt" =~ ^[0-9]+$ ]] && [ "$opt" -ge 1 ] && [ "$opt" -le "$n" ]; then
+            submenu_run debian_install_nvidia "${keys[opt - 1]}"
+        else
+            case $opt in
+                $((n + 1))) submenu_run nvidia_back_to_nouveau ;;
+                $((n + 2))) submenu_run install_available nvidia-cuda-toolkit && log_success "CUDA Toolkit instalado" ;;
+                $((n + 3))) submenu_run nvidia_persistence ;;
+                0|"") return 2 ;;
+                *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+            esac
+        fi
+        menu_pause
+    done
 }
 
 optimize_amd() {
