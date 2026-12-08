@@ -917,9 +917,7 @@ create_usb_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║       💿 DESCARGAR SISTEMAS Y CREAR USB DE INSTALACIÓN           ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║       💿 DESCARGAR SISTEMAS Y CREAR USB DE INSTALACIÓN           ║"
         echo -e "${NC}"
         echo -e "Descarga la imagen (ISO) oficial de más de 40 sistemas, verificada, y grábala en un pendrive"
         echo -e "para instalarla o probarla en cualquier PC. También sirve para solo descargarla."
@@ -1587,9 +1585,7 @@ ventoy_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║        🧰 VENTOY: VARIOS SISTEMAS EN UN SOLO PENDRIVE            ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║        🧰 VENTOY: VARIOS SISTEMAS EN UN SOLO PENDRIVE            ║"
         echo -e "${NC}"
         echo -e "Ventoy se instala una vez en el pendrive. Después los sistemas se copian como archivos y,"
         echo -e "al arrancar, eliges cuál probar o instalar. Puede guardar los cambios del live (persistencia)."

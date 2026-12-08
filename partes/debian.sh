@@ -55,15 +55,12 @@ BOLD='\033[1m'
 SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 #@parte comun: datos_version
-#@parte comun: log log_info log_success log_error log_warning log_title
+#@parte comun: log log_info log_success log_error log_warning log_title box_title
 
 print_header() {
     clear
     echo -e "${CYAN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║              LINUX ULTIMATE TOOLS  ·  DEBIAN (BETA)              ║"
-    echo "║              Transformación y Optimización Extrema               ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║              LINUX ULTIMATE TOOLS  ·  DEBIAN (BETA)              ║" "║              Transformación y Optimización Extrema               ║"
     echo -e "${NC}"
     local version
     version=$(os_release_value VERSION_ID)
@@ -425,9 +422,7 @@ DETECT_SKIP_PKGS=(konsole gnome-terminal gnome-console kgx xfce4-terminal qtermi
 select_apps_to_remove() {
     clear
     echo -e "${CYAN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🚮 ELIMINAR APLICACIONES                      ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🚮 ELIMINAR APLICACIONES                      ║"
     echo -e "${NC}"
 
     echo -e "${CYAN}🖥️ Apps de ${FLAVOR_NAME} (${DESKTOP_NAME}) y comunes a todas las distribuciones${NC}\n"
@@ -666,9 +661,7 @@ debian_backports_enabled() {
 configure_system() {
     clear
     echo -e "${GREEN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔩 CONFIGURAR SISTEMA                         ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔩 CONFIGURAR SISTEMA                         ║"
     echo -e "${NC}"
     echo -e "${CYAN}🐧 $(os_release_value PRETTY_NAME)${NC}"
 
@@ -751,9 +744,7 @@ kernel_headers_pkg() {
 optimize_nvidia() {
     clear
     echo -e "${PURPLE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🟢 OPTIMIZACIÓN NVIDIA                        ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🟢 OPTIMIZACIÓN NVIDIA                        ║"
     echo -e "${NC}\n"
 
     if command -v nvidia-smi &> /dev/null && nvidia-smi &> /dev/null; then
@@ -796,9 +787,7 @@ install_nvidia_driver() {
 optimize_amd() {
     clear
     echo -e "${PURPLE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔴 OPTIMIZACIÓN AMD                           ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔴 OPTIMIZACIÓN AMD                           ║"
     echo -e "${NC}\n"
 
     # El firmware de las Radeon modernas está en non-free-firmware: sin él la pantalla va sin aceleración
@@ -816,9 +805,7 @@ optimize_amd() {
 optimize_intel() {
     clear
     echo -e "${PURPLE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔵 OPTIMIZACIÓN INTEL                         ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔵 OPTIMIZACIÓN INTEL                         ║"
     echo -e "${NC}\n"
 
     apt_update
@@ -895,9 +882,7 @@ optimize_kernel_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🐧 OPTIMIZACIÓN DEL KERNEL                    ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🐧 OPTIMIZACIÓN DEL KERNEL                    ║"
         echo -e "${NC}"
 
         echo -e "${BLUE}🐧 Kernel en uso: ${BOLD}$(uname -r)${NC}"
@@ -945,9 +930,7 @@ official_kernel_versions() {
 debian_official_kernel() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🐧 KERNEL OFICIAL DE DEBIAN                   ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🐧 KERNEL OFICIAL DE DEBIAN                   ║"
     echo -e "${NC}\n"
     local arch codename target
     arch=$(dpkg --print-architecture)
@@ -990,9 +973,7 @@ debian_official_kernel() {
 debian_backports_kernel() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🐧 KERNEL DE BACKPORTS                        ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🐧 KERNEL DE BACKPORTS                        ║"
     echo -e "${NC}\n"
     echo -e "${BLUE}Sirve para hardware muy nuevo (GPU, Wi-Fi, portátiles recientes). Lo prepara Debian${NC}"
     echo -e "${BLUE}y está firmado: funciona con Secure Boot. El kernel actual queda como respaldo.${NC}\n"
@@ -1033,9 +1014,7 @@ LIQUORIX_LIST="/etc/apt/sources.list.d/liquorix.list"
 install_liquorix_kernel() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🐧 KERNEL LIQUORIX                            ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🐧 KERNEL LIQUORIX                            ║"
     echo -e "${NC}\n"
 
     check_custom_kernel_requirements || return 1
@@ -1176,9 +1155,7 @@ finish_custom_kernel() {
 install_xanmod_kernel() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🐧 KERNEL XANMOD                              ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🐧 KERNEL XANMOD                              ║"
     echo -e "${NC}\n"
 
     check_custom_kernel_requirements || return 1
@@ -1405,9 +1382,7 @@ release_upgrade() {
 system_update() {
     clear
     echo -e "${GREEN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔄 ACTUALIZAR SISTEMA                         ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔄 ACTUALIZAR SISTEMA                         ║"
     echo -e "${NC}"
 
     echo -e "\n${GREEN}📋 Se ejecutará:${NC}"
@@ -1724,9 +1699,7 @@ SEAMONKEY_PAGE="https://www.seamonkey-project.org/releases/"
 select_optional_software() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    📦 SOFTWARE OPCIONAL                          ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    📦 SOFTWARE OPCIONAL                          ║"
     echo -e "${NC}"
 
     local software=(
@@ -2105,9 +2078,7 @@ install_missing_pkgs() {
 revert_changes() {
     clear
     echo -e "${RED}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                ⏪ REVERTIR A LA INSTALACIÓN ORIGINAL             ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                ⏪ REVERTIR A LA INSTALACIÓN ORIGINAL             ║"
     echo -e "${NC}"
     echo -e "${CYAN}🐧 Detectado: ${FLAVOR_NAME} (${DESKTOP_NAME})${NC}"
 
@@ -3188,9 +3159,7 @@ undo_menu() {
     while true; do
         clear
         echo -e "${RED}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🩹 DESHACER OPTIMIZACIONES                    ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🩹 DESHACER OPTIMIZACIONES                    ║"
         echo -e "${NC}"
 
         echo -e "  ${RED} 1)${NC} 📦 Ver y quitar PROGRAMAS instalados por el script"
@@ -3366,9 +3335,7 @@ sysinfo_menu() {
     while true; do
         clear
         echo -e "${CYAN}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    📊 INFORMACIÓN DEL SISTEMA                    ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    📊 INFORMACIÓN DEL SISTEMA                    ║"
         echo -e "${NC}"
         echo -e "${CYAN}👀 Vistas rápidas:${NC}"
         echo -e "  ${CYAN} 1)${NC} Resumen rápido (sin internet ni instalar nada)"

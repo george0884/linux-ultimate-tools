@@ -72,13 +72,32 @@ log_error() { log "${RED}✗ $1${NC}"; }
 log_warning() { log "${YELLOW}⚠ $1${NC}"; }
 log_title() { log "\n${PURPLE}${BOLD}► $1${NC}\n"; }
 
+# Título en recuadro. En una terminal angosta (celular, SSH desde el teléfono) el recuadro se partiría en
+# pedazos: ahí va sin bordes, con una raya del ancho de la terminal.
+box_title() {
+    local cols line
+    cols=$(tput cols 2>/dev/null || echo 80)
+    if [ "$cols" -ge 70 ]; then
+        echo "╔══════════════════════════════════════════════════════════════════╗"
+        for line in "$@"; do echo "$line"; done
+        echo "╚══════════════════════════════════════════════════════════════════╝"
+    else
+        printf -v line '%*s' "$((cols - 1))" ''
+        echo "${line// /━}"
+        for line in "$@"; do
+            line=${line#║}; line=${line%║}
+            line=${line#"${line%%[! ]*}"}; line=${line%"${line##*[! ]}"}
+            echo " $line"
+        done
+        printf -v line '%*s' "$((cols - 1))" ''
+        echo "${line// /━}"
+    fi
+}
+
 print_header() {
     clear
     echo -e "${CYAN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║              LINUX ULTIMATE TOOLS  ·  DEBIAN (BETA)              ║"
-    echo "║              Transformación y Optimización Extrema               ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║              LINUX ULTIMATE TOOLS  ·  DEBIAN (BETA)              ║" "║              Transformación y Optimización Extrema               ║"
     echo -e "${NC}"
     local version
     version=$(os_release_value VERSION_ID)
@@ -338,9 +357,7 @@ system_update_menu() {
     while true; do
         clear
         echo -e "${GREEN}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🔄 ACTUALIZAR SISTEMA                         ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🔄 ACTUALIZAR SISTEMA                         ║"
         echo -e "${NC}"
         echo -e "${GREEN}🐧 Sistema: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
         echo -e "  ${GREEN}1)${NC} 🔄 Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)"
@@ -360,9 +377,7 @@ system_update_menu() {
 release_upgrade_header() {
     clear
     echo -e "${GREEN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    ⬆️  SUBIR DE VERSIÓN                           ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    ⬆️  SUBIR DE VERSIÓN                           ║"
     echo -e "${NC}"
     echo -e "${GREEN}🐧 Versión actual: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
 }
@@ -1300,9 +1315,7 @@ system_app_pkgs() {
 select_apps_to_remove() {
     clear
     echo -e "${CYAN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🚮 ELIMINAR APLICACIONES                      ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🚮 ELIMINAR APLICACIONES                      ║"
     echo -e "${NC}"
 
     echo -e "${CYAN}🖥️ Apps de ${FLAVOR_NAME} (${DESKTOP_NAME}) y comunes a todas las distribuciones${NC}\n"
@@ -1571,9 +1584,7 @@ debian_backports_enabled() {
 configure_system() {
     clear
     echo -e "${GREEN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔩 CONFIGURAR SISTEMA                         ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔩 CONFIGURAR SISTEMA                         ║"
     echo -e "${NC}"
     echo -e "${CYAN}🐧 $(os_release_value PRETTY_NAME)${NC}"
 
@@ -1638,9 +1649,7 @@ optimize_gpu_menu() {
     while true; do
         clear
         echo -e "${PURPLE}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🎮 OPTIMIZACIÓN DE GPU                        ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🎮 OPTIMIZACIÓN DE GPU                        ║"
         echo -e "${NC}"
 
         echo -e "\n${PURPLE}🎮 Selecciona tu tarjeta gráfica:${NC}\n"
@@ -1692,9 +1701,7 @@ kernel_headers_pkg() {
 optimize_nvidia() {
     clear
     echo -e "${PURPLE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🟢 OPTIMIZACIÓN NVIDIA                        ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🟢 OPTIMIZACIÓN NVIDIA                        ║"
     echo -e "${NC}\n"
 
     if command -v nvidia-smi &> /dev/null && nvidia-smi &> /dev/null; then
@@ -1737,9 +1744,7 @@ install_nvidia_driver() {
 optimize_amd() {
     clear
     echo -e "${PURPLE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔴 OPTIMIZACIÓN AMD                           ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔴 OPTIMIZACIÓN AMD                           ║"
     echo -e "${NC}\n"
 
     # El firmware de las Radeon modernas está en non-free-firmware: sin él la pantalla va sin aceleración
@@ -1757,9 +1762,7 @@ optimize_amd() {
 optimize_intel() {
     clear
     echo -e "${PURPLE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔵 OPTIMIZACIÓN INTEL                         ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔵 OPTIMIZACIÓN INTEL                         ║"
     echo -e "${NC}\n"
 
     apt_update
@@ -1836,9 +1839,7 @@ optimize_kernel_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🐧 OPTIMIZACIÓN DEL KERNEL                    ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🐧 OPTIMIZACIÓN DEL KERNEL                    ║"
         echo -e "${NC}"
 
         echo -e "${BLUE}🐧 Kernel en uso: ${BOLD}$(uname -r)${NC}"
@@ -1886,9 +1887,7 @@ official_kernel_versions() {
 debian_official_kernel() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🐧 KERNEL OFICIAL DE DEBIAN                   ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🐧 KERNEL OFICIAL DE DEBIAN                   ║"
     echo -e "${NC}\n"
     local arch codename target
     arch=$(dpkg --print-architecture)
@@ -1931,9 +1930,7 @@ debian_official_kernel() {
 debian_backports_kernel() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🐧 KERNEL DE BACKPORTS                        ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🐧 KERNEL DE BACKPORTS                        ║"
     echo -e "${NC}\n"
     echo -e "${BLUE}Sirve para hardware muy nuevo (GPU, Wi-Fi, portátiles recientes). Lo prepara Debian${NC}"
     echo -e "${BLUE}y está firmado: funciona con Secure Boot. El kernel actual queda como respaldo.${NC}\n"
@@ -1974,9 +1971,7 @@ LIQUORIX_LIST="/etc/apt/sources.list.d/liquorix.list"
 install_liquorix_kernel() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🐧 KERNEL LIQUORIX                            ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🐧 KERNEL LIQUORIX                            ║"
     echo -e "${NC}\n"
 
     check_custom_kernel_requirements || return 1
@@ -2504,9 +2499,7 @@ finish_custom_kernel() {
 install_xanmod_kernel() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🐧 KERNEL XANMOD                              ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🐧 KERNEL XANMOD                              ║"
     echo -e "${NC}\n"
 
     check_custom_kernel_requirements || return 1
@@ -2595,9 +2588,7 @@ enable_trim() {
 advanced_kernel_tweaks() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔧 AJUSTES AVANZADOS                          ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔧 AJUSTES AVANZADOS                          ║"
     echo -e "${NC}\n"
 
     echo -e "${YELLOW}⚠ ADVERTENCIA: Estos ajustes pueden afectar la seguridad${NC}\n"
@@ -2795,9 +2786,7 @@ optimize_ram_menu() {
     while true; do
         clear
         echo -e "${YELLOW}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    💾 MEMORIA RAM Y SWAP                         ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    💾 MEMORIA RAM Y SWAP                         ║"
         echo -e "${NC}"
         ram=$(free -m | awk '/^Mem:/ {printf "%.1f", $2 / 1024}')
         echo -e "${YELLOW}📊 RAM: ${ram} GB · Swap: $(swap_summary) · swappiness=$(cat /proc/sys/vm/swappiness)${NC}\n"
@@ -3011,9 +3000,7 @@ release_upgrade() {
 system_update() {
     clear
     echo -e "${GREEN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔄 ACTUALIZAR SISTEMA                         ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔄 ACTUALIZAR SISTEMA                         ║"
     echo -e "${NC}"
 
     echo -e "\n${GREEN}📋 Se ejecutará:${NC}"
@@ -3195,9 +3182,7 @@ desktop_theme_menu() {
     while true; do
         clear
         echo -e "${PURPLE}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                🎨 TEMA DEL ESCRITORIO: TOKYO NIGHT               ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                🎨 TEMA DEL ESCRITORIO: TOKYO NIGHT               ║"
         echo -e "${NC}"
         case $DESKTOP in
             kde) echo -e "Para ${BOLD}KDE Plasma${NC}: colores (ventanas, panel y apps GTK), íconos Papirus-Dark,"
@@ -4103,9 +4088,7 @@ peripherals_menu() {
     while true; do
         clear
         echo -e "${CYAN}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║           🔌 PERIFÉRICOS: DETECTAR E INSTALAR                    ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║           🔌 PERIFÉRICOS: DETECTAR E INSTALAR                    ║"
         echo -e "${NC}"
         periph_summary
         echo -e "\n  ${CYAN}1)${NC} ✨ Preparar todo lo detectado"
@@ -4217,9 +4200,7 @@ install_custom_software() {
     fi
     clear
     echo -e "${CYAN}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    💻 ALACRITTY Y TEMA TOKYO NIGHT               ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    💻 ALACRITTY Y TEMA TOKYO NIGHT               ║"
     echo -e "${NC}"
 
     echo -e "\n${CYAN}✨ Alacritty es una terminal moderna que usa la GPU para renderizar${NC}\n"
@@ -5209,9 +5190,7 @@ install_torbrowser_launcher() { install_tor; }
 select_optional_software() {
     clear
     echo -e "${BLUE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    📦 SOFTWARE OPCIONAL                          ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    📦 SOFTWARE OPCIONAL                          ║"
     echo -e "${NC}"
 
     local software=(
@@ -5744,9 +5723,7 @@ restore_theme() {
 revert_changes() {
     clear
     echo -e "${RED}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                ⏪ REVERTIR A LA INSTALACIÓN ORIGINAL             ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                ⏪ REVERTIR A LA INSTALACIÓN ORIGINAL             ║"
     echo -e "${NC}"
     echo -e "${CYAN}🐧 Detectado: ${FLAVOR_NAME} (${DESKTOP_NAME})${NC}"
 
@@ -6110,9 +6087,7 @@ grub_repair_menu() {
 
         clear
         echo -e "${PURPLE}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🔧 ARRANQUE: GRUB Y EFI                       ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🔧 ARRANQUE: GRUB Y EFI                       ║"
         echo -e "${NC}"
 
         # Qué se detectó: así se entiende por qué hay opciones que no aparecen
@@ -6347,13 +6322,13 @@ grub_reinstall_to_disk() {
 grub_guide_header() {
     clear
     echo -e "${PURPLE}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
     # Relleno según el ancho en pantalla: cada título empieza con un emoji, que ocupa 2 columnas
     local LC_ALL=C.UTF-8   # para contar letras y no bytes, sea cual sea el idioma del sistema
     local pad=$(( 46 - ${#1} - 1 ))
     [ "$pad" -lt 0 ] && pad=0
-    printf "║                    %s%*s║\n" "$1" "$pad" ""
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    local line
+    printf -v line "║                    %s%*s║" "$1" "$pad" ""
+    box_title "$line"
     echo -e "${NC}"
 }
 
@@ -8380,9 +8355,7 @@ EXPL
 shutdown_menu() {
     clear
     echo -e "${YELLOW}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════╗"
-    echo "║                    🔌 APAGAR / REINICIAR SISTEMA                 ║"
-    echo "╚══════════════════════════════════════════════════════════════════╝"
+    box_title "║                    🔌 APAGAR / REINICIAR SISTEMA                 ║"
     echo -e "${NC}"
 
     echo -e "\n${YELLOW}📋 Opciones:${NC}\n"
@@ -8632,9 +8605,7 @@ remove_shortcuts_menu() {
     while true; do
         clear
         echo -e "${CYAN}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🧹 QUITAR ACCESOS DIRECTOS                    ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🧹 QUITAR ACCESOS DIRECTOS                    ║"
         echo -e "${NC}"
 
         echo -e "\n${CYAN}📋 Opciones:${NC}\n"
@@ -8870,9 +8841,7 @@ network_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🌐 RED, DNS Y DRIVERS                         ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🌐 RED, DNS Y DRIVERS                         ║"
         echo -e "${NC}"
 
         echo -e "${BLUE}🌐 DNS actual: ${BOLD}$(current_dns)${NC}"
@@ -9387,9 +9356,7 @@ power_menu() {
     while true; do
         clear
         echo -e "${YELLOW}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🔋 ENERGÍA Y RENDIMIENTO                      ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🔋 ENERGÍA Y RENDIMIENTO                      ║"
         echo -e "${NC}"
 
         echo -e "${YELLOW}⚡ Perfil actual: ${BOLD}$(current_power_profile)${NC}"
@@ -9685,9 +9652,7 @@ undo_menu() {
     while true; do
         clear
         echo -e "${RED}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🩹 DESHACER OPTIMIZACIONES                    ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🩹 DESHACER OPTIMIZACIONES                    ║"
         echo -e "${NC}"
 
         echo -e "  ${RED} 1)${NC} 📦 Ver y quitar PROGRAMAS instalados por el script"
@@ -10469,9 +10434,7 @@ security_menu() {
     while true; do
         clear
         echo -e "${CYAN}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    🔒 AUDITORÍA DE SEGURIDAD                     ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    🔒 AUDITORÍA DE SEGURIDAD                     ║"
         echo -e "${NC}"
         echo -e "${CYAN}🔍 Revisar:${NC}"
         echo -e "  ${CYAN}1)${NC} Revisar la seguridad con Lynis (puntaje y consejos; solo mira, no cambia nada)"
@@ -10670,9 +10633,7 @@ sysinfo_menu() {
     while true; do
         clear
         echo -e "${CYAN}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║                    📊 INFORMACIÓN DEL SISTEMA                    ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║                    📊 INFORMACIÓN DEL SISTEMA                    ║"
         echo -e "${NC}"
         echo -e "${CYAN}👀 Vistas rápidas:${NC}"
         echo -e "  ${CYAN} 1)${NC} Resumen rápido (sin internet ni instalar nada)"
@@ -11665,9 +11626,7 @@ create_usb_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║       💿 DESCARGAR SISTEMAS Y CREAR USB DE INSTALACIÓN           ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║       💿 DESCARGAR SISTEMAS Y CREAR USB DE INSTALACIÓN           ║"
         echo -e "${NC}"
         echo -e "Descarga la imagen (ISO) oficial de más de 40 sistemas, verificada, y grábala en un pendrive"
         echo -e "para instalarla o probarla en cualquier PC. También sirve para solo descargarla."
@@ -12314,9 +12273,7 @@ ventoy_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        echo "╔══════════════════════════════════════════════════════════════════╗"
-        echo "║        🧰 VENTOY: VARIOS SISTEMAS EN UN SOLO PENDRIVE            ║"
-        echo "╚══════════════════════════════════════════════════════════════════╝"
+        box_title "║        🧰 VENTOY: VARIOS SISTEMAS EN UN SOLO PENDRIVE            ║"
         echo -e "${NC}"
         echo -e "Ventoy se instala una vez en el pendrive. Después los sistemas se copian como archivos y,"
         echo -e "al arrancar, eliges cuál probar o instalar. Puede guardar los cambios del live (persistencia)."
