@@ -1,1 +1,3 @@
 registros/
+# Paquetes de prueba de empaquetado/subir-ppa.sh --probar
+*.deb

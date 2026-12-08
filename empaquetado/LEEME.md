@@ -42,13 +42,13 @@ bash empaquetado/subir-ppa.sh --probar    # opcional: arma el .deb para probarlo
 bash empaquetado/subir-ppa.sh             # sube para Ubuntu 22.04, 24.04 y 26.04
 ```
 
-Pregunta tu usuario de Launchpad (o pásalo con `PPA=ppa:usuario/linux-ultimate-tools`). Launchpad arma los paquetes
+Sube a `ppa:theonex/linux-ultimate-tools` (otro PPA: `PPA=ppa:usuario/nombre`) y firma con tu clave GPG. Launchpad arma los paquetes
 en unos minutos y avisa por correo. Si una subida falla y hay que repetir la misma versión: `REV=2`.
 
 Quien lo instala:
 
 ```bash
-sudo add-apt-repository ppa:TU_USUARIO/linux-ultimate-tools
+sudo add-apt-repository ppa:theonex/linux-ultimate-tools
 sudo apt install linux-ultimate-tools
 ```
 

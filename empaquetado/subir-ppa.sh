@@ -3,15 +3,16 @@
 # Sube Linux Ultimate Tools a tu PPA de Launchpad: un paquete por cada versión de Ubuntu.
 # Se corre en tu PC (firma con tu clave GPG, que es la que Launchpad tiene registrada).
 #
-#   bash empaquetado/subir-ppa.sh            arma, firma y sube a ppa:TU_USUARIO/linux-ultimate-tools
-#   bash empaquetado/subir-ppa.sh --probar   solo arma el .deb, sin firmar ni subir, para probarlo con
-#                                            sudo apt install ./linux-ultimate-tools_*.deb
+#   bash empaquetado/subir-ppa.sh            arma, firma y sube a ppa:theonex/linux-ultimate-tools
+#   bash empaquetado/subir-ppa.sh --probar   solo arma el .deb (queda en esta carpeta), sin firmar ni subir,
+#                                            para probarlo con  sudo apt install ./linux-ultimate-tools_*.deb
 #
 # Se puede cambiar con variables:
-#   PPA="ppa:usuario/nombre"   el PPA (si no, pregunta tu usuario de Launchpad)
+#   PPA="ppa:usuario/nombre"   otro PPA (el de siempre: ppa:theonex/linux-ultimate-tools)
 #   SERIES="jammy noble resolute"   las versiones de Ubuntu (22.04, 24.04, 26.04)
 #   REV=2                      si vuelves a subir la misma versión (Launchpad no acepta repetir número)
-#   DEBFULLNAME / DEBEMAIL     nombre y correo de la clave (si no, los de git config)
+#   DEBFULLNAME / DEBEMAIL     nombre y correo de la clave (si no, los de git config; y si ese correo no
+#                              tiene clave, la clave GPG que haya en esta PC)
 #
 # Necesita: sudo apt install devscripts debhelper dput gnupg
 # ============================================================
@@ -69,23 +70,32 @@ if $probar; then
     entrada "$salida/src" "$version~local1" "$(lsb_release -cs 2>/dev/null || echo unstable)" "Linux Ultimate Tools $version (prueba local)."
     (cd "$salida/src" && dpkg-buildpackage -b -us -uc > "$salida/armado.log" 2>&1) || {
         echo "❌ No se pudo armar: mira $salida/armado.log"; exit 1; }
-    deb=$(ls "$salida"/linux-ultimate-tools_*_all.deb)
-    echo "✓ Listo: $deb"
+    # Queda en la carpeta del proyecto (git no lo sube); en /tmp apt avisa que no lo puede leer
+    rm -f ./linux-ultimate-tools_*_all.deb
+    cp "$salida"/linux-ultimate-tools_*_all.deb .
+    deb=$(ls ./linux-ultimate-tools_*_all.deb)
+    rm -rf "$salida"
+    echo "✓ Listo: $PWD/${deb#./}"
     echo "  Para probarlo:  sudo apt install $deb"
     echo "  y después:      linux-ultimate-tools   (o búscalo en el menú de aplicaciones)"
     exit 0
 fi
 
+# Si el correo de git no tiene clave pero hay una sola clave en esta PC, se usa esa
+if ! gpg --list-secret-keys "$correo" > /dev/null 2>&1; then
+    mapfile -t claves < <(gpg --list-secret-keys --with-colons 2>/dev/null | awk -F: '$1 == "uid" { if (match($10, /<[^>]+>/)) print substr($10, RSTART + 1, RLENGTH - 2) }' | sort -u)
+    if [ ${#claves[@]} -eq 1 ]; then
+        echo "ℹ $correo no tiene clave GPG: se firma con la de ${claves[0]}"
+        correo="${claves[0]}"
+    fi
+fi
 if ! gpg --list-secret-keys "$correo" > /dev/null 2>&1; then
     echo "❌ No hay una clave GPG para $correo en esta PC."
+    [ ${#claves[@]} -gt 1 ] && echo "   Hay varias claves: elige el correo con  DEBEMAIL=\"correo@de.la.clave\""
     echo "   Créala con  gpg --full-generate-key  y súbela a Launchpad (mira empaquetado/LEEME.md)"
     exit 1
 fi
-if [ -z "${PPA:-}" ]; then
-    read -r -p "Tu usuario de Launchpad (lo que va después de launchpad.net/~): " usuario
-    [ -n "$usuario" ] || exit 1
-    PPA="ppa:$usuario/linux-ultimate-tools"
-fi
+PPA="${PPA:-ppa:theonex/linux-ultimate-tools}"
 
 read -r -a series <<< "${SERIES:-jammy noble resolute}"
 echo "⬆ Se sube la $version a $PPA para: ${series[*]}"
