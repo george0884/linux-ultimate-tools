@@ -35,12 +35,23 @@ bash armar.sh --comprobar
 version=$(sed -n 's/^UT_VERSION="\(.*\)"$/\1/p' partes/comun.sh)
 nombre="${DEBFULLNAME:-$(git config user.name || true)}"
 correo="${DEBEMAIL:-$(git config user.email || true)}"
+# En una PC o servidor sin nombre ni correo en git: se usan los de la única clave GPG que haya
+if [ -z "$nombre" ] || [ -z "$correo" ]; then
+    mapfile -t uids < <(gpg --list-secret-keys --with-colons 2>/dev/null | awk -F: '$1 == "uid" { print $10 }' | sort -u)
+    if [ ${#uids[@]} -eq 1 ]; then
+        [ -n "$nombre" ] || nombre=$(sed 's/ *[(<].*//' <<< "${uids[0]}")
+        [ -n "$correo" ] || correo=$(sed -n 's/.*<\([^>]*\)>.*/\1/p' <<< "${uids[0]}")
+        echo "ℹ Sin nombre o correo en git: se usan los de tu clave GPG ($nombre <$correo>)"
+    fi
+fi
 if [ -z "$nombre" ] || [ -z "$correo" ]; then
     echo "❌ Falta tu nombre o correo: ponlos con DEBFULLNAME=\"...\" DEBEMAIL=\"...\" (los de tu clave GPG)"
     exit 1
 fi
 
-salida=$(mktemp -d)
+# Se arma en ~/.cache y no en /tmp: en muchos servidores /tmp no deja ejecutar (noexec) y debian/rules no corre
+mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}"
+salida=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/linux-ultimate-tools-paquete.XXXXXX")
 
 # Copia limpia del proyecto (lo que está en git, con tus cambios sin confirmar incluidos)
 copiar() {
@@ -113,5 +124,6 @@ for serie in "${series[@]}"; do
     dput "$PPA" "$salida/linux-ultimate-tools_${v}_source.changes"
 done
 echo ""
+rm -rf "$salida"
 echo "✓ Subido. Launchpad lo arma en unos minutos y te avisa por correo."
 echo "  Míralo en https://launchpad.net/~${PPA#ppa:}" | sed 's|/linux-ultimate-tools$|/+archive/ubuntu/linux-ultimate-tools|'
