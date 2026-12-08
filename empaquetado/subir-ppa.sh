@@ -49,7 +49,9 @@ if [ -z "$nombre" ] || [ -z "$correo" ]; then
     exit 1
 fi
 
-salida=$(mktemp -d)
+# Se arma en ~/.cache y no en /tmp: en muchos servidores /tmp no deja ejecutar (noexec) y debian/rules no corre
+mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}"
+salida=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/linux-ultimate-tools-paquete.XXXXXX")
 
 # Copia limpia del proyecto (lo que está en git, con tus cambios sin confirmar incluidos)
 copiar() {
@@ -122,5 +124,6 @@ for serie in "${series[@]}"; do
     dput "$PPA" "$salida/linux-ultimate-tools_${v}_source.changes"
 done
 echo ""
+rm -rf "$salida"
 echo "✓ Subido. Launchpad lo arma en unos minutos y te avisa por correo."
 echo "  Míralo en https://launchpad.net/~${PPA#ppa:}" | sed 's|/linux-ultimate-tools$|/+archive/ubuntu/linux-ultimate-tools|'
