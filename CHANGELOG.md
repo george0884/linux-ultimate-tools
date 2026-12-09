@@ -77,6 +77,8 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
   instala en Debian 12, Debian 13 y Ubuntu 24.04 limpios para probarlo y recién después lo publica.
 - **Publicar una versión es un botón** (*Actions → Publicar versión*): crea la etiqueta y el Release de GitHub con
   las notas del CHANGELOG y los tres scripts, y publica el repositorio de Debian.
+- **Dependabot** mantiene al día las acciones de GitHub que usan las revisiones: cada lunes abre un PR si hay
+  versiones nuevas (las que había usaban Node 20, que GitHub retira).
 - **Se retira el paquete del AUR** (`PKGBUILD` y `subir-aur.sh`): el AUR no acepta cuentas nuevas por el spam. En
   Arch se usa el script, o `sudo make install` para tenerlo como programa.
 
