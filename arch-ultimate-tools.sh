@@ -11879,11 +11879,22 @@ update_check() {
     fi
     echo -ne "\033[2K"
     remote=$(sed -n 's/^UT_VERSION="\(.*\)"$/\1/p' "$tmp/$name" | head -n1)
-    if [ -z "$remote" ] || ! update_version_newer "$remote" "$UT_VERSION"; then
+    # En un Live USB (sistema que no arranca) se usa siempre lo último de main, aunque la versión sea la misma:
+    # ahí no hay git y los arreglos del arranque se necesitan apenas están
+    local live_new=false
+    if [ -n "$remote" ] && ! update_version_newer "$remote" "$UT_VERSION" && declare -F is_live_session > /dev/null \
+        && is_live_session && ! cmp -s "$tmp/$name" "$self"; then
+        live_new=true
+    fi
+    if ! $live_new && { [ -z "$remote" ] || ! update_version_newer "$remote" "$UT_VERSION"; }; then
         rm -f "$tmp/$name"; rmdir "$tmp"
         return 0
     fi
-    echo -e "${GREEN}${BOLD}⬆ Hay una versión nueva: ${remote}${NC} ${GREEN}(tienes ${UT_VERSION})${NC}"
+    if $live_new; then
+        echo -e "${GREEN}${BOLD}⬆ Live USB: hay cambios nuevos del script en el repositorio${NC} ${GREEN}(se usa siempre lo último)${NC}"
+    else
+        echo -e "${GREEN}${BOLD}⬆ Hay una versión nueva: ${remote}${NC} ${GREEN}(tienes ${UT_VERSION})${NC}"
+    fi
     # Qué cambió: los títulos y cambios de las versiones nuevas, del registro de cambios
     curl -fsSL --connect-timeout 4 -m 15 "$base/CHANGELOG.md" 2>/dev/null | awk -v old="$UT_VERSION" '
         /^## \[/ { v = $2; gsub(/[][]/, "", v); if (v == old) exit; f = 1; print "  " $0; next }
@@ -11895,7 +11906,7 @@ update_check() {
         return 0
     fi
     # Copia hecha con git clone: se actualiza toda la copia con git pull (no solo este archivo)
-    if [ -d "$here/.git" ]; then
+    if [ -d "$here/.git" ] && command -v git &> /dev/null; then
         rm -f "$tmp/$name"; rmdir "$tmp"
         update_with_git "$here" "$self" "$remote"
         return 0

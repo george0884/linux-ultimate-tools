@@ -112,6 +112,9 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 - **Arranque detallado (verbose): restaurar funciona aunque falte la nota del script.** Por ejemplo, desde un Live
   USB, o si la nota se perdió: antes «restaurar la pantalla de carga» no veía el cambio y no lo deshacía. Ahora se
   reconoce por su archivo en `/etc/default/grub.d` y se borra.
+- **En un Live USB, el script usa siempre lo último**: al iniciar compara con `main` y, si cambió, lo baja, lo
+  comprueba con SHA256SUMS y se vuelve a abrir, aunque la versión sea la misma. En el Live no hay `git`, así que
+  una copia de `git clone` ahí se actualiza bajando el archivo. Fuera del Live no cambia nada.
 
 ## [3.17.1] — 2026-12-09
 
