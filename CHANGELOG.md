@@ -72,6 +72,9 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
 
+- **`subir-ppa.sh` con varias claves GPG**: si el correo de git no tiene clave, muestra las claves de la PC y se
+  elige con un número (antes había que escribir `DEBEMAIL="..."`).
+
 ## [3.18.0] — 2026-12-09
 
 **Rescate del arranque desde un Live USB, repositorio apt para Debian y actualización de lo instalado por fuera.**

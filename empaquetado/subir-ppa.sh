@@ -98,6 +98,17 @@ if ! gpg --list-secret-keys "$correo" > /dev/null 2>&1; then
     if [ ${#claves[@]} -eq 1 ]; then
         echo "ℹ $correo no tiene clave GPG: se firma con la de ${claves[0]}"
         correo="${claves[0]}"
+    elif [ ${#claves[@]} -gt 1 ] && [ -t 0 ]; then
+        # Varias claves: se elige con un número (la que Launchpad tiene registrada)
+        echo "ℹ $correo no tiene clave GPG. Hay varias claves en esta PC: ¿con cuál firmo?"
+        echo "  (la que tienes registrada en Launchpad: launchpad.net/~theonex/+editpgpkeys)"
+        for i in "${!claves[@]}"; do
+            echo "   $((i + 1))) ${claves[$i]}"
+        done
+        read -r -p "Número: " elegida
+        if [[ "$elegida" =~ ^[0-9]+$ ]] && [ "$elegida" -ge 1 ] && [ "$elegida" -le ${#claves[@]} ]; then
+            correo="${claves[$((elegida - 1))]}"
+        fi
     fi
 fi
 if ! gpg --list-secret-keys "$correo" > /dev/null 2>&1; then
