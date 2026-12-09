@@ -72,6 +72,10 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
 
+## [3.18.0] — 2026-12-09
+
+**Rescate del arranque desde un Live USB, repositorio apt para Debian y actualización de lo instalado por fuera.**
+
 - **Repositorio apt para Debian** en GitHub Pages (`george0884.github.io/linux-ultimate-tools`): el paquete
   `linux-ultimate-tools` se instala y se actualiza con apt, como el PPA en Ubuntu. GitHub lo arma, lo firma, lo
   instala en Debian 12, Debian 13 y Ubuntu 24.04 limpios para probarlo y recién después lo publica.
