@@ -1979,7 +1979,7 @@ system_update() {
     echo -e "  • sudo apt autoremove -y"
     echo -e "  • sudo apt autoclean -y"
     echo -e "  • flatpak update (si está instalado)"
-    echo -e "  • Proton-GE nuevo; SeaMonkey, Android Studio, tema GTK y kernels de kernel.org, si están"
+    echo -e "  • Proton-GE y SysMonitorPro nuevos; SeaMonkey, Android Studio, tema GTK y kernels de kernel.org, si están"
     echo -e "  ${CYAN}(los Snap se actualizan solos: snapd los revisa varias veces por día)${NC}"
     echo ""
 

@@ -1554,7 +1554,7 @@ system_update() {
     echo -e "  • sudo apt autoremove --purge -y (también los kernels viejos)"
     echo -e "  • sudo apt autoclean -y"
     echo -e "  • flatpak update (si está instalado)"
-    echo -e "  • Proton-GE nuevo, y SeaMonkey, Android Studio y el tema GTK, si están"
+    echo -e "  • Proton-GE y SysMonitorPro nuevos, y SeaMonkey, Android Studio y el tema GTK, si están"
     echo ""
 
     if ! confirm "${GREEN}¿Actualizar el sistema?${NC}"; then

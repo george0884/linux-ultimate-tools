@@ -1600,10 +1600,10 @@ remove_docker() {
 #@@ update_external_programs
 
 # Opción 1: lo que el script instaló por fuera de los repositorios no lo actualiza el gestor de paquetes.
-# Proton-GE se baja nuevo si salió otro; SeaMonkey y Android Studio (en /opt) quedan a nombre del usuario
+# Proton-GE y SysMonitorPro se bajan nuevos si cambiaron; SeaMonkey y Android Studio (en /opt) quedan a nombre del usuario
 # para que se actualicen solos desde su propio menú; del tema GTK y de los kernels de kernel.org se avisa.
 update_external_programs() {
-    local d name how me any=false remote known series ver best k
+    local d name how me any=false remote known series ver best k tmp
     local -a ks MAINLINE_ALL
     me="$(id -un):$(id -gn)"
     if [ -n "$(ls -d "$(steam_dir)"/compatibilitytools.d/GE-Proton* 2>/dev/null)" ]; then
@@ -1626,6 +1626,22 @@ update_external_programs() {
             echo -e "  ${GREEN}✓ $name: se actualiza solo desde su menú ($how)${NC}"
         fi
     done
+    # SysMonitorPro: se baja de su repositorio y se reemplaza si cambió
+    if sysmon_installed; then
+        any=true
+        tmp=$(mktemp -d)
+        if ! sysmon_download "$tmp/sysmonitorpro.py"; then
+            echo -e "  ${YELLOW}ℹ SysMonitorPro: no se pudo consultar su repositorio${NC}"
+        elif cmp -s "$tmp/sysmonitorpro.py" "$SYSMON_DIR/sysmonitorpro.py"; then
+            echo -e "  ${GREEN}✓ SysMonitorPro al día${NC}"
+        elif sudo install -Dm644 "$tmp/sysmonitorpro.py" "$SYSMON_DIR/sysmonitorpro.py"; then
+            date '+%Y-%m-%d %H:%M' > "$STATE_DIR/sysmonitorpro.txt"
+            echo -e "  ${GREEN}✓ SysMonitorPro actualizado${NC}"
+        else
+            log_warning "No se pudo actualizar SysMonitorPro"
+        fi
+        rm -rf -- "$tmp"
+    fi
     # Tema GTK Tokyo Night (GNOME): se compara con el último commit de su repositorio
     if [ -d "$HOME/.themes/$TOKYO_GTK_NAME" ] && command -v git &> /dev/null; then
         any=true
