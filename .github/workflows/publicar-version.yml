@@ -87,7 +87,7 @@ jobs:
           fi
       - name: Herramientas
         if: steps.clave.outputs.hay == 'true'
-        run: for i in 1 2 3; do pacman -Syu --noconfirm --needed base-devel git openssh > /dev/null && exit 0; sleep 20; done; exit 1
+        run: for i in 1 2 3; do pacman -Syu --noconfirm --needed base-devel git openssh sudo curl hicolor-icon-theme > /dev/null && exit 0; sleep 20; done; exit 1
       - uses: actions/checkout@v4
         if: steps.clave.outputs.hay == 'true'
       - name: PKGBUILD con la versión y la suma del Release

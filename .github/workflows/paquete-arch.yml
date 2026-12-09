@@ -22,7 +22,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Herramientas
-        run: for i in 1 2 3; do pacman -Syu --noconfirm --needed base-devel git namcap > /dev/null && exit 0; sleep 20; done; exit 1
+        run: for i in 1 2 3; do pacman -Syu --noconfirm --needed base-devel git namcap sudo curl hicolor-icon-theme > /dev/null && exit 0; sleep 20; done; exit 1
       - uses: actions/checkout@v4
       - name: Armar con makepkg (como lo hace el AUR, pero con el código de este commit)
         run: |
