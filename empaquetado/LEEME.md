@@ -1,7 +1,7 @@
 # Paquetes de Linux Ultimate Tools
 
-Cómo se publica Linux Ultimate Tools como paquete: en un **PPA de Launchpad** (Ubuntu y derivadas) y en el **AUR**
-(Arch y derivadas). Quien solo usa el programa no necesita nada de esto.
+Cómo se publica Linux Ultimate Tools como paquete: en un **PPA de Launchpad** (Ubuntu y derivadas), en un
+**repositorio apt en GitHub Pages** (Debian y derivadas) y en el **AUR** (Arch y derivadas). Quien solo usa el programa no necesita nada de esto.
 
 | Archivo | Para qué |
 |---|---|
@@ -12,6 +12,7 @@ Cómo se publica Linux Ultimate Tools como paquete: en un **PPA de Launchpad** (
 | `../debian/` | El paquete .deb |
 | `arch/PKGBUILD` | El paquete del AUR |
 | `subir-ppa.sh` | Arma, firma y sube al PPA |
+| `armar-repo-debian.sh` | Arma el repositorio apt de Debian (lo usa GitHub para publicarlo en Pages) |
 | `subir-aur.sh` | Publica en el AUR |
 
 ## Ubuntu: PPA en Launchpad (una sola vez)
@@ -53,7 +54,42 @@ sudo apt install linux-ultimate-tools
 ```
 
 Sirve también en KDE neon, Linux Mint, Pop!_OS y demás derivadas de Ubuntu. En **Debian** los PPA no se recomiendan
-(los paquetes se arman para Ubuntu); ahí sigue el script suelto, o el .deb de `--probar`.
+(los paquetes se arman para Ubuntu): para Debian está el repositorio apt de abajo.
+
+## Debian: repositorio apt en GitHub Pages (una sola vez)
+
+GitHub arma el .deb, el repositorio firmado y lo publica solo
+([`repo-debian.yml`](../.github/workflows/repo-debian.yml) con
+[`armar-repo-debian.sh`](armar-repo-debian.sh)). Antes hay que darle una clave para firmar y activar Pages:
+
+1. **Crear la clave del repositorio** (en tu PC o servidor; es solo para firmar el repositorio, distinta de la del PPA):
+
+   ```bash
+   gpg --batch --passphrase '' --quick-gen-key "Linux Ultimate Tools (repositorio apt) <george0884@users.noreply.github.com>" ed25519 sign never
+   gpg --list-keys --with-colons "repositorio apt" | awk -F: '$1 == "fpr" {print $10; exit}'   # su huella
+   gpg --armor --export-secret-keys "repositorio apt" | base64 -w0 > clave-repo.txt; echo
+   ```
+
+   Guarda una copia de la clave en un lugar seguro: si se pierde, hay que hacer otra y cada usuario tiene que
+   bajar la clave pública nueva.
+2. **Darle la clave a GitHub**: en el repositorio, *Settings → Secrets and variables → Actions → New repository
+   secret*, nombre `APT_GPG_KEY`, y como valor todo el contenido de `clave-repo.txt` (una sola línea). Después borra
+   ese archivo: `shred -u clave-repo.txt`.
+3. **Activar Pages**: *Settings → Pages → Build and deployment → Source: GitHub Actions*.
+4. **Publicar**: *Actions → Repositorio apt para Debian → Run workflow*. Desde ahí se publica solo cada vez que cambia
+   la versión en `main`.
+
+Arma, prueba (lo instala en Debian 12, Debian 13 y Ubuntu 24.04 limpios, abre el comando y lo quita) y recién
+después publica. Para armarlo en tu PC: `bash empaquetado/armar-repo-debian.sh` (sin firmar, para probar).
+
+Quien lo instala:
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.gpg | sudo tee /etc/apt/keyrings/linux-ultimate-tools.gpg > /dev/null
+curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.sources | sudo tee /etc/apt/sources.list.d/linux-ultimate-tools.sources > /dev/null
+sudo apt update && sudo apt install linux-ultimate-tools
+```
 
 ## Arch: AUR (una sola vez)
 

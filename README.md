@@ -31,7 +31,7 @@ necesita. La primera vez muestra un [aviso](#aviso-del-primer-uso) con la licenc
 | Distribución | Instalación recomendada | Estado |
 |---|---|---|
 | [Ubuntu y derivadas](#ubuntu-y-derivadas) | Paquete del PPA | Estable |
-| [Debian y derivadas](#debian-y-derivadas) | Script | Beta |
+| [Debian y derivadas](#debian-y-derivadas) | Repositorio apt | Beta |
 | [Arch y derivadas](#arch-y-derivadas) | Script (AUR, pronto) | Beta |
 | [Fedora, openSUSE y otras](#fedora-opensuse-y-otras) | Script | Solo arranque y USB |
 
@@ -60,8 +60,23 @@ bash ubuntu-ultimate-tools.sh
 
 ### Debian y derivadas
 
-Debian 12 y 13 y sus derivadas: LMDE, MX Linux, Kali, GoldenDog... El PPA es solo para Ubuntu: en Debian se
-usa el script.
+Debian 12 y 13 y sus derivadas: LMDE, MX Linux, Kali, GoldenDog...
+
+**Con el repositorio apt (recomendado):**
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.gpg | sudo tee /etc/apt/keyrings/linux-ultimate-tools.gpg > /dev/null
+curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.sources | sudo tee /etc/apt/sources.list.d/linux-ultimate-tools.sources > /dev/null
+sudo apt update && sudo apt install linux-ultimate-tools
+linux-ultimate-tools
+```
+
+Igual que el PPA en Ubuntu: queda en el **menú de aplicaciones**, se actualiza con `sudo apt upgrade` y tiene ayuda con
+`man linux-ultimate-tools`. El repositorio está firmado y lo arma y prueba GitHub en Debian 12 y 13 limpios en cada
+versión ([página del repositorio](https://george0884.github.io/linux-ultimate-tools)).
+
+**Sin instalar:**
 
 ```bash
 wget https://raw.githubusercontent.com/george0884/linux-ultimate-tools/main/debian-ultimate-tools.sh
@@ -131,7 +146,7 @@ Todas abren el mismo programa y **comparten lo hecho**: un cambio hecho con una 
 
 | Cómo se abre | Necesita | Se actualiza | Conviene para |
 |---|---|---|---|
-| `linux-ultimate-tools` o el menú de aplicaciones (PPA o AUR) | `apt install` / `yay -S` | Con `apt upgrade` o `pacman -Syu` | Uso habitual |
+| `linux-ultimate-tools` o el menú de aplicaciones (PPA, repositorio de Debian o AUR) | `apt install` / `yay -S` | Con `apt upgrade` o `pacman -Syu` | Uso habitual |
 | `bash <distro>-ultimate-tools.sh` | Nada | Solo, desde GitHub (pregunta al abrirse) | Probarlo, usarlo una vez, llevarlo en un USB |
 | `./<distro>-ultimate-tools.sh` | `chmod +x *-ultimate-tools.sh` una vez | Solo, desde GitHub | Lo mismo, más corto de escribir |
 | `sh <distro>-ultimate-tools.sh` | Nada | Solo, desde GitHub | Funciona igual: se vuelve a abrir con `bash` |
