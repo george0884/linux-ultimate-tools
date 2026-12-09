@@ -1,0 +1,132 @@
+name: Publicar versión
+
+# Se corre a mano al cerrar una versión (Actions → Publicar versión → Run workflow), con el merge
+# de la versión nueva ya hecho en main (ver empaquetado/LEEME.md, «Cerrar una versión»):
+#   1. Crea la etiqueta vX.Y.Z y el Release de GitHub con las notas del CHANGELOG
+#   2. Publica el repositorio apt de Debian (corre «Repositorio apt para Debian»)
+#   3. Sube el paquete al AUR, si está el secreto AUR_SSH_KEY
+# El PPA de Ubuntu se sigue subiendo desde tu PC (bash empaquetado/subir-ppa.sh): firma con tu clave.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-version
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Etiqueta y Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versión y sus notas
+        id: version
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Se publica solo desde main"; exit 1; }
+          bash armar.sh --comprobar
+          version=$(sed -n 's/^UT_VERSION="\(.*\)"$/\1/p' partes/comun.sh)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # Las notas: la entrada de esta versión en CHANGELOG.md
+          awk -v v="$version" '
+            index($0, "## [" v "]") == 1 { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md > notas.md
+          [ -s notas.md ] || { echo "::error::No encontré la entrada de $version en CHANGELOG.md"; exit 1; }
+          {
+            echo
+            echo "---"
+            echo "**Instalar:** Ubuntu: \`sudo add-apt-repository ppa:theonex/linux-ultimate-tools\` ·"
+            echo "Debian: [repositorio apt](https://george0884.github.io/linux-ultimate-tools) ·"
+            echo "Arch: \`yay -S linux-ultimate-tools\` · o el script suelto de tu distribución (abajo)."
+          } >> notas.md
+      - name: Etiqueta y Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "ℹ El Release v$VERSION ya existe: no se toca"
+          else
+            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Linux Ultimate Tools $VERSION" \
+              --notes-file notas.md ubuntu-ultimate-tools.sh debian-ultimate-tools.sh arch-ultimate-tools.sh SHA256SUMS
+          fi
+          echo "### Release v$VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$VERSION" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publicar el repositorio de Debian
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run repo-debian.yml --ref main
+          echo "Se lanzó «Repositorio apt para Debian»: mira su avance en Actions" >> "$GITHUB_STEP_SUMMARY"
+
+  aur:
+    name: Subir al AUR
+    needs: release
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: ¿Hay clave del AUR?
+        id: clave
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+        run: |
+          if [ -z "$AUR_SSH_KEY" ]; then
+            echo "hay=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Sin el secreto AUR_SSH_KEY no se sube al AUR: hazlo desde tu PC con bash empaquetado/subir-aur.sh"
+          else
+            echo "hay=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Herramientas
+        if: steps.clave.outputs.hay == 'true'
+        run: for i in 1 2 3; do pacman -Syu --noconfirm --needed base-devel git openssh > /dev/null && exit 0; sleep 20; done; exit 1
+      - uses: actions/checkout@v4
+        if: steps.clave.outputs.hay == 'true'
+      - name: PKGBUILD con la versión y la suma del Release
+        if: steps.clave.outputs.hay == 'true'
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/v$VERSION.tar.gz"
+          useradd -m armador
+          install -d -o armador /tmp/paquete
+          for i in 1 2 3 4 5; do curl -fsSL -o /tmp/codigo.tar.gz "$url" && break; sleep 15; done
+          suma=$(sha256sum /tmp/codigo.tar.gz | cut -d' ' -f1)
+          sed -e "s/^pkgver=.*/pkgver=$VERSION/" -e "s/^pkgrel=.*/pkgrel=1/" -e "s/^sha256sums=.*/sha256sums=('$suma')/" \
+            empaquetado/arch/PKGBUILD > /tmp/paquete/PKGBUILD
+          chown -R armador /tmp/paquete
+          cd /tmp/paquete
+          # Se arma de verdad antes de subirlo: si no compila, no se sube
+          su armador -c "makepkg --noconfirm"
+          su armador -c "makepkg --printsrcinfo" > .SRCINFO
+      - name: Subir
+        if: steps.clave.outputs.hay == 'true'
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$AUR_SSH_KEY" > ~/.ssh/aur
+          chmod 600 ~/.ssh/aur
+          ssh-keyscan -t ed25519 aur.archlinux.org > ~/.ssh/known_hosts 2>/dev/null
+          echo "Clave del servidor del AUR: $(ssh-keygen -lf ~/.ssh/known_hosts)"
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/aur -o IdentitiesOnly=yes"
+          git clone -q ssh://aur@aur.archlinux.org/linux-ultimate-tools.git /tmp/aur
+          cp /tmp/paquete/PKGBUILD /tmp/paquete/.SRCINFO /tmp/aur/
+          cd /tmp/aur
+          git add PKGBUILD .SRCINFO
+          if git diff --cached --quiet; then
+            echo "ℹ El AUR ya tiene esta versión"
+            exit 0
+          fi
+          git -c user.name="Old The One Deluxe" -c user.email="george0884@users.noreply.github.com" commit -q -m "$VERSION-1"
+          git push -q origin HEAD:master
+          echo "### AUR: linux-ultimate-tools $VERSION-1 publicado" >> "$GITHUB_STEP_SUMMARY"

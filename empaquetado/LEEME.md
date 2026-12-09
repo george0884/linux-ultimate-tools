@@ -13,7 +13,9 @@ Cómo se publica Linux Ultimate Tools como paquete: en un **PPA de Launchpad** (
 | `arch/PKGBUILD` | El paquete del AUR |
 | `subir-ppa.sh` | Arma, firma y sube al PPA |
 | `armar-repo-debian.sh` | Arma el repositorio apt de Debian (lo usa GitHub para publicarlo en Pages) |
-| `subir-aur.sh` | Publica en el AUR |
+| `subir-aur.sh` | Publica en el AUR desde tu PC (lo normal es *Publicar versión*, en GitHub) |
+| `../.github/workflows/paquete-arch.yml` | Prueba el PKGBUILD en un Arch limpio (makepkg, namcap, instalar y quitar) |
+| `../.github/workflows/publicar-version.yml` | Al cerrar una versión: etiqueta, Release, Debian y AUR |
 
 ## Ubuntu: PPA en Launchpad (una sola vez)
 
@@ -99,21 +101,47 @@ Los cambios se juntan en `main` sin cambiar la versión, en la sección **«Sin 
 
 1. Un PR que pone la versión nueva en `partes/comun.sh` (`UT_VERSION` y su fecha), cambia «Sin publicar» por
    `## [versión] — fecha` y corre `bash armar.sh`.
-2. Después del merge: `git pull && bash empaquetado/subir-ppa.sh` (Ubuntu), *Actions → Repositorio apt para
-   Debian → Run workflow* (Debian) y `bash empaquetado/subir-aur.sh` (Arch).
+2. Después del merge, **un botón**: *Actions → Publicar versión → Run workflow*
+   ([`publicar-version.yml`](../.github/workflows/publicar-version.yml)). Hace solo:
+   - la **etiqueta** `vX.Y.Z` y el **Release** de GitHub, con las notas del CHANGELOG y los tres scripts;
+   - el **repositorio de Debian** (corre «Repositorio apt para Debian»);
+   - el **AUR**: arma el paquete en un Arch limpio y, si compila, lo sube (necesita el secreto `AUR_SSH_KEY`;
+     sin él, avisa y se sube desde tu PC con `bash empaquetado/subir-aur.sh`).
+3. **Ubuntu** desde tu PC (firma con tu clave de Launchpad): `git pull && bash empaquetado/subir-ppa.sh`.
 
 Los scripts bajados sueltos se actualizan solos al cambiar la versión, así que también les llega en ese momento.
 
 ## Arch: AUR (una sola vez)
 
 1. **Crear la cuenta** en <https://aur.archlinux.org/register>.
-2. **Clave SSH**: `ssh-keygen -t ed25519` y pega el contenido de `~/.ssh/id_ed25519.pub` en *My Account → SSH Public
-   Key* del AUR.
+2. **Clave SSH solo para el AUR** (así GitHub puede subir sin tocar tus otras claves):
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C "linux-ultimate-tools AUR" -f ~/.ssh/aur_linux_ultimate_tools
+   cat ~/.ssh/aur_linux_ultimate_tools.pub
+   ```
+
+   Pega la línea que muestra (`ssh-ed25519 ...`) en *My Account → SSH Public Key* del AUR.
+3. **Dársela a GitHub** para que suba solo al publicar una versión (con `gh`, o por la web en *Settings → Secrets
+   and variables → Actions*, nombre `AUR_SSH_KEY`, valor: todo el archivo, con sus líneas BEGIN y END):
+
+   ```bash
+   gh secret set AUR_SSH_KEY -R george0884/linux-ultimate-tools < ~/.ssh/aur_linux_ultimate_tools
+   ```
+
+   Para subir desde tu PC con `subir-aur.sh`, agrega en `~/.ssh/config`:
+
+   ```
+   Host aur.archlinux.org
+       User aur
+       IdentityFile ~/.ssh/aur_linux_ultimate_tools
+   ```
 
 ## Arch: subir una versión
 
-1. En GitHub, crea el **Release** de la versión con su etiqueta: *Releases → Draft a new release → tag `v3.14.0`*
-   (sobre `main`, ya con el merge hecho). El AUR baja el código de ahí.
+Lo hace *Publicar versión* (arriba). A mano, desde tu PC:
+
+1. La versión tiene que tener su **Release** en GitHub (lo crea *Publicar versión*): el AUR baja el código de ahí.
 2. En tu PC (sirve cualquier distribución):
 
    ```bash

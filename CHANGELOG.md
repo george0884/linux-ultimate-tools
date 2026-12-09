@@ -75,6 +75,9 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 - **Repositorio apt para Debian** en GitHub Pages (`george0884.github.io/linux-ultimate-tools`): el paquete
   `linux-ultimate-tools` se instala y se actualiza con apt, como el PPA en Ubuntu. GitHub lo arma, lo firma, lo
   instala en Debian 12, Debian 13 y Ubuntu 24.04 limpios para probarlo y recién después lo publica.
+- **Publicar una versión es un botón** (*Actions → Publicar versión*): crea la etiqueta y el Release de GitHub con
+  las notas del CHANGELOG, publica el repositorio de Debian y sube el paquete al **AUR** después de armarlo en un Arch
+  limpio. El PKGBUILD se prueba en cada PR que lo toca (makepkg, namcap, instalar y quitar).
 
 ## [3.17.1] — 2026-12-09
 

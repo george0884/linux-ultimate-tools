@@ -1,0 +1,60 @@
+name: Paquete de Arch (AUR)
+
+# Prueba el PKGBUILD del AUR en un Arch limpio: makepkg con el código de este commit, namcap,
+# instalarlo con pacman, abrir el comando y quitarlo. Corre en los PR que tocan el paquete.
+on:
+  pull_request:
+    paths:
+      - empaquetado/arch/**
+      - empaquetado/linux-ultimate-tools*
+      - empaquetado/subir-aur.sh
+      - Makefile
+      - .github/workflows/paquete-arch.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    name: makepkg e instalar en Arch
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Herramientas
+        run: for i in 1 2 3; do pacman -Syu --noconfirm --needed base-devel git namcap > /dev/null && exit 0; sleep 20; done; exit 1
+      - uses: actions/checkout@v4
+      - name: Armar con makepkg (como lo hace el AUR, pero con el código de este commit)
+        run: |
+          version=$(sed -n 's/^UT_VERSION="\(.*\)"$/\1/p' partes/comun.sh)
+          # makepkg no corre como root
+          useradd -m armador
+          install -d -o armador /tmp/paquete
+          # El mismo .tar.gz que da GitHub para la etiqueta (carpeta linux-ultimate-tools-VERSIÓN)
+          git config --global --add safe.directory "$PWD"
+          git archive --format=tar.gz --prefix="linux-ultimate-tools-$version/" -o "/tmp/paquete/linux-ultimate-tools-$version.tar.gz" HEAD
+          suma=$(sha256sum "/tmp/paquete/linux-ultimate-tools-$version.tar.gz" | cut -d' ' -f1)
+          sed -e "s/^pkgver=.*/pkgver=$version/" -e "s/^sha256sums=.*/sha256sums=('$suma')/" \
+            empaquetado/arch/PKGBUILD > /tmp/paquete/PKGBUILD
+          chown -R armador /tmp/paquete
+          cd /tmp/paquete
+          su armador -c "makepkg --noconfirm"
+          su armador -c "makepkg --printsrcinfo" > .SRCINFO
+          cat .SRCINFO
+      - name: namcap (revisión de calidad de Arch)
+        run: |
+          cd /tmp/paquete
+          namcap PKGBUILD | tee namcap.txt
+          namcap linux-ultimate-tools-*.pkg.tar.zst | tee -a namcap.txt
+          # Los errores (E:) cortan; los avisos (W:) se muestran
+          ! grep -q ' E: ' namcap.txt
+      - name: Instalar, abrir y quitar
+        run: |
+          pacman -U --noconfirm /tmp/paquete/linux-ultimate-tools-*.pkg.tar.zst
+          linux-ultimate-tools --version
+          linux-ultimate-tools --version | grep -q 'arch-ultimate-tools.sh'
+          test -f /usr/share/applications/linux-ultimate-tools.desktop
+          pacman -Ql linux-ultimate-tools | grep -q '/man1/linux-ultimate-tools.1'
+          pacman -R --noconfirm linux-ultimate-tools
+          ! command -v linux-ultimate-tools
+          test ! -e /usr/share/linux-ultimate-tools
