@@ -7288,6 +7288,10 @@ grub_live_repair() {
         esac
         printf "  ${PURPLE}[%s]${NC} %-18s %7s  %-6s %b %s\n" "$i" "$root_dev" "$disk" "$root_fs" "$what" "${label:+· $label}"
     done
+    # La partición EFI no se elige acá (no es la raíz): se monta sola en el paso 2, según el fstab del sistema
+    local esps
+    esps=$(lsblk -lnpo NAME,PARTTYPE,SIZE | awk 'tolower($2) == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" || $2 == "0xef" {printf "%s%s (%s)", (n++ ? ", " : ""), $1, $3}')
+    [ -n "$esps" ] && echo -e "\n  ${CYAN}🔑 Partición EFI (FAT32): $esps → no se elige acá: se monta sola en el paso 2${NC}"
     echo -e "\n  ${PURPLE}[0]${NC} 🔙 Volver"
     echo ""
     if [ ${#systems[@]} -eq 1 ]; then
