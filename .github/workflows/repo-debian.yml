@@ -38,7 +38,7 @@ jobs:
       - name: Herramientas
         run: |
           sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq debhelper apt-utils gnupg > /dev/null
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq build-essential debhelper apt-utils gnupg > /dev/null
       - name: Clave que firma
         id: clave
         env:

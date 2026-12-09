@@ -15,7 +15,7 @@
 #   dists/stable/InRelease, Release, Release.gpg
 #   dists/stable/main/binary-<arq>/Packages(.gz)
 #
-# Necesita: sudo apt install debhelper apt-utils gnupg
+# Necesita: sudo apt install build-essential debhelper apt-utils gnupg
 # ============================================================
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -27,7 +27,7 @@ SUITE=stable
 ARQS=(amd64 arm64 armhf i386 ppc64el riscv64 s390x)
 
 for c in dpkg-buildpackage dh apt-ftparchive gpg; do
-    command -v "$c" > /dev/null || { echo "❌ Falta $c (sudo apt install debhelper apt-utils gnupg)"; exit 1; }
+    command -v "$c" > /dev/null || { echo "❌ Falta $c (sudo apt install build-essential debhelper apt-utils gnupg)"; exit 1; }
 done
 
 bash armar.sh --comprobar
