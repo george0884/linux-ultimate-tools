@@ -76,8 +76,8 @@ GitHub arma el .deb, el repositorio firmado y lo publica solo
    secret*, nombre `APT_GPG_KEY`, y como valor todo el contenido de `clave-repo.txt` (una sola línea). Después borra
    ese archivo: `shred -u clave-repo.txt`.
 3. **Activar Pages**: *Settings → Pages → Build and deployment → Source: GitHub Actions*.
-4. **Publicar**: *Actions → Repositorio apt para Debian → Run workflow*. Desde ahí se publica solo cada vez que cambia
-   la versión en `main`.
+4. **Publicar**: *Actions → Repositorio apt para Debian → Run workflow*. Se hace a mano al cerrar cada versión,
+   junto con la subida al PPA (ver «Cerrar una versión» abajo).
 
 Arma, prueba (lo instala en Debian 12, Debian 13 y Ubuntu 24.04 limpios, abre el comando y lo quita) y recién
 después publica. Para armarlo en tu PC: `bash empaquetado/armar-repo-debian.sh` (sin firmar, para probar).
@@ -90,6 +90,18 @@ curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tool
 curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.sources | sudo tee /etc/apt/sources.list.d/linux-ultimate-tools.sources > /dev/null
 sudo apt update && sudo apt install linux-ultimate-tools
 ```
+
+## Cerrar una versión
+
+Los cambios se juntan en `main` sin cambiar la versión, en la sección **«Sin publicar»** de
+[CHANGELOG.md](../CHANGELOG.md); mientras tanto se prueban con `git pull`. Cuando está todo para compilar:
+
+1. Un PR que pone la versión nueva en `partes/comun.sh` (`UT_VERSION` y su fecha), cambia «Sin publicar» por
+   `## [versión] — fecha` y corre `bash armar.sh`.
+2. Después del merge: `git pull && bash empaquetado/subir-ppa.sh` (Ubuntu), *Actions → Repositorio apt para
+   Debian → Run workflow* (Debian) y `bash empaquetado/subir-aur.sh` (Arch).
+
+Los scripts bajados sueltos se actualizan solos al cambiar la versión, así que también les llega en ese momento.
 
 ## Arch: AUR (una sola vez)
 

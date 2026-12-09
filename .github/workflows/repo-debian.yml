@@ -3,23 +3,14 @@ name: Repositorio apt para Debian
 # Arma el paquete .deb y el repositorio apt firmado (empaquetado/armar-repo-debian.sh), lo prueba
 # instalándolo en Debian 12 y 13 limpios, y lo publica en GitHub Pages:
 #   https://george0884.github.io/linux-ultimate-tools
-# Se publica al cambiar la versión (o lo que va en el paquete) en main, y a mano desde Actions.
-# En los PR solo se arma y se prueba.
+# Se publica solo a mano (Actions → Run workflow), cuando se cierra una versión: igual que la subida
+# al PPA. En los PR que tocan el paquete solo se arma y se prueba.
 #
 # Una sola vez (ver empaquetado/LEEME.md):
 #   - Settings → Pages → Source: "GitHub Actions"
 #   - Settings → Secrets and variables → Actions → secreto APT_GPG_KEY con la clave que firma
 #     (y APT_GPG_FRASE si la clave tiene frase)
 on:
-  push:
-    branches: [main]
-    paths:
-      - partes/comun.sh
-      - debian/**
-      - Makefile
-      - empaquetado/linux-ultimate-tools*
-      - empaquetado/armar-repo-debian.sh
-      - .github/workflows/repo-debian.yml
   pull_request:
     paths:
       - debian/**
@@ -136,7 +127,7 @@ jobs:
   publicar:
     name: Publicar en GitHub Pages
     needs: [armar, probar]
-    if: needs.armar.outputs.firmado == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: needs.armar.outputs.firmado == 'true' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write
