@@ -1214,6 +1214,9 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
   Ubuntu 22.04, 24.04 y 26.04, Debian 12 y 13 y Arch. Si algo se rompió abre un issue con el detalle, y lo cierra
   solo cuando vuelve a funcionar. También se corre en cada PR que toque los orígenes, y a mano desde **Actions →
   Revisar orígenes externos → Run workflow**.
+- **Versiones fijadas**: las de `origenes.conf` (como la llave del repositorio de NVIDIA) las vigila esa misma
+  revisión, que avisa si salió una más nueva. Las de las acciones de GitHub las actualiza **Dependabot**
+  ([`dependabot.yml`](.github/dependabot.yml)), con un PR cada lunes si hay versiones nuevas.
 
 ---
 

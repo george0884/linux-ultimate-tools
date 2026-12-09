@@ -1,0 +1,20 @@
+# Mantiene al día las versiones fijadas de las acciones de GitHub (checkout, upload-artifact...):
+# cada lunes, si salió una versión nueva, Dependabot abre un PR con el cambio, que pasa por las
+# mismas revisiones que cualquier PR. Las versiones de origenes.conf (por ejemplo la llave del
+# repositorio de NVIDIA) las vigila «Revisar orígenes externos», que avisa si salió una más nueva.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Argentina/Buenos_Aires
+    # Todas juntas en un solo PR por semana
+    groups:
+      acciones:
+        patterns: ["*"]
+    commit-message:
+      prefix: "Acciones de GitHub"
+    open-pull-requests-limit: 5
