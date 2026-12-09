@@ -2709,7 +2709,8 @@ grub_live_repair() {
 
     unlock_encrypted_partitions
 
-    local parts=() part i=0 choice root_dev root_fs disk
+    local parts=() part i=0 choice root_dev root_fs disk label kind what systems=() idx
+    echo -e "${CYAN}🔎 Revisando qué hay en cada partición (solo lectura, no se cambia nada)...${NC}"
     mapfile -t parts < <(linux_partitions)
     if [ ${#parts[@]} -eq 0 ]; then
         log_error "No se encontraron particiones de Linux"
@@ -2717,15 +2718,32 @@ grub_live_repair() {
         read -r
         return 1
     fi
-    echo -e "${PURPLE}💾 Particiones de Linux encontradas:${NC}\n"
+    echo -e "\033[1A\033[2K${PURPLE}💾 Particiones de Linux encontradas:${NC}\n"
     for part in "${parts[@]}"; do
         i=$((i + 1))
-        IFS='|' read -r root_dev disk root_fs choice <<< "$part"
-        printf "  ${PURPLE}[%s]${NC} %-22s %8s  %-6s %s\n" "$i" "$root_dev" "$disk" "$root_fs" "$choice"
+        IFS='|' read -r root_dev disk root_fs label kind what <<< "$part"
+        case $kind in
+            sistema) systems+=("$i"); what="${GREEN}${BOLD}🐧 $what${NC} ${GREEN}(sistema instalado)${NC}" ;;
+            home) what="${CYAN}🏠 tus archivos (/home): ${what#carpetas de usuario: }${NC}" ;;
+            datos) what="${CYAN}📁 datos: $what${NC}" ;;
+            *) what="${YELLOW}$what${NC}" ;;
+        esac
+        printf "  ${PURPLE}[%s]${NC} %-18s %7s  %-6s %b %s\n" "$i" "$root_dev" "$disk" "$root_fs" "$what" "${label:+· $label}"
     done
     echo -e "\n  ${PURPLE}[0]${NC} 🔙 Volver"
     echo ""
-    read -r -p "📌 ¿Cuál es la partición del sistema (la raíz /)? " choice
+    if [ ${#systems[@]} -eq 1 ]; then
+        # Un solo sistema instalado: no hay nada que adivinar
+        idx=${systems[0]}
+        IFS='|' read -r root_dev _ _ _ _ what <<< "${parts[$((idx - 1))]}"
+        echo -e "${GREEN}✅ Se usa el único sistema instalado: $what ($root_dev)${NC}"
+        read -r -p "📌 Enter para seguir con [$idx], otro número para elegir otra, 0 para volver: " choice
+        choice=${choice:-$idx}
+    else
+        [ ${#systems[@]} -eq 0 ] && log_warning "No se reconoció ningún sistema instalado: elige la partición raíz (/) a mano"
+        [ ${#systems[@]} -gt 1 ] && echo -e "${YELLOW}ℹ Hay ${#systems[@]} sistemas instalados: elige el que no arranca${NC}"
+        read -r -p "📌 ¿Cuál es la partición del sistema (la raíz /)? " choice
+    fi
     if [ -z "$choice" ] || [ "$choice" = 0 ]; then
         echo -e "${YELLOW}ℹ No se cambió nada${NC}"
         return 0

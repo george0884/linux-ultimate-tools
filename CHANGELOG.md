@@ -97,6 +97,10 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 - **Liquorix (Debian): huella de la clave fijada**. Si la clave que sirve liquorix.net cambia, el script no agrega
   el repositorio. Son las dos claves de su mantenedor: la actual, `C5ADB4F3…9AE4078033F8024D`, que es la misma de
   su repositorio oficial, y la vieja, `70C4F178…3EFF4F272FB2CD80`, que el llavero todavía trae.
+- **Arranque desde un Live USB: encuentra solo el sistema instalado.** Cada partición muestra qué tiene: el
+  sistema con su nombre (por ejemplo, «Kubuntu 26.04 LTS»), tu `/home` con las carpetas de usuario, o datos. Se
+  revisa solo para leer, sin cambiar nada. Si hay un solo sistema, se elige solo. Al entrar al menú de arranque
+  desde el Live, dice qué sistema encontró y ofrece repararlo enseguida.
 
 ## [3.17.1] — 2026-12-09
 

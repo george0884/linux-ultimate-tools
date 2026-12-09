@@ -6638,7 +6638,28 @@ grub_repair_menu() {
         # Qué se detectó: así se entiende por qué hay opciones que no aparecen
         if $BOOT_LIVE; then
             echo -e "${GREEN}💿 Live USB · modo $($BOOT_UEFI && echo UEFI || echo "BIOS (Legacy)")${NC}"
-            echo -e "${GREEN}   Para reparar el sistema instalado en el disco, usa la opción 12.${NC}"
+            # Sistemas instalados en el disco (se busca una sola vez)
+            if [ -z "${BOOT_LIVE_SYSTEMS+x}" ]; then
+                echo -ne "${CYAN}🔎 Buscando el sistema instalado en el disco...${NC}\r"
+                BOOT_LIVE_SYSTEMS=$(linux_partitions | awk -F'|' '$5 == "sistema" {print $1 "|" $6}')
+                echo -ne "\033[2K"
+            fi
+            if [ -n "$BOOT_LIVE_SYSTEMS" ]; then
+                while IFS='|' read -r _dev _name; do
+                    echo -e "${GREEN}🐧 En el disco: ${BOLD}$_name${NC}${GREEN} ($_dev)${NC}"
+                done <<< "$BOOT_LIVE_SYSTEMS"
+                echo -e "${GREEN}${BOLD}   👉 Opción 12: repara su arranque automáticamente (monta todo, reinstala GRUB y el orden UEFI)${NC}"
+                # La primera vez se ofrece directo: es lo que se viene a hacer desde un Live USB
+                if [ -z "${BOOT_LIVE_OFFERED:-}" ]; then
+                    BOOT_LIVE_OFFERED=1
+                    if confirm "${PURPLE}¿Reparar el arranque ahora?${NC}"; then
+                        submenu_run grub_live_repair
+                        continue
+                    fi
+                fi
+            else
+                echo -e "${YELLOW}⚠ No se encontró un sistema Linux instalado en los discos (opción 12 para ver las particiones)${NC}"
+            fi
         else
             echo -e "${CYAN}🐧 $BOOT_DISTRO · modo $($BOOT_UEFI && echo "UEFI (EFI en $ESP_DIR)" || echo "BIOS (Legacy)")${NC}"
             if $BOOT_GRUB; then
@@ -7061,14 +7082,56 @@ EOF
 
 RESCUE_MNT="/mnt/rescate-arranque"
 
-# Particiones con sistema de archivos de Linux: "dispositivo|tamaño|tipo|etiqueta"
+# Particiones con sistema de archivos de Linux: "dispositivo|tamaño|tipo|etiqueta|clase|qué tiene"
+# clase: sistema (tiene /etc/fstab y /boot), home (carpetas de usuarios), datos u ? (no se pudo mirar)
 linux_partitions() {
-    local dev fs
+    local dev fs probe
     while read -r dev; do
         fs=$(lsblk -dno FSTYPE "$dev" 2>/dev/null)
         case $fs in ext4|ext3|btrfs|xfs) ;; *) continue ;; esac
-        echo "$dev|$(lsblk -dno SIZE "$dev" | tr -d ' ')|$fs|$(lsblk -dno LABEL "$dev")"
+        probe=$(partition_probe "$dev" "$fs")
+        echo "$dev|$(lsblk -dno SIZE "$dev" | tr -d ' ')|$fs|$(lsblk -dno LABEL "$dev")|$probe"
     done < <(lsblk -lnpo NAME,TYPE | awk '$2 == "part" || $2 == "lvm" || $2 == "crypt" {print $1}')
+}
+
+# Mira qué hay en la partición $1 (tipo $2) montándola solo para leer, sin tocar nada:
+# "sistema|Kubuntu 26.04 LTS", "home|carpetas de: ana, juan", "datos|sin sistema ni carpetas de usuario" o "?|..."
+partition_probe() {
+    local dev="$1" fs="$2" mnt own=false mopts=ro name osr probe_users=() u
+    mnt=$(findmnt -nro TARGET -S "$dev" 2>/dev/null | head -n1)
+    if [ -z "$mnt" ]; then
+        mnt=$(mktemp -d) || { echo "?|no se pudo revisar"; return 0; }
+        own=true
+        case $fs in ext*) mopts=ro,noload ;; xfs) mopts=ro,norecovery ;; esac
+        if [ "$fs" = btrfs ]; then
+            sudo mount -o ro,subvol=@ "$dev" "$mnt" 2>/dev/null || sudo mount -o ro "$dev" "$mnt" 2>/dev/null
+        else
+            sudo mount -o "$mopts" "$dev" "$mnt" 2>/dev/null
+        fi || { rmdir "$mnt"; echo "?|no se pudo revisar (¿dañada o cifrada?)"; return 0; }
+    fi
+    if [ -f "$mnt/etc/fstab" ] && [ -d "$mnt/boot" ]; then
+        name=""
+        # os-release suele ser un enlace a /usr/lib/os-release: se lee el de la partición, no el del USB
+        for osr in "$mnt/usr/lib/os-release" "$mnt/etc/os-release"; do
+            [ -f "$osr" ] && ! [ -L "$osr" ] && name=$(sed -n 's/^PRETTY_NAME="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$osr" | head -n1)
+            [ -n "$name" ] && break
+        done
+        echo "sistema|${name:-Linux (sin nombre)}"
+    else
+        for u in "$mnt"/*/; do
+            [ -d "$u/.config" ] || [ -d "$u/.local" ] || [ -f "$u/.bashrc" ] || continue
+            u=${u%/}; probe_users+=("${u##*/}")
+        done
+        if [ ${#probe_users[@]} -gt 0 ]; then
+            echo "home|carpetas de usuario: ${probe_users[*]}"
+        else
+            echo "datos|sin sistema ni carpetas de usuario"
+        fi
+    fi
+    if $own; then
+        sudo umount "$mnt" 2>/dev/null
+        rmdir "$mnt" 2>/dev/null
+    fi
 }
 
 unlock_encrypted_partitions() {
@@ -7123,7 +7186,8 @@ grub_live_repair() {
 
     unlock_encrypted_partitions
 
-    local parts=() part i=0 choice root_dev root_fs disk
+    local parts=() part i=0 choice root_dev root_fs disk label kind what systems=() idx
+    echo -e "${CYAN}🔎 Revisando qué hay en cada partición (solo lectura, no se cambia nada)...${NC}"
     mapfile -t parts < <(linux_partitions)
     if [ ${#parts[@]} -eq 0 ]; then
         log_error "No se encontraron particiones de Linux"
@@ -7131,15 +7195,32 @@ grub_live_repair() {
         read -r
         return 1
     fi
-    echo -e "${PURPLE}💾 Particiones de Linux encontradas:${NC}\n"
+    echo -e "\033[1A\033[2K${PURPLE}💾 Particiones de Linux encontradas:${NC}\n"
     for part in "${parts[@]}"; do
         i=$((i + 1))
-        IFS='|' read -r root_dev disk root_fs choice <<< "$part"
-        printf "  ${PURPLE}[%s]${NC} %-22s %8s  %-6s %s\n" "$i" "$root_dev" "$disk" "$root_fs" "$choice"
+        IFS='|' read -r root_dev disk root_fs label kind what <<< "$part"
+        case $kind in
+            sistema) systems+=("$i"); what="${GREEN}${BOLD}🐧 $what${NC} ${GREEN}(sistema instalado)${NC}" ;;
+            home) what="${CYAN}🏠 tus archivos (/home): ${what#carpetas de usuario: }${NC}" ;;
+            datos) what="${CYAN}📁 datos: $what${NC}" ;;
+            *) what="${YELLOW}$what${NC}" ;;
+        esac
+        printf "  ${PURPLE}[%s]${NC} %-18s %7s  %-6s %b %s\n" "$i" "$root_dev" "$disk" "$root_fs" "$what" "${label:+· $label}"
     done
     echo -e "\n  ${PURPLE}[0]${NC} 🔙 Volver"
     echo ""
-    read -r -p "📌 ¿Cuál es la partición del sistema (la raíz /)? " choice
+    if [ ${#systems[@]} -eq 1 ]; then
+        # Un solo sistema instalado: no hay nada que adivinar
+        idx=${systems[0]}
+        IFS='|' read -r root_dev _ _ _ _ what <<< "${parts[$((idx - 1))]}"
+        echo -e "${GREEN}✅ Se usa el único sistema instalado: $what ($root_dev)${NC}"
+        read -r -p "📌 Enter para seguir con [$idx], otro número para elegir otra, 0 para volver: " choice
+        choice=${choice:-$idx}
+    else
+        [ ${#systems[@]} -eq 0 ] && log_warning "No se reconoció ningún sistema instalado: elige la partición raíz (/) a mano"
+        [ ${#systems[@]} -gt 1 ] && echo -e "${YELLOW}ℹ Hay ${#systems[@]} sistemas instalados: elige el que no arranca${NC}"
+        read -r -p "📌 ¿Cuál es la partición del sistema (la raíz /)? " choice
+    fi
     if [ -z "$choice" ] || [ "$choice" = 0 ]; then
         echo -e "${YELLOW}ℹ No se cambió nada${NC}"
         return 0
