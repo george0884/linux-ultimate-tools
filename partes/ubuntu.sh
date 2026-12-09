@@ -55,6 +55,8 @@ BOLD='\033[1m'
 SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 #@parte comun: datos_version
+#@parte origenes: datos_origenes
+#@parte comun: origen
 #@parte comun: log log_info log_success log_error log_warning log_title box_title
 
 print_header() {
@@ -84,7 +86,7 @@ apt-cache() { LC_ALL=C command apt-cache "$@"; }
 # Sin preguntas: ante un archivo de configuración modificado se conserva el del usuario
 APT_OPTS=(-y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 APT_LISTS_FRESH=false
-#@parte apt: apt_update apt_install apt_purge apt_install_recorded forget_installed record_installed install_origin installed_pkgs purge_and_record flavor_meta_pkgs pkg_sources app_leftovers datos_apt_red apt_update_failed apt_find_mirror apt_update_checked apt_update_cleanup
+#@parte apt: apt_update apt_install apt_purge apt_install_recorded repo_key_install forget_installed record_installed install_origin installed_pkgs purge_and_record flavor_meta_pkgs pkg_sources app_leftovers datos_apt_red apt_update_failed apt_find_mirror apt_update_checked apt_update_cleanup
 
 SYSCTL_FILE="/etc/sysctl.d/99-ubuntu-ultimate-tools.conf"
 BBR_MODULES_FILE="/etc/modules-load.d/ubuntu-ultimate-tools-bbr.conf"
@@ -941,7 +943,7 @@ install_xanmod_kernel() {
 
     check_custom_kernel_requirements || return 1
 
-    local level codename package tmp_key
+    local level codename package
     level=$(x86_64_level)
     if [ -z "$level" ]; then
         log_error "Tu CPU no soporta x86-64-v2, requerido por XanMod"
@@ -954,15 +956,8 @@ install_xanmod_kernel() {
 
     echo -e "${BLUE}[1/5] Agregando repositorio XanMod...${NC}"
     command -v wget &> /dev/null || apt_install wget || return 1
-    tmp_key=$(mktemp)
-    if ! run "No se pudo descargar la clave de XanMod" wget -qO "$tmp_key" https://dl.xanmod.org/archive.key; then
-        rm -f "$tmp_key"
-        return 1
-    fi
-    sudo install -d -m 0755 /etc/apt/keyrings
-    run "Clave de XanMod inválida" sudo gpg --dearmor --yes -o "$XANMOD_KEYRING" "$tmp_key"
-    rm -f "$tmp_key"
-    echo "deb [signed-by=$XANMOD_KEYRING] http://deb.xanmod.org $codename main" | sudo tee "$XANMOD_LIST" > /dev/null
+    repo_key_install xanmod "$XANMOD_KEYRING" || return 1
+    echo "deb [signed-by=$XANMOD_KEYRING] $(origen xanmod.url) $codename main" | sudo tee "$XANMOD_LIST" > /dev/null
     apt_update force || return 1
 
     if ! apt-cache policy "$package" 2>/dev/null | grep -q 'Candidate: [0-9]'; then
@@ -992,8 +987,8 @@ install_xanmod_kernel() {
 # Se instalan las compilaciones de Ubuntu (kernel.ubuntu.com/mainline), comprobadas con sus sumas SHA-256.
 # ------------------------------------------------------------
 
-KERNEL_ORG_JSON="https://www.kernel.org/releases.json"
-MAINLINE_URL="https://kernel.ubuntu.com/mainline"
+KERNEL_ORG_JSON=${ORIGEN[kernel_org.lista]}
+MAINLINE_URL=${ORIGEN[mainline.url]}
 
 # Ordena versiones del kernel: 7.4-rc4 va antes de 7.4, y 7.4 antes de 7.4.1
 kernel_sort() {
@@ -1765,7 +1760,7 @@ release_upgrade_check() {
     if ! grep -q "^New release '" <<< "$out"; then
         # ¿Responde el servidor de la lista de versiones? (si no, no se puede saber nada ahora)
         uri=$(sed -n 's/^URI_LTS *= *//p' /etc/update-manager/meta-release 2>/dev/null | head -n1)
-        uri=${uri:-https://changelogs.ubuntu.com/meta-release-lts}
+        uri=${uri:-${ORIGEN[ubuntu_lts.url]}}
         if ! curl -fsI --connect-timeout 8 -m 15 "$uri" > /dev/null 2>&1 \
             && ! curl -4 -fsI --connect-timeout 8 -m 15 "$uri" > /dev/null 2>&1; then
             echo "$out" >> "$LOG_FILE"
@@ -2447,19 +2442,19 @@ install_android_tools() {
         local xml url sum tmp
         echo -e "${BLUE}⬇ Buscando la última versión de las herramientas de Google...${NC}"
         # La misma lista que usa sdkmanager: dice el archivo y su suma de comprobación
-        xml=$(wget -qO- https://dl.google.com/android/repository/repository2-3.xml 2>> "$LOG_FILE")
+        xml=$(wget -qO- "${ORIGEN[android_sdk.lista]}" 2>> "$LOG_FILE")
         read -r sum url < <(awk '
             /<remotePackage path="cmdline-tools;latest">/ { on = 1 }
             on && /<checksum/ { c = $0; gsub(/.*">|<\/checksum>.*/, "", c) }
             on && /<url>/ { u = $0; gsub(/.*<url>|<\/url>.*/, "", u); if (u ~ /linux/) { print c, u; exit } }
             on && /<\/remotePackage>/ { on = 0 }' <<< "$xml")
-        if [[ ! "$url" =~ ^commandlinetools-linux-[0-9]+_latest\.zip$ ]]; then
+        if [[ ! "$url" =~ ^${ORIGEN[android_sdk.patron]}$ ]]; then
             log_error "No se pudo consultar la versión de las herramientas de Google (¿sin internet?)"
             return 1
         fi
         tmp=$(mktemp -d)
         echo -e "${BLUE}⬇ Descargando $url...${NC}"
-        if ! wget -q --show-progress -O "$tmp/tools.zip" "https://dl.google.com/android/repository/$url" \
+        if ! wget -q --show-progress -O "$tmp/tools.zip" "${ORIGEN[android_sdk.base]}$url" \
             || ! check_sum "$tmp/tools.zip" "$sum"; then
             log_error "La descarga de las herramientas de Google falló o llegó dañada"
             rm -rf "$tmp"
@@ -3060,7 +3055,7 @@ TOR_FLATPAK=org.torproject.torbrowser-launcher
 # SeaMonkey (navegador, correo, editor HTML y chat de la comunidad de Mozilla): no está en los
 # repositorios de ninguna distribución, se baja la versión oficial a /opt/seamonkey
 SEAMONKEY_DIR="/opt/seamonkey"
-SEAMONKEY_PAGE="https://www.seamonkey-project.org/releases/"
+SEAMONKEY_PAGE=${ORIGEN[seamonkey.pagina]}
 #@parte comun: seamonkey_installed install_seamonkey remove_seamonkey
 #@parte apt: install_torbrowser_launcher
 
@@ -3267,7 +3262,7 @@ install_optional_with_progress() {
 
     for app in "$@"; do
         case $app in
-            "code") deb_names+=(code); deb_urls+=("https://go.microsoft.com/fwlink/?LinkID=760868") ;;
+            "code") deb_names+=(code); deb_urls+=("${ORIGEN[vscode.url]}") ;;
             "fastfetch")
                 # No está en los repositorios de Ubuntu 24.04 y anteriores: .deb oficial del proyecto
                 if [ -n "$(available_pkgs fastfetch)" ]; then
@@ -3277,10 +3272,10 @@ install_optional_with_progress() {
                     ff_arch=$(dpkg --print-architecture)
                     [ "$ff_arch" = "arm64" ] && ff_arch=aarch64
                     deb_names+=(fastfetch)
-                    deb_urls+=("https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-$ff_arch.deb")
+                    deb_urls+=("$(origen fastfetch.deb arch="$ff_arch")")
                 fi ;;
-            "google-chrome-stable") deb_names+=(google-chrome-stable); deb_urls+=("https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb") ;;
-            "discord") deb_names+=(discord); deb_urls+=("https://discord.com/api/download?platform=linux&format=deb") ;;
+            "google-chrome-stable") deb_names+=(google-chrome-stable); deb_urls+=("${ORIGEN[chrome.url]}") ;;
+            "discord") deb_names+=(discord); deb_urls+=("${ORIGEN[discord.url]}") ;;
             "spotify")
                 if setup_spotify_repo; then
                     repo+=(spotify-client)
@@ -4741,8 +4736,8 @@ EOF
 
 # Instalador oficial de Valve (si no se descarga, se usa el de Ubuntu)
 STEAM_DEB_URLS=(
-    "https://cdn.fastly.steamstatic.com/client/installer/steam.deb"
-    "https://repo.steampowered.com/steam/archive/stable/steam_latest.deb"
+    "${ORIGEN[steam.url]}"
+    "${ORIGEN[steam.espejo]}"
 )
 PROTON_GE_LIST="$STATE_DIR/proton-ge.txt"
 #@parte apt: steam_installed steam_dir steam_supported steam_i386_libs
@@ -4815,8 +4810,8 @@ EXTREME_ANANICY_DIR="/etc/ananicy.d"
 EXTREME_ANANICY_BACKUP="/etc/ananicy.d.antes-de-ultimate-tools"
 EXTREME_SYSCTL_KEYS=(vm.max_map_count kernel.split_lock_mitigate vm.compaction_proactiveness vm.page-cluster kernel.nmi_watchdog)
 # Reglas de prioridades de CachyOS para ananicy-cpp (GPL-3.0): se bajan de su repositorio oficial
-ANANICY_RULES_GIT="https://github.com/CachyOS/ananicy-rules"
-ANANICY_RULES_TGZ="https://codeload.github.com/CachyOS/ananicy-rules/tar.gz/refs/heads/master"
+ANANICY_RULES_GIT=${ORIGEN[ananicy_rules.git]}
+ANANICY_RULES_TGZ=${ORIGEN[ananicy_rules.tgz]}
 
 # Baja las reglas de CachyOS y las copia a /etc/ananicy.d (guarda una copia de las que hubiera)
 install_cachyos_ananicy_rules() {
@@ -5814,6 +5809,7 @@ Uso: ${UT_COMANDO:-$0} [opciones]
   -h, --ayuda             Muestra esta ayuda
   -v, --version           Muestra la versión
       --entiendo          No mostrar el aviso del primer uso (si ya lo leíste)
+      --probar-descargas  Prueba que se encuentren las ISOs de todos los sistemas (sin bajarlas)
 
 Ejemplos:
   ${UT_COMANDO:-$0} --perfil gaming
@@ -5839,6 +5835,7 @@ while [ $# -gt 0 ]; do
         -h|--ayuda) usage; exit 0 ;;
         -v|--version) echo "Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE}) · $(basename "$0")"; exit 0 ;;
         --entiendo) NOTICE_OK=true ;;
+        --probar-descargas) usb_test_all; exit $? ;;
         *) echo -e "${RED}❌ Opción desconocida: $1${NC}\n"; usage; exit 1 ;;
     esac
     shift

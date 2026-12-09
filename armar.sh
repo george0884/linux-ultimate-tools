@@ -9,6 +9,11 @@
 # Uso:
 #   bash armar.sh              arma ubuntu-, debian- y arch-ultimate-tools.sh
 #   bash armar.sh --comprobar  solo comprueba que los scripts del repositorio estén al día
+#   bash armar.sh --origenes   revisa que los orígenes externos (origenes.conf) sigan funcionando
+#                              (lo mismo que "bash revisar-origenes.sh"; acepta sus opciones)
+#
+# origenes.conf es la única fuente de las direcciones externas: se mete en cada script como la
+# tabla ORIGEN (pieza "datos_origenes", con solo los orígenes de esa distribución).
 #
 # También escribe SHA256SUMS: los scripts la usan para comprobar lo que bajan al actualizarse.
 #
@@ -17,8 +22,57 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+if [ "${1:-}" = --origenes ]; then
+    shift
+    exec bash revisar-origenes.sh "$@"
+fi
+
 COMPARTIDAS=(partes/comun.sh partes/usb.sh partes/arranque.sh partes/auditoria.sh partes/apt.sh)
 DISTROS=(ubuntu debian arch)
+
+# La pieza "datos_origenes" para una distribución, armada desde origenes.conf
+origenes_pieza() {
+    awk -v distro="$1" '
+        function trim(t) { sub(/^[ \t]+/, "", t); sub(/[ \t]+$/, "", t); return t }
+        function falla(m) { print "origenes.conf:" FNR ": " m > "/dev/stderr"; mal = 1; exit 2 }
+        /^[ \t]*(#|$)/ { next }
+        /^\[[a-z0-9_]+\][ \t]*$/ {
+            id = $0; sub(/^\[/, "", id); sub(/\].*/, "", id)
+            if (id in visto) falla("[" id "] está dos veces")
+            visto[id] = 1; ids[++n] = id; campos[id] = ""
+            next
+        }
+        {
+            i = index($0, "=")
+            if (!i || id == "") falla("no entiendo esta línea: " $0)
+            k = trim(substr($0, 1, i - 1)); v = trim(substr($0, i + 1))
+            if (k !~ /^[a-z_]+$/) falla("nombre de campo inválido: " k)
+            if ((id, k) in val) falla("[" id "] tiene " k " dos veces")
+            if (v == "") falla("[" id "] " k " está vacío")
+            val[id, k] = v; campos[id] = campos[id] " " k
+        }
+        END {
+            if (mal) exit 2
+            print "#@@ datos_origenes"
+            print ""
+            print "# Orígenes externos: salen de origenes.conf (se cambian ahí y se corre \"bash armar.sh\")"
+            print "declare -A ORIGEN=("
+            for (j = 1; j <= n; j++) {
+                id = ids[j]
+                if ((id, "distros") in val && index(" " val[id, "distros"] " ", " " distro " ") == 0) continue
+                c = split(substr(campos[id], 2), ks, " ")
+                for (m = 1; m <= c; m++) {
+                    k = ks[m]
+                    if (k == "info" || k == "prueba" || k == "distros" || k == "tipo") continue
+                    v = val[id, k]
+                    gsub(/\047/, "\047\\\047\047", v)
+                    print "    [" id "." k "]=\047" v "\047"
+                }
+            }
+            print ")"
+        }
+    ' origenes.conf
+}
 
 # Une las piezas: las líneas "#@parte pieza: nombres" se cambian por esas funciones o bloques
 armar() {
@@ -43,7 +97,7 @@ armar() {
         }
         /^#@/ { next }
         { print }
-    ' distro="partes/$1.sh" "${COMPARTIDAS[@]}" "partes/$1.sh"
+    ' distro="partes/$1.sh" "${COMPARTIDAS[@]}" "$origenes" "partes/$1.sh"
 }
 
 comprobar=false
@@ -64,7 +118,10 @@ echo "✓ Versión $version (con su entrada en CHANGELOG.md)"
 for d in "${DISTROS[@]}"; do
     destino="$d-ultimate-tools.sh"
     tmp=$(mktemp)
+    origenes=$(mktemp)
+    origenes_pieza "$d" > "$origenes"
     armar "$d" > "$tmp"
+    rm -f "$origenes"
     if ! bash -n "$tmp"; then
         echo "✗ $destino armado tiene errores de sintaxis" >&2
         rm -f "$tmp"

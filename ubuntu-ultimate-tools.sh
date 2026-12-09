@@ -53,8 +53,104 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.16.0"
-UT_VERSION_DATE="2026-12-08"
+UT_VERSION="3.17.0"
+UT_VERSION_DATE="2026-12-09"
+
+# Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
+declare -A ORIGEN=(
+    [mozilla.nombre]='Mozilla (Firefox .deb)'
+    [mozilla.url]='https://packages.mozilla.org/apt'
+    [mozilla.suite]='mozilla'
+    [mozilla.comp]='main'
+    [mozilla.clave]='https://packages.mozilla.org/apt/repo-signing-key.gpg'
+    [brave.nombre]='Brave'
+    [brave.url]='https://brave-browser-apt-release.s3.brave.com/'
+    [brave.suite]='stable'
+    [brave.comp]='main'
+    [brave.arq]='amd64 arm64'
+    [brave.clave]='https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg'
+    [edge.nombre]='Microsoft Edge'
+    [edge.url]='https://packages.microsoft.com/repos/edge'
+    [edge.suite]='stable'
+    [edge.comp]='main'
+    [edge.arq]='amd64'
+    [edge.clave]='https://packages.microsoft.com/keys/microsoft.asc'
+    [edge.huella]='BC528686B50D79E339D3721CEB3E94ADBE1229CF'
+    [xanmod.nombre]='XanMod'
+    [xanmod.url]='http://deb.xanmod.org'
+    [xanmod.suite]='{codename}'
+    [xanmod.comp]='main'
+    [xanmod.arq]='amd64'
+    [xanmod.clave]='https://dl.xanmod.org/archive.key'
+    [flathub.nombre]='Flathub'
+    [flathub.url]='https://dl.flathub.org/repo/flathub.flatpakrepo'
+    [chrome.nombre]='Google Chrome'
+    [chrome.url]='https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb'
+    [discord.nombre]='Discord'
+    [discord.url]='https://discord.com/api/download?platform=linux&format=deb'
+    [vscode.nombre]='Visual Studio Code'
+    [vscode.url]='https://go.microsoft.com/fwlink/?LinkID=760868'
+    [steam.nombre]='Steam (instalador oficial)'
+    [steam.url]='https://cdn.fastly.steamstatic.com/client/installer/steam.deb'
+    [steam.espejo]='https://repo.steampowered.com/steam/archive/stable/steam_latest.deb'
+    [fastfetch.nombre]='fastfetch'
+    [fastfetch.deb]='https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-{arch}.deb'
+    [fastfetch.tgz]='https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-{arch}.tar.gz'
+    [proton_ge.nombre]='Proton-GE'
+    [proton_ge.api]='https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest'
+    [proton_ge.descarga]='https://github.com/GloriousEggroll/proton-ge-custom/releases/download/{tag}/{tag}'
+    [proton_ge.patron]='"tag_name"'
+    [android_studio.nombre]='Android Studio'
+    [android_studio.pagina]='https://developer.android.com/studio'
+    [android_studio.patron]='https://[a-z0-9.]+\.gvt1\.com/(edgedl/)?android/studio/ide-zips/[0-9.]+/android-studio-[a-z0-9.-]+-linux\.tar\.gz'
+    [android_sdk.nombre]='Android SDK (herramientas de línea de comandos)'
+    [android_sdk.lista]='https://dl.google.com/android/repository/repository2-3.xml'
+    [android_sdk.base]='https://dl.google.com/android/repository/'
+    [android_sdk.patron]='commandlinetools-linux-[0-9]+_latest\.zip'
+    [seamonkey.nombre]='SeaMonkey'
+    [seamonkey.pagina]='https://www.seamonkey-project.org/releases/'
+    [seamonkey.patron]='linux-x86_64/(es-ES|en-US)/[^"'\'' ]+\.tar\.(bz2|xz)'
+    [kernel_org.nombre]='kernel.org (versiones del kernel)'
+    [kernel_org.lista]='https://www.kernel.org/releases.json'
+    [kernel_org.patron]='"latest_stable"'
+    [mainline.nombre]='Kernels mainline de Ubuntu'
+    [mainline.url]='https://kernel.ubuntu.com/mainline'
+    [ubuntu_lts.nombre]='Lista de versiones LTS de Ubuntu'
+    [ubuntu_lts.url]='https://changelogs.ubuntu.com/meta-release-lts'
+    [ubuntu_lts.patron]='Supported: 1'
+    [ventoy.nombre]='Ventoy (SourceForge)'
+    [ventoy.rss]='https://sourceforge.net/projects/ventoy/rss?limit=40'
+    [ventoy.patron]='ventoy-[0-9.]+-linux\.tar\.gz'
+    [ventoy.descarga]='https://downloads.sourceforge.net/project/ventoy/v{ver}'
+    [rustup.nombre]='rustup (para compilar linaudit)'
+    [rustup.url]='https://static.rust-lang.org/rustup/dist/{triple}/rustup-init'
+    [linaudit.nombre]='linaudit'
+    [linaudit.git]='https://github.com/alexiarstein/linaudit'
+    [linaudit.tgz]='https://codeload.github.com/alexiarstein/linaudit/tar.gz/refs/heads/main'
+    [tokyonight_gtk.nombre]='Tokyo Night GTK'
+    [tokyonight_gtk.git]='https://github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme'
+    [tokyonight_gtk.tgz]='https://codeload.github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme/tar.gz/refs/heads/master'
+    [ananicy_rules.nombre]='Reglas de ananicy-cpp (CachyOS)'
+    [ananicy_rules.git]='https://github.com/CachyOS/ananicy-rules'
+    [ananicy_rules.tgz]='https://codeload.github.com/CachyOS/ananicy-rules/tar.gz/refs/heads/master'
+    [sysmonitorpro.nombre]='SysMonitorPro'
+    [sysmonitorpro.url]='https://raw.githubusercontent.com/george0884/sysmonitorpro/main/sysmonitorpro.py'
+)
+
+# Un origen externo de la tabla ORIGEN (sale de origenes.conf), con sus "{nombre}" completados:
+#   url=$(origen nvidia.url debian=13 version=1.1-1)
+origen() {
+    local v="${ORIGEN[$1]-}" kv
+    if [ -z "$v" ]; then
+        echo "✗ Falta el origen \"$1\" en el script (avísanos en el repositorio)" >&2
+        return 1
+    fi
+    shift
+    for kv in "$@"; do
+        v=${v//"{${kv%%=*}}"/${kv#*=}}
+    done
+    printf '%s\n' "$v"
+}
 
 # ============================================================
 # FUNCIONES DE LOG Y PROGRESO
@@ -489,6 +585,53 @@ apt_install_recorded() {
         printf '%s\n' "${new[@]}" >> "$INSTALLED_LIST"
         sort -u -o "$INSTALLED_LIST" "$INSTALLED_LIST"
     fi
+}
+
+# Baja la clave de un repositorio de origenes.conf y la deja en $2. Si origenes.conf tiene su huella,
+# comprueba que la clave bajada sea esa (si no coincide, no se instala nada).
+# Si $2 termina en .asc queda en texto; si no, binaria (la que piden "signed-by" y trusted.gpg.d)
+repo_key_install() {
+    local id="$1" dest="$2" url name want got fp tmp
+    url=$(origen "$id.clave") || return 1
+    name=${ORIGEN[$id.nombre]:-$id}
+    want=${ORIGEN[$id.huella]-}
+    command -v wget &> /dev/null || apt_install wget || return 1
+    command -v gpg &> /dev/null || apt_install gpg || return 1
+    tmp=$(mktemp -d)
+    if ! run "No se pudo descargar la clave de $name" wget -qO "$tmp/clave" "$url" || ! [ -s "$tmp/clave" ]; then
+        [ -s "$tmp/clave" ] || log_error "La clave de $name llegó vacía ($url)"
+        rm -rf "$tmp"
+        return 1
+    fi
+    # Huellas de las claves principales del archivo (sin tocar el llavero del usuario)
+    got=$(gpg --batch --homedir "$tmp" --show-keys --with-colons "$tmp/clave" 2>/dev/null \
+        | awk -F: '$1 == "pub" {p = 1; next} $1 == "fpr" && p {print $10; p = 0}')
+    if [ -z "$got" ]; then
+        log_error "Lo que se bajó de $url no es una clave válida: no se agrega el repositorio de $name"
+        rm -rf "$tmp"
+        return 1
+    fi
+    if [ -n "$want" ]; then
+        for fp in $got; do
+            if [[ " $want " != *" $fp "* ]]; then
+                log_error "La clave de $name no es la esperada (huella $fp): no se agrega su repositorio"
+                echo -e "${YELLOW}   Puede que $name haya cambiado de clave o que la descarga no sea legítima.${NC}"
+                echo -e "${YELLOW}   Avísanos en el repositorio de Linux Ultimate Tools para revisarlo.${NC}"
+                rm -rf "$tmp"
+                return 1
+            fi
+        done
+        echo "[$(date '+%H:%M:%S')] Clave de $name comprobada: $got" >> "$LOG_FILE"
+    fi
+    sudo install -d -m 0755 "$(dirname "$dest")"
+    if [[ "$dest" != *.asc ]] && grep -q 'BEGIN PGP' "$tmp/clave"; then
+        gpg --batch --homedir "$tmp" --dearmor --yes -o "$tmp/clave.gpg" "$tmp/clave" 2>> "$LOG_FILE" \
+            && mv -f "$tmp/clave.gpg" "$tmp/clave"
+    fi
+    run "No se pudo instalar la clave de $name" sudo install -m 0644 "$tmp/clave" "$dest"
+    local rc=$?
+    rm -rf "$tmp"
+    return $rc
 }
 
 # Quita paquetes del registro de instalados
@@ -2422,7 +2565,7 @@ install_xanmod_kernel() {
 
     check_custom_kernel_requirements || return 1
 
-    local level codename package tmp_key
+    local level codename package
     level=$(x86_64_level)
     if [ -z "$level" ]; then
         log_error "Tu CPU no soporta x86-64-v2, requerido por XanMod"
@@ -2435,15 +2578,8 @@ install_xanmod_kernel() {
 
     echo -e "${BLUE}[1/5] Agregando repositorio XanMod...${NC}"
     command -v wget &> /dev/null || apt_install wget || return 1
-    tmp_key=$(mktemp)
-    if ! run "No se pudo descargar la clave de XanMod" wget -qO "$tmp_key" https://dl.xanmod.org/archive.key; then
-        rm -f "$tmp_key"
-        return 1
-    fi
-    sudo install -d -m 0755 /etc/apt/keyrings
-    run "Clave de XanMod inválida" sudo gpg --dearmor --yes -o "$XANMOD_KEYRING" "$tmp_key"
-    rm -f "$tmp_key"
-    echo "deb [signed-by=$XANMOD_KEYRING] http://deb.xanmod.org $codename main" | sudo tee "$XANMOD_LIST" > /dev/null
+    repo_key_install xanmod "$XANMOD_KEYRING" || return 1
+    echo "deb [signed-by=$XANMOD_KEYRING] $(origen xanmod.url) $codename main" | sudo tee "$XANMOD_LIST" > /dev/null
     apt_update force || return 1
 
     if ! apt-cache policy "$package" 2>/dev/null | grep -q 'Candidate: [0-9]'; then
@@ -2473,8 +2609,8 @@ install_xanmod_kernel() {
 # Se instalan las compilaciones de Ubuntu (kernel.ubuntu.com/mainline), comprobadas con sus sumas SHA-256.
 # ------------------------------------------------------------
 
-KERNEL_ORG_JSON="https://www.kernel.org/releases.json"
-MAINLINE_URL="https://kernel.ubuntu.com/mainline"
+KERNEL_ORG_JSON=${ORIGEN[kernel_org.lista]}
+MAINLINE_URL=${ORIGEN[mainline.url]}
 
 # Ordena versiones del kernel: 7.4-rc4 va antes de 7.4, y 7.4 antes de 7.4.1
 kernel_sort() {
@@ -3518,7 +3654,7 @@ release_upgrade_check() {
     if ! grep -q "^New release '" <<< "$out"; then
         # ¿Responde el servidor de la lista de versiones? (si no, no se puede saber nada ahora)
         uri=$(sed -n 's/^URI_LTS *= *//p' /etc/update-manager/meta-release 2>/dev/null | head -n1)
-        uri=${uri:-https://changelogs.ubuntu.com/meta-release-lts}
+        uri=${uri:-${ORIGEN[ubuntu_lts.url]}}
         if ! curl -fsI --connect-timeout 8 -m 15 "$uri" > /dev/null 2>&1 \
             && ! curl -4 -fsI --connect-timeout 8 -m 15 "$uri" > /dev/null 2>&1; then
             echo "$out" >> "$LOG_FILE"
@@ -4394,8 +4530,8 @@ install_tokyo_night_theme() {
 }
 # Tema GTK Tokyo Night de Fausto-Korpsvart (GPL-3.0): se baja de su repositorio oficial y se instala
 # con su propio instalador en ~/.themes (y en ~/.config/gtk-4.0 para las apps nuevas de GNOME)
-TOKYO_GTK_GIT="https://github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme"
-TOKYO_GTK_TGZ="https://codeload.github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme/tar.gz/refs/heads/master"
+TOKYO_GTK_GIT=${ORIGEN[tokyonight_gtk.git]}
+TOKYO_GTK_TGZ=${ORIGEN[tokyonight_gtk.tgz]}
 TOKYO_GTK_NAME="Tokyonight-Dark"
 TOKYO_TERMINAL_NAME="Tokyo Night"
 # Para que las apps Qt (VLC, qBittorrent...) usen los colores del tema GTK
@@ -5442,19 +5578,19 @@ install_android_tools() {
         local xml url sum tmp
         echo -e "${BLUE}⬇ Buscando la última versión de las herramientas de Google...${NC}"
         # La misma lista que usa sdkmanager: dice el archivo y su suma de comprobación
-        xml=$(wget -qO- https://dl.google.com/android/repository/repository2-3.xml 2>> "$LOG_FILE")
+        xml=$(wget -qO- "${ORIGEN[android_sdk.lista]}" 2>> "$LOG_FILE")
         read -r sum url < <(awk '
             /<remotePackage path="cmdline-tools;latest">/ { on = 1 }
             on && /<checksum/ { c = $0; gsub(/.*">|<\/checksum>.*/, "", c) }
             on && /<url>/ { u = $0; gsub(/.*<url>|<\/url>.*/, "", u); if (u ~ /linux/) { print c, u; exit } }
             on && /<\/remotePackage>/ { on = 0 }' <<< "$xml")
-        if [[ ! "$url" =~ ^commandlinetools-linux-[0-9]+_latest\.zip$ ]]; then
+        if [[ ! "$url" =~ ^${ORIGEN[android_sdk.patron]}$ ]]; then
             log_error "No se pudo consultar la versión de las herramientas de Google (¿sin internet?)"
             return 1
         fi
         tmp=$(mktemp -d)
         echo -e "${BLUE}⬇ Descargando $url...${NC}"
-        if ! wget -q --show-progress -O "$tmp/tools.zip" "https://dl.google.com/android/repository/$url" \
+        if ! wget -q --show-progress -O "$tmp/tools.zip" "${ORIGEN[android_sdk.base]}$url" \
             || ! check_sum "$tmp/tools.zip" "$sum"; then
             log_error "La descarga de las herramientas de Google falló o llegó dañada"
             rm -rf "$tmp"
@@ -5559,8 +5695,8 @@ install_android_studio_google() {
     enough_space "$HOME" 2 && enough_space /opt 4 || return 1
     command -v wget &> /dev/null || { apt_update; apt_install wget; }
     echo -e "${BLUE}⬇ Buscando la última versión estable en developer.android.com...${NC}"
-    html=$(wget -qO- https://developer.android.com/studio 2>> "$LOG_FILE" | tr -d '\n')
-    url=$(grep -oE 'https://redirector\.gvt1\.com/edgedl/android/studio/ide-zips/[0-9.]+/android-studio-[0-9.]+-linux\.tar\.gz' <<< "$html" | head -n1)
+    html=$(wget -qO- "${ORIGEN[android_studio.pagina]}" 2>> "$LOG_FILE" | tr -d '\n')
+    url=$(grep -oE "${ORIGEN[android_studio.patron]}" <<< "$html" | head -n1)
     if [ -z "$url" ]; then
         log_error "No se encontró la descarga de Android Studio (¿sin internet o cambió la página de Google?)"
         return 1
@@ -5619,8 +5755,9 @@ StartupWMClass=jetbrains-studio
 DESKTOP
     mkdir -p "$STATE_DIR"
     echo google > "$ANDROID_STUDIO_STATE"
-    file=${file#android-studio-}
-    log_success "Android Studio ${file%-linux.tar.gz} instalado en $ANDROID_STUDIO_DIR (está en el menú de aplicaciones)"
+    # La versión es la carpeta de la descarga (el archivo ahora lleva el nombre clave: "rabbit3")
+    file=${url%/*}
+    log_success "Android Studio ${file##*/} instalado en $ANDROID_STUDIO_DIR (está en el menú de aplicaciones)"
 }
 
 install_android_studio_snap() {
@@ -5704,7 +5841,7 @@ install_flatpak() {
     esac
     apt_install_recorded "${pkgs[@]}" || return 1
     run "No se pudo agregar Flathub" sudo flatpak remote-add --if-not-exists flathub \
-        https://dl.flathub.org/repo/flathub.flatpakrepo || return 1
+        "$(origen flathub.url)" || return 1
     log_success "Flatpak y Flathub listos (cierra sesión y vuelve a entrar para ver las apps en el menú)"
     [ ${#pkgs[@]} -gt 1 ] && log_info "También puedes instalar Flatpaks desde la tienda de aplicaciones de tu escritorio"
     return 0
@@ -6420,10 +6557,8 @@ install_firefox_deb() {
         return 0
     fi
     command -v wget &> /dev/null || { apt_update; apt_install wget; } || return 1
-    sudo install -d -m 0755 /etc/apt/keyrings
-    run "No se pudo descargar la clave de Mozilla" \
-        sudo wget -qO /etc/apt/keyrings/packages.mozilla.org.asc https://packages.mozilla.org/apt/repo-signing-key.gpg || return 1
-    echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main" \
+    repo_key_install mozilla /etc/apt/keyrings/packages.mozilla.org.asc || return 1
+    echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] $(origen mozilla.url) mozilla main" \
         | sudo tee /etc/apt/sources.list.d/mozilla.list > /dev/null
     # Prioridad alta para que no se use el paquete de Ubuntu que instala el snap
     printf 'Package: *\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' \
@@ -6492,16 +6627,12 @@ install_brave() {
         echo -e "  ${GREEN}✓ Brave ya está instalado${NC}"
         return 0
     fi
-    local arch tmp ok=false
+    local arch ok=false
     arch=$(dpkg --print-architecture)
     if [ "$arch" = amd64 ] || [ "$arch" = arm64 ]; then
         command -v wget &> /dev/null || { apt_update; apt_install wget; }
-        tmp=$(mktemp)
-        if run "No se pudo descargar la clave de Brave" \
-            wget -qO "$tmp" https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg \
-            && [ -s "$tmp" ]; then
-            sudo install -m 0644 "$tmp" "$BRAVE_KEYRING"
-            echo "deb [arch=$arch signed-by=$BRAVE_KEYRING] https://brave-browser-apt-release.s3.brave.com/ stable main" \
+        if repo_key_install brave "$BRAVE_KEYRING"; then
+            echo "deb [arch=$arch signed-by=$BRAVE_KEYRING] $(origen brave.url) stable main" \
                 | sudo tee "$BRAVE_LIST" > /dev/null
             if apt_update force && apt_install_recorded brave-browser; then
                 record_installed brave-browser "repositorio oficial de Brave (brave-browser-apt-release.s3.brave.com)"
@@ -6513,7 +6644,6 @@ install_brave() {
                 apt_update force
             fi
         fi
-        rm -f "$tmp"
     else
         log_warning "Brave no tiene paquete para tu procesador ($arch)"
     fi
@@ -6576,10 +6706,8 @@ EDGE_LIST="/etc/apt/sources.list.d/microsoft-edge.list"
 setup_edge_repo() {
     [ -f "$EDGE_LIST" ] && return 0
     [ "$(dpkg --print-architecture 2>/dev/null)" = amd64 ] || { log_error "Microsoft Edge solo existe para PC de 64 bits (amd64)"; return 1; }
-    run "No se pudo descargar la clave de Microsoft" \
-        bash -c "set -o pipefail; wget -qO- https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor --yes -o $EDGE_KEYRING" \
-        || return 1
-    echo "deb [arch=amd64 signed-by=$EDGE_KEYRING] https://packages.microsoft.com/repos/edge stable main" \
+    repo_key_install edge "$EDGE_KEYRING" || return 1
+    echo "deb [arch=amd64 signed-by=$EDGE_KEYRING] $(origen edge.url) stable main" \
         | sudo tee "$EDGE_LIST" > /dev/null
 }
 
@@ -6613,7 +6741,7 @@ install_tor() {
 # SeaMonkey (navegador, correo, editor HTML y chat de la comunidad de Mozilla): no está en los
 # repositorios de ninguna distribución, se baja la versión oficial a /opt/seamonkey
 SEAMONKEY_DIR="/opt/seamonkey"
-SEAMONKEY_PAGE="https://www.seamonkey-project.org/releases/"
+SEAMONKEY_PAGE=${ORIGEN[seamonkey.pagina]}
 seamonkey_installed() { [ -x "$SEAMONKEY_DIR/seamonkey" ]; }
 
 install_seamonkey() {
@@ -6891,10 +7019,8 @@ remove_apps_with_progress() {
 
 setup_spotify_repo() {
     [ -f /etc/apt/sources.list.d/spotify.list ] && return 0
-    run "No se pudo descargar la clave de Spotify" \
-        bash -c "set -o pipefail; wget -qO- https://download.spotify.com/debian/pubkey_C85668DF69375001.gpg | sudo gpg --dearmor --yes -o /etc/apt/trusted.gpg.d/spotify.gpg" \
-        || return 1
-    echo "deb https://repository.spotify.com stable non-free" | sudo tee /etc/apt/sources.list.d/spotify.list > /dev/null
+    repo_key_install spotify /etc/apt/trusted.gpg.d/spotify.gpg || return 1
+    echo "deb $(origen spotify.url) stable non-free" | sudo tee /etc/apt/sources.list.d/spotify.list > /dev/null
 }
 
 # Wine: programas y juegos de Windows fuera de Steam. Del repositorio de la distro (estable), con
@@ -6961,7 +7087,7 @@ install_optional_with_progress() {
 
     for app in "$@"; do
         case $app in
-            "code") deb_names+=(code); deb_urls+=("https://go.microsoft.com/fwlink/?LinkID=760868") ;;
+            "code") deb_names+=(code); deb_urls+=("${ORIGEN[vscode.url]}") ;;
             "fastfetch")
                 # No está en los repositorios de Ubuntu 24.04 y anteriores: .deb oficial del proyecto
                 if [ -n "$(available_pkgs fastfetch)" ]; then
@@ -6971,10 +7097,10 @@ install_optional_with_progress() {
                     ff_arch=$(dpkg --print-architecture)
                     [ "$ff_arch" = "arm64" ] && ff_arch=aarch64
                     deb_names+=(fastfetch)
-                    deb_urls+=("https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-$ff_arch.deb")
+                    deb_urls+=("$(origen fastfetch.deb arch="$ff_arch")")
                 fi ;;
-            "google-chrome-stable") deb_names+=(google-chrome-stable); deb_urls+=("https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb") ;;
-            "discord") deb_names+=(discord); deb_urls+=("https://discord.com/api/download?platform=linux&format=deb") ;;
+            "google-chrome-stable") deb_names+=(google-chrome-stable); deb_urls+=("${ORIGEN[chrome.url]}") ;;
+            "discord") deb_names+=(discord); deb_urls+=("${ORIGEN[discord.url]}") ;;
             "spotify")
                 if setup_spotify_repo; then
                     repo+=(spotify-client)
@@ -10968,8 +11094,8 @@ EOF
 
 # Instalador oficial de Valve (si no se descarga, se usa el de Ubuntu)
 STEAM_DEB_URLS=(
-    "https://cdn.fastly.steamstatic.com/client/installer/steam.deb"
-    "https://repo.steampowered.com/steam/archive/stable/steam_latest.deb"
+    "${ORIGEN[steam.url]}"
+    "${ORIGEN[steam.espejo]}"
 )
 PROTON_GE_LIST="$STATE_DIR/proton-ge.txt"
 
@@ -11135,7 +11261,7 @@ install_proton_ge() {
     steam_supported || return 1
     command -v wget &> /dev/null || { apt_update; apt_install wget; }
     local tag dir tmp
-    tag=$(wget -qO- https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest 2>> "$LOG_FILE" \
+    tag=$(wget -qO- "${ORIGEN[proton_ge.api]}" 2>> "$LOG_FILE" \
         | grep -m1 '"tag_name"' | cut -d'"' -f4)
     if [[ ! "$tag" =~ ^GE-Proton[0-9A-Za-z.-]+$ ]]; then
         log_error "No se pudo consultar la última versión de Proton-GE (¿sin internet?)"
@@ -11150,7 +11276,8 @@ install_proton_ge() {
     echo -e "${BLUE}⬇ Descargando $tag (unos 500 MB)...${NC}"
     mkdir -p "$dir" "${XDG_CACHE_HOME:-$HOME/.cache}"
     tmp=$(mktemp -d -p "${XDG_CACHE_HOME:-$HOME/.cache}")
-    local base="https://github.com/GloriousEggroll/proton-ge-custom/releases/download/$tag/$tag"
+    local base
+    base=$(origen proton_ge.descarga tag="$tag") || return 1
     if ! wget -q --show-progress -O "$tmp/$tag.tar.gz" "$base.tar.gz" \
         || ! wget -qO "$tmp/$tag.sha512sum" "$base.sha512sum"; then
         log_error "No se pudo descargar $tag"
@@ -11269,8 +11396,8 @@ EXTREME_ANANICY_DIR="/etc/ananicy.d"
 EXTREME_ANANICY_BACKUP="/etc/ananicy.d.antes-de-ultimate-tools"
 EXTREME_SYSCTL_KEYS=(vm.max_map_count kernel.split_lock_mitigate vm.compaction_proactiveness vm.page-cluster kernel.nmi_watchdog)
 # Reglas de prioridades de CachyOS para ananicy-cpp (GPL-3.0): se bajan de su repositorio oficial
-ANANICY_RULES_GIT="https://github.com/CachyOS/ananicy-rules"
-ANANICY_RULES_TGZ="https://codeload.github.com/CachyOS/ananicy-rules/tar.gz/refs/heads/master"
+ANANICY_RULES_GIT=${ORIGEN[ananicy_rules.git]}
+ANANICY_RULES_TGZ=${ORIGEN[ananicy_rules.tgz]}
 
 # Baja las reglas de CachyOS y las copia a /etc/ananicy.d (guarda una copia de las que hubiera)
 install_cachyos_ananicy_rules() {
@@ -12036,7 +12163,7 @@ info_fastfetch() {
     [ "$arch" = arm64 ] && arch=aarch64
     tmp=$(mktemp -d)
     if run "No se pudo descargar fastfetch" wget -qO "$tmp/ff.tar.gz" \
-        "https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-$arch.tar.gz" \
+        "$(origen fastfetch.tgz arch="$arch")" \
         && tar -xzf "$tmp/ff.tar.gz" -C "$tmp"; then
         local ffbin=("$tmp"/fastfetch-linux-*/usr/bin/fastfetch)
         "${ffbin[0]}"
@@ -12555,8 +12682,8 @@ disable_audit() {
 # al terminar. Opcionalmente queda instalado en /usr/local/bin, con su opción para quitarlo.
 # Si algún día está en los repositorios de la distro, se usa ese paquete.
 # ------------------------------------------------------------
-LINAUDIT_GIT="https://github.com/alexiarstein/linaudit"
-LINAUDIT_SRC_URL="https://codeload.github.com/alexiarstein/linaudit/tar.gz/refs/heads/main"
+LINAUDIT_GIT=${ORIGEN[linaudit.git]}
+LINAUDIT_SRC_URL=${ORIGEN[linaudit.tgz]}
 LINAUDIT_COMMIT=""
 
 # Borra la carpeta temporal de compilación (solo si es una de las creadas en /var/tmp/linaudit.*)
@@ -12596,7 +12723,7 @@ linaudit_get_cargo() {
         fi
     fi
     triple="$(uname -m)-unknown-linux-gnu"
-    url="https://static.rust-lang.org/rustup/dist/$triple/rustup-init"
+    url=$(origen rustup.url triple="$triple") || return 1
     echo -e "${BLUE}⬇ Bajando Rust temporal (rustup oficial, se borra al terminar)...${NC}"
     if ! curl -sSfL -o "$tmp/rustup-init" "$url" || ! curl -sSfL -o "$tmp/rustup-init.sha256" "$url.sha256"; then
         log_error "No se pudo descargar Rust (static.rust-lang.org)"
@@ -12779,7 +12906,7 @@ info_htop() {
 
 # SysMonitorPro: monitor de sistema en vivo del mismo autor (github.com/george0884/sysmonitorpro).
 # Es un solo archivo de Python que necesita psutil (se usa el paquete de la distribución, sin venv)
-SYSMON_URL="https://raw.githubusercontent.com/george0884/sysmonitorpro/main/sysmonitorpro.py"
+SYSMON_URL=${ORIGEN[sysmonitorpro.url]}
 SYSMON_DIR="/opt/sysmonitorpro"
 # ¿Lo instaló este script? (el instalador propio de SysMonitorPro deja otro 'sysmonitor')
 sysmon_installed() { [ -f "$SYSMON_DIR/sysmonitorpro.py" ]; }
@@ -13277,7 +13404,7 @@ usb_resolve_download() {
         ubuntu)
             # Las LTS de la más nueva a la más vieja: si un sabor todavía no sacó (o no saca)
             # la última LTS, se usa la anterior
-            mapfile -t dirs < <(curl -sSfL -m 30 https://changelogs.ubuntu.com/meta-release-lts 2>/dev/null \
+            mapfile -t dirs < <(curl -sSfL -m 30 "${ORIGEN[ubuntu_lts.url]}" 2>/dev/null \
                 | awk '/^Dist:/ {print $2}' | tac | head -2)
             [ ${#dirs[@]} -gt 0 ] || { log_error "No se pudo saber cuál es la última versión LTS de Ubuntu"; return 1; }
             for dist in "${dirs[@]}"; do
@@ -13702,7 +13829,9 @@ usb_test_all() {
         ok=$((ok + 1))
     done
     echo -e "\n   Funcionan: ${GREEN}$ok${NC} · con problemas: ${RED}$bad${NC}"
-    [ "$bad" -eq 0 ] || echo -e "${YELLOW}   Si alguna falla, avísanos en el repositorio (o manda una foto de esta pantalla).${NC}"
+    [ "$bad" -eq 0 ] && return 0
+    echo -e "${YELLOW}   Si alguna falla, avísanos en el repositorio (o manda una foto de esta pantalla).${NC}"
+    return 1
 }
 
 # Busca ISOs en las carpetas habituales y deja la elegida en USB_ISO
@@ -14103,7 +14232,7 @@ VENTOY_DIR=/var/cache/linux-ultimate-tools
 ventoy_get_tool() {
     local rel ver base sums h tmp
     echo -e "${BLUE}🔍 Buscando la última versión de Ventoy...${NC}"
-    rel=$(curl -sSfL -m 30 "https://sourceforge.net/projects/ventoy/rss?limit=40" 2>/dev/null \
+    rel=$(curl -sSfL -m 30 "${ORIGEN[ventoy.rss]}" 2>/dev/null \
         | grep -oE 'https://sourceforge\.net/projects/ventoy/files/v[0-9.]+/ventoy-[0-9.]+-linux\.tar\.gz/download' \
         | sed -E 's#^https://sourceforge\.net/projects/ventoy/files/##; s#/download$##' \
         | usb_sorted 'ventoy-[0-9.]+-linux\.tar\.gz' | tail -1)
@@ -14125,7 +14254,7 @@ ventoy_get_tool() {
         echo -e "   Ventoy ${GREEN}$ver${NC} (ya bajado)"
         return 0
     fi
-    base="https://downloads.sourceforge.net/project/ventoy/v$ver"
+    base=$(origen ventoy.descarga ver="$ver") || return 1
     tmp=$(mktemp -d)
     echo -e "${BLUE}⬇ Descargando Ventoy $ver (oficial)...${NC}"
     if ! curl -fL --progress-bar -o "$tmp/ventoy.tar.gz" "$base/ventoy-$ver-linux.tar.gz" \
@@ -14988,6 +15117,7 @@ Uso: ${UT_COMANDO:-$0} [opciones]
   -h, --ayuda             Muestra esta ayuda
   -v, --version           Muestra la versión
       --entiendo          No mostrar el aviso del primer uso (si ya lo leíste)
+      --probar-descargas  Prueba que se encuentren las ISOs de todos los sistemas (sin bajarlas)
 
 Ejemplos:
   ${UT_COMANDO:-$0} --perfil gaming
@@ -15013,6 +15143,7 @@ while [ $# -gt 0 ]; do
         -h|--ayuda) usage; exit 0 ;;
         -v|--version) echo "Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE}) · $(basename "$0")"; exit 0 ;;
         --entiendo) NOTICE_OK=true ;;
+        --probar-descargas) usb_test_all; exit $? ;;
         *) echo -e "${RED}❌ Opción desconocida: $1${NC}\n"; usage; exit 1 ;;
     esac
     shift

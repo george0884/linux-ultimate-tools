@@ -51,8 +51,63 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.16.0"
-UT_VERSION_DATE="2026-12-08"
+UT_VERSION="3.17.0"
+UT_VERSION_DATE="2026-12-09"
+
+# Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
+declare -A ORIGEN=(
+    [flathub.nombre]='Flathub'
+    [flathub.url]='https://dl.flathub.org/repo/flathub.flatpakrepo'
+    [fastfetch.nombre]='fastfetch'
+    [fastfetch.deb]='https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-{arch}.deb'
+    [fastfetch.tgz]='https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-{arch}.tar.gz'
+    [proton_ge.nombre]='Proton-GE'
+    [proton_ge.api]='https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest'
+    [proton_ge.descarga]='https://github.com/GloriousEggroll/proton-ge-custom/releases/download/{tag}/{tag}'
+    [proton_ge.patron]='"tag_name"'
+    [android_studio.nombre]='Android Studio'
+    [android_studio.pagina]='https://developer.android.com/studio'
+    [android_studio.patron]='https://[a-z0-9.]+\.gvt1\.com/(edgedl/)?android/studio/ide-zips/[0-9.]+/android-studio-[a-z0-9.-]+-linux\.tar\.gz'
+    [android_sdk.nombre]='Android SDK (herramientas de línea de comandos)'
+    [android_sdk.lista]='https://dl.google.com/android/repository/repository2-3.xml'
+    [android_sdk.base]='https://dl.google.com/android/repository/'
+    [android_sdk.patron]='commandlinetools-linux-[0-9]+_latest\.zip'
+    [seamonkey.nombre]='SeaMonkey'
+    [seamonkey.pagina]='https://www.seamonkey-project.org/releases/'
+    [seamonkey.patron]='linux-x86_64/(es-ES|en-US)/[^"'\'' ]+\.tar\.(bz2|xz)'
+    [ubuntu_lts.nombre]='Lista de versiones LTS de Ubuntu'
+    [ubuntu_lts.url]='https://changelogs.ubuntu.com/meta-release-lts'
+    [ubuntu_lts.patron]='Supported: 1'
+    [ventoy.nombre]='Ventoy (SourceForge)'
+    [ventoy.rss]='https://sourceforge.net/projects/ventoy/rss?limit=40'
+    [ventoy.patron]='ventoy-[0-9.]+-linux\.tar\.gz'
+    [ventoy.descarga]='https://downloads.sourceforge.net/project/ventoy/v{ver}'
+    [rustup.nombre]='rustup (para compilar linaudit)'
+    [rustup.url]='https://static.rust-lang.org/rustup/dist/{triple}/rustup-init'
+    [linaudit.nombre]='linaudit'
+    [linaudit.git]='https://github.com/alexiarstein/linaudit'
+    [linaudit.tgz]='https://codeload.github.com/alexiarstein/linaudit/tar.gz/refs/heads/main'
+    [tokyonight_gtk.nombre]='Tokyo Night GTK'
+    [tokyonight_gtk.git]='https://github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme'
+    [tokyonight_gtk.tgz]='https://codeload.github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme/tar.gz/refs/heads/master'
+    [sysmonitorpro.nombre]='SysMonitorPro'
+    [sysmonitorpro.url]='https://raw.githubusercontent.com/george0884/sysmonitorpro/main/sysmonitorpro.py'
+)
+
+# Un origen externo de la tabla ORIGEN (sale de origenes.conf), con sus "{nombre}" completados:
+#   url=$(origen nvidia.url debian=13 version=1.1-1)
+origen() {
+    local v="${ORIGEN[$1]-}" kv
+    if [ -z "$v" ]; then
+        echo "✗ Falta el origen \"$1\" en el script (avísanos en el repositorio)" >&2
+        return 1
+    fi
+    shift
+    for kv in "$@"; do
+        v=${v//"{${kv%%=*}}"/${kv#*=}}
+    done
+    printf '%s\n' "$v"
+}
 
 # ============================================================
 # FUNCIONES DE LOG Y PROGRESO
@@ -2683,7 +2738,7 @@ install_flatpak() {
     # Discover (KDE) y GNOME Software ya muestran Flatpaks si está instalado
     pkg_install_recorded flatpak || return 1
     run "No se pudo agregar Flathub" sudo flatpak remote-add --if-not-exists flathub \
-        https://dl.flathub.org/repo/flathub.flatpakrepo || return 1
+        "$(origen flathub.url)" || return 1
     log_success "Flatpak y Flathub listos (cierra sesión y vuelve a entrar para ver las apps en el menú)"
 }
 
@@ -3119,8 +3174,8 @@ install_tokyo_night_theme() {
 }
 # Tema GTK Tokyo Night de Fausto-Korpsvart (GPL-3.0): se baja de su repositorio oficial y se instala
 # con su propio instalador en ~/.themes (y en ~/.config/gtk-4.0 para las apps nuevas de GNOME)
-TOKYO_GTK_GIT="https://github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme"
-TOKYO_GTK_TGZ="https://codeload.github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme/tar.gz/refs/heads/master"
+TOKYO_GTK_GIT=${ORIGEN[tokyonight_gtk.git]}
+TOKYO_GTK_TGZ=${ORIGEN[tokyonight_gtk.tgz]}
 TOKYO_GTK_NAME="Tokyonight-Dark"
 TOKYO_TERMINAL_NAME="Tokyo Night"
 # Para que las apps Qt (VLC, qBittorrent...) usen los colores del tema GTK
@@ -4155,19 +4210,19 @@ install_android_tools() {
         local xml url sum tmp
         echo -e "${BLUE}⬇ Buscando la última versión de las herramientas de Google...${NC}"
         # La misma lista que usa sdkmanager: dice el archivo y su suma de comprobación
-        xml=$(wget -qO- https://dl.google.com/android/repository/repository2-3.xml 2>> "$LOG_FILE")
+        xml=$(wget -qO- "${ORIGEN[android_sdk.lista]}" 2>> "$LOG_FILE")
         read -r sum url < <(awk '
             /<remotePackage path="cmdline-tools;latest">/ { on = 1 }
             on && /<checksum/ { c = $0; gsub(/.*">|<\/checksum>.*/, "", c) }
             on && /<url>/ { u = $0; gsub(/.*<url>|<\/url>.*/, "", u); if (u ~ /linux/) { print c, u; exit } }
             on && /<\/remotePackage>/ { on = 0 }' <<< "$xml")
-        if [[ ! "$url" =~ ^commandlinetools-linux-[0-9]+_latest\.zip$ ]]; then
+        if [[ ! "$url" =~ ^${ORIGEN[android_sdk.patron]}$ ]]; then
             log_error "No se pudo consultar la versión de las herramientas de Google (¿sin internet?)"
             return 1
         fi
         tmp=$(mktemp -d)
         echo -e "${BLUE}⬇ Descargando $url...${NC}"
-        if ! wget -q --show-progress -O "$tmp/tools.zip" "https://dl.google.com/android/repository/$url" \
+        if ! wget -q --show-progress -O "$tmp/tools.zip" "${ORIGEN[android_sdk.base]}$url" \
             || ! check_sum "$tmp/tools.zip" "$sum"; then
             log_error "La descarga de las herramientas de Google falló o llegó dañada"
             rm -rf "$tmp"
@@ -4272,8 +4327,8 @@ install_android_studio_google() {
     enough_space "$HOME" 2 && enough_space /opt 4 || return 1
     command -v wget &> /dev/null || { pkg_refresh; pkg_install wget; }
     echo -e "${BLUE}⬇ Buscando la última versión estable en developer.android.com...${NC}"
-    html=$(wget -qO- https://developer.android.com/studio 2>> "$LOG_FILE" | tr -d '\n')
-    url=$(grep -oE 'https://redirector\.gvt1\.com/edgedl/android/studio/ide-zips/[0-9.]+/android-studio-[0-9.]+-linux\.tar\.gz' <<< "$html" | head -n1)
+    html=$(wget -qO- "${ORIGEN[android_studio.pagina]}" 2>> "$LOG_FILE" | tr -d '\n')
+    url=$(grep -oE "${ORIGEN[android_studio.patron]}" <<< "$html" | head -n1)
     if [ -z "$url" ]; then
         log_error "No se encontró la descarga de Android Studio (¿sin internet o cambió la página de Google?)"
         return 1
@@ -4332,8 +4387,9 @@ StartupWMClass=jetbrains-studio
 DESKTOP
     mkdir -p "$STATE_DIR"
     echo google > "$ANDROID_STUDIO_STATE"
-    file=${file#android-studio-}
-    log_success "Android Studio ${file%-linux.tar.gz} instalado en $ANDROID_STUDIO_DIR (está en el menú de aplicaciones)"
+    # La versión es la carpeta de la descarga (el archivo ahora lleva el nombre clave: "rabbit3")
+    file=${url%/*}
+    log_success "Android Studio ${file##*/} instalado en $ANDROID_STUDIO_DIR (está en el menú de aplicaciones)"
 }
 
 install_android_studio_snap() {
@@ -4699,7 +4755,7 @@ dev_nuclear() {
 # SeaMonkey (navegador, correo, editor HTML y chat de la comunidad de Mozilla): no está en los
 # repositorios de ninguna distribución, se baja la versión oficial a /opt/seamonkey
 SEAMONKEY_DIR="/opt/seamonkey"
-SEAMONKEY_PAGE="https://www.seamonkey-project.org/releases/"
+SEAMONKEY_PAGE=${ORIGEN[seamonkey.pagina]}
 seamonkey_installed() { [ -x "$SEAMONKEY_DIR/seamonkey" ]; }
 
 install_seamonkey() {
@@ -8577,7 +8633,7 @@ install_proton_ge() {
     steam_supported || return 1
     command -v wget &> /dev/null || { pkg_refresh; pkg_install wget; }
     local tag dir tmp
-    tag=$(wget -qO- https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest 2>> "$LOG_FILE" \
+    tag=$(wget -qO- "${ORIGEN[proton_ge.api]}" 2>> "$LOG_FILE" \
         | grep -m1 '"tag_name"' | cut -d'"' -f4)
     if [[ ! "$tag" =~ ^GE-Proton[0-9A-Za-z.-]+$ ]]; then
         log_error "No se pudo consultar la última versión de Proton-GE (¿sin internet?)"
@@ -8592,7 +8648,8 @@ install_proton_ge() {
     echo -e "${BLUE}⬇ Descargando $tag (unos 500 MB)...${NC}"
     mkdir -p "$dir" "${XDG_CACHE_HOME:-$HOME/.cache}"
     tmp=$(mktemp -d -p "${XDG_CACHE_HOME:-$HOME/.cache}")
-    local base="https://github.com/GloriousEggroll/proton-ge-custom/releases/download/$tag/$tag"
+    local base
+    base=$(origen proton_ge.descarga tag="$tag") || return 1
     if ! wget -q --show-progress -O "$tmp/$tag.tar.gz" "$base.tar.gz" \
         || ! wget -qO "$tmp/$tag.sha512sum" "$base.sha512sum"; then
         log_error "No se pudo descargar $tag"
@@ -9354,8 +9411,8 @@ disable_audit() {
 # al terminar. Opcionalmente queda instalado en /usr/local/bin, con su opción para quitarlo.
 # Si algún día está en los repositorios de la distro, se usa ese paquete.
 # ------------------------------------------------------------
-LINAUDIT_GIT="https://github.com/alexiarstein/linaudit"
-LINAUDIT_SRC_URL="https://codeload.github.com/alexiarstein/linaudit/tar.gz/refs/heads/main"
+LINAUDIT_GIT=${ORIGEN[linaudit.git]}
+LINAUDIT_SRC_URL=${ORIGEN[linaudit.tgz]}
 LINAUDIT_COMMIT=""
 
 # Borra la carpeta temporal de compilación (solo si es una de las creadas en /var/tmp/linaudit.*)
@@ -9395,7 +9452,7 @@ linaudit_get_cargo() {
         fi
     fi
     triple="$(uname -m)-unknown-linux-gnu"
-    url="https://static.rust-lang.org/rustup/dist/$triple/rustup-init"
+    url=$(origen rustup.url triple="$triple") || return 1
     echo -e "${BLUE}⬇ Bajando Rust temporal (rustup oficial, se borra al terminar)...${NC}"
     if ! curl -sSfL -o "$tmp/rustup-init" "$url" || ! curl -sSfL -o "$tmp/rustup-init.sha256" "$url.sha256"; then
         log_error "No se pudo descargar Rust (static.rust-lang.org)"
@@ -9578,7 +9635,7 @@ info_htop() {
 
 # SysMonitorPro: monitor de sistema en vivo del mismo autor (github.com/george0884/sysmonitorpro).
 # Es un solo archivo de Python que necesita psutil (se usa el paquete de la distribución, sin venv)
-SYSMON_URL="https://raw.githubusercontent.com/george0884/sysmonitorpro/main/sysmonitorpro.py"
+SYSMON_URL=${ORIGEN[sysmonitorpro.url]}
 SYSMON_DIR="/opt/sysmonitorpro"
 # ¿Lo instaló este script? (el instalador propio de SysMonitorPro deja otro 'sysmonitor')
 sysmon_installed() { [ -f "$SYSMON_DIR/sysmonitorpro.py" ]; }
@@ -10017,7 +10074,7 @@ usb_resolve_download() {
         ubuntu)
             # Las LTS de la más nueva a la más vieja: si un sabor todavía no sacó (o no saca)
             # la última LTS, se usa la anterior
-            mapfile -t dirs < <(curl -sSfL -m 30 https://changelogs.ubuntu.com/meta-release-lts 2>/dev/null \
+            mapfile -t dirs < <(curl -sSfL -m 30 "${ORIGEN[ubuntu_lts.url]}" 2>/dev/null \
                 | awk '/^Dist:/ {print $2}' | tac | head -2)
             [ ${#dirs[@]} -gt 0 ] || { log_error "No se pudo saber cuál es la última versión LTS de Ubuntu"; return 1; }
             for dist in "${dirs[@]}"; do
@@ -10442,7 +10499,9 @@ usb_test_all() {
         ok=$((ok + 1))
     done
     echo -e "\n   Funcionan: ${GREEN}$ok${NC} · con problemas: ${RED}$bad${NC}"
-    [ "$bad" -eq 0 ] || echo -e "${YELLOW}   Si alguna falla, avísanos en el repositorio (o manda una foto de esta pantalla).${NC}"
+    [ "$bad" -eq 0 ] && return 0
+    echo -e "${YELLOW}   Si alguna falla, avísanos en el repositorio (o manda una foto de esta pantalla).${NC}"
+    return 1
 }
 
 # Busca ISOs en las carpetas habituales y deja la elegida en USB_ISO
@@ -10843,7 +10902,7 @@ VENTOY_DIR=/var/cache/linux-ultimate-tools
 ventoy_get_tool() {
     local rel ver base sums h tmp
     echo -e "${BLUE}🔍 Buscando la última versión de Ventoy...${NC}"
-    rel=$(curl -sSfL -m 30 "https://sourceforge.net/projects/ventoy/rss?limit=40" 2>/dev/null \
+    rel=$(curl -sSfL -m 30 "${ORIGEN[ventoy.rss]}" 2>/dev/null \
         | grep -oE 'https://sourceforge\.net/projects/ventoy/files/v[0-9.]+/ventoy-[0-9.]+-linux\.tar\.gz/download' \
         | sed -E 's#^https://sourceforge\.net/projects/ventoy/files/##; s#/download$##' \
         | usb_sorted 'ventoy-[0-9.]+-linux\.tar\.gz' | tail -1)
@@ -10865,7 +10924,7 @@ ventoy_get_tool() {
         echo -e "   Ventoy ${GREEN}$ver${NC} (ya bajado)"
         return 0
     fi
-    base="https://downloads.sourceforge.net/project/ventoy/v$ver"
+    base=$(origen ventoy.descarga ver="$ver") || return 1
     tmp=$(mktemp -d)
     echo -e "${BLUE}⬇ Descargando Ventoy $ver (oficial)...${NC}"
     if ! curl -fL --progress-bar -o "$tmp/ventoy.tar.gz" "$base/ventoy-$ver-linux.tar.gz" \
@@ -11690,6 +11749,8 @@ fi
 # La versión se puede ver siempre (también como root)
 case ${1:-} in
     -v|--version) echo "Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE}) · $(basename "$0") (beta)"; exit 0 ;;
+    # Prueba que se encuentren las ISOs de la opción de crear USB (sin bajarlas). La usa el control semanal
+    --probar-descargas) usb_test_all; exit $? ;;
 esac
 if [ "$EUID" -eq 0 ]; then
     echo -e "${RED}❌ No ejecutes este script como root (no uses sudo)${NC}"

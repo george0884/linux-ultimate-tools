@@ -1,0 +1,147 @@
+name: Revisar orígenes externos
+
+# Cada semana (y a mano desde la pestaña Actions) revisa que todo lo de afuera que usan los
+# scripts siga funcionando: repositorios, claves, descargas, páginas, APIs e ISOs.
+# Los repositorios apt se agregan de verdad en contenedores limpios y se corre apt-get update.
+# Si algo se rompió abre un issue (o lo actualiza); cuando vuelve a funcionar, lo cierra.
+on:
+  schedule:
+    - cron: "23 7 * * 1"   # los lunes
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - origenes.conf
+      - revisar-origenes.sh
+      - .github/workflows/origenes.yml
+
+permissions:
+  contents: read
+
+jobs:
+  origenes:
+    name: Orígenes y enlaces
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Revisar origenes.conf y los enlaces informativos
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash revisar-origenes.sh --enlaces --resumen resumen.md
+      - name: Resumen
+        if: always()
+        run: cat resumen.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resumen-origenes
+          path: resumen.md
+          if-no-files-found: ignore
+
+  apt:
+    name: apt en ${{ matrix.imagen }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.imagen }}
+    strategy:
+      fail-fast: false
+      matrix:
+        imagen: ["ubuntu:22.04", "ubuntu:24.04", "ubuntu:26.04", "debian:12", "debian:13"]
+    steps:
+      - name: Herramientas
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates gpg gpgv > /dev/null
+      - uses: actions/checkout@v4
+      - name: Agregar cada repositorio y correr apt-get update
+        run: bash revisar-origenes.sh --apt --resumen resumen.md
+      - name: Resumen
+        if: always()
+        run: cat resumen.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - name: Nombre del resumen
+        if: always()
+        id: nombre
+        run: echo "nombre=resumen-apt-$(echo '${{ matrix.imagen }}' | tr ':.' '--')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ steps.nombre.outputs.nombre }}
+          path: resumen.md
+          if-no-files-found: ignore
+
+  arch:
+    name: Orígenes en Arch
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Herramientas
+        run: pacman -Syu --noconfirm --needed curl gnupg > /dev/null
+      - uses: actions/checkout@v4
+      - name: Revisar los orígenes del script de Arch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash revisar-origenes.sh --distro arch --resumen resumen.md
+      - name: Resumen
+        if: always()
+        run: cat resumen.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resumen-arch
+          path: resumen.md
+          if-no-files-found: ignore
+
+  isos:
+    name: ISOs para crear USB
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buscar cada ISO y su suma oficial (sin bajarlas)
+        run: bash revisar-origenes.sh --sin-origenes --isos --resumen resumen.md
+      - name: Resumen
+        if: always()
+        run: cat resumen.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resumen-isos
+          path: resumen.md
+          if-no-files-found: ignore
+
+  aviso:
+    name: Abrir o cerrar el issue
+    needs: [origenes, apt, arch, isos]
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: resumen-*
+          path: resumenes
+      - name: Issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FALLO: ${{ contains(needs.*.result, 'failure') }}
+          EJECUCION: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          titulo="Orígenes externos: algo dejó de funcionar"
+          abierto=$(gh issue list --state open --search "in:title \"$titulo\"" --json number,title \
+            --jq "map(select(.title == \"$titulo\")) | .[0].number // empty")
+          if [ "$FALLO" = true ]; then
+            {
+              echo "La revisión semanal encontró problemas en lo que los scripts bajan de afuera."
+              echo "Detalle completo: $EJECUCION"
+              echo
+              cat resumenes/*/resumen.md 2>/dev/null
+              echo "---"
+              echo "Para revisarlo en tu PC: \`bash armar.sh --origenes\` (direcciones, claves y versiones están en \`origenes.conf\`)."
+            } > cuerpo.md
+            if [ -n "$abierto" ]; then
+              gh issue comment "$abierto" --body-file cuerpo.md
+            else
+              gh issue create --title "$titulo" --body-file cuerpo.md
+            fi
+          elif [ -n "$abierto" ]; then
+            gh issue close "$abierto" --comment "La revisión de hoy pasó entera: todo volvió a funcionar. $EJECUCION"
+          fi

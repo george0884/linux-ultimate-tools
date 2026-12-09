@@ -14,7 +14,7 @@ jobs:
         run: bash armar.sh --comprobar
 
       - name: Sintaxis de bash
-        run: for f in *-ultimate-tools.sh armar.sh; do bash -n "$f"; done
+        run: for f in *-ultimate-tools.sh armar.sh revisar-origenes.sh; do bash -n "$f"; done
 
       - name: ShellCheck (errores)
-        run: shellcheck -S error *-ultimate-tools.sh armar.sh
+        run: shellcheck -S error *-ultimate-tools.sh armar.sh revisar-origenes.sh
