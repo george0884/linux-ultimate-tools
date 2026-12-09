@@ -92,12 +92,24 @@ if $probar; then
     exit 0
 fi
 
-# Si el correo de git no tiene clave pero hay una sola clave en esta PC, se usa esa
+# Si el correo de git no tiene clave pero hay una sola clave en esta PC, se usa esa.
+# La clave del repositorio apt de Debian («repositorio apt», la firma GitHub) no sirve para Launchpad: no se ofrece
 if ! gpg --list-secret-keys "$correo" > /dev/null 2>&1; then
-    mapfile -t claves < <(gpg --list-secret-keys --with-colons 2>/dev/null | awk -F: '$1 == "uid" { if (match($10, /<[^>]+>/)) print substr($10, RSTART + 1, RLENGTH - 2) }' | sort -u)
+    mapfile -t claves < <(gpg --list-secret-keys --with-colons 2>/dev/null | awk -F: '$1 == "uid" && $10 !~ /repositorio apt/ { if (match($10, /<[^>]+>/)) print substr($10, RSTART + 1, RLENGTH - 2) }' | sort -u)
     if [ ${#claves[@]} -eq 1 ]; then
         echo "ℹ $correo no tiene clave GPG: se firma con la de ${claves[0]}"
         correo="${claves[0]}"
+    elif [ ${#claves[@]} -gt 1 ] && [ -t 0 ]; then
+        # Varias claves: se elige con un número (la que Launchpad tiene registrada)
+        echo "ℹ $correo no tiene clave GPG. Hay varias claves en esta PC: ¿con cuál firmo?"
+        echo "  (la que tienes registrada en Launchpad: launchpad.net/~theonex/+editpgpkeys)"
+        for i in "${!claves[@]}"; do
+            echo "   $((i + 1))) ${claves[$i]}"
+        done
+        read -r -p "Número: " elegida
+        if [[ "$elegida" =~ ^[0-9]+$ ]] && [ "$elegida" -ge 1 ] && [ "$elegida" -le ${#claves[@]} ]; then
+            correo="${claves[$((elegida - 1))]}"
+        fi
     fi
 fi
 if ! gpg --list-secret-keys "$correo" > /dev/null 2>&1; then
