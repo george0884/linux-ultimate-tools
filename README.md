@@ -337,7 +337,7 @@ o desde la terminal. Por ahora solo en el script de Ubuntu:
 
 | Opción | Qué hace |
 |---|---|
-| **1** Actualizar paquetes | Lo de todos los días: arreglos de seguridad y programas nuevos (`apt full-upgrade`, `apt full-upgrade` también en KDE neon, `pacman -Syu` en Arch), limpieza y Flatpak |
+| **1** Actualizar paquetes | Lo de todos los días: arreglos de seguridad y programas nuevos (`apt full-upgrade`, `apt full-upgrade` también en KDE neon, `pacman -Syu` en Arch), limpieza, Flatpak y lo instalado por fuera de los repositorios (Proton-GE, SeaMonkey, Android Studio, tema GTK; aviso de kernels de kernel.org) |
 | **2** Subir de versión | Pasa a la versión nueva del sistema con su **herramienta oficial**: `do-release-upgrade` en Ubuntu y KDE neon, `mintupgrade` en Linux Mint, `pop-upgrade` en Pop!_OS. En Debian sigue sus notas de publicación: pone el sistema al día, cambia las fuentes **oficiales** a la versión siguiente (respaldo de las anteriores; las de terceros no se tocan), muestra qué se quita y hace `upgrade --without-new-pkgs` y `full-upgrade`. Arch y Manjaro no tienen versiones (rolling): basta con la 1 |
 
 Antes de subir avisa qué conviene hacer (copia de tus archivos, PC enchufada, no cerrar la ventana) y no sigue si hay
