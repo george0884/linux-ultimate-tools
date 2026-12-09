@@ -1857,7 +1857,7 @@ install_android_tools() {
         fi
         tmp=$(mktemp -d)
         echo -e "${BLUE}⬇ Descargando $url...${NC}"
-        if ! wget -q --show-progress -O "$tmp/tools.zip" "${ORIGEN[android_sdk.base]}$url" \
+        if ! wget -q --show-progress -O "$tmp/tools.zip" "$(origen android_sdk.base archivo="$url")" \
             || ! check_sum "$tmp/tools.zip" "$sum"; then
             log_error "La descarga de las herramientas de Google falló o llegó dañada"
             rm -rf "$tmp"

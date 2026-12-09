@@ -105,7 +105,7 @@ declare -A ORIGEN=(
     [android_studio.patron]='https://[a-z0-9.]+\.gvt1\.com/(edgedl/)?android/studio/ide-zips/[0-9.]+/android-studio-[a-z0-9.-]+-linux\.tar\.gz'
     [android_sdk.nombre]='Android SDK (herramientas de línea de comandos)'
     [android_sdk.lista]='https://dl.google.com/android/repository/repository2-3.xml'
-    [android_sdk.base]='https://dl.google.com/android/repository/'
+    [android_sdk.base]='https://dl.google.com/android/repository/{archivo}'
     [android_sdk.patron]='commandlinetools-linux-[0-9]+_latest\.zip'
     [seamonkey.nombre]='SeaMonkey'
     [seamonkey.pagina]='https://www.seamonkey-project.org/releases/'
@@ -5590,7 +5590,7 @@ install_android_tools() {
         fi
         tmp=$(mktemp -d)
         echo -e "${BLUE}⬇ Descargando $url...${NC}"
-        if ! wget -q --show-progress -O "$tmp/tools.zip" "${ORIGEN[android_sdk.base]}$url" \
+        if ! wget -q --show-progress -O "$tmp/tools.zip" "$(origen android_sdk.base archivo="$url")" \
             || ! check_sum "$tmp/tools.zip" "$sum"; then
             log_error "La descarga de las herramientas de Google falló o llegó dañada"
             rm -rf "$tmp"

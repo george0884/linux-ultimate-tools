@@ -92,16 +92,29 @@ UA="Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
 bajar() {
     local auth=()
     [[ "$1" == https://api.github.com/* ]] && [ -n "${GITHUB_TOKEN:-}" ] && auth=(-H "Authorization: Bearer $GITHUB_TOKEN")
-    curl -fsSL --retry 2 --retry-delay 3 --connect-timeout 20 -m 90 -A "$UA" "${auth[@]}" -o "${2:--}" "$1" 2> "$TMP/curl.err"
+    curl -fsSL --retry 2 --retry-delay 3 --connect-timeout 20 -m 90 -A "$UA" "${auth[@]}" -o "$2" \
+        -w '%{http_code}' "$1" > "$TMP/codigo" 2> "$TMP/curl.err"
 }
 # ¿Responde? Primero sin bajar nada (HEAD); si el servidor no lo acepta, los primeros bytes
 responde() {
     local code
     curl -fsSIL --retry 2 --retry-delay 3 --connect-timeout 20 -m 60 -A "$UA" -o /dev/null "$1" 2> /dev/null && return 0
     code=$(curl -sSL --retry 2 --connect-timeout 20 -m 60 -A "$UA" -r 0-1023 -o /dev/null -w '%{http_code}' "$1" 2> "$TMP/curl.err")
+    echo "$code" > "$TMP/codigo"
     [[ "$code" == 2?? ]] && return 0
     echo "HTTP ${code:-sin respuesta}$(sed -n '1s/^curl: ([0-9]*) / · /p' "$TMP/curl.err")" > "$TMP/curl.err"
     return 1
+}
+# Una falla de red: si parece pasajera (el sitio no respondió, se cayó o bloquea a los servidores
+# como los de GitHub: sin respuesta, 403, 429 o 5xx) es un aviso; si no (404, 410...), un error
+falla_red() {
+    local code
+    code=$(cat "$TMP/codigo" 2>/dev/null)
+    if [[ "${code:-000}" =~ ^(000|403|429|5..)$ ]]; then
+        aviso "$1 — puede ser pasajero o que el sitio bloquee servidores (HTTP ${code:-000}); si se repite, revisarlo"
+    else
+        error "$1"
+    fi
 }
 motivo() { sed -n '1{s/^curl: ([0-9]*) //;p}' "$TMP/curl.err" 2>/dev/null; }
 
@@ -144,7 +157,7 @@ revisar_apt() {
     # La clave
     clave=${V[$ID.clave]}
     if ! bajar "$clave" "$dir/clave"; then
-        error "no se pudo bajar la clave $clave ($(motivo))"
+        falla_red "no se pudo bajar la clave $clave ($(motivo))"
         return
     fi
     got=$(huellas "$dir/clave")
@@ -173,20 +186,22 @@ revisar_apt() {
     # El índice del repositorio, firmado con esa clave
     if bajar "$url/dists/$suite/InRelease" "$dir/InRelease"; then
         rel="$dir/InRelease"
-        gpgv --keyring "$dir/clave.gpg" "$rel" > /dev/null 2>&1 && firmado=true || firmado=false
+        gpgv --keyring "$dir/clave.gpg" "$rel" > "$dir/gpgv" 2>&1 && firmado=true || firmado=false
     elif bajar "$url/dists/$suite/Release" "$dir/Release" && bajar "$url/dists/$suite/Release.gpg" "$dir/Release.gpg"; then
         rel="$dir/Release"
-        gpgv --keyring "$dir/clave.gpg" "$dir/Release.gpg" "$rel" > /dev/null 2>&1 && firmado=true || firmado=false
+        gpgv --keyring "$dir/clave.gpg" "$dir/Release.gpg" "$rel" > "$dir/gpgv" 2>&1 && firmado=true || firmado=false
     else
         if [[ "${V[$ID.suite]}" == *"{codename}"* ]]; then
             aviso "no tiene la suite \"$suite\" (el script avisa y no lo agrega en esa versión)"
         else
-            error "no se encontró $url/dists/$suite/InRelease ni Release ($(motivo))"
+            falla_red "no se encontró $url/dists/$suite/InRelease ni Release ($(motivo))"
         fi
         return
     fi
     if ! $firmado; then
-        error "el repositorio ($suite) no está firmado con la clave de origenes.conf: apt lo va a rechazar"
+        local firma
+        firma=$(grep -oE '(key|clave) (ID )?[0-9A-F]{16,40}' "$dir/gpgv" | grep -oE '[0-9A-F]{16,40}' | sort -u | tr '\n' ' ')
+        error "el repositorio ($suite) no está firmado con la clave de origenes.conf: apt lo va a rechazar${firma:+ (lo firma la clave ${firma% })}"
         return
     fi
     for c in $comp; do
@@ -229,7 +244,9 @@ revisar_versiones() {
     local var=${V[$ID.variable]-} vals=${V[$ID.versiones]-} v ultimo sig indice ultima
     if [ -n "$var" ] && [ -n "$vals" ]; then
         for v in $vals; do
-            if bajar "$(completar "${V[$ID.indice]}" "$var=$v")" "$TMP/indice" && grep -qE "${V[$ID.patron]}" "$TMP/indice"; then
+            if ! bajar "$(completar "${V[$ID.indice]}" "$var=$v")" "$TMP/indice"; then
+                falla_red "no responde la carpeta para $var $v ($(motivo))"
+            elif grep -qE "${V[$ID.patron]}" "$TMP/indice"; then
                 bien "existe para $var $v"
             else
                 error "ya no existe para $var $v ($(completar "${V[$ID.indice]}" "$var=$v"))"
@@ -245,8 +262,10 @@ revisar_versiones() {
     fi
     if [ -n "${V[$ID.version]-}" ] && [ -n "${V[$ID.indice]-}" ]; then
         indice=$(completar "${V[$ID.indice]}")
-        if ! ultima=$(ultima_en_indice "$indice") || [ -z "$ultima" ]; then
-            error "no se pudo saber la última versión en $indice"
+        if ! ultima=$(ultima_en_indice "$indice"); then
+            falla_red "no responde $indice ($(motivo))"
+        elif [ -z "$ultima" ]; then
+            error "no se encontró ninguna versión en $indice (patrón: ${V[$ID.patron]})"
         elif [ "$ultima" = "${V[$ID.version]}" ]; then
             bien "versión fijada ${V[$ID.version]} es la última"
         elif [ "$(printf '%s\n%s\n' "$ultima" "${V[$ID.version]}" | sort -V | tail -1)" = "$ultima" ]; then
@@ -269,7 +288,7 @@ revisar_patron() {
     [ -n "$url" ] || return
     url=$(completar "$url")
     if ! bajar "$url" "$TMP/pagina"; then
-        error "no responde $url ($(motivo))"
+        falla_red "no responde $url ($(motivo))"
     elif grep -qE -- "${V[$ID.patron]}" "$TMP/pagina"; then
         bien "$url tiene lo que busca el script"
     else
@@ -309,7 +328,7 @@ for ID in "${IDS[@]}"; do
         elif responde "$url"; then
             bien "$k responde: $url"
         else
-            error "$k no responde: $url ($(cat "$TMP/curl.err"))"
+            falla_red "$k no responde: $url ($(cat "$TMP/curl.err"))"
         fi
     done
 done
@@ -343,12 +362,19 @@ fi
 if $ISOS; then
     ID=isos
     echo -e "\n${B}ISOs de la opción de crear USB${N}"
-    antes=${#ERRORES[@]}
+    antes=$((${#ERRORES[@]} + ${#AVISOS[@]}))
     if bash ./ubuntu-ultimate-tools.sh --probar-descargas > "$TMP/isos" 2>&1; then
         bien "se encuentran todas las ISOs y sus sumas ($(sed 's/\x1b\[[0-9;]*m//g' "$TMP/isos" | grep -c '✓') sistemas)"
     else
-        while IFS= read -r l; do error "$l"; done < <(sed 's/\x1b\[[0-9;]*m//g' "$TMP/isos" | grep '✗' | sed 's/^ *✗ *//; s/  */ /g')
-        [ ${#ERRORES[@]} -gt "$antes" ] || error "falló la prueba de descargas: $(tail -n 3 "$TMP/isos" | tr '\n' ' ')"
+        while IFS= read -r l; do
+            # Microsoft no da los enlaces de Windows a las IP de servidores (como las de GitHub)
+            if [[ "$l" == Windows* ]] && [ -n "${GITHUB_ACTIONS:-}" ]; then
+                aviso "$l (Microsoft no se los da a los servidores de GitHub: probarlo en una PC)"
+            else
+                error "$l"
+            fi
+        done < <(sed 's/\x1b\[[0-9;]*m//g' "$TMP/isos" | grep '✗' | sed 's/^ *✗ *//; s/  */ /g')
+        [ $((${#ERRORES[@]} + ${#AVISOS[@]})) -gt "$antes" ] || error "falló la prueba de descargas: $(tail -n 3 "$TMP/isos" | tr '\n' ' ')"
     fi
 fi
 
