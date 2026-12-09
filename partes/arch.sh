@@ -1730,7 +1730,7 @@ system_update() {
     echo -e "  • Quitar paquetes huérfanos"
     echo -e "  • paccache -rk2 (limpia la caché, si está pacman-contrib)"
     echo -e "  • Actualizar las apps Flatpak, si está instalado"
-    echo -e "  • Proton-GE nuevo, y SeaMonkey, Android Studio y el tema GTK, si están"
+    echo -e "  • Proton-GE y SysMonitorPro nuevos, y SeaMonkey, Android Studio y el tema GTK, si están"
     if is_manjaro; then
         echo -e "\n${YELLOW}ℹ Manjaro: antes de actualizar conviene leer el anuncio de la versión en forum.manjaro.org${NC}"
     else
