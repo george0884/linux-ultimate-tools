@@ -7,7 +7,7 @@ pkgdesc="Personaliza y mantiene Arch, Ubuntu, Debian y derivadas desde un menú 
 arch=('any')
 url="https://github.com/george0884/linux-ultimate-tools"
 license=('AGPL-3.0-or-later')
-depends=('bash' 'sudo' 'curl')
+depends=('bash' 'sudo' 'curl' 'hicolor-icon-theme')
 optdepends=('dialog: listas con casillas más claras'
             'wget: descargas de algunas opciones'
             'pciutils: detectar la placa de video')
