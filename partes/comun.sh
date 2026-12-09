@@ -2982,7 +2982,7 @@ update_version_newer() {
 update_check() {
     local name self here tmp remote answer want sum line
     [ "${UT_SIN_ACTUALIZAR:-0}" = 1 ] && return 0
-    # Instalado como paquete (apt o AUR): se actualiza con el gestor de paquetes, no solo
+    # Instalado como paquete (apt) o con make install: se actualiza por ahí, no solo
     [ -n "${UT_EMPAQUETADO:-}" ] && return 0
     command -v curl &> /dev/null || return 0
     name="$SCRIPT_FAMILY-ultimate-tools.sh"

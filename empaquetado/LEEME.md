@@ -1,19 +1,19 @@
 # Paquetes de Linux Ultimate Tools
 
-Cómo se publica Linux Ultimate Tools como paquete: en un **PPA de Launchpad** (Ubuntu y derivadas), en un
-**repositorio apt en GitHub Pages** (Debian y derivadas) y en el **AUR** (Arch y derivadas). Quien solo usa el programa no necesita nada de esto.
+Cómo se publica Linux Ultimate Tools como paquete: en un **PPA de Launchpad** (Ubuntu y derivadas) y en un
+**repositorio apt en GitHub Pages** (Debian y derivadas). En Arch y las demás se usa el script, o `sudo make install`
+para tenerlo como programa (el AUR no acepta cuentas nuevas por el spam). Quien solo usa el programa no necesita nada de esto.
 
 | Archivo | Para qué |
 |---|---|
 | `linux-ultimate-tools` | El comando: abre el script de cada sistema desde `/usr/share/linux-ultimate-tools` |
 | `linux-ultimate-tools.desktop` y `.svg` | El acceso en el menú de aplicaciones y su ícono |
 | `linux-ultimate-tools.1` | La ayuda de `man linux-ultimate-tools` |
-| `../Makefile` | `make install` copia todo a su lugar (lo usan los dos paquetes) |
+| `../Makefile` | `make install` copia todo a su lugar (lo usa el .deb; en Arch y otras, a mano) |
 | `../debian/` | El paquete .deb |
-| `arch/PKGBUILD` | El paquete del AUR |
 | `subir-ppa.sh` | Arma, firma y sube al PPA |
 | `armar-repo-debian.sh` | Arma el repositorio apt de Debian (lo usa GitHub para publicarlo en Pages) |
-| `subir-aur.sh` | Publica en el AUR |
+| `../.github/workflows/publicar-version.yml` | Al cerrar una versión: etiqueta, Release y repositorio de Debian |
 
 ## Ubuntu: PPA en Launchpad (una sola vez)
 
@@ -99,31 +99,13 @@ Los cambios se juntan en `main` sin cambiar la versión, en la sección **«Sin 
 
 1. Un PR que pone la versión nueva en `partes/comun.sh` (`UT_VERSION` y su fecha), cambia «Sin publicar» por
    `## [versión] — fecha` y corre `bash armar.sh`.
-2. Después del merge: `git pull && bash empaquetado/subir-ppa.sh` (Ubuntu), *Actions → Repositorio apt para
-   Debian → Run workflow* (Debian) y `bash empaquetado/subir-aur.sh` (Arch).
+2. Después del merge, **un botón**: *Actions → Publicar versión → Run workflow*
+   ([`publicar-version.yml`](../.github/workflows/publicar-version.yml)). Hace solo:
+   - la **etiqueta** `vX.Y.Z` y el **Release** de GitHub, con las notas del CHANGELOG y los tres scripts;
+   - el **repositorio de Debian** (corre «Repositorio apt para Debian»).
+3. **Ubuntu** desde tu PC (firma con tu clave de Launchpad): `git pull && bash empaquetado/subir-ppa.sh`.
 
 Los scripts bajados sueltos se actualizan solos al cambiar la versión, así que también les llega en ese momento.
-
-## Arch: AUR (una sola vez)
-
-1. **Crear la cuenta** en <https://aur.archlinux.org/register>.
-2. **Clave SSH**: `ssh-keygen -t ed25519` y pega el contenido de `~/.ssh/id_ed25519.pub` en *My Account → SSH Public
-   Key* del AUR.
-
-## Arch: subir una versión
-
-1. En GitHub, crea el **Release** de la versión con su etiqueta: *Releases → Draft a new release → tag `v3.14.0`*
-   (sobre `main`, ya con el merge hecho). El AUR baja el código de ahí.
-2. En tu PC (sirve cualquier distribución):
-
-   ```bash
-   bash empaquetado/subir-aur.sh
-   ```
-
-   Pone la versión y la suma SHA-256 de la descarga en el PKGBUILD, arma el `.SRCINFO` y, después de preguntar, lo
-   sube. La primera vez crea el paquete en el AUR.
-
-Quien lo instala: `yay -S linux-ultimate-tools` (o `paru -S`).
 
 ## Repositorios oficiales de Ubuntu y Debian
 

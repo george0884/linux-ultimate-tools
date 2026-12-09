@@ -1,4 +1,4 @@
-# Instala Linux Ultimate Tools como programa del sistema (lo usan el paquete .deb y el del AUR).
+# Instala Linux Ultimate Tools como programa del sistema (lo usa el paquete .deb; en Arch y otras, a mano).
 #   make install                      en /usr/local
 #   make install PREFIX=/usr DESTDIR=… para empaquetar
 # Para usarlo no hace falta: alcanza con bajar el script de tu distribución y ejecutarlo.

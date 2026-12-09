@@ -75,6 +75,10 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 - **Repositorio apt para Debian** en GitHub Pages (`george0884.github.io/linux-ultimate-tools`): el paquete
   `linux-ultimate-tools` se instala y se actualiza con apt, como el PPA en Ubuntu. GitHub lo arma, lo firma, lo
   instala en Debian 12, Debian 13 y Ubuntu 24.04 limpios para probarlo y recién después lo publica.
+- **Publicar una versión es un botón** (*Actions → Publicar versión*): crea la etiqueta y el Release de GitHub con
+  las notas del CHANGELOG y los tres scripts, y publica el repositorio de Debian.
+- **Se retira el paquete del AUR** (`PKGBUILD` y `subir-aur.sh`): el AUR no acepta cuentas nuevas por el spam. En
+  Arch se usa el script, o `sudo make install` para tenerlo como programa.
 
 ## [3.17.1] — 2026-12-09
 
