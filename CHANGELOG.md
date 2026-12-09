@@ -128,6 +128,11 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
   el Live pone el sistema primero sola. Para dejarlo fijo: en la BIOS, Boot Option #1.
 - **Menú principal: la opción de arranque dice más**: «reparar GRUB/EFI, orden y sistema por defecto, rescate
   desde USB».
+- **Live USB de Arch y Manjaro (entran como root)**: los scripts de Debian y Arch ahora se abren ahí. Antes se
+  negaban a correr como root, y en esos Live no hay otro usuario. Si el Live no tiene `sudo`, los comandos se
+  ejecutan directo.
+- **El aviso de cambios en la copia de `git clone` vuelve a mostrar qué trae**: los títulos de «Sin publicar»
+  del CHANGELOG antes de preguntar, y después del `git pull` la lista de los cambios que llegaron.
 
 ## [3.17.1] — 2026-12-09
 

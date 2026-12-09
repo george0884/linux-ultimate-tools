@@ -5841,7 +5841,7 @@ SCRIPT_FAMILY=ubuntu
 # Carpeta del registro. Los registros que dejaban las versiones anteriores en la carpeta personal
 # (de cualquiera de los tres scripts) se mueven ahí. Como root no se toca nada: el script no corre así,
 # salvo abierto desde un Live USB sobre el sistema del disco (UT_EN_CHROOT): ahí va a /root
-if [ "${UT_EN_CHROOT:-}" = 1 ]; then
+if [ "${UT_EN_CHROOT:-}" = 1 ] || [ "$EUID" -eq 0 ]; then
     LOG_DIR="$HOME/registros"
     mkdir -p "$LOG_DIR"
     LOG_FILE="$LOG_DIR/$(basename "$LOG_FILE")"
@@ -5906,7 +5906,8 @@ if [ -n "$PROFILE" ] && [ -z "$(profile_steps "$PROFILE")" ]; then
     exit 1
 fi
 
-if [ "$EUID" -eq 0 ] && [ "${UT_EN_CHROOT:-}" != 1 ]; then
+# Como root solo desde un Live USB (el de Arch y el de Manjaro entran como root) o dentro del sistema montado
+if [ "$EUID" -eq 0 ] && [ "${UT_EN_CHROOT:-}" != 1 ] && ! is_live_session; then
     echo -e "${RED}❌ No ejecutes este script como root (no uses sudo)${NC}"
     exit 1
 fi
@@ -5919,6 +5920,14 @@ update_check
 [ "${UT_EN_CHROOT:-}" = 1 ] || offer_right_script
 
 echo "=== Linux Ultimate Tools (Ubuntu) ${UT_VERSION} - $(date) ===" > "$LOG_FILE"
+
+# Como root en un Live USB sin sudo instalado: los comandos se ejecutan directo
+if [ "$EUID" -eq 0 ] && ! command -v sudo &> /dev/null; then
+    UT_SUDO_DIR=$(mktemp -d)
+    printf '%s\n' '#!/bin/bash' 'while [[ "${1:-}" == -* ]]; do shift; done' '[ $# -eq 0 ] || exec "$@"' > "$UT_SUDO_DIR/sudo"
+    chmod +x "$UT_SUDO_DIR/sudo"
+    PATH="$UT_SUDO_DIR:$PATH"
+fi
 
 # Pide la contraseña una sola vez y la mantiene activa mientras corre el script
 echo -e "${YELLOW}🔑 Se necesitan permisos de administrador${NC}"
