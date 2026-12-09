@@ -14,7 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
-| [3.17.0](#3170--2026-12-09) | 2026-12-09 | Orígenes externos en un solo lugar, revisados cada semana | 5 | | |
+| [3.17.0](#3170--2026-12-09) | 2026-12-09 | Orígenes externos en un solo lugar, revisados cada semana | 6 | | |
 | [3.16.0](#3160--2026-12-08) | 2026-12-08 | Menú de drivers de NVIDIA | 5 | | |
 | [3.15.2](#3152--2026-12-08) | 2026-12-08 | Títulos legibles en terminales angostas (celular) | 1 | | |
 | [3.15.1](#3151--2026-12-08) | 2026-12-08 | Se llama Linux Ultimate Tools en pantalla; se abre también con sh | 3 | | |
@@ -71,7 +71,7 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 
 **Orígenes externos en un solo lugar, revisados cada semana.**
 
-5 cambios
+6 cambios
 
 - **`origenes.conf`**: todas las direcciones de afuera que usan los scripts (repositorios apt con su clave,
   descargas de `.deb`, páginas y APIs de donde sale la última versión, código de GitHub) están ahora en un solo
@@ -93,6 +93,9 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 - **Android Studio** se volvía a poder instalar: Google movió la descarga (`edgedl.me.gvt1.com`) y el archivo ya no
   lleva la versión sino el nombre clave (`android-studio-rabbit3-linux.tar.gz`); el script no la encontraba. Lo
   detectó el control nuevo en su primera corrida.
+- **Spotify (Debian)**: Spotify cambió la clave con la que firma su repositorio y la vieja hacía fallar `apt update`.
+  Ahora se usa la nueva (`pubkey_5384CE82BA52C83A.gpg`, huella fijada) y se renueva cada vez que se instala
+  Spotify, también si ya estaba agregado. También lo encontró el control.
 
 ## [3.16.0] — 2026-12-08
 

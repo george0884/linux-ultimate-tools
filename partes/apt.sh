@@ -892,8 +892,9 @@ core_pkgs_removed_by() {
 #@@ setup_spotify_repo
 
 setup_spotify_repo() {
-    [ -f /etc/apt/sources.list.d/spotify.list ] && return 0
+    # La clave se renueva siempre: Spotify la cambia cada tanto y con la vieja apt update falla
     repo_key_install spotify /etc/apt/trusted.gpg.d/spotify.gpg || return 1
+    [ -f /etc/apt/sources.list.d/spotify.list ] && return 0
     echo "deb $(origen spotify.url) stable non-free" | sudo tee /etc/apt/sources.list.d/spotify.list > /dev/null
 }
 #@@ boot_pkg_installed

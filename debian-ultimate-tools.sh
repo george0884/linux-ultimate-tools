@@ -81,7 +81,8 @@ declare -A ORIGEN=(
     [spotify.suite]='stable'
     [spotify.comp]='non-free'
     [spotify.arq]='amd64'
-    [spotify.clave]='https://download.spotify.com/debian/pubkey_C85668DF69375001.gpg'
+    [spotify.clave]='https://download.spotify.com/debian/pubkey_5384CE82BA52C83A.gpg'
+    [spotify.huella]='E1096BCBFF6D418796DE78515384CE82BA52C83A'
     [xanmod.nombre]='XanMod'
     [xanmod.url]='http://deb.xanmod.org'
     [xanmod.suite]='{codename}'
@@ -5846,8 +5847,9 @@ remove_apps_with_progress() {
 }
 
 setup_spotify_repo() {
-    [ -f /etc/apt/sources.list.d/spotify.list ] && return 0
+    # La clave se renueva siempre: Spotify la cambia cada tanto y con la vieja apt update falla
     repo_key_install spotify /etc/apt/trusted.gpg.d/spotify.gpg || return 1
+    [ -f /etc/apt/sources.list.d/spotify.list ] && return 0
     echo "deb $(origen spotify.url) stable non-free" | sudo tee /etc/apt/sources.list.d/spotify.list > /dev/null
 }
 
