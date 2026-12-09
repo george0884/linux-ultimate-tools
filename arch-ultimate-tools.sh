@@ -11603,6 +11603,8 @@ update_check() {
     remote=$(sed -n 's/^UT_VERSION="\(.*\)"$/\1/p' "$tmp/$name" | head -n1)
     if [ -z "$remote" ] || ! update_version_newer "$remote" "$UT_VERSION"; then
         rm -f "$tmp/$name"; rmdir "$tmp"
+        # Copia de git: entre versiones también hay cambios en main (se juntan antes de publicar)
+        [[ "$sha" =~ ^[0-9a-f]{40}$ ]] && update_git_behind "$here" "$sha" && update_with_git "$here" "$self" "" "$sha"
         return 0
     fi
     echo -e "${GREEN}${BOLD}⬆ Hay una versión nueva: ${remote}${NC} ${GREEN}(tienes ${UT_VERSION})${NC}"
@@ -11665,10 +11667,23 @@ update_check() {
     UT_SIN_ACTUALIZAR=1 exec bash "$self" "${UT_ARGS[@]}"
 }
 
+# ¿La copia de git $1 está atrás del commit $2 de main? (sin terminal o con perfil, no se pregunta)
+# Si ese commit ya está en la copia y es parte de su historia, está al día (o adelante, con cambios propios).
+update_git_behind() {
+    local here="$1" sha="$2"
+    [ -d "$here/.git" ] && command -v git &> /dev/null || return 1
+    [ -z "${PROFILE:-}" ] && [ -t 0 ] || return 1
+    [ "$(git -C "$here" rev-parse HEAD 2>/dev/null)" = "$sha" ] && return 1
+    git -C "$here" cat-file -e "$sha^{commit}" 2>/dev/null && git -C "$here" merge-base --is-ancestor "$sha" HEAD 2>/dev/null && return 1
+    echo -e "${GREEN}${BOLD}⬆ Hay cambios nuevos en el repositorio${NC} ${GREEN}(sin versión nueva todavía: sigue la ${UT_VERSION})${NC}"
+    return 0
+}
+
 # El script está en una copia de git (git clone): ofrece "git pull" y se vuelve a abrir.
 # Solo si no hay cambios tuyos en los archivos del repositorio y se puede avanzar sin mezclar (--ff-only).
+# $3: versión nueva, o vacío si son cambios sin versión nueva ($4: el commit de main que se espera)
 update_with_git() {
-    local here="$1" self="$2" remote="$3" answer now
+    local here="$1" self="$2" remote="$3" want_sha="${4:-}" answer now before
     echo -e "${CYAN}ℹ Este script está en una copia de git ($here): se actualiza con git pull${NC}"
     if ! command -v git &> /dev/null; then
         echo -e "${YELLOW}  git no está instalado: instálalo o baja el script de nuevo${NC}\n"
@@ -11683,8 +11698,20 @@ update_with_git() {
         echo -e "${YELLOW}ℹ Sigues con la ${UT_VERSION}; se vuelve a ofrecer la próxima vez${NC}\n"
         return 0
     fi
+    before=$(git -C "$here" rev-parse HEAD 2>/dev/null)
     git -C "$here" pull --ff-only 2>&1 | tail -n 3
     now=$(sed -n 's/^UT_VERSION="\(.*\)"$/\1/p' "$self" | head -n1)
+    if [ -n "$want_sha" ]; then
+        # Sin versión nueva: alcanza con que la copia haya avanzado
+        if [ "$(git -C "$here" rev-parse HEAD 2>/dev/null)" = "$before" ] || ! bash -n "$self" 2>/dev/null; then
+            echo -e "${RED}❌ git pull no trajo los cambios (¿la copia está en otra rama?).${NC}"
+            echo -e "${YELLOW}   Revisa con  git -C \"$here\" status  y sigue con lo que tienes${NC}\n"
+            return 0
+        fi
+        echo -e "${GREEN}✅ Copia al día con git pull (${now:-$UT_VERSION})${NC}\n"
+        sleep 1
+        UT_SIN_ACTUALIZAR=1 exec bash "$self" "${UT_ARGS[@]}"
+    fi
     if [ "$now" = "$UT_VERSION" ] || ! bash -n "$self" 2>/dev/null; then
         echo -e "${RED}❌ git pull no trajo la versión nueva (¿la copia apunta a otra rama o hay cambios sin subir?).${NC}"
         echo -e "${YELLOW}   Revisa con  git -C \"$here\" status  y sigue con la ${UT_VERSION}${NC}\n"

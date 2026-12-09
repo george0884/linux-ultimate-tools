@@ -1714,23 +1714,31 @@ neon_apt_upgrade() {
 
 do_system_update() {
     if is_kde_neon; then
-        echo -e "${GREEN}[1-2/4] KDE neon: apt update y apt full-upgrade (como indica su documentación)...${NC}"
+        echo -e "${GREEN}[1-2/5] KDE neon: apt update y apt full-upgrade (como indica su documentación)...${NC}"
         neon_apt_upgrade || { apt_update_cleanup; return 1; }
     else
-        echo -e "${GREEN}[1/4] Actualizando lista de paquetes...${NC}"
+        echo -e "${GREEN}[1/5] Actualizando lista de paquetes...${NC}"
         apt_update_checked; [ $? -eq 1 ] && return 1
         APT_LISTS_FRESH=true
 
-        echo -e "${GREEN}[2/4] Actualizando paquetes del sistema...${NC}"
+        echo -e "${GREEN}[2/5] Actualizando paquetes del sistema...${NC}"
         run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive \
             apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" full-upgrade || { apt_update_cleanup; return 1; }
     fi
 
-    echo -e "${GREEN}[3/4] Eliminando paquetes huérfanos...${NC}"
+    echo -e "${GREEN}[3/5] Eliminando paquetes huérfanos...${NC}"
     run "Falló autoremove" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" autoremove --purge
 
-    echo -e "${GREEN}[4/4] Limpiando caché de paquetes...${NC}"
+    echo -e "${GREEN}[4/5] Limpiando caché de paquetes...${NC}"
     run "Falló autoclean" sudo apt-get autoclean -y
+
+    # Las apps de Flathub se actualizan desde Flathub, no con apt (como en Debian y Arch)
+    echo -e "${GREEN}[5/5] Apps Flatpak...${NC}"
+    if command -v flatpak &> /dev/null; then
+        run_visible "No se pudieron actualizar las apps Flatpak" flatpak update -y --noninteractive
+    else
+        echo -e "  ${GREEN}✓ Flatpak no está instalado${NC}"
+    fi
     apt_update_cleanup
     if $UPDATE_PARTIAL; then
         log_warning "Actualización a medias: los repositorios que no respondieron quedaron sin actualizar"
@@ -1966,6 +1974,8 @@ system_update() {
     fi
     echo -e "  • sudo apt autoremove -y"
     echo -e "  • sudo apt autoclean -y"
+    echo -e "  • flatpak update (si está instalado)"
+    echo -e "  ${CYAN}(los Snap se actualizan solos: snapd los revisa varias veces por día)${NC}"
     echo ""
 
     if ! confirm "${GREEN}¿Actualizar el sistema?${NC}"; then

@@ -3611,23 +3611,31 @@ neon_apt_upgrade() {
 
 do_system_update() {
     if is_kde_neon; then
-        echo -e "${GREEN}[1-2/4] KDE neon: apt update y apt full-upgrade (como indica su documentación)...${NC}"
+        echo -e "${GREEN}[1-2/5] KDE neon: apt update y apt full-upgrade (como indica su documentación)...${NC}"
         neon_apt_upgrade || { apt_update_cleanup; return 1; }
     else
-        echo -e "${GREEN}[1/4] Actualizando lista de paquetes...${NC}"
+        echo -e "${GREEN}[1/5] Actualizando lista de paquetes...${NC}"
         apt_update_checked; [ $? -eq 1 ] && return 1
         APT_LISTS_FRESH=true
 
-        echo -e "${GREEN}[2/4] Actualizando paquetes del sistema...${NC}"
+        echo -e "${GREEN}[2/5] Actualizando paquetes del sistema...${NC}"
         run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive \
             apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" full-upgrade || { apt_update_cleanup; return 1; }
     fi
 
-    echo -e "${GREEN}[3/4] Eliminando paquetes huérfanos...${NC}"
+    echo -e "${GREEN}[3/5] Eliminando paquetes huérfanos...${NC}"
     run "Falló autoremove" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" autoremove --purge
 
-    echo -e "${GREEN}[4/4] Limpiando caché de paquetes...${NC}"
+    echo -e "${GREEN}[4/5] Limpiando caché de paquetes...${NC}"
     run "Falló autoclean" sudo apt-get autoclean -y
+
+    # Las apps de Flathub se actualizan desde Flathub, no con apt (como en Debian y Arch)
+    echo -e "${GREEN}[5/5] Apps Flatpak...${NC}"
+    if command -v flatpak &> /dev/null; then
+        run_visible "No se pudieron actualizar las apps Flatpak" flatpak update -y --noninteractive
+    else
+        echo -e "  ${GREEN}✓ Flatpak no está instalado${NC}"
+    fi
     apt_update_cleanup
     if $UPDATE_PARTIAL; then
         log_warning "Actualización a medias: los repositorios que no respondieron quedaron sin actualizar"
@@ -3863,6 +3871,8 @@ system_update() {
     fi
     echo -e "  • sudo apt autoremove -y"
     echo -e "  • sudo apt autoclean -y"
+    echo -e "  • flatpak update (si está instalado)"
+    echo -e "  ${CYAN}(los Snap se actualizan solos: snapd los revisa varias veces por día)${NC}"
     echo ""
 
     if ! confirm "${GREEN}¿Actualizar el sistema?${NC}"; then
@@ -14967,6 +14977,8 @@ update_check() {
     remote=$(sed -n 's/^UT_VERSION="\(.*\)"$/\1/p' "$tmp/$name" | head -n1)
     if [ -z "$remote" ] || ! update_version_newer "$remote" "$UT_VERSION"; then
         rm -f "$tmp/$name"; rmdir "$tmp"
+        # Copia de git: entre versiones también hay cambios en main (se juntan antes de publicar)
+        [[ "$sha" =~ ^[0-9a-f]{40}$ ]] && update_git_behind "$here" "$sha" && update_with_git "$here" "$self" "" "$sha"
         return 0
     fi
     echo -e "${GREEN}${BOLD}⬆ Hay una versión nueva: ${remote}${NC} ${GREEN}(tienes ${UT_VERSION})${NC}"
@@ -15029,10 +15041,23 @@ update_check() {
     UT_SIN_ACTUALIZAR=1 exec bash "$self" "${UT_ARGS[@]}"
 }
 
+# ¿La copia de git $1 está atrás del commit $2 de main? (sin terminal o con perfil, no se pregunta)
+# Si ese commit ya está en la copia y es parte de su historia, está al día (o adelante, con cambios propios).
+update_git_behind() {
+    local here="$1" sha="$2"
+    [ -d "$here/.git" ] && command -v git &> /dev/null || return 1
+    [ -z "${PROFILE:-}" ] && [ -t 0 ] || return 1
+    [ "$(git -C "$here" rev-parse HEAD 2>/dev/null)" = "$sha" ] && return 1
+    git -C "$here" cat-file -e "$sha^{commit}" 2>/dev/null && git -C "$here" merge-base --is-ancestor "$sha" HEAD 2>/dev/null && return 1
+    echo -e "${GREEN}${BOLD}⬆ Hay cambios nuevos en el repositorio${NC} ${GREEN}(sin versión nueva todavía: sigue la ${UT_VERSION})${NC}"
+    return 0
+}
+
 # El script está en una copia de git (git clone): ofrece "git pull" y se vuelve a abrir.
 # Solo si no hay cambios tuyos en los archivos del repositorio y se puede avanzar sin mezclar (--ff-only).
+# $3: versión nueva, o vacío si son cambios sin versión nueva ($4: el commit de main que se espera)
 update_with_git() {
-    local here="$1" self="$2" remote="$3" answer now
+    local here="$1" self="$2" remote="$3" want_sha="${4:-}" answer now before
     echo -e "${CYAN}ℹ Este script está en una copia de git ($here): se actualiza con git pull${NC}"
     if ! command -v git &> /dev/null; then
         echo -e "${YELLOW}  git no está instalado: instálalo o baja el script de nuevo${NC}\n"
@@ -15047,8 +15072,20 @@ update_with_git() {
         echo -e "${YELLOW}ℹ Sigues con la ${UT_VERSION}; se vuelve a ofrecer la próxima vez${NC}\n"
         return 0
     fi
+    before=$(git -C "$here" rev-parse HEAD 2>/dev/null)
     git -C "$here" pull --ff-only 2>&1 | tail -n 3
     now=$(sed -n 's/^UT_VERSION="\(.*\)"$/\1/p' "$self" | head -n1)
+    if [ -n "$want_sha" ]; then
+        # Sin versión nueva: alcanza con que la copia haya avanzado
+        if [ "$(git -C "$here" rev-parse HEAD 2>/dev/null)" = "$before" ] || ! bash -n "$self" 2>/dev/null; then
+            echo -e "${RED}❌ git pull no trajo los cambios (¿la copia está en otra rama?).${NC}"
+            echo -e "${YELLOW}   Revisa con  git -C \"$here\" status  y sigue con lo que tienes${NC}\n"
+            return 0
+        fi
+        echo -e "${GREEN}✅ Copia al día con git pull (${now:-$UT_VERSION})${NC}\n"
+        sleep 1
+        UT_SIN_ACTUALIZAR=1 exec bash "$self" "${UT_ARGS[@]}"
+    fi
     if [ "$now" = "$UT_VERSION" ] || ! bash -n "$self" 2>/dev/null; then
         echo -e "${RED}❌ git pull no trajo la versión nueva (¿la copia apunta a otra rama o hay cambios sin subir?).${NC}"
         echo -e "${YELLOW}   Revisa con  git -C \"$here\" status  y sigue con la ${UT_VERSION}${NC}\n"
