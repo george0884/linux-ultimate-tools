@@ -97,6 +97,21 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 - **Liquorix (Debian): huella de la clave fijada**. Si la clave que sirve liquorix.net cambia, el script no agrega
   el repositorio. Son las dos claves de su mantenedor: la actual, `C5ADB4F3…9AE4078033F8024D`, que es la misma de
   su repositorio oficial, y la vieja, `70C4F178…3EFF4F272FB2CD80`, que el llavero todavía trae.
+- **Arranque desde un Live USB: encuentra solo el sistema instalado.** Cada partición muestra qué tiene: el
+  sistema con su nombre (por ejemplo, «Kubuntu 26.04 LTS»), tu `/home` con las carpetas de usuario, o datos. Se
+  revisa solo para leer, sin cambiar nada. Si hay un solo sistema, se elige solo. Al entrar al menú de arranque
+  desde el Live, dice qué sistema encontró y ofrece repararlo enseguida.
+- **Desde un Live USB funcionan todas las opciones del menú de arranque**, no solo la reparación: diagnóstico,
+  reparación rápida o completa, partición EFI, sistema por defecto, otros sistemas, personalizar, verbose,
+  limpiar la BIOS, tarjeta de rescate y arranque de respaldo. El script monta el sistema del disco (con `/boot`,
+  la EFI y lo necesario para bajar paquetes), corre la opción adentro como si estuviera arrancado y al volver lo
+  desmonta.
+- **Arranque de respaldo UEFI con la ruta de Windows**: si la placa va directo a Windows aunque se elija el sistema
+  en el menú de la BIOS, ahora se puede poner GRUB en `\EFI\BOOT\BOOTX64.EFI` (antes se negaba). Se pregunta
+  antes y se guarda una copia; Windows sigue arrancando con su propia entrada y desde el menú de GRUB.
+- **Arranque detallado (verbose): restaurar funciona aunque falte la nota del script.** Por ejemplo, desde un Live
+  USB, o si la nota se perdió: antes «restaurar la pantalla de carga» no veía el cambio y no lo deshacía. Ahora se
+  reconoce por su archivo en `/etc/default/grub.d` y se borra.
 
 ## [3.17.1] — 2026-12-09
 

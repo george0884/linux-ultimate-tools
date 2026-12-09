@@ -308,6 +308,8 @@ grub_install_bios() {
 # Nombre de la sesión Live: Ubuntu (casper), Debian (live), Arch, Manjaro y Fedora
 is_live_session() {
     local cmdline
+    # Dentro del sistema del disco montado desde el Live (live_chroot_run): se trabaja como si estuviera arrancado
+    [ "${UT_EN_CHROOT:-}" = 1 ] && return 1
     cmdline=$(cat /proc/cmdline 2>/dev/null)
     [[ "$cmdline" == *boot=casper* || "$cmdline" == *boot=live* || "$cmdline" == *archisobasedir* \
         || "$cmdline" == *misobasedir* || "$cmdline" == *rd.live.image* ]] && return 0
@@ -319,6 +321,10 @@ is_live_session() {
 # ¿La opción N del menú de arranque sirve en este equipo? (usa BOOT_LIVE, BOOT_UEFI y BOOT_GRUB)
 # Los números no cambian aunque se oculten opciones: la tarjeta de rescate y las guías los usan.
 boot_option_ok() {
+    # Live USB con un sistema encontrado en el disco: se entra a ese sistema y la opción corre ahí
+    if $BOOT_LIVE && [ -n "${BOOT_LIVE_SYSTEMS:-}" ]; then
+        case $1 in 1|2|3|5|6|7|9|10|11|16|17) return 0 ;; esac
+    fi
     case $1 in
         1|12|13|14|15) return 0 ;;
         5) $BOOT_UEFI && ! $BOOT_LIVE ;;
@@ -381,8 +387,31 @@ grub_repair_menu() {
         # Qué se detectó: así se entiende por qué hay opciones que no aparecen
         if $BOOT_LIVE; then
             echo -e "${GREEN}💿 Live USB · modo $($BOOT_UEFI && echo UEFI || echo "BIOS (Legacy)")${NC}"
-            echo -e "${GREEN}   Para reparar el sistema instalado en el disco, usa la opción 12.${NC}"
+            # Sistemas instalados en el disco (se busca una sola vez)
+            if [ -z "${BOOT_LIVE_SYSTEMS+x}" ]; then
+                echo -ne "${CYAN}🔎 Buscando el sistema instalado en el disco...${NC}\r"
+                BOOT_LIVE_SYSTEMS=$(linux_partitions | awk -F'|' '$5 == "sistema" {print $1 "|" $6}')
+                echo -ne "\033[2K"
+            fi
+            if [ -n "$BOOT_LIVE_SYSTEMS" ]; then
+                while IFS='|' read -r _dev _name; do
+                    echo -e "${GREEN}🐧 En el disco: ${BOLD}$_name${NC}${GREEN} ($_dev)${NC}"
+                done <<< "$BOOT_LIVE_SYSTEMS"
+                echo -e "${GREEN}${BOLD}   👉 Opción 12: repara su arranque automáticamente (monta todo, reinstala GRUB y el orden UEFI)${NC}"
+                echo -e "${GREEN}   Las demás opciones también funcionan: entran a ese sistema y se aplican ahí${NC}"
+                # La primera vez se ofrece directo: es lo que se viene a hacer desde un Live USB
+                if [ -z "${BOOT_LIVE_OFFERED:-}" ]; then
+                    BOOT_LIVE_OFFERED=1
+                    if confirm "${PURPLE}¿Reparar el arranque ahora?${NC}"; then
+                        submenu_run grub_live_repair
+                        continue
+                    fi
+                fi
+            else
+                echo -e "${YELLOW}⚠ No se encontró un sistema Linux instalado en los discos (opción 12 para ver las particiones)${NC}"
+            fi
         else
+            [ "${UT_EN_CHROOT:-}" = 1 ] && echo -e "${GREEN}${BOLD}💿 Desde el Live USB, trabajando sobre el sistema del disco: ${UT_LIVE_NOMBRE:-$BOOT_DISTRO}${NC}"
             echo -e "${CYAN}🐧 $BOOT_DISTRO · modo $($BOOT_UEFI && echo "UEFI (EFI en $ESP_DIR)" || echo "BIOS (Legacy)")${NC}"
             if $BOOT_GRUB; then
                 echo -e "${CYAN}   GRUB: menú en $GRUB_CFG · se regenera con ${GRUB_REGEN[0]}${NC}"
@@ -428,9 +457,24 @@ grub_repair_menu() {
             "'grub rescue>', para fotografiar y copiar al pendrive junto con el script"
         boot_option 17 "🛟 ARRANQUE DE RESPALDO UEFI - Que la PC arranque aunque la BIOS" \
             "pierda la entrada de tu sistema (actualización de BIOS, reseteo...)"
-        echo -e "\n  ${PURPLE} 0)${NC} 🔙 Volver al menú principal"
+        if [ "${UT_EN_CHROOT:-}" = 1 ]; then
+            echo -e "\n  ${PURPLE} 0)${NC} 🔙 Volver al Live USB (se desmonta el sistema del disco)"
+        else
+            echo -e "\n  ${PURPLE} 0)${NC} 🔙 Volver al menú principal"
+        fi
         echo ""
-        read -r -p "📌 Opción: " grub_option
+        # Desde el Live se entra con la opción ya elegida
+        if [ -n "${UT_ARRANQUE_OPCION:-}" ]; then
+            grub_option=$UT_ARRANQUE_OPCION
+            unset UT_ARRANQUE_OPCION
+        else
+            read -r -p "📌 Opción: " grub_option
+        fi
+
+        if $BOOT_LIVE && [ -n "${BOOT_LIVE_SYSTEMS:-}" ] && [[ " 1 2 3 5 6 7 9 10 11 16 17 " == *" $grub_option "* ]]; then
+            submenu_run live_chroot_run "$grub_option"
+            continue
+        fi
 
         if [[ "$grub_option" =~ ^[0-9]+$ ]] && [ "$grub_option" -ge 1 ] && [ "$grub_option" -le 17 ] \
             && ! boot_option_ok "$grub_option"; then
@@ -815,14 +859,115 @@ EOF
 RESCUE_MNT="/mnt/rescate-arranque"
 #@@ linux_partitions
 
-# Particiones con sistema de archivos de Linux: "dispositivo|tamaño|tipo|etiqueta"
+# Particiones con sistema de archivos de Linux: "dispositivo|tamaño|tipo|etiqueta|clase|qué tiene"
+# clase: sistema (tiene /etc/fstab y /boot), home (carpetas de usuarios), datos u ? (no se pudo mirar)
 linux_partitions() {
-    local dev fs
+    local dev fs probe
     while read -r dev; do
         fs=$(lsblk -dno FSTYPE "$dev" 2>/dev/null)
         case $fs in ext4|ext3|btrfs|xfs) ;; *) continue ;; esac
-        echo "$dev|$(lsblk -dno SIZE "$dev" | tr -d ' ')|$fs|$(lsblk -dno LABEL "$dev")"
+        probe=$(partition_probe "$dev" "$fs")
+        echo "$dev|$(lsblk -dno SIZE "$dev" | tr -d ' ')|$fs|$(lsblk -dno LABEL "$dev")|$probe"
     done < <(lsblk -lnpo NAME,TYPE | awk '$2 == "part" || $2 == "lvm" || $2 == "crypt" {print $1}')
+}
+
+# Mira qué hay en la partición $1 (tipo $2) montándola solo para leer, sin tocar nada:
+# "sistema|Kubuntu 26.04 LTS", "home|carpetas de: ana, juan", "datos|sin sistema ni carpetas de usuario" o "?|..."
+partition_probe() {
+    local dev="$1" fs="$2" mnt own=false mopts=ro name osr probe_users=() u
+    mnt=$(findmnt -nro TARGET -S "$dev" 2>/dev/null | head -n1)
+    if [ -z "$mnt" ]; then
+        mnt=$(mktemp -d) || { echo "?|no se pudo revisar"; return 0; }
+        own=true
+        case $fs in ext*) mopts=ro,noload ;; xfs) mopts=ro,norecovery ;; esac
+        if [ "$fs" = btrfs ]; then
+            sudo mount -o ro,subvol=@ "$dev" "$mnt" 2>/dev/null || sudo mount -o ro "$dev" "$mnt" 2>/dev/null
+        else
+            sudo mount -o "$mopts" "$dev" "$mnt" 2>/dev/null
+        fi || { rmdir "$mnt"; echo "?|no se pudo revisar (¿dañada o cifrada?)"; return 0; }
+    fi
+    if [ -f "$mnt/etc/fstab" ] && [ -d "$mnt/boot" ]; then
+        name=""
+        # os-release suele ser un enlace a /usr/lib/os-release: se lee el de la partición, no el del USB
+        for osr in "$mnt/usr/lib/os-release" "$mnt/etc/os-release"; do
+            [ -f "$osr" ] && ! [ -L "$osr" ] && name=$(sed -n 's/^PRETTY_NAME="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$osr" | head -n1)
+            [ -n "$name" ] && break
+        done
+        echo "sistema|${name:-Linux (sin nombre)}"
+    else
+        for u in "$mnt"/*/; do
+            [ -d "$u/.config" ] || [ -d "$u/.local" ] || [ -f "$u/.bashrc" ] || continue
+            u=${u%/}; probe_users+=("${u##*/}")
+        done
+        if [ ${#probe_users[@]} -gt 0 ]; then
+            echo "home|carpetas de usuario: ${probe_users[*]}"
+        else
+            echo "datos|sin sistema ni carpetas de usuario"
+        fi
+    fi
+    if $own; then
+        sudo umount "$mnt" 2>/dev/null
+        rmdir "$mnt" 2>/dev/null
+    fi
+}
+#@@ live_chroot_run
+
+# Live USB: monta el sistema del disco y abre ahí el menú de arranque con la opción $1 ya elegida.
+# Adentro el script corre como en el sistema arrancado (UT_EN_CHROOT=1), así sirven todas las opciones.
+live_chroot_run() {
+    local opt="$1" dev name fs uefi=false choice i=0 line mp spec esp d rel lines=()
+    [ -d /sys/firmware/efi ] && uefi=true
+    mapfile -t lines <<< "$BOOT_LIVE_SYSTEMS"
+    if [ ${#lines[@]} -gt 1 ]; then
+        echo -e "\n${PURPLE}🐧 Sistemas en el disco:${NC}\n"
+        for line in "${lines[@]}"; do i=$((i + 1)); echo -e "  ${PURPLE}[$i]${NC} ${line#*|} (${line%%|*})"; done
+        read -r -p "📌 ¿Sobre cuál? (0 = volver): " choice
+        [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#lines[@]} ] || return 0
+        line=${lines[choice - 1]}
+    else
+        line=${lines[0]}
+    fi
+    dev=${line%%|*}; name=${line#*|}
+    fs=$(lsblk -dno FSTYPE "$dev" 2>/dev/null)
+    echo -e "\n${PURPLE}🔓 Entrando a ${BOLD}$name${NC}${PURPLE} ($dev) para usar la opción $opt sobre ese sistema...${NC}"
+    rescue_umount
+    sudo mkdir -p "$RESCUE_MNT"
+    if [ "$fs" = btrfs ]; then
+        sudo mount -o subvol=@ "$dev" "$RESCUE_MNT" 2>> "$LOG_FILE" || sudo mount -o subvol=root "$dev" "$RESCUE_MNT" 2>> "$LOG_FILE" \
+            || run "No se pudo montar $dev" sudo mount "$dev" "$RESCUE_MNT" || return 1
+    else
+        run "No se pudo montar $dev" sudo mount "$dev" "$RESCUE_MNT" || return 1
+    fi
+    # /boot y la partición EFI, como los monta el sistema (su fstab)
+    for mp in /boot /boot/efi /efi; do
+        spec=$(awk -v m="$mp" '$1 !~ /^#/ && $2 == m {print $1; exit}' "$RESCUE_MNT/etc/fstab")
+        [ -n "$spec" ] || continue
+        sudo mkdir -p "$RESCUE_MNT$mp"
+        run "No se pudo montar $mp ($spec)" sudo mount "$spec" "$RESCUE_MNT$mp" || { rescue_umount; return 1; }
+    done
+    boot_detect "$RESCUE_MNT"
+    if $uefi && [ "$(findmnt -no FSTYPE "$RESCUE_MNT$ESP_DIR" 2>/dev/null)" != vfat ]; then
+        esp=$(lsblk -lnpo NAME,PARTTYPE | awk 'tolower($2) == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" || $2 == "0xef" {print $1; exit}')
+        [ -n "$esp" ] && sudo mkdir -p "$RESCUE_MNT$ESP_DIR" && sudo mount "$esp" "$RESCUE_MNT$ESP_DIR" 2>> "$LOG_FILE"
+    fi
+    for d in dev dev/pts proc sys run; do
+        run "No se pudo montar /$d" sudo mount --bind "/$d" "$RESCUE_MNT/$d" || { rescue_umount; return 1; }
+    done
+    $uefi && sudo mount -t efivarfs efivarfs "$RESCUE_MNT/sys/firmware/efi/efivars" 2>> "$LOG_FILE"
+    # Para bajar paquetes desde adentro (si hace falta reinstalar GRUB)
+    [ -f "$RESCUE_MNT/etc/resolv.conf" ] && [ ! -L "$RESCUE_MNT/etc/resolv.conf" ] \
+        && sudo mount --bind /etc/resolv.conf "$RESCUE_MNT/etc/resolv.conf" 2>> "$LOG_FILE"
+    rel="tmp/linux-ultimate-tools-arranque-$$.sh"
+    sudo install -m 755 "$(readlink -f "$0")" "$RESCUE_MNT/$rel" || { rescue_umount; return 1; }
+    sudo chroot "$RESCUE_MNT" /usr/bin/env -i HOME=/root TERM="${TERM:-xterm-256color}" LANG="${LANG:-C.UTF-8}" \
+        PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+        UT_EN_CHROOT=1 UT_SIN_ACTUALIZAR=1 UT_ARRANQUE_OPCION="$opt" UT_LIVE_NOMBRE="$name" \
+        bash "/$rel" --entiendo
+    sudo rm -f "$RESCUE_MNT/$rel"
+    echo -e "\n${PURPLE}🔒 Desmontando $name...${NC}"
+    rescue_umount
+    boot_detect
+    return 0
 }
 #@@ unlock_encrypted_partitions
 
@@ -1372,7 +1517,8 @@ grub_effective_var() {
 }
 #@@ boot_verbose_active
 
-boot_verbose_active() { [ -f "$BOOT_VERBOSE_STATE" ]; }
+# Lo anotado por el script, o su archivo en /etc/default/grub.d (desde un Live no está la nota del usuario)
+boot_verbose_active() { [ -f "$BOOT_VERBOSE_STATE" ] || [ -f "$BOOT_VERBOSE_DROPIN" ]; }
 #@@ grub_quote
 
 # Valor entre comillas dobles, escapado para /etc/default/grub (parámetros como acpi_osi="Windows 2020")
@@ -1438,15 +1584,16 @@ boot_verbose_on() {
 
 boot_verbose_off() {
     local mode orig_def orig_lin bls
-    mode=$(sed -n 's/^modo=//p' "$BOOT_VERBOSE_STATE")
-    orig_def=$(sed -n 's/^orig_default=//p' "$BOOT_VERBOSE_STATE")
-    orig_lin=$(sed -n 's/^orig_linux=//p' "$BOOT_VERBOSE_STATE")
-    bls=$(sed -n 's/^bls_quitados=//p' "$BOOT_VERBOSE_STATE" | head -1)
-    if [ "$mode" = archivo ]; then
+    mode=$(sed -n 's/^modo=//p' "$BOOT_VERBOSE_STATE" 2>/dev/null)
+    orig_def=$(sed -n 's/^orig_default=//p' "$BOOT_VERBOSE_STATE" 2>/dev/null)
+    orig_lin=$(sed -n 's/^orig_linux=//p' "$BOOT_VERBOSE_STATE" 2>/dev/null)
+    bls=$(sed -n 's/^bls_quitados=//p' "$BOOT_VERBOSE_STATE" 2>/dev/null | head -1)
+    # Sin la nota (otro usuario, o desde un Live USB): alcanza con borrar el archivo propio
+    if [ "$mode" = archivo ] || { [ -z "$mode" ] && [ -f "$BOOT_VERBOSE_DROPIN" ]; }; then
         sudo rm -f "$BOOT_VERBOSE_DROPIN"
     else
-        grep -q '^orig_default=' "$BOOT_VERBOSE_STATE" && set_grub_var GRUB_CMDLINE_LINUX_DEFAULT "$(grub_quote "$orig_def")"
-        grep -q '^orig_linux=' "$BOOT_VERBOSE_STATE" && set_grub_var GRUB_CMDLINE_LINUX "$(grub_quote "$orig_lin")"
+        grep -qs '^orig_default=' "$BOOT_VERBOSE_STATE" && set_grub_var GRUB_CMDLINE_LINUX_DEFAULT "$(grub_quote "$orig_def")"
+        grep -qs '^orig_linux=' "$BOOT_VERBOSE_STATE" && set_grub_var GRUB_CMDLINE_LINUX "$(grub_quote "$orig_lin")"
     fi
     if [ -n "$bls" ] && command -v grubby &> /dev/null; then
         run "No se pudieron restaurar los parámetros de los kernels" sudo grubby --update-kernel=ALL --args="$bls"
@@ -1869,11 +2016,15 @@ install_uefi_fallback() {
             log_success "${BOOT_DISTRO} ya puso su arranque de respaldo: no hace falta nada"
             return 0 ;;
         windows)
-            log_warning "La ruta de respaldo la usa Windows: no se toca (Windows dejaría de arrancar por esa vía)"
-            echo -e "${YELLOW}  Si algún día la PC va directo a Windows sin mostrar GRUB: entra al menú de arranque${NC}"
-            echo -e "${YELLOW}  del BIOS al encender ($(boot_menu_key --texto)), elige $EFI_ID y luego${NC}"
-            echo -e "${YELLOW}  usa este script → $(menu_n arranque) → 8 para ponerlo primero.${NC}"
-            return 0 ;;
+            echo -e "${YELLOW}⚠ La ruta de respaldo la tiene Windows (una copia de su cargador).${NC}"
+            echo -e "${CYAN}  Si la PC va directo a Windows aunque elijas $EFI_ID en el menú de la BIOS ($(boot_menu_key --texto)),${NC}"
+            echo -e "${CYAN}  la placa ignora esa entrada y solo arranca esta ruta: poner GRUB ahí lo resuelve.${NC}"
+            echo -e "${CYAN}  Windows sigue arrancando igual: desde el menú de GRUB y con su propia entrada${NC}"
+            echo -e "${CYAN}  («Windows Boot Manager»), que no se toca. Se guarda una copia para volver atrás (opción 2).${NC}"
+            confirm "${PURPLE}¿Poner el arranque de ${BOOT_DISTRO} en la ruta de respaldo?${NC}" || return 0
+            sudo rm -rf "$UEFI_FALLBACK_BACKUP"
+            sudo cp -r "$(sudo find "$ESP_DIR/EFI" -maxdepth 1 -iname boot | head -n1)" "$UEFI_FALLBACK_BACKUP" \
+                || { log_error "No se pudo guardar la copia: no se cambió nada"; return 1; } ;;
         otro)
             echo -e "${YELLOW}⚠ La ruta de respaldo ya tiene el arranque de otro sistema (otra distro o un programa).${NC}"
             confirm "${PURPLE}¿Reemplazarlo por el de ${BOOT_DISTRO}? (se guarda una copia para volver atrás)${NC}" || return 0
@@ -1947,7 +2098,8 @@ ruta (y en Ubuntu, Debian y Fedora la entrada se vuelve a crear sola).
     (En Arch y Manjaro GRUB no viene firmado: con Secure Boot no arranca.)
   • Se actualiza solo con cada actualización de GRUB (apt o pacman).
   • Fedora y openSUSE ya lo traen: el script solo lo comprueba.
-  • Si esa ruta la usa Windows, no se toca.
+  • Si esa ruta la usa Windows, se pregunta antes (Windows sigue arrancando
+    con su propia entrada y desde el menú de GRUB).
 EXPL
     local state
     state=$(uefi_fallback_state)
