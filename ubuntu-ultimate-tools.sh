@@ -8348,6 +8348,10 @@ boot_report() {
     grep -E '^GRUB_(DEFAULT|TIMEOUT|TIMEOUT_STYLE|SAVEDEFAULT|DISABLE_OS_PROBER|DISABLE_RECOVERY|CMDLINE_LINUX_DEFAULT|GFXMODE|BACKGROUND)=' \
         /etc/default/grub 2>/dev/null | sed 's/^/  /'
     echo "  Entrada guardada: $(grub_editenv_list | sed -n 's/^saved_entry=//p')"
+    if grub_default_is_windows; then
+        echo "  ⚠ GRUB ARRANCA WINDOWS POR DEFECTO: si el menú pasa rápido parece que la PC va directo a Windows"
+        echo "    Se arregla en el menú de arranque → 6 (sistema por defecto)"
+    fi
     [ -d /etc/grub.d/proxifiedScripts ] && echo "  ⚠ Configuración modificada por Grub Customizer"
     echo ""
     echo "== MENÚ DE ARRANQUE"
@@ -8365,6 +8369,15 @@ boot_report() {
             echo "  ✗ No hay partición EFI montada (en /boot/efi, /efi ni /boot)"
         fi
     fi
+}
+
+# ¿GRUB arranca solo Windows? (GRUB_DEFAULT apunta a su entrada, o es "saved" y lo último fue Windows)
+grub_default_is_windows() {
+    local def
+    def=$(grep -h '^GRUB_DEFAULT=' "$BOOT_ROOT/etc/default/grub" "$BOOT_ROOT"/etc/default/grub.d/*.cfg 2>/dev/null | tail -n1)
+    def=${def#GRUB_DEFAULT=}; def=${def//\"/}; def=${def//\'/}
+    [ "$def" = saved ] && def=$(grub_editenv_list | sed -n 's/^saved_entry=//p')
+    [[ "$def" == *osprober* || "$def" == *[Ww]indows* || "$def" == *Microsoft* ]]
 }
 
 grub_diagnostic() {
@@ -8839,6 +8852,10 @@ grub_live_repair() {
         esac
         printf "  ${PURPLE}[%s]${NC} %-18s %7s  %-6s %b %s\n" "$i" "$root_dev" "$disk" "$root_fs" "$what" "${label:+· $label}"
     done
+    # La partición EFI no se elige acá (no es la raíz): se monta sola en el paso 2, según el fstab del sistema
+    local esps
+    esps=$(lsblk -lnpo NAME,PARTTYPE,SIZE | awk 'tolower($2) == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" || $2 == "0xef" {printf "%s%s (%s)", (n++ ? ", " : ""), $1, $3}')
+    [ -n "$esps" ] && echo -e "\n  ${CYAN}🔑 Partición EFI (FAT32): $esps → no se elige acá: se monta sola en el paso 2${NC}"
     echo -e "\n  ${PURPLE}[0]${NC} 🔙 Volver"
     echo ""
     if [ ${#systems[@]} -eq 1 ]; then
@@ -8970,8 +8987,18 @@ grub_live_repair() {
         ok=$?
     fi
 
+    # Si GRUB arranca Windows por defecto, parece que la PC no arranca el sistema aunque GRUB esté bien
+    local windows_default=false
+    grub_default_is_windows && windows_default=true
+
     echo -e "${PURPLE}[5/5] Desmontando...${NC}"
     rescue_umount
+    if $windows_default; then
+        echo ""
+        log_warning "GRUB está bien, pero arranca WINDOWS por defecto (lo último que se eligió, o así se configuró)"
+        echo -e "${YELLOW}  Si el menú pasa rápido, parece que la PC va directo a Windows.${NC}"
+        echo -e "${YELLOW}  Arreglo: en este menú de arranque → 6 (sistema por defecto) → tu sistema.${NC}"
+    fi
 
     echo ""
     if [ $ok -eq 0 ]; then

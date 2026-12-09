@@ -3925,6 +3925,10 @@ grub_live_repair() {
         esac
         printf "  ${PURPLE}[%s]${NC} %-18s %7s  %-6s %b %s\n" "$i" "$root_dev" "$disk" "$root_fs" "$what" "${label:+· $label}"
     done
+    # La partición EFI no se elige acá (no es la raíz): se monta sola en el paso 2, según el fstab del sistema
+    local esps
+    esps=$(lsblk -lnpo NAME,PARTTYPE,SIZE | awk 'tolower($2) == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" || $2 == "0xef" {printf "%s%s (%s)", (n++ ? ", " : ""), $1, $3}')
+    [ -n "$esps" ] && echo -e "\n  ${CYAN}🔑 Partición EFI (FAT32): $esps → no se elige acá: se monta sola en el paso 2${NC}"
     echo -e "\n  ${PURPLE}[0]${NC} 🔙 Volver"
     echo ""
     if [ ${#systems[@]} -eq 1 ]; then
@@ -4056,8 +4060,18 @@ grub_live_repair() {
         ok=$?
     fi
 
+    # Si GRUB arranca Windows por defecto, parece que la PC no arranca el sistema aunque GRUB esté bien
+    local windows_default=false
+    grub_default_is_windows && windows_default=true
+
     echo -e "${PURPLE}[5/5] Desmontando...${NC}"
     rescue_umount
+    if $windows_default; then
+        echo ""
+        log_warning "GRUB está bien, pero arranca WINDOWS por defecto (lo último que se eligió, o así se configuró)"
+        echo -e "${YELLOW}  Si el menú pasa rápido, parece que la PC va directo a Windows.${NC}"
+        echo -e "${YELLOW}  Arreglo: en este menú de arranque → 6 (sistema por defecto) → tu sistema.${NC}"
+    fi
 
     echo ""
     if [ $ok -eq 0 ]; then
