@@ -5828,6 +5828,11 @@ boot_report() {
         echo ""
         echo "== ENTRADAS UEFI"
         LC_ALL=C efibootmgr 2>/dev/null | sed 's/\t.*//; s/^/  /'
+        if [ -n "$(uefi_windows_first)" ]; then
+            echo "  ⚠ WINDOWS ESTÁ PRIMERO en el orden de arranque de la placa: sin tocar nada arranca Windows"
+            echo "    Se arregla en el menú de arranque → 8 (orden UEFI). Windows suele volver a ponerse primero"
+            echo "    al actualizarse: en la BIOS, Boot Option #1 = tu sistema lo deja fijo"
+        fi
         echo ""
         echo "== PARTICIÓN EFI"
         if findmnt "$ESP_DIR" > /dev/null 2>&1; then
@@ -5837,6 +5842,24 @@ boot_report() {
             echo "  ✗ No hay partición EFI montada (en /boot/efi, /efi ni /boot)"
         fi
     fi
+}
+
+# ¿La placa arranca primero Windows, habiendo una entrada de este sistema? Muestra el número de esa entrada
+uefi_windows_first() {
+    local out first
+    [ -d /sys/firmware/efi ] && command -v efibootmgr &> /dev/null || return 0
+    out=$(LC_ALL=C sudo efibootmgr -v 2>/dev/null) || return 0
+    first=$(sed -n 's/^BootOrder: \([0-9A-Fa-f]\{4\}\).*/\1/p' <<< "$out")
+    [ -n "$first" ] && grep -qiE "^Boot$first\*? +Windows Boot Manager" <<< "$out" || return 0
+    grep -iE "^Boot[0-9A-Fa-f]{4}\*.*\\\\EFI\\\\$EFI_ID\\\\" <<< "$out" | head -n1 | cut -c5-8
+}
+
+# Pone la entrada $1 primera en el orden de arranque UEFI (el resto queda en el mismo orden)
+uefi_put_first() {
+    local id="$1" order rest
+    order=$(LC_ALL=C sudo efibootmgr 2>/dev/null | sed -n 's/^BootOrder: //p')
+    rest=$(tr ',' '\n' <<< "$order" | grep -vix "$id" | paste -sd, -)
+    run "No se pudo cambiar el orden de arranque" sudo efibootmgr -o "$id${rest:+,$rest}"
 }
 
 # ¿GRUB arranca solo Windows? (GRUB_DEFAULT apunta a su entrada, o es "saved" y lo último fue Windows)
@@ -6470,6 +6493,13 @@ grub_live_repair() {
 
     echo ""
     if [ $ok -eq 0 ]; then
+        # Windows suele ponerse primero en la placa: sin tocar nada arrancaría Windows
+        local own
+        own=$(uefi_windows_first)
+        if $uefi && [ -n "$own" ] && uefi_put_first "$own"; then
+            log_success "Windows estaba primero en el orden de arranque de la placa: ahora va primero $BOOT_DISTRO (Boot$own)"
+            echo -e "${CYAN}  Si Windows vuelve a ponerse primero al actualizarse: en la BIOS, Boot Option #1 = $BOOT_DISTRO${NC}"
+        fi
         log_success "GRUB reparado. Quita el USB y reinicia"
         if confirm "${PURPLE}¿Reiniciar ahora?${NC}"; then
             sudo reboot
@@ -10147,7 +10177,7 @@ boot_only_menu() {
             echo -e "${CYAN}  Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE. El resto del script es para Arch.${NC}\n"
         fi
         echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
-        echo -e "  ${CYAN} 1)${NC} 🔧 ARRANQUE: reparar y personalizar GRUB/EFI"
+        echo -e "  ${CYAN} 1)${NC} 🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
         echo ""
         echo -e "  ${CYAN} 2)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
         echo ""
@@ -11752,7 +11782,7 @@ main_menu() {
         echo -e "  ${CYAN}15)${NC} 🌐 Red, DNS y firmware"
         echo -e "  ${CYAN}16)${NC} 🔌 Periféricos: impresoras, escáneres, cámaras, Bluetooth, mandos..."
         echo -e "  ${CYAN}17)${NC} 🔋 Energía y rendimiento"
-        echo -e "  ${CYAN}18)${NC} 🔧 ARRANQUE: reparar y personalizar GRUB/EFI"
+        echo -e "  ${CYAN}18)${NC} 🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
         echo ""
         echo -e "  ${CYAN}19)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
         echo ""

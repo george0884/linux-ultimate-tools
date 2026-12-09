@@ -2496,6 +2496,13 @@ grub_live_repair() {
 
     echo ""
     if [ $ok -eq 0 ]; then
+        # Windows suele ponerse primero en la placa: sin tocar nada arrancaría Windows
+        local own
+        own=$(uefi_windows_first)
+        if $uefi && [ -n "$own" ] && uefi_put_first "$own"; then
+            log_success "Windows estaba primero en el orden de arranque de la placa: ahora va primero $BOOT_DISTRO (Boot$own)"
+            echo -e "${CYAN}  Si Windows vuelve a ponerse primero al actualizarse: en la BIOS, Boot Option #1 = $BOOT_DISTRO${NC}"
+        fi
         log_success "GRUB reparado. Quita el USB y reinicia"
         if confirm "${PURPLE}¿Reiniciar ahora?${NC}"; then
             sudo reboot
@@ -3617,7 +3624,7 @@ boot_only_menu() {
             echo -e "${CYAN}  Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE. El resto del script es para Debian.${NC}\n"
         fi
         echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
-        echo -e "  ${CYAN} 1)${NC} 🔧 ARRANQUE: reparar y personalizar GRUB/EFI"
+        echo -e "  ${CYAN} 1)${NC} 🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
         echo ""
         echo -e "  ${CYAN} 2)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
         echo ""
@@ -3661,7 +3668,7 @@ main_menu() {
         echo -e "  ${CYAN}15)${NC} 🌐 Red, DNS y firmware"
         echo -e "  ${CYAN}16)${NC} 🔌 Periféricos: impresoras, escáneres, cámaras, Bluetooth, mandos..."
         echo -e "  ${CYAN}17)${NC} 🔋 Energía y rendimiento"
-        echo -e "  ${CYAN}18)${NC} 🔧 ARRANQUE: reparar y personalizar GRUB/EFI"
+        echo -e "  ${CYAN}18)${NC} 🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
         echo ""
         echo -e "  ${CYAN}19)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
         echo ""

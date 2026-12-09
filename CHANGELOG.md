@@ -119,6 +119,11 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 - **Aviso cuando GRUB arranca Windows por defecto.** Con `GRUB_DEFAULT=saved`, si lo último que se arrancó fue
   Windows, GRUB lo vuelve a elegir solo; si el menú pasa rápido, parece que la PC «va directo a Windows» aunque GRUB
   esté bien. El diagnóstico y la reparación desde el Live ahora lo detectan y dicen cómo arreglarlo (opción 6).
+- **Aviso y arreglo cuando Windows se pone primero en la placa.** Windows suele ponerse primero en el orden de
+  arranque UEFI al actualizarse, y sin tocar nada arranca Windows. El diagnóstico lo avisa, y la reparación desde
+  el Live pone el sistema primero sola. Para dejarlo fijo: en la BIOS, Boot Option #1.
+- **Menú principal: la opción de arranque dice más**: «reparar GRUB/EFI, orden y sistema por defecto, rescate
+  desde USB».
 
 ## [3.17.1] — 2026-12-09
 
