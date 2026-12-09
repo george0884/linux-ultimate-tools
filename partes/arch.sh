@@ -53,6 +53,8 @@ BOLD='\033[1m'
 SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 #@parte comun: datos_version
+#@parte origenes: datos_origenes
+#@parte comun: origen
 #@parte comun: log log_info log_success log_error log_warning log_title box_title
 
 print_header() {
@@ -1565,7 +1567,7 @@ install_flatpak() {
     # Discover (KDE) y GNOME Software ya muestran Flatpaks si está instalado
     pkg_install_recorded flatpak || return 1
     run "No se pudo agregar Flathub" sudo flatpak remote-add --if-not-exists flathub \
-        https://dl.flathub.org/repo/flathub.flatpakrepo || return 1
+        "$(origen flathub.url)" || return 1
     log_success "Flatpak y Flathub listos (cierra sesión y vuelve a entrar para ver las apps en el menú)"
 }
 
@@ -1843,19 +1845,19 @@ install_android_tools() {
         local xml url sum tmp
         echo -e "${BLUE}⬇ Buscando la última versión de las herramientas de Google...${NC}"
         # La misma lista que usa sdkmanager: dice el archivo y su suma de comprobación
-        xml=$(wget -qO- https://dl.google.com/android/repository/repository2-3.xml 2>> "$LOG_FILE")
+        xml=$(wget -qO- "${ORIGEN[android_sdk.lista]}" 2>> "$LOG_FILE")
         read -r sum url < <(awk '
             /<remotePackage path="cmdline-tools;latest">/ { on = 1 }
             on && /<checksum/ { c = $0; gsub(/.*">|<\/checksum>.*/, "", c) }
             on && /<url>/ { u = $0; gsub(/.*<url>|<\/url>.*/, "", u); if (u ~ /linux/) { print c, u; exit } }
             on && /<\/remotePackage>/ { on = 0 }' <<< "$xml")
-        if [[ ! "$url" =~ ^commandlinetools-linux-[0-9]+_latest\.zip$ ]]; then
+        if [[ ! "$url" =~ ^${ORIGEN[android_sdk.patron]}$ ]]; then
             log_error "No se pudo consultar la versión de las herramientas de Google (¿sin internet?)"
             return 1
         fi
         tmp=$(mktemp -d)
         echo -e "${BLUE}⬇ Descargando $url...${NC}"
-        if ! wget -q --show-progress -O "$tmp/tools.zip" "https://dl.google.com/android/repository/$url" \
+        if ! wget -q --show-progress -O "$tmp/tools.zip" "$(origen android_sdk.base archivo="$url")" \
             || ! check_sum "$tmp/tools.zip" "$sum"; then
             log_error "La descarga de las herramientas de Google falló o llegó dañada"
             rm -rf "$tmp"
@@ -1940,8 +1942,8 @@ install_android_studio_google() {
     enough_space "$HOME" 2 && enough_space /opt 4 || return 1
     command -v wget &> /dev/null || { pkg_refresh; pkg_install wget; }
     echo -e "${BLUE}⬇ Buscando la última versión estable en developer.android.com...${NC}"
-    html=$(wget -qO- https://developer.android.com/studio 2>> "$LOG_FILE" | tr -d '\n')
-    url=$(grep -oE 'https://redirector\.gvt1\.com/edgedl/android/studio/ide-zips/[0-9.]+/android-studio-[0-9.]+-linux\.tar\.gz' <<< "$html" | head -n1)
+    html=$(wget -qO- "${ORIGEN[android_studio.pagina]}" 2>> "$LOG_FILE" | tr -d '\n')
+    url=$(grep -oE "${ORIGEN[android_studio.patron]}" <<< "$html" | head -n1)
     if [ -z "$url" ]; then
         log_error "No se encontró la descarga de Android Studio (¿sin internet o cambió la página de Google?)"
         return 1
@@ -2000,8 +2002,9 @@ StartupWMClass=jetbrains-studio
 DESKTOP
     mkdir -p "$STATE_DIR"
     echo google > "$ANDROID_STUDIO_STATE"
-    file=${file#android-studio-}
-    log_success "Android Studio ${file%-linux.tar.gz} instalado en $ANDROID_STUDIO_DIR (está en el menú de aplicaciones)"
+    # La versión es la carpeta de la descarga (el archivo ahora lleva el nombre clave: "rabbit3")
+    file=${url%/*}
+    log_success "Android Studio ${file##*/} instalado en $ANDROID_STUDIO_DIR (está en el menú de aplicaciones)"
 }
 
 install_android_studio_snap() {
@@ -2296,7 +2299,7 @@ dev_nuclear() {
 # SeaMonkey (navegador, correo, editor HTML y chat de la comunidad de Mozilla): no está en los
 # repositorios de ninguna distribución, se baja la versión oficial a /opt/seamonkey
 SEAMONKEY_DIR="/opt/seamonkey"
-SEAMONKEY_PAGE="https://www.seamonkey-project.org/releases/"
+SEAMONKEY_PAGE=${ORIGEN[seamonkey.pagina]}
 #@parte comun: seamonkey_installed install_seamonkey remove_seamonkey
 
 ARCH_SOFTWARE=(
@@ -3589,7 +3592,7 @@ install_proton_ge() {
     steam_supported || return 1
     command -v wget &> /dev/null || { pkg_refresh; pkg_install wget; }
     local tag dir tmp
-    tag=$(wget -qO- https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest 2>> "$LOG_FILE" \
+    tag=$(wget -qO- "${ORIGEN[proton_ge.api]}" 2>> "$LOG_FILE" \
         | grep -m1 '"tag_name"' | cut -d'"' -f4)
     if [[ ! "$tag" =~ ^GE-Proton[0-9A-Za-z.-]+$ ]]; then
         log_error "No se pudo consultar la última versión de Proton-GE (¿sin internet?)"
@@ -3604,7 +3607,8 @@ install_proton_ge() {
     echo -e "${BLUE}⬇ Descargando $tag (unos 500 MB)...${NC}"
     mkdir -p "$dir" "${XDG_CACHE_HOME:-$HOME/.cache}"
     tmp=$(mktemp -d -p "${XDG_CACHE_HOME:-$HOME/.cache}")
-    local base="https://github.com/GloriousEggroll/proton-ge-custom/releases/download/$tag/$tag"
+    local base
+    base=$(origen proton_ge.descarga tag="$tag") || return 1
     if ! wget -q --show-progress -O "$tmp/$tag.tar.gz" "$base.tar.gz" \
         || ! wget -qO "$tmp/$tag.sha512sum" "$base.sha512sum"; then
         log_error "No se pudo descargar $tag"
@@ -4226,6 +4230,8 @@ fi
 # La versión se puede ver siempre (también como root)
 case ${1:-} in
     -v|--version) echo "Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE}) · $(basename "$0") (beta)"; exit 0 ;;
+    # Prueba que se encuentren las ISOs de la opción de crear USB (sin bajarlas). La usa el control semanal
+    --probar-descargas) usb_test_all; exit $? ;;
 esac
 if [ "$EUID" -eq 0 ]; then
     echo -e "${RED}❌ No ejecutes este script como root (no uses sudo)${NC}"

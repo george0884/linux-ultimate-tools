@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.17.0](#3170--2026-12-09) | 2026-12-09 | Orígenes externos en un solo lugar, revisados cada semana | 6 | | |
 | [3.16.0](#3160--2026-12-08) | 2026-12-08 | Menú de drivers de NVIDIA | 5 | | |
 | [3.15.2](#3152--2026-12-08) | 2026-12-08 | Títulos legibles en terminales angostas (celular) | 1 | | |
 | [3.15.1](#3151--2026-12-08) | 2026-12-08 | Se llama Linux Ultimate Tools en pantalla; se abre también con sh | 3 | | |
@@ -65,6 +66,36 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.17.0] — 2026-12-09
+
+**Orígenes externos en un solo lugar, revisados cada semana.**
+
+6 cambios
+
+- **`origenes.conf`**: todas las direcciones de afuera que usan los scripts (repositorios apt con su clave,
+  descargas de `.deb`, páginas y APIs de donde sale la última versión, código de GitHub) están ahora en un solo
+  archivo. `armar.sh` lo mete en cada script (con solo los orígenes de esa distribución), así que se sigue bajando
+  un solo archivo. Cambiar una dirección es cambiar una línea.
+- **Claves comprobadas**: los repositorios de Mozilla, Brave, Edge, Spotify, XanMod y Liquorix bajan su clave con
+  una sola función que comprueba que sea una clave válida y, si `origenes.conf` tiene su huella, que sea esa: si
+  no coincide, no agrega el repositorio y explica por qué. La de Microsoft (Edge) ya está fijada; las demás se
+  fijan cuando el control semanal muestre su huella y se compruebe en la página oficial.
+- **Control de orígenes**: `bash armar.sh --origenes` (o `revisar-origenes.sh`) revisa que cada dirección responda,
+  que cada repositorio apt esté firmado con su clave y tenga la suite, los componentes y las arquitecturas que se
+  usan, que las páginas sigan teniendo el enlace que buscan los scripts, y avisa si hay una versión más nueva de
+  algo fijado (la llave del repositorio de NVIDIA) o si NVIDIA ya publica para la siguiente versión de Debian.
+  Con `--apt` agrega de verdad cada repositorio y corre `apt-get update`; con `--enlaces`, los enlaces que solo se
+  muestran; con `--isos`, las ISOs para crear USB.
+- **GitHub lo revisa cada lunes** en contenedores limpios (Ubuntu 22.04, 24.04 y 26.04, Debian 12 y 13, Arch) y
+  abre un issue si algo se rompió; lo cierra solo cuando vuelve a funcionar. También se puede correr a mano desde
+  Actions. Los scripts aceptan `--probar-descargas`, la prueba de ISOs del menú de crear USB.
+- **Android Studio** se volvía a poder instalar: Google movió la descarga (`edgedl.me.gvt1.com`) y el archivo ya no
+  lleva la versión sino el nombre clave (`android-studio-rabbit3-linux.tar.gz`); el script no la encontraba. Lo
+  detectó el control nuevo en su primera corrida.
+- **Spotify (Debian)**: Spotify cambió la clave con la que firma su repositorio y la vieja hacía fallar `apt update`.
+  Ahora se usa la nueva (`pubkey_5384CE82BA52C83A.gpg`, huella fijada) y se renueva cada vez que se instala
+  Spotify, también si ya estaba agregado. También lo encontró el control.
 
 ## [3.16.0] — 2026-12-08
 

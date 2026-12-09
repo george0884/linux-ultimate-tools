@@ -71,8 +71,8 @@ show_audit_events() {
 # al terminar. Opcionalmente queda instalado en /usr/local/bin, con su opción para quitarlo.
 # Si algún día está en los repositorios de la distro, se usa ese paquete.
 # ------------------------------------------------------------
-LINAUDIT_GIT="https://github.com/alexiarstein/linaudit"
-LINAUDIT_SRC_URL="https://codeload.github.com/alexiarstein/linaudit/tar.gz/refs/heads/main"
+LINAUDIT_GIT=${ORIGEN[linaudit.git]}
+LINAUDIT_SRC_URL=${ORIGEN[linaudit.tgz]}
 LINAUDIT_COMMIT=""
 #@@ linaudit_cleanup
 
@@ -113,7 +113,7 @@ linaudit_get_cargo() {
         fi
     fi
     triple="$(uname -m)-unknown-linux-gnu"
-    url="https://static.rust-lang.org/rustup/dist/$triple/rustup-init"
+    url=$(origen rustup.url triple="$triple") || return 1
     echo -e "${BLUE}⬇ Bajando Rust temporal (rustup oficial, se borra al terminar)...${NC}"
     if ! curl -sSfL -o "$tmp/rustup-init" "$url" || ! curl -sSfL -o "$tmp/rustup-init.sha256" "$url.sha256"; then
         log_error "No se pudo descargar Rust (static.rust-lang.org)"

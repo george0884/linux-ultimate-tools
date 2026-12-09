@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.16.0-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.17.0-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -1076,6 +1076,10 @@ Si algo no te convence, la opción 12 deshace optimizaciones y quita programas, 
 - ✅ **Seguro de dependencias**: nunca quita una app que arrastre piezas esenciales del sistema.
 - ✅ **Copias antes de tocar el arranque**: `/etc/default/grub` se guarda antes del primer cambio, y `/etc/grub.d` entero antes de deshacer Grub Customizer.
 - ✅ **Kernel de respaldo**: el kernel oficial se conserva siempre y el que está en uso nunca se borra en caliente.
+- ✅ **Orígenes oficiales y vigilados**: todo lo que se baja de afuera sale de su sitio oficial, y las direcciones
+  están juntas en [`origenes.conf`](origenes.conf). Las claves de los repositorios se comprueban antes de agregarlos
+  (con su huella, si está fijada), y GitHub revisa cada semana que todo siga funcionando (ver
+  [Orígenes externos](#-orígenes-externos)).
 - ✅ **Aviso del primer uso**: antes de tocar nada explica la licencia y que el script modifica el sistema.
 - ✅ **Registro**: todo queda en el registro de cada script, dentro de la carpeta del programa:
   `registros/ubuntu-ultimate-tools.log`, `registros/debian-ultimate-tools.log` o `registros/arch-ultimate-tools.log`
@@ -1155,11 +1159,43 @@ bash armar.sh   →   ubuntu-ultimate-tools.sh   debian-ultimate-tools.sh   arch
   su entrada en [CHANGELOG.md](CHANGELOG.md); `armar.sh` no deja armar una versión sin su entrada.
 - En cada PR, GitHub comprueba que los scripts coincidan con las piezas, la sintaxis y ShellCheck.
 
+### 🌍 Orígenes externos
+
+Todo lo que los scripts usan de afuera (repositorios apt y sus claves, descargas, páginas y APIs de donde sale la
+última versión, código de GitHub) está en un solo archivo, [`origenes.conf`](origenes.conf):
+
+```ini
+[edge]
+tipo    = apt
+nombre  = Microsoft Edge
+url     = https://packages.microsoft.com/repos/edge
+suite   = stable
+comp    = main
+arq     = amd64
+clave   = https://packages.microsoft.com/keys/microsoft.asc
+huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
+```
+
+- `armar.sh` lo mete en cada script como la tabla `ORIGEN` (solo los de esa distribución). En las piezas se usa
+  `$(origen edge.url)` o `${ORIGEN[edge.url]}`; los `{nombre}` se completan al usarlo:
+  `$(origen nvidia.url debian=13 version=1.1-1)`.
+- Con **`huella`**, el script no agrega el repositorio si la clave bajada no es esa. Solo se escribe una huella
+  comprobada en la página oficial del proyecto.
+- **Revisarlo en tu PC**: `bash armar.sh --origenes`. Comprueba que cada dirección responda, que cada repositorio
+  esté firmado con su clave y tenga lo que se usa, que las páginas sigan teniendo el enlace que buscan los scripts y
+  si salió una versión más nueva de algo fijado. Opciones: `--distro debian`, `--enlaces` (los que solo se muestran
+  en pantalla), `--isos` (las ISOs para crear USB), `--apt` (agrega de verdad cada repositorio y corre
+  `apt-get update`, como root, para un contenedor de prueba).
+- **Cada lunes lo revisa GitHub** ([`origenes.yml`](.github/workflows/origenes.yml)) en contenedores limpios de
+  Ubuntu 22.04, 24.04 y 26.04, Debian 12 y 13 y Arch. Si algo se rompió abre un issue con el detalle, y lo cierra
+  solo cuando vuelve a funcionar. También se corre en cada PR que toque los orígenes, y a mano desde **Actions →
+  Revisar orígenes externos → Run workflow**.
+
 ---
 
 ## 🔖 Versiones
 
-Versión actual: **3.16.0** (2026-12-08). Todos los cambios, contados por versión, están en
+Versión actual: **3.17.0** (2026-12-09). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

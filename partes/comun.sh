@@ -4,8 +4,24 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.16.0"
-UT_VERSION_DATE="2026-12-08"
+UT_VERSION="3.17.0"
+UT_VERSION_DATE="2026-12-09"
+#@@ origen
+
+# Un origen externo de la tabla ORIGEN (sale de origenes.conf), con sus "{nombre}" completados:
+#   url=$(origen nvidia.url debian=13 version=1.1-1)
+origen() {
+    local v="${ORIGEN[$1]-}" kv
+    if [ -z "$v" ]; then
+        echo "✗ Falta el origen \"$1\" en el script (avísanos en el repositorio)" >&2
+        return 1
+    fi
+    shift
+    for kv in "$@"; do
+        v=${v//"{${kv%%=*}}"/${kv#*=}}
+    done
+    printf '%s\n' "$v"
+}
 #@@ log
 
 # ============================================================
@@ -1303,8 +1319,8 @@ install_tokyo_night_theme() {
 #@@ datos_tokyo_gtk
 # Tema GTK Tokyo Night de Fausto-Korpsvart (GPL-3.0): se baja de su repositorio oficial y se instala
 # con su propio instalador en ~/.themes (y en ~/.config/gtk-4.0 para las apps nuevas de GNOME)
-TOKYO_GTK_GIT="https://github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme"
-TOKYO_GTK_TGZ="https://codeload.github.com/Fausto-Korpsvart/Tokyonight-GTK-Theme/tar.gz/refs/heads/master"
+TOKYO_GTK_GIT=${ORIGEN[tokyonight_gtk.git]}
+TOKYO_GTK_TGZ=${ORIGEN[tokyonight_gtk.tgz]}
 TOKYO_GTK_NAME="Tokyonight-Dark"
 TOKYO_TERMINAL_NAME="Tokyo Night"
 # Para que las apps Qt (VLC, qBittorrent...) usen los colores del tema GTK
@@ -2779,7 +2795,7 @@ info_htop() {
 
 # SysMonitorPro: monitor de sistema en vivo del mismo autor (github.com/george0884/sysmonitorpro).
 # Es un solo archivo de Python que necesita psutil (se usa el paquete de la distribución, sin venv)
-SYSMON_URL="https://raw.githubusercontent.com/george0884/sysmonitorpro/main/sysmonitorpro.py"
+SYSMON_URL=${ORIGEN[sysmonitorpro.url]}
 SYSMON_DIR="/opt/sysmonitorpro"
 #@@ sysmon_installed
 # ¿Lo instaló este script? (el instalador propio de SysMonitorPro deja otro 'sysmonitor')

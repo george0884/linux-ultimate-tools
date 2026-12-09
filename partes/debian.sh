@@ -55,6 +55,8 @@ BOLD='\033[1m'
 SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 #@parte comun: datos_version
+#@parte origenes: datos_origenes
+#@parte comun: origen
 #@parte comun: log log_info log_success log_error log_warning log_title box_title
 
 print_header() {
@@ -84,7 +86,7 @@ apt-cache() { LC_ALL=C command apt-cache "$@"; }
 # Sin preguntas: ante un archivo de configuración modificado se conserva el del usuario
 APT_OPTS=(-y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 APT_LISTS_FRESH=false
-#@parte apt: apt_update apt_install apt_purge apt_install_recorded forget_installed record_installed install_origin installed_pkgs purge_and_record flavor_meta_pkgs pkg_sources app_leftovers datos_apt_red apt_update_failed apt_find_mirror apt_update_checked apt_update_cleanup
+#@parte apt: apt_update apt_install apt_purge apt_install_recorded repo_key_install forget_installed record_installed install_origin installed_pkgs purge_and_record flavor_meta_pkgs pkg_sources app_leftovers datos_apt_red apt_update_failed apt_find_mirror apt_update_checked apt_update_cleanup
 
 SYSCTL_FILE="/etc/sysctl.d/99-debian-ultimate-tools.conf"
 BBR_MODULES_FILE="/etc/modules-load.d/debian-ultimate-tools-bbr.conf"
@@ -853,7 +855,7 @@ debian_install_nvidia() {
             fi
             command -v wget &> /dev/null || apt_install wget || return 1
             dir=$(mktemp -d)
-            url="https://developer.download.nvidia.com/compute/cuda/repos/debian${ver}/x86_64/cuda-keyring_1.1-1_all.deb"
+            url=$(origen nvidia.url debian="$ver" version="${ORIGEN[nvidia.version]}") || return 1
             if ! run "No se pudo descargar la llave del repositorio de NVIDIA" wget -q -O "$dir/cuda-keyring.deb" "$url" \
                 || ! apt_install_recorded "$dir/cuda-keyring.deb"; then
                 rm -rf "$dir"
@@ -1194,27 +1196,15 @@ install_liquorix_kernel() {
     echo -e "${NC}\n"
 
     check_custom_kernel_requirements || return 1
-    local codename tmp
+    local codename
     codename=$(debian_codename)
     debian_is_stable || codename=sid
     [ -n "$codename" ] || { log_error "No se pudo saber la versión de Debian"; return 1; }
 
     echo -e "${BLUE}[1/4] Agregando el repositorio de Liquorix (liquorix.net, para ${codename})...${NC}"
-    command -v wget &> /dev/null || apt_install wget || return 1
-    tmp=$(mktemp)
-    if ! run "No se pudo descargar la clave de Liquorix" wget -qO "$tmp" https://liquorix.net/liquorix-keyring.gpg; then
-        rm -f "$tmp"
-        return 1
-    fi
-    sudo install -d -m 0755 /etc/apt/keyrings
     # La clave puede venir en texto (armored) o binaria: en los dos casos queda binaria
-    if grep -q 'BEGIN PGP' "$tmp"; then
-        run "Clave de Liquorix inválida" sudo gpg --dearmor --yes -o "$LIQUORIX_KEYRING" "$tmp"
-    else
-        sudo install -m 0644 "$tmp" "$LIQUORIX_KEYRING"
-    fi
-    rm -f "$tmp"
-    echo "deb [arch=amd64 signed-by=$LIQUORIX_KEYRING] https://liquorix.net/debian $codename main" \
+    repo_key_install liquorix "$LIQUORIX_KEYRING" || return 1
+    echo "deb [arch=amd64 signed-by=$LIQUORIX_KEYRING] $(origen liquorix.url) $codename main" \
         | sudo tee "$LIQUORIX_LIST" > /dev/null
     if ! apt_update force || [ -z "$(available_pkgs linux-image-liquorix-amd64)" ]; then
         log_error "Liquorix no tiene paquetes para Debian $codename"
@@ -1336,7 +1326,7 @@ install_xanmod_kernel() {
 
     check_custom_kernel_requirements || return 1
 
-    local level codename package tmp_key
+    local level codename package
     level=$(x86_64_level)
     if [ -z "$level" ]; then
         log_error "Tu CPU no soporta x86-64-v2, requerido por XanMod"
@@ -1349,15 +1339,8 @@ install_xanmod_kernel() {
 
     echo -e "${BLUE}[1/4] Agregando repositorio XanMod...${NC}"
     command -v wget &> /dev/null || apt_install wget || return 1
-    tmp_key=$(mktemp)
-    if ! run "No se pudo descargar la clave de XanMod" wget -qO "$tmp_key" https://dl.xanmod.org/archive.key; then
-        rm -f "$tmp_key"
-        return 1
-    fi
-    sudo install -d -m 0755 /etc/apt/keyrings
-    run "Clave de XanMod inválida" sudo gpg --dearmor --yes -o "$XANMOD_KEYRING" "$tmp_key"
-    rm -f "$tmp_key"
-    echo "deb [signed-by=$XANMOD_KEYRING] http://deb.xanmod.org $codename main" | sudo tee "$XANMOD_LIST" > /dev/null
+    repo_key_install xanmod "$XANMOD_KEYRING" || return 1
+    echo "deb [signed-by=$XANMOD_KEYRING] $(origen xanmod.url) $codename main" | sudo tee "$XANMOD_LIST" > /dev/null
     apt_update force || return 1
 
     if ! apt-cache policy "$package" 2>/dev/null | grep -q 'Candidate: [0-9]'; then
@@ -1488,7 +1471,7 @@ release_upgrade() {
         return 0
     fi
     echo -e "${GREEN}🔎 Buscando cuál es la versión estable actual de Debian...${NC}"
-    stable=$(curl -fsSL --connect-timeout 5 -m 20 https://deb.debian.org/debian/dists/stable/Release 2>/dev/null \
+    stable=$(curl -fsSL --connect-timeout 5 -m 20 "$(origen debian_estable.url)" 2>/dev/null \
         | sed -n 's/^Codename: //p' | head -n1)
     if [ -z "$stable" ]; then
         log_error "No se pudo consultar deb.debian.org (¿sin internet?)"
@@ -1650,19 +1633,19 @@ install_android_tools() {
         local xml url sum tmp
         echo -e "${BLUE}⬇ Buscando la última versión de las herramientas de Google...${NC}"
         # La misma lista que usa sdkmanager: dice el archivo y su suma de comprobación
-        xml=$(wget -qO- https://dl.google.com/android/repository/repository2-3.xml 2>> "$LOG_FILE")
+        xml=$(wget -qO- "${ORIGEN[android_sdk.lista]}" 2>> "$LOG_FILE")
         read -r sum url < <(awk '
             /<remotePackage path="cmdline-tools;latest">/ { on = 1 }
             on && /<checksum/ { c = $0; gsub(/.*">|<\/checksum>.*/, "", c) }
             on && /<url>/ { u = $0; gsub(/.*<url>|<\/url>.*/, "", u); if (u ~ /linux/) { print c, u; exit } }
             on && /<\/remotePackage>/ { on = 0 }' <<< "$xml")
-        if [[ ! "$url" =~ ^commandlinetools-linux-[0-9]+_latest\.zip$ ]]; then
+        if [[ ! "$url" =~ ^${ORIGEN[android_sdk.patron]}$ ]]; then
             log_error "No se pudo consultar la versión de las herramientas de Google (¿sin internet?)"
             return 1
         fi
         tmp=$(mktemp -d)
         echo -e "${BLUE}⬇ Descargando $url...${NC}"
-        if ! wget -q --show-progress -O "$tmp/tools.zip" "https://dl.google.com/android/repository/$url" \
+        if ! wget -q --show-progress -O "$tmp/tools.zip" "$(origen android_sdk.base archivo="$url")" \
             || ! check_sum "$tmp/tools.zip" "$sum"; then
             log_error "La descarga de las herramientas de Google falló o llegó dañada"
             rm -rf "$tmp"
@@ -1868,7 +1851,7 @@ TOR_FLATPAK=org.torproject.torbrowser-launcher
 # SeaMonkey (navegador, correo, editor HTML y chat de la comunidad de Mozilla): no está en los
 # repositorios de ninguna distribución, se baja la versión oficial a /opt/seamonkey
 SEAMONKEY_DIR="/opt/seamonkey"
-SEAMONKEY_PAGE="https://www.seamonkey-project.org/releases/"
+SEAMONKEY_PAGE=${ORIGEN[seamonkey.pagina]}
 #@parte comun: seamonkey_installed install_seamonkey remove_seamonkey
 #@parte apt: install_torbrowser_launcher
 
@@ -2089,7 +2072,7 @@ install_optional_with_progress() {
 
     for app in "$@"; do
         case $app in
-            "code") deb_names+=(code); deb_urls+=("https://go.microsoft.com/fwlink/?LinkID=760868") ;;
+            "code") deb_names+=(code); deb_urls+=("${ORIGEN[vscode.url]}") ;;
             "fastfetch")
                 # No está en los repositorios de Debian 12 y anteriores: .deb oficial del proyecto
                 if [ -n "$(available_pkgs fastfetch)" ]; then
@@ -2099,10 +2082,10 @@ install_optional_with_progress() {
                     ff_arch=$(dpkg --print-architecture)
                     [ "$ff_arch" = "arm64" ] && ff_arch=aarch64
                     deb_names+=(fastfetch)
-                    deb_urls+=("https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-$ff_arch.deb")
+                    deb_urls+=("$(origen fastfetch.deb arch="$ff_arch")")
                 fi ;;
-            "google-chrome-stable") deb_names+=(google-chrome-stable); deb_urls+=("https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb") ;;
-            "discord") deb_names+=(discord); deb_urls+=("https://discord.com/api/download?platform=linux&format=deb") ;;
+            "google-chrome-stable") deb_names+=(google-chrome-stable); deb_urls+=("${ORIGEN[chrome.url]}") ;;
+            "discord") deb_names+=(discord); deb_urls+=("${ORIGEN[discord.url]}") ;;
             "spotify")
                 if setup_spotify_repo; then
                     repo+=(spotify-client)
@@ -3186,8 +3169,8 @@ EOF
 
 # Instalador oficial de Valve (si no se descarga, se usa el de Debian)
 STEAM_DEB_URLS=(
-    "https://cdn.fastly.steamstatic.com/client/installer/steam.deb"
-    "https://repo.steampowered.com/steam/archive/stable/steam_latest.deb"
+    "${ORIGEN[steam.url]}"
+    "${ORIGEN[steam.espejo]}"
 )
 PROTON_GE_LIST="$STATE_DIR/proton-ge.txt"
 #@parte apt: steam_installed steam_dir steam_supported steam_i386_libs
@@ -3740,6 +3723,8 @@ fi
 # La versión se puede ver siempre (también como root)
 case ${1:-} in
     -v|--version) echo "Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE}) · $(basename "$0") (beta)"; exit 0 ;;
+    # Prueba que se encuentren las ISOs de la opción de crear USB (sin bajarlas). La usa el control semanal
+    --probar-descargas) usb_test_all; exit $? ;;
 esac
 if [ "$EUID" -eq 0 ]; then
     echo -e "${RED}❌ No ejecutes este script como root (no uses sudo)${NC}"

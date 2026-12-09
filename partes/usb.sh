@@ -208,7 +208,7 @@ usb_resolve_download() {
         ubuntu)
             # Las LTS de la más nueva a la más vieja: si un sabor todavía no sacó (o no saca)
             # la última LTS, se usa la anterior
-            mapfile -t dirs < <(curl -sSfL -m 30 https://changelogs.ubuntu.com/meta-release-lts 2>/dev/null \
+            mapfile -t dirs < <(curl -sSfL -m 30 "${ORIGEN[ubuntu_lts.url]}" 2>/dev/null \
                 | awk '/^Dist:/ {print $2}' | tac | head -2)
             [ ${#dirs[@]} -gt 0 ] || { log_error "No se pudo saber cuál es la última versión LTS de Ubuntu"; return 1; }
             for dist in "${dirs[@]}"; do
@@ -637,7 +637,9 @@ usb_test_all() {
         ok=$((ok + 1))
     done
     echo -e "\n   Funcionan: ${GREEN}$ok${NC} · con problemas: ${RED}$bad${NC}"
-    [ "$bad" -eq 0 ] || echo -e "${YELLOW}   Si alguna falla, avísanos en el repositorio (o manda una foto de esta pantalla).${NC}"
+    [ "$bad" -eq 0 ] && return 0
+    echo -e "${YELLOW}   Si alguna falla, avísanos en el repositorio (o manda una foto de esta pantalla).${NC}"
+    return 1
 }
 
 # Busca ISOs en las carpetas habituales y deja la elegida en USB_ISO
@@ -1050,7 +1052,7 @@ VENTOY_DIR=/var/cache/linux-ultimate-tools
 ventoy_get_tool() {
     local rel ver base sums h tmp
     echo -e "${BLUE}🔍 Buscando la última versión de Ventoy...${NC}"
-    rel=$(curl -sSfL -m 30 "https://sourceforge.net/projects/ventoy/rss?limit=40" 2>/dev/null \
+    rel=$(curl -sSfL -m 30 "${ORIGEN[ventoy.rss]}" 2>/dev/null \
         | grep -oE 'https://sourceforge\.net/projects/ventoy/files/v[0-9.]+/ventoy-[0-9.]+-linux\.tar\.gz/download' \
         | sed -E 's#^https://sourceforge\.net/projects/ventoy/files/##; s#/download$##' \
         | usb_sorted 'ventoy-[0-9.]+-linux\.tar\.gz' | tail -1)
@@ -1072,7 +1074,7 @@ ventoy_get_tool() {
         echo -e "   Ventoy ${GREEN}$ver${NC} (ya bajado)"
         return 0
     fi
-    base="https://downloads.sourceforge.net/project/ventoy/v$ver"
+    base=$(origen ventoy.descarga ver="$ver") || return 1
     tmp=$(mktemp -d)
     echo -e "${BLUE}⬇ Descargando Ventoy $ver (oficial)...${NC}"
     if ! curl -fL --progress-bar -o "$tmp/ventoy.tar.gz" "$base/ventoy-$ver-linux.tar.gz" \
