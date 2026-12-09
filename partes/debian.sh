@@ -2299,7 +2299,7 @@ revert_changes() {
 }
 #@parte arranque: datos_boot_root boot_os_value boot_has_cmd on_target boot_detect boot_find_esp boot_find_efi_id grub_available grub_required grub_uses_bls grub_update grub_set_default grub_editenv_list grub_probe grub_packages boot_pkg_supported
 #@parte apt: boot_pkg_installed boot_pkg_install boot_pkg_reinstall
-#@parte arranque: boot_pkg_remove boot_grubd_owned grub_install_uefi grub_install_bios is_live_session boot_option_ok boot_option_reason boot_option boot_section grub_repair_menu boot_report grub_diagnostic grub_normal_repair grub_reinstall_to_disk grub_guide_header guide_my_commands grub_prompt_guide grub_rescue_guide grub_live_guide datos_rescue_mnt linux_partitions unlock_encrypted_partitions rescue_umount rescue_grub_install
+#@parte arranque: boot_pkg_remove boot_grubd_owned grub_install_uefi grub_install_bios is_live_session boot_option_ok boot_option_reason boot_option boot_section grub_repair_menu boot_report grub_diagnostic grub_normal_repair grub_reinstall_to_disk grub_guide_header guide_my_commands grub_prompt_guide grub_rescue_guide grub_live_guide datos_rescue_mnt linux_partitions live_chroot_run unlock_encrypted_partitions rescue_umount rescue_grub_install
 
 grub_live_repair() {
     grub_guide_header "🚑 REPARAR GRUB DESDE LIVE USB"
@@ -3730,8 +3730,13 @@ SCRIPT_FAMILY=debian
 # ============================================================
 
 # Carpeta del registro. Los registros que dejaban las versiones anteriores en la carpeta personal
-# (de cualquiera de los tres scripts) se mueven ahí. Como root no se toca nada: el script no corre así
-if [ "$EUID" -ne 0 ]; then
+# (de cualquiera de los tres scripts) se mueven ahí. Como root no se toca nada: el script no corre así,
+# salvo abierto desde un Live USB sobre el sistema del disco (UT_EN_CHROOT): ahí va a /root
+if [ "${UT_EN_CHROOT:-}" = 1 ]; then
+    LOG_DIR="$HOME/registros"
+    mkdir -p "$LOG_DIR"
+    LOG_FILE="$LOG_DIR/$(basename "$LOG_FILE")"
+elif [ "$EUID" -ne 0 ]; then
     if ! mkdir -p "$LOG_DIR" 2> /dev/null || ! [ -w "$LOG_DIR" ]; then
         LOG_DIR="$STATE_DIR/registros"
         mkdir -p "$LOG_DIR"
@@ -3749,7 +3754,7 @@ case ${1:-} in
     # Prueba que se encuentren las ISOs de la opción de crear USB (sin bajarlas). La usa el control semanal
     --probar-descargas) usb_test_all; exit $? ;;
 esac
-if [ "$EUID" -eq 0 ]; then
+if [ "$EUID" -eq 0 ] && [ "${UT_EN_CHROOT:-}" != 1 ]; then
     echo -e "${RED}❌ No ejecutes este script como root (no uses sudo)${NC}"
     exit 1
 fi
@@ -3769,7 +3774,7 @@ set_terminal_title "Linux Ultimate Tools · Debian (beta) · $(os_release_value 
 # Antes de pedir la contraseña o tocar nada
 first_run_notice
 update_check
-offer_right_script
+[ "${UT_EN_CHROOT:-}" = 1 ] || offer_right_script
 if ! command -v sudo &> /dev/null; then
     echo -e "${RED}❌ Falta sudo. Instálalo como root (su -c 'apt install sudo') y agrega tu usuario:${NC}"
     echo -e "${RED}   su -c 'usermod -aG sudo $USER'  (después cierra sesión y vuelve a entrar)${NC}"
@@ -3786,6 +3791,13 @@ if ! sudo -v; then
     exit 1
 fi
 while kill -0 "$$" 2>/dev/null; do sudo -n true; sleep 60; done 2>/dev/null &
+
+# Abierto desde un Live USB sobre el sistema del disco (live_chroot_run): solo el menú de arranque
+if [ "${UT_EN_CHROOT:-}" = 1 ]; then
+    boot_detect
+    grub_repair_menu
+    exit 0
+fi
 
 boot_detect
 if debian_based; then

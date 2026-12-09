@@ -101,6 +101,14 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
   sistema con su nombre (por ejemplo, «Kubuntu 26.04 LTS»), tu `/home` con las carpetas de usuario, o datos. Se
   revisa solo para leer, sin cambiar nada. Si hay un solo sistema, se elige solo. Al entrar al menú de arranque
   desde el Live, dice qué sistema encontró y ofrece repararlo enseguida.
+- **Desde un Live USB funcionan todas las opciones del menú de arranque**, no solo la reparación: diagnóstico,
+  reparación rápida o completa, partición EFI, sistema por defecto, otros sistemas, personalizar, verbose,
+  limpiar la BIOS, tarjeta de rescate y arranque de respaldo. El script monta el sistema del disco (con `/boot`,
+  la EFI y lo necesario para bajar paquetes), corre la opción adentro como si estuviera arrancado y al volver lo
+  desmonta.
+- **Arranque de respaldo UEFI con la ruta de Windows**: si la placa va directo a Windows aunque se elija el sistema
+  en el menú de la BIOS, ahora se puede poner GRUB en `\EFI\BOOT\BOOTX64.EFI` (antes se negaba). Se pregunta
+  antes y se guarda una copia; Windows sigue arrancando con su propia entrada y desde el menú de GRUB.
 
 ## [3.17.1] — 2026-12-09
 
