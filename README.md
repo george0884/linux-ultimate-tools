@@ -65,12 +65,21 @@ Debian 12 y 13 y sus derivadas: LMDE, MX Linux, Kali, GoldenDog...
 **Con el repositorio apt (recomendado):**
 
 ```bash
+sudo apt update && sudo apt install -y curl
 sudo install -d -m 0755 /etc/apt/keyrings
 curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.gpg | sudo tee /etc/apt/keyrings/linux-ultimate-tools.gpg > /dev/null
 curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.sources | sudo tee /etc/apt/sources.list.d/linux-ultimate-tools.sources > /dev/null
 sudo apt update && sudo apt install linux-ultimate-tools
 linux-ultimate-tools
 ```
+
+> **¿Dice `usuario is not in the sudoers file` o `sudo: orden no encontrada`?** Pasa cuando al instalar Debian se
+> puso contraseña de root: tu usuario no tiene `sudo`. Agrégalo una vez (pide la contraseña de **root**), cierra la
+> sesión, vuelve a entrar y repite los comandos de arriba:
+>
+> ```bash
+> su - -c "apt install -y sudo && usermod -aG sudo $USER"
+> ```
 
 Igual que el PPA en Ubuntu: queda en el **menú de aplicaciones**, se actualiza con `sudo apt upgrade` y tiene ayuda con
 `man linux-ultimate-tools`. El repositorio está firmado y lo arma y prueba GitHub en Debian 12 y 13 limpios en cada
@@ -83,7 +92,7 @@ wget https://raw.githubusercontent.com/george0884/linux-ultimate-tools/main/debi
 bash debian-ultimate-tools.sh
 ```
 
-Si tu usuario no tiene `sudo` (instalaste con contraseña de root), el script lo detecta y explica cómo agregarlo.
+Sin `sudo`, el script lo detecta y explica cómo agregarlo (lo mismo de arriba).
 
 ### Arch y derivadas
 

@@ -117,11 +117,14 @@ a{color:#7aa2f7}pre{background:#24283b;padding:12px;border-radius:8px;overflow-x
 <h1>🐧 Linux Ultimate Tools</h1>
 <p>Repositorio apt para <b>Debian 12 y 13</b> y sus derivadas (LMDE, MX Linux, Kali...). Versión <b>$version</b> ($fecha).
 En Ubuntu conviene el PPA: <code>sudo add-apt-repository ppa:theonex/linux-ultimate-tools</code>.</p>
-<pre><code>sudo install -d -m 0755 /etc/apt/keyrings
+<pre><code>sudo apt update &amp;&amp; sudo apt install -y curl
+sudo install -d -m 0755 /etc/apt/keyrings
 curl -fsSL $URL/linux-ultimate-tools.gpg | sudo tee /etc/apt/keyrings/linux-ultimate-tools.gpg &gt; /dev/null
 curl -fsSL $URL/linux-ultimate-tools.sources | sudo tee /etc/apt/sources.list.d/linux-ultimate-tools.sources &gt; /dev/null
 sudo apt update &amp;&amp; sudo apt install linux-ultimate-tools</code></pre>
 <p>Después: <code>linux-ultimate-tools</code> (o búscalo en el menú de aplicaciones). Se actualiza con el sistema.</p>
+<p>¿Tu usuario no tiene <code>sudo</code> (al instalar Debian pusiste contraseña de root)? Agrégalo una vez, cierra la
+sesión y vuelve a entrar: <code>su - -c "apt install -y sudo &amp;&amp; usermod -aG sudo \$USER"</code></p>
 ${huella:+<p>Huella de la clave: <code>$huella</code></p>}
 <p><a href="https://github.com/george0884/linux-ultimate-tools">Código, ayuda y cambios en GitHub</a></p>
 </body></html>

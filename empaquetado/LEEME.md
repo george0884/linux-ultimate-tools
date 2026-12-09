@@ -82,9 +82,10 @@ GitHub arma el .deb, el repositorio firmado y lo publica solo
 Arma, prueba (lo instala en Debian 12, Debian 13 y Ubuntu 24.04 limpios, abre el comando y lo quita) y recién
 después publica. Para armarlo en tu PC: `bash empaquetado/armar-repo-debian.sh` (sin firmar, para probar).
 
-Quien lo instala:
+Quien lo instala (sin `sudo`: ver el README):
 
 ```bash
+sudo apt update && sudo apt install -y curl
 sudo install -d -m 0755 /etc/apt/keyrings
 curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.gpg | sudo tee /etc/apt/keyrings/linux-ultimate-tools.gpg > /dev/null
 curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.sources | sudo tee /etc/apt/sources.list.d/linux-ultimate-tools.sources > /dev/null
