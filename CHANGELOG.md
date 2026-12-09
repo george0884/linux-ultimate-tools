@@ -86,6 +86,12 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
   tiene commits propios más nuevos, no pregunta. Los scripts bajados sueltos siguen actualizándose con cada versión.
 - **Ubuntu: la opción 1 actualiza también las apps Flatpak** (`flatpak update`), como ya lo hacían Debian y Arch y
   como decía el README.
+- **La opción 1 revisa también lo instalado por fuera de los repositorios**, en los tres scripts:
+  - **Proton-GE**: si salió una versión nueva, la baja. Las anteriores quedan, por si algún juego las usa.
+  - **SeaMonkey y Android Studio** (en `/opt`): la carpeta pasa a tu usuario, así funciona su propio actualizador.
+    Antes estaban a nombre de root y no podían actualizarse; las instalaciones que ya existen se pasan solas.
+  - **Tema Tokyo Night GTK** (GNOME): avisa cuando su repositorio tiene una versión nueva.
+  - **Kernels de kernel.org** (Ubuntu): avisa si salió uno más nuevo de la misma serie, porque no se instalan solos.
 
 ## [3.17.1] — 2026-12-09
 

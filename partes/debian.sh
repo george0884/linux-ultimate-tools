@@ -1369,6 +1369,7 @@ install_xanmod_kernel() {
 # ============================================================
 # OPCIÓN 1: ACTUALIZACIÓN DEL SISTEMA (COLOR: VERDE)
 # ============================================================
+#@parte comun: update_external_programs
 
 do_system_update() {
     command -v fuser &> /dev/null && { wait_for_apt_lock || return 1; }
@@ -1378,7 +1379,7 @@ do_system_update() {
         disable_cdrom_sources
     fi
 
-    echo -e "${GREEN}[1/5] Actualizando lista de paquetes...${NC}"
+    echo -e "${GREEN}[1/6] Actualizando lista de paquetes...${NC}"
     apt_update_checked
     if [ $? -eq 1 ]; then
         echo -e "${YELLOW}  Revisa tu conexión. Si el error menciona un repositorio externo, quítalo o${NC}"
@@ -1387,7 +1388,7 @@ do_system_update() {
     fi
     APT_LISTS_FRESH=true
 
-    echo -e "${GREEN}[2/5] Actualizando paquetes del sistema...${NC}"
+    echo -e "${GREEN}[2/6] Actualizando paquetes del sistema...${NC}"
     if ! run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive \
         apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" full-upgrade; then
         # Una instalación cortada a la mitad deja dpkg a medias: se intenta terminarla
@@ -1398,18 +1399,21 @@ do_system_update() {
             || { apt_update_cleanup; return 1; }
     fi
 
-    echo -e "${GREEN}[3/5] Eliminando paquetes huérfanos...${NC}"
+    echo -e "${GREEN}[3/6] Eliminando paquetes huérfanos...${NC}"
     run "Falló autoremove" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" autoremove --purge
 
-    echo -e "${GREEN}[4/5] Limpiando caché de paquetes...${NC}"
+    echo -e "${GREEN}[4/6] Limpiando caché de paquetes...${NC}"
     run "Falló autoclean" sudo apt-get autoclean -y
 
-    echo -e "${GREEN}[5/5] Apps Flatpak...${NC}"
+    echo -e "${GREEN}[5/6] Apps Flatpak...${NC}"
     if command -v flatpak &> /dev/null; then
         run_visible "No se pudieron actualizar las apps Flatpak" flatpak update -y --noninteractive
     else
         echo -e "  ${GREEN}✓ Flatpak no está instalado${NC}"
     fi
+
+    echo -e "${GREEN}[6/6] Programas instalados por fuera de los repositorios...${NC}"
+    update_external_programs
     apt_update_cleanup
     if $UPDATE_PARTIAL; then
         log_warning "Actualización a medias: los repositorios que no respondieron quedaron sin actualizar (prueba más tarde)"
@@ -1550,6 +1554,7 @@ system_update() {
     echo -e "  • sudo apt autoremove --purge -y (también los kernels viejos)"
     echo -e "  • sudo apt autoclean -y"
     echo -e "  • flatpak update (si está instalado)"
+    echo -e "  • Proton-GE nuevo, y SeaMonkey, Android Studio y el tema GTK, si están"
     echo ""
 
     if ! confirm "${GREEN}¿Actualizar el sistema?${NC}"; then

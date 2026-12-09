@@ -1341,6 +1341,9 @@ install_tokyo_night_gnome() {
     tmp=$(mktemp -d)
     if command -v git &> /dev/null; then
         git clone -q --depth 1 "$TOKYO_GTK_GIT" "$tmp/src" >> "$LOG_FILE" 2>&1
+        # Commit instalado: la opción 1 avisa cuando sale uno nuevo
+        mkdir -p "$STATE_DIR"
+        git -C "$tmp/src" rev-parse HEAD > "$STATE_DIR/tokyo-gtk.txt" 2>/dev/null || rm -f "$STATE_DIR/tokyo-gtk.txt"
     fi
     if ! [ -f "$tmp/src/themes/install.sh" ]; then
         mkdir -p "$tmp/src"
@@ -1594,6 +1597,77 @@ remove_docker() {
         *) echo -e "${YELLOW}ℹ No se cambió nada${NC}" ;;
     esac
 }
+#@@ update_external_programs
+
+# Opción 1: lo que el script instaló por fuera de los repositorios no lo actualiza el gestor de paquetes.
+# Proton-GE se baja nuevo si salió otro; SeaMonkey y Android Studio (en /opt) quedan a nombre del usuario
+# para que se actualicen solos desde su propio menú; del tema GTK y de los kernels de kernel.org se avisa.
+update_external_programs() {
+    local d name how me any=false remote known series ver best k
+    local -a ks MAINLINE_ALL
+    me="$(id -un):$(id -gn)"
+    if [ -n "$(ls -d "$(steam_dir)"/compatibilitytools.d/GE-Proton* 2>/dev/null)" ]; then
+        any=true
+        echo -e "  ${BLUE}Proton-GE:${NC}"
+        install_proton_ge || log_warning "Proton-GE quedó como estaba"
+    fi
+    for d in "$SEAMONKEY_DIR" "$ANDROID_STUDIO_DIR"; do
+        [ -d "$d" ] || continue
+        any=true
+        case $d in
+            "$SEAMONKEY_DIR") name="SeaMonkey"; how="Ayuda → Acerca de SeaMonkey" ;;
+            *) name="Android Studio"; how="Ayuda → Buscar actualizaciones" ;;
+        esac
+        # Instalado como root: su actualizador no podía escribir. Se pasa a tu usuario (una sola vez)
+        if [ "$(stat -c %U "$d")" != "$(id -un)" ] || [ -n "$(find "$d" ! -user "$(id -un)" -print -quit 2>/dev/null)" ]; then
+            run "No se pudo pasar $d a tu usuario" sudo chown -R "$me" "$d" \
+                && echo -e "  ${GREEN}✓ $name: ahora se actualiza solo ($how)${NC}"
+        else
+            echo -e "  ${GREEN}✓ $name: se actualiza solo desde su menú ($how)${NC}"
+        fi
+    done
+    # Tema GTK Tokyo Night (GNOME): se compara con el último commit de su repositorio
+    if [ -d "$HOME/.themes/$TOKYO_GTK_NAME" ] && command -v git &> /dev/null; then
+        any=true
+        remote=$(timeout 20 git ls-remote "$TOKYO_GTK_GIT" HEAD 2>/dev/null | cut -f1)
+        known=$(cat "$STATE_DIR/tokyo-gtk.txt" 2>/dev/null)
+        if [[ ! "$remote" =~ ^[0-9a-f]{40}$ ]]; then
+            echo -e "  ${YELLOW}ℹ Tema Tokyo Night GTK: no se pudo consultar su repositorio${NC}"
+        elif [ -z "$known" ]; then
+            # Instalado antes de que se anotara la versión: se toma la actual como punto de partida
+            mkdir -p "$STATE_DIR"; echo "$remote" > "$STATE_DIR/tokyo-gtk.txt"
+            echo -e "  ${GREEN}✓ Tema Tokyo Night GTK: desde ahora se avisa cuando salga una versión nueva${NC}"
+        elif [ "$remote" != "$known" ]; then
+            echo -e "  ${YELLOW}⬆ Tema Tokyo Night GTK: hay una versión nueva. Se arma de nuevo en la opción $(menu_n tema)${NC}"
+        else
+            echo -e "  ${GREEN}✓ Tema Tokyo Night GTK al día${NC}"
+        fi
+    fi
+    # Kernels de kernel.org (Ubuntu): no reciben actualizaciones, se avisa si salió uno nuevo de la misma serie
+    if declare -F mainline_installed &> /dev/null; then
+        mapfile -t ks < <(mainline_installed)
+        if [ ${#ks[@]} -gt 0 ]; then
+            any=true
+            k=${ks[${#ks[@]}-1]}
+            ver=$(sed -E 's/-[0-9]{6}(rc[0-9]+)?-generic$//' <<< "$k")
+            series=$(cut -d. -f1,2 <<< "$ver")
+            # shellcheck disable=SC2034  # lo lee mainline_build_for
+            mapfile -t MAINLINE_ALL < <(mainline_index)
+            best=$(mainline_build_for "$series.999")
+            [ -n "$best" ] && [[ "$best" != *.*.* ]] && best="$best.0"
+            if [ -z "$best" ]; then
+                echo -e "  ${YELLOW}ℹ Kernel de kernel.org $ver: no se pudo consultar si hay uno nuevo${NC}"
+            elif update_version_newer "$best" "$ver"; then
+                echo -e "  ${YELLOW}⬆ Kernel de kernel.org: salió el $best (tienes $ver) y no se instala solo${NC}"
+                echo -e "  ${YELLOW}  Opción $(menu_n kernel) → kernel.org para instalarlo${NC}"
+            else
+                echo -e "  ${GREEN}✓ Kernel de kernel.org $ver al día en su serie ($series)${NC}"
+            fi
+        fi
+    fi
+    $any || echo -e "  ${GREEN}✓ Nada instalado por fuera de los repositorios${NC}"
+    return 0
+}
 #@@ seamonkey_installed
 seamonkey_installed() { [ -x "$SEAMONKEY_DIR/seamonkey" ]; }
 #@@ install_seamonkey
@@ -1647,6 +1721,8 @@ install_seamonkey() {
         && sudo tar -xf "$tmp/seamonkey.tar" -C "$SEAMONKEY_DIR" --strip-components=1 --no-same-owner \
         || { log_error "No se pudo descomprimir SeaMonkey"; rm -rf -- "$tmp"; return 1; }
     rm -rf -- "$tmp"
+    # A nombre de tu usuario, para que su propio actualizador pueda escribir
+    sudo chown -R "$(id -un):$(id -gn)" "$SEAMONKEY_DIR"
     sudo ln -sf "$SEAMONKEY_DIR/seamonkey" /usr/local/bin/seamonkey
     sudo mkdir -p /usr/local/share/applications
     local icon=seamonkey

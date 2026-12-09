@@ -1678,27 +1678,31 @@ remove_installed_programs() {
 # ============================================================
 # OPCIÓN 1: ACTUALIZACIÓN DEL SISTEMA (COLOR: VERDE)
 # ============================================================
+#@parte comun: update_external_programs
 
 do_system_update() {
-    echo -e "${GREEN}[1/4] Actualizando todo el sistema (pacman -Syu)...${NC}"
+    echo -e "${GREEN}[1/5] Actualizando todo el sistema (pacman -Syu)...${NC}"
     pacman_full_upgrade || return 1
 
-    echo -e "${GREEN}[2/4] Paquetes huérfanos...${NC}"
+    echo -e "${GREEN}[2/5] Paquetes huérfanos...${NC}"
     remove_orphans
 
-    echo -e "${GREEN}[3/4] Limpiando caché de paquetes (se guardan las 2 últimas versiones)...${NC}"
+    echo -e "${GREEN}[3/5] Limpiando caché de paquetes (se guardan las 2 últimas versiones)...${NC}"
     if command -v paccache &> /dev/null; then
         run "No se pudo limpiar la caché" sudo paccache -rk2
     else
         echo -e "  ${YELLOW}ℹ Sin pacman-contrib: se omite (actívalo en la opción $(menu_n configurar))${NC}"
     fi
 
-    echo -e "${GREEN}[4/4] Apps Flatpak...${NC}"
+    echo -e "${GREEN}[4/5] Apps Flatpak...${NC}"
     if command -v flatpak &> /dev/null; then
         run_visible "No se pudieron actualizar las apps Flatpak" flatpak update -y --noninteractive
     else
         echo -e "  ${GREEN}✓ Flatpak no está instalado${NC}"
     fi
+
+    echo -e "${GREEN}[5/5] Programas instalados por fuera de los repositorios...${NC}"
+    update_external_programs
     log_success "Sistema actualizado"
     # Si se actualizó el kernel en uso, sus módulos ya no están: conviene reiniciar
     [ -d "/usr/lib/modules/$(uname -r)" ] || echo -e "${YELLOW}⚠ Se actualizó el kernel: reinicia antes de instalar drivers o conectar USB${NC}"
@@ -1726,6 +1730,7 @@ system_update() {
     echo -e "  • Quitar paquetes huérfanos"
     echo -e "  • paccache -rk2 (limpia la caché, si está pacman-contrib)"
     echo -e "  • Actualizar las apps Flatpak, si está instalado"
+    echo -e "  • Proton-GE nuevo, y SeaMonkey, Android Studio y el tema GTK, si están"
     if is_manjaro; then
         echo -e "\n${YELLOW}ℹ Manjaro: antes de actualizar conviene leer el anuncio de la versión en forum.manjaro.org${NC}"
     else
@@ -1984,6 +1989,8 @@ install_android_studio_google() {
     fi
     [ -n "$old" ] && sudo rm -rf "$old"
     rm -rf "$tmp"
+    # A nombre de tu usuario, para que se actualice solo (Ayuda → Buscar actualizaciones)
+    sudo chown -R "$(id -un):$(id -gn)" "$ANDROID_STUDIO_DIR"
 
     local exe=studio icon=studio.svg
     [ -x "$ANDROID_STUDIO_DIR/bin/studio" ] || exe=studio.sh

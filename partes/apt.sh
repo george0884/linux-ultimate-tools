@@ -432,6 +432,8 @@ install_android_studio_google() {
     fi
     [ -n "$old" ] && sudo rm -rf "$old"
     rm -rf "$tmp"
+    # A nombre de tu usuario, para que se actualice solo (Ayuda → Buscar actualizaciones)
+    sudo chown -R "$(id -un):$(id -gn)" "$ANDROID_STUDIO_DIR"
 
     local exe=studio icon=studio.svg
     [ -x "$ANDROID_STUDIO_DIR/bin/studio" ] || exe=studio.sh
