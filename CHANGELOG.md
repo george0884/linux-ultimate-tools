@@ -94,6 +94,9 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
   - **Tema Tokyo Night GTK** (GNOME): avisa cuando su repositorio tiene una versión nueva.
   - **Kernels de kernel.org** (Ubuntu): avisa si salió uno más nuevo de la misma serie, porque no se instalan solos.
   - **SysMonitorPro**: se compara con su repositorio y se reemplaza si cambió (antes quedaba como se instaló).
+- **Liquorix (Debian): huella de la clave fijada**. Si la clave que sirve liquorix.net cambia, el script no agrega
+  el repositorio. Son las dos claves de su mantenedor: la actual, `C5ADB4F3…9AE4078033F8024D`, que es la misma de
+  su repositorio oficial, y la vieja, `70C4F178…3EFF4F272FB2CD80`, que el llavero todavía trae.
 
 ## [3.17.1] — 2026-12-09
 
