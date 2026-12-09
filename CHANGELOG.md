@@ -115,6 +115,9 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 - **En un Live USB, el script usa siempre lo último**: al iniciar compara con `main` y, si cambió, lo baja, lo
   comprueba con SHA256SUMS y se vuelve a abrir, aunque la versión sea la misma. En el Live no hay `git`, así que
   una copia de `git clone` ahí se actualiza bajando el archivo. Fuera del Live no cambia nada.
+- **Aviso cuando GRUB arranca Windows por defecto.** Con `GRUB_DEFAULT=saved`, si lo último que se arrancó fue
+  Windows, GRUB lo vuelve a elegir solo; si el menú pasa rápido, parece que la PC «va directo a Windows» aunque GRUB
+  esté bien. El diagnóstico y la reparación desde el Live ahora lo detectan y dicen cómo arreglarlo (opción 6).
 
 ## [3.17.1] — 2026-12-09
 

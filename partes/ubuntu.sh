@@ -4060,8 +4060,18 @@ grub_live_repair() {
         ok=$?
     fi
 
+    # Si GRUB arranca Windows por defecto, parece que la PC no arranca el sistema aunque GRUB esté bien
+    local windows_default=false
+    grub_default_is_windows && windows_default=true
+
     echo -e "${PURPLE}[5/5] Desmontando...${NC}"
     rescue_umount
+    if $windows_default; then
+        echo ""
+        log_warning "GRUB está bien, pero arranca WINDOWS por defecto (lo último que se eligió, o así se configuró)"
+        echo -e "${YELLOW}  Si el menú pasa rápido, parece que la PC va directo a Windows.${NC}"
+        echo -e "${YELLOW}  Arreglo: en este menú de arranque → 6 (sistema por defecto) → tu sistema.${NC}"
+    fi
 
     echo ""
     if [ $ok -eq 0 ]; then
