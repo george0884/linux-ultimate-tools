@@ -3815,6 +3815,10 @@ echo "=== Linux Ultimate Tools · Debian (beta) ${UT_VERSION} - $(date) ===" > "
 
 # Pide la contraseña una sola vez y la mantiene activa mientras corre el script
 echo -e "${YELLOW}🔑 Se necesitan permisos de administrador${NC}"
+# En un Live USB el usuario no tiene contraseña: si la pide igual, se sigue con Enter
+if is_live_session && [ "$EUID" -ne 0 ]; then
+    echo -e "${CYAN}   💿 Estás en un Live USB: no hay contraseña. Si te la pide, presiona Enter (vacía)${NC}"
+fi
 if ! sudo -v; then
     echo -e "${RED}❌ No se pudo obtener sudo. En Debian, si instalaste con contraseña de root,${NC}"
     echo -e "${RED}   tu usuario no está en el grupo sudo: su -c 'usermod -aG sudo $USER' y vuelve a entrar.${NC}"

@@ -5656,8 +5656,12 @@ boot_section() {
 }
 
 grub_repair_menu() {
+    # Desde el Live (live_chroot_run) se entra con una opción ya elegida: se hace esa y se vuelve
+    # al menú del Live, sin mostrar otro menú de arranque adentro (si no, había que salir dos veces con 0)
+    local once=false
     boot_detect
     while true; do
+        $once && return 0
         BOOT_LIVE=false BOOT_UEFI=false BOOT_GRUB=false
         is_live_session && BOOT_LIVE=true
         [ -d /sys/firmware/efi ] && BOOT_UEFI=true
@@ -5743,6 +5747,7 @@ grub_repair_menu() {
         if [ -n "${UT_ARRANQUE_OPCION:-}" ]; then
             grub_option=$UT_ARRANQUE_OPCION
             unset UT_ARRANQUE_OPCION
+            [ "${UT_EN_CHROOT:-}" = 1 ] && once=true
         else
             read -r -p "📌 Opción: " grub_option
         fi
@@ -12189,6 +12194,10 @@ echo "=== Linux Ultimate Tools · Arch (beta) ${UT_VERSION} - $(date) ===" > "$L
 
 # Pide la contraseña una sola vez y la mantiene activa mientras corre el script
 echo -e "${YELLOW}🔑 Se necesitan permisos de administrador${NC}"
+# En un Live USB el usuario no tiene contraseña: si la pide igual, se sigue con Enter
+if is_live_session && [ "$EUID" -ne 0 ]; then
+    echo -e "${CYAN}   💿 Estás en un Live USB: no hay contraseña. Si te la pide, presiona Enter (vacía)${NC}"
+fi
 if ! sudo -v; then
     echo -e "${RED}❌ No se pudo obtener sudo. Tu usuario tiene que estar en el grupo wheel:${NC}"
     echo -e "${RED}   su -c 'usermod -aG wheel $USER' y vuelve a entrar (y %wheel habilitado en visudo).${NC}"

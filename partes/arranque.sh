@@ -372,8 +372,12 @@ boot_section() {
 #@@ grub_repair_menu
 
 grub_repair_menu() {
+    # Desde el Live (live_chroot_run) se entra con una opción ya elegida: se hace esa y se vuelve
+    # al menú del Live, sin mostrar otro menú de arranque adentro (si no, había que salir dos veces con 0)
+    local once=false
     boot_detect
     while true; do
+        $once && return 0
         BOOT_LIVE=false BOOT_UEFI=false BOOT_GRUB=false
         is_live_session && BOOT_LIVE=true
         [ -d /sys/firmware/efi ] && BOOT_UEFI=true
@@ -459,6 +463,7 @@ grub_repair_menu() {
         if [ -n "${UT_ARRANQUE_OPCION:-}" ]; then
             grub_option=$UT_ARRANQUE_OPCION
             unset UT_ARRANQUE_OPCION
+            [ "${UT_EN_CHROOT:-}" = 1 ] && once=true
         else
             read -r -p "📌 Opción: " grub_option
         fi

@@ -133,6 +133,9 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
   ejecutan directo.
 - **El aviso de cambios en la copia de `git clone` vuelve a mostrar qué trae**: los títulos de «Sin publicar»
   del CHANGELOG antes de preguntar, y después del `git pull` la lista de los cambios que llegaron.
+- **Live USB: el menú de arranque se sale con un solo 0.** Cada opción entra al sistema del disco, la hace y
+  vuelve sola al menú del Live (antes mostraba otro menú adentro y había que salir dos veces).
+- **Live USB: al pedir permisos avisa que no hay contraseña**: si la pide, se sigue con Enter.
 
 ## [3.17.1] — 2026-12-09
 
