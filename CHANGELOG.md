@@ -100,7 +100,8 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 - **Arranque desde un Live USB: encuentra solo el sistema instalado.** Cada partición muestra qué tiene: el
   sistema con su nombre (por ejemplo, «Kubuntu 26.04 LTS»), tu `/home` con las carpetas de usuario, o datos. Se
   revisa solo para leer, sin cambiar nada. Si hay un solo sistema, se elige solo. Al entrar al menú de arranque
-  desde el Live, dice qué sistema encontró y ofrece repararlo enseguida.
+  desde el Live, dice arriba qué sistema encontró; el menú se muestra completo, con todas las opciones automáticas
+  y manuales.
 - **Desde un Live USB funcionan todas las opciones del menú de arranque**, no solo la reparación: diagnóstico,
   reparación rápida o completa, partición EFI, sistema por defecto, otros sistemas, personalizar, verbose,
   limpiar la BIOS, tarjeta de rescate y arranque de respaldo. El script monta el sistema del disco (con `/boot`,

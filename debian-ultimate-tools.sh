@@ -6656,14 +6656,6 @@ grub_repair_menu() {
                 done <<< "$BOOT_LIVE_SYSTEMS"
                 echo -e "${GREEN}${BOLD}   👉 Opción 12: repara su arranque automáticamente (monta todo, reinstala GRUB y el orden UEFI)${NC}"
                 echo -e "${GREEN}   Las demás opciones también funcionan: entran a ese sistema y se aplican ahí${NC}"
-                # La primera vez se ofrece directo: es lo que se viene a hacer desde un Live USB
-                if [ -z "${BOOT_LIVE_OFFERED:-}" ]; then
-                    BOOT_LIVE_OFFERED=1
-                    if confirm "${PURPLE}¿Reparar el arranque ahora?${NC}"; then
-                        submenu_run grub_live_repair
-                        continue
-                    fi
-                fi
             else
                 echo -e "${YELLOW}⚠ No se encontró un sistema Linux instalado en los discos (opción 12 para ver las particiones)${NC}"
             fi
