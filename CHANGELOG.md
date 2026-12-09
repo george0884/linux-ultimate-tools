@@ -82,7 +82,8 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 - **Se retira el paquete del AUR** (`PKGBUILD` y `subir-aur.sh`): el AUR no acepta cuentas nuevas por el spam. En
   Arch se usa el script, o `sudo make install` para tenerlo como programa.
 - **La copia de `git clone` vuelve a avisar al iniciar** cuando hay cambios nuevos en `main`, aunque la versión siga
-  igual: ahora se compara el commit y no solo el número. Ofrece `git pull` y vuelve a abrir el script. Si la copia
+  igual: ahora se compara el commit (preguntado al mismo remoto que usa `git pull`, sin depender de la API de
+  GitHub) y no solo el número. Ofrece `git pull` y vuelve a abrir el script. Si la copia
   tiene commits propios más nuevos, no pregunta. Los scripts bajados sueltos siguen actualizándose con cada versión.
 - **Ubuntu: la opción 1 actualiza también las apps Flatpak** (`flatpak update`), como ya lo hacían Debian y Arch y
   como decía el README.
