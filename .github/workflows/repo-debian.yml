@@ -34,7 +34,7 @@ jobs:
     outputs:
       firmado: ${{ steps.clave.outputs.firmado }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Herramientas
         run: |
           sudo apt-get update -qq
@@ -71,11 +71,11 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           cat sitio/dists/stable/Release | head -9 >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sitio
           path: sitio
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: steps.clave.outputs.firmado == 'true'
         with:
           path: sitio
@@ -90,7 +90,7 @@ jobs:
       matrix:
         imagen: ["debian:12", "debian:13", "ubuntu:24.04"]
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: sitio
           path: /srv/repo
@@ -138,4 +138,4 @@ jobs:
       url: ${{ steps.pages.outputs.page_url }}
     steps:
       - id: pages
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

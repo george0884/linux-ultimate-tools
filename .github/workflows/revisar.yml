@@ -8,7 +8,7 @@ jobs:
   revisar:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Los scripts coinciden con las piezas de partes/
         run: bash armar.sh --comprobar
