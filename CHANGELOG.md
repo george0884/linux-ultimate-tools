@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.17.1](#3171--2026-12-09) | 2026-12-09 | Huellas fijadas de Mozilla, Brave y XanMod | 1 | | |
 | [3.17.0](#3170--2026-12-09) | 2026-12-09 | Orígenes externos en un solo lugar, revisados cada semana | 6 | | |
 | [3.16.0](#3160--2026-12-08) | 2026-12-08 | Menú de drivers de NVIDIA | 5 | | |
 | [3.15.2](#3152--2026-12-08) | 2026-12-08 | Títulos legibles en terminales angostas (celular) | 1 | | |
@@ -66,6 +67,17 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
+
+## [3.17.1] — 2026-12-09
+
+**Huellas fijadas de Mozilla, Brave y XanMod.**
+
+1 cambio
+
+- Las claves de los repositorios de **Mozilla**, **Brave** (sus tres claves) y **XanMod** tienen ahora su huella en
+  `origenes.conf`: si la clave que se baja no es esa, el script no agrega el repositorio. Son las que mostró el
+  control semanal en todos los contenedores, que además comprobó que cada repositorio esté firmado con ellas.
+  Con Edge y Spotify, ya son cinco de seis; falta Liquorix, que no respondió en la revisión.
 
 ## [3.17.0] — 2026-12-09
 

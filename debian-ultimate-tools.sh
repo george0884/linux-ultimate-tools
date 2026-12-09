@@ -53,7 +53,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.17.0"
+UT_VERSION="3.17.1"
 UT_VERSION_DATE="2026-12-09"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
@@ -63,12 +63,14 @@ declare -A ORIGEN=(
     [mozilla.suite]='mozilla'
     [mozilla.comp]='main'
     [mozilla.clave]='https://packages.mozilla.org/apt/repo-signing-key.gpg'
+    [mozilla.huella]='35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3'
     [brave.nombre]='Brave'
     [brave.url]='https://brave-browser-apt-release.s3.brave.com/'
     [brave.suite]='stable'
     [brave.comp]='main'
     [brave.arq]='amd64 arm64'
     [brave.clave]='https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg'
+    [brave.huella]='DBF1A116C220B8C7164F98230686B78420038257 47D32A74E9A9E013A4B4926C68D513D36A73CD96 B2A3DCA350E67256740DF904DE4EC67BE4B0DCA0'
     [edge.nombre]='Microsoft Edge'
     [edge.url]='https://packages.microsoft.com/repos/edge'
     [edge.suite]='stable'
@@ -89,6 +91,7 @@ declare -A ORIGEN=(
     [xanmod.comp]='main'
     [xanmod.arq]='amd64'
     [xanmod.clave]='https://dl.xanmod.org/archive.key'
+    [xanmod.huella]='D38D7D1DA1349567ADED882D86F7D09EE734E623'
     [liquorix.nombre]='Liquorix'
     [liquorix.url]='https://liquorix.net/debian'
     [liquorix.suite]='{codename}'
