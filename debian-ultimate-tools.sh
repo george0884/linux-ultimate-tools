@@ -98,6 +98,7 @@ declare -A ORIGEN=(
     [liquorix.comp]='main'
     [liquorix.arq]='amd64'
     [liquorix.clave]='https://liquorix.net/liquorix-keyring.gpg'
+    [liquorix.huella]='70C4F178C4AC36D29A3B52F03EFF4F272FB2CD80 C5ADB4F3FEBBCE27A3E54D7D9AE4078033F8024D'
     [nvidia.nombre]='NVIDIA (repositorio CUDA para Debian)'
     [nvidia.url]='https://developer.download.nvidia.com/compute/cuda/repos/debian{debian}/x86_64/cuda-keyring_{version}_all.deb'
     [nvidia.version]='1.1-1'
