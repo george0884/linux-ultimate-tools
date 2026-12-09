@@ -4,7 +4,7 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.17.1"
+UT_VERSION="3.18.0"
 UT_VERSION_DATE="2026-12-09"
 #@@ origen
 
@@ -3200,7 +3200,24 @@ update_git_behind() {
     [ "$(git -C "$here" rev-parse HEAD 2>/dev/null)" = "$sha" ] && return 1
     git -C "$here" cat-file -e "$sha^{commit}" 2>/dev/null && git -C "$here" merge-base --is-ancestor "$sha" HEAD 2>/dev/null && return 1
     echo -e "${GREEN}${BOLD}⬆ Hay cambios nuevos en el repositorio${NC} ${GREEN}(sin versión nueva todavía: sigue la ${UT_VERSION})${NC}"
+    # Qué trae: lo que está en "Sin publicar" del registro de cambios de ese commit (los títulos)
+    if command -v curl &> /dev/null; then
+        { curl -fsSL --connect-timeout 4 -m 10 "https://raw.githubusercontent.com/$UT_REPO/$sha/CHANGELOG.md" 2>/dev/null \
+            || curl -fsSL --connect-timeout 4 -m 10 "$UT_RAW_URL/CHANGELOG.md" 2>/dev/null; } | update_unreleased_titles
+    fi
     return 0
+}
+
+# Títulos de las novedades de "## Sin publicar" del CHANGELOG que llega por la entrada (hasta 12)
+update_unreleased_titles() {
+    awk '/^## Sin publicar/ { f = 1; next }
+        f && /^## / { exit }
+        f && /^- / && n < 12 {
+            t = $0; sub(/^- /, "", t)
+            if (match(t, /^\*\*[^*]+\*\*/)) t = substr(t, 3, RLENGTH - 4)
+            else if (length(t) > 90) t = substr(t, 1, 87) "..."
+            print "    - " t; n++
+        }'
 }
 
 # El script está en una copia de git (git clone): ofrece "git pull" y se vuelve a abrir.
@@ -3232,7 +3249,11 @@ update_with_git() {
             echo -e "${YELLOW}   Revisa con  git -C \"$here\" status  y sigue con lo que tienes${NC}\n"
             return 0
         fi
-        echo -e "${GREEN}✅ Copia al día con git pull (${now:-$UT_VERSION})${NC}\n"
+        echo -e "${GREEN}✅ Copia al día con git pull (${now:-$UT_VERSION})${NC}"
+        # Los cambios que trajo (los títulos de los commits nuevos)
+        echo -e "${CYAN}  Cambios que trajo:${NC}"
+        git -C "$here" log --no-merges --format='    - %s' "$before..HEAD" 2>/dev/null | head -n 15
+        echo
         sleep 1
         UT_SIN_ACTUALIZAR=1 exec bash "$self" "${UT_ARGS[@]}"
     fi

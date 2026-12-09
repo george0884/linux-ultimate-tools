@@ -2880,6 +2880,13 @@ grub_live_repair() {
 
     echo ""
     if [ $ok -eq 0 ]; then
+        # Windows suele ponerse primero en la placa: sin tocar nada arrancaría Windows
+        local own
+        own=$(uefi_windows_first)
+        if $uefi && [ -n "$own" ] && uefi_put_first "$own"; then
+            log_success "Windows estaba primero en el orden de arranque de la placa: ahora va primero $BOOT_DISTRO (Boot$own)"
+            echo -e "${CYAN}  Si Windows vuelve a ponerse primero al actualizarse: en la BIOS, Boot Option #1 = $BOOT_DISTRO${NC}"
+        fi
         log_success "GRUB reparado. Quita el USB y reinicia"
         if confirm "${PURPLE}¿Reiniciar ahora?${NC}"; then
             sudo reboot
@@ -4126,7 +4133,7 @@ boot_only_menu() {
             echo -e "${CYAN}  Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE. El resto del script es para Arch.${NC}\n"
         fi
         echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
-        echo -e "  ${CYAN} 1)${NC} 🔧 ARRANQUE: reparar y personalizar GRUB/EFI"
+        echo -e "  ${CYAN} 1)${NC} 🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
         echo ""
         echo -e "  ${CYAN} 2)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
         echo ""
@@ -4170,7 +4177,7 @@ main_menu() {
         echo -e "  ${CYAN}15)${NC} 🌐 Red, DNS y firmware"
         echo -e "  ${CYAN}16)${NC} 🔌 Periféricos: impresoras, escáneres, cámaras, Bluetooth, mandos..."
         echo -e "  ${CYAN}17)${NC} 🔋 Energía y rendimiento"
-        echo -e "  ${CYAN}18)${NC} 🔧 ARRANQUE: reparar y personalizar GRUB/EFI"
+        echo -e "  ${CYAN}18)${NC} 🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
         echo ""
         echo -e "  ${CYAN}19)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
         echo ""
@@ -4255,7 +4262,7 @@ SCRIPT_FAMILY=arch
 # Carpeta del registro. Los registros que dejaban las versiones anteriores en la carpeta personal
 # (de cualquiera de los tres scripts) se mueven ahí. Como root no se toca nada: el script no corre así,
 # salvo abierto desde un Live USB sobre el sistema del disco (UT_EN_CHROOT): ahí va a /root
-if [ "${UT_EN_CHROOT:-}" = 1 ]; then
+if [ "${UT_EN_CHROOT:-}" = 1 ] || [ "$EUID" -eq 0 ]; then
     LOG_DIR="$HOME/registros"
     mkdir -p "$LOG_DIR"
     LOG_FILE="$LOG_DIR/$(basename "$LOG_FILE")"
@@ -4277,7 +4284,8 @@ case ${1:-} in
     # Prueba que se encuentren las ISOs de la opción de crear USB (sin bajarlas). La usa el control semanal
     --probar-descargas) usb_test_all; exit $? ;;
 esac
-if [ "$EUID" -eq 0 ] && [ "${UT_EN_CHROOT:-}" != 1 ]; then
+# Como root solo desde un Live USB (el de Arch y el de Manjaro entran como root) o dentro del sistema montado
+if [ "$EUID" -eq 0 ] && [ "${UT_EN_CHROOT:-}" != 1 ] && ! is_live_session; then
     echo -e "${RED}❌ No ejecutes este script como root (no uses sudo)${NC}"
     exit 1
 fi
@@ -4298,6 +4306,14 @@ set_terminal_title "Linux Ultimate Tools · Arch (beta) · $(os_release_value PR
 first_run_notice
 update_check
 [ "${UT_EN_CHROOT:-}" = 1 ] || offer_right_script
+# Como root en un Live USB sin sudo instalado: los comandos se ejecutan directo
+if [ "$EUID" -eq 0 ] && ! command -v sudo &> /dev/null; then
+    UT_SUDO_DIR=$(mktemp -d)
+    printf '%s\n' '#!/bin/bash' 'while [[ "${1:-}" == -* ]]; do shift; done' '[ $# -eq 0 ] || exec "$@"' > "$UT_SUDO_DIR/sudo"
+    chmod +x "$UT_SUDO_DIR/sudo"
+    PATH="$UT_SUDO_DIR:$PATH"
+fi
+
 if ! command -v sudo &> /dev/null; then
     echo -e "${RED}❌ Falta sudo. Instálalo como root: su -c 'pacman -S sudo'${NC}"
     echo -e "${RED}   y permite el grupo wheel: su -c 'EDITOR=nano visudo' (descomenta %wheel ALL=(ALL:ALL) ALL)${NC}"
@@ -4308,6 +4324,10 @@ echo "=== Linux Ultimate Tools · Arch (beta) ${UT_VERSION} - $(date) ===" > "$L
 
 # Pide la contraseña una sola vez y la mantiene activa mientras corre el script
 echo -e "${YELLOW}🔑 Se necesitan permisos de administrador${NC}"
+# En un Live USB el usuario no tiene contraseña: si la pide igual, se sigue con Enter
+if is_live_session && [ "$EUID" -ne 0 ]; then
+    echo -e "${CYAN}   💿 Estás en un Live USB: no hay contraseña. Si te la pide, presiona Enter (vacía)${NC}"
+fi
 if ! sudo -v; then
     echo -e "${RED}❌ No se pudo obtener sudo. Tu usuario tiene que estar en el grupo wheel:${NC}"
     echo -e "${RED}   su -c 'usermod -aG wheel $USER' y vuelve a entrar (y %wheel habilitado en visudo).${NC}"

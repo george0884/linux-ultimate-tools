@@ -72,6 +72,10 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
 
+## [3.18.0] — 2026-12-09
+
+**Rescate del arranque desde un Live USB, repositorio apt para Debian y actualización de lo instalado por fuera.**
+
 - **Repositorio apt para Debian** en GitHub Pages (`george0884.github.io/linux-ultimate-tools`): el paquete
   `linux-ultimate-tools` se instala y se actualiza con apt, como el PPA en Ubuntu. GitHub lo arma, lo firma, lo
   instala en Debian 12, Debian 13 y Ubuntu 24.04 limpios para probarlo y recién después lo publica.
@@ -119,6 +123,19 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 - **Aviso cuando GRUB arranca Windows por defecto.** Con `GRUB_DEFAULT=saved`, si lo último que se arrancó fue
   Windows, GRUB lo vuelve a elegir solo; si el menú pasa rápido, parece que la PC «va directo a Windows» aunque GRUB
   esté bien. El diagnóstico y la reparación desde el Live ahora lo detectan y dicen cómo arreglarlo (opción 6).
+- **Aviso y arreglo cuando Windows se pone primero en la placa.** Windows suele ponerse primero en el orden de
+  arranque UEFI al actualizarse, y sin tocar nada arranca Windows. El diagnóstico lo avisa, y la reparación desde
+  el Live pone el sistema primero sola. Para dejarlo fijo: en la BIOS, Boot Option #1.
+- **Menú principal: la opción de arranque dice más**: «reparar GRUB/EFI, orden y sistema por defecto, rescate
+  desde USB».
+- **Live USB de Arch y Manjaro (entran como root)**: los scripts de Debian y Arch ahora se abren ahí. Antes se
+  negaban a correr como root, y en esos Live no hay otro usuario. Si el Live no tiene `sudo`, los comandos se
+  ejecutan directo.
+- **El aviso de cambios en la copia de `git clone` vuelve a mostrar qué trae**: los títulos de «Sin publicar»
+  del CHANGELOG antes de preguntar, y después del `git pull` la lista de los cambios que llegaron.
+- **Live USB: el menú de arranque se sale con un solo 0.** Cada opción entra al sistema del disco, la hace y
+  vuelve sola al menú del Live (antes mostraba otro menú adentro y había que salir dos veces).
+- **Live USB: al pedir permisos avisa que no hay contraseña**: si la pide, se sigue con Enter.
 
 ## [3.17.1] — 2026-12-09
 

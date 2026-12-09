@@ -372,8 +372,12 @@ boot_section() {
 #@@ grub_repair_menu
 
 grub_repair_menu() {
+    # Desde el Live (live_chroot_run) se entra con una opción ya elegida: se hace esa y se vuelve
+    # al menú del Live, sin mostrar otro menú de arranque adentro (si no, había que salir dos veces con 0)
+    local once=false
     boot_detect
     while true; do
+        $once && return 0
         BOOT_LIVE=false BOOT_UEFI=false BOOT_GRUB=false
         is_live_session && BOOT_LIVE=true
         [ -d /sys/firmware/efi ] && BOOT_UEFI=true
@@ -459,6 +463,7 @@ grub_repair_menu() {
         if [ -n "${UT_ARRANQUE_OPCION:-}" ]; then
             grub_option=$UT_ARRANQUE_OPCION
             unset UT_ARRANQUE_OPCION
+            [ "${UT_EN_CHROOT:-}" = 1 ] && once=true
         else
             read -r -p "📌 Opción: " grub_option
         fi
@@ -545,6 +550,11 @@ boot_report() {
         echo ""
         echo "== ENTRADAS UEFI"
         LC_ALL=C efibootmgr 2>/dev/null | sed 's/\t.*//; s/^/  /'
+        if [ -n "$(uefi_windows_first)" ]; then
+            echo "  ⚠ WINDOWS ESTÁ PRIMERO en el orden de arranque de la placa: sin tocar nada arranca Windows"
+            echo "    Se arregla en el menú de arranque → 8 (orden UEFI). Windows suele volver a ponerse primero"
+            echo "    al actualizarse: en la BIOS, Boot Option #1 = tu sistema lo deja fijo"
+        fi
         echo ""
         echo "== PARTICIÓN EFI"
         if findmnt "$ESP_DIR" > /dev/null 2>&1; then
@@ -554,6 +564,24 @@ boot_report() {
             echo "  ✗ No hay partición EFI montada (en /boot/efi, /efi ni /boot)"
         fi
     fi
+}
+
+# ¿La placa arranca primero Windows, habiendo una entrada de este sistema? Muestra el número de esa entrada
+uefi_windows_first() {
+    local out first
+    [ -d /sys/firmware/efi ] && command -v efibootmgr &> /dev/null || return 0
+    out=$(LC_ALL=C sudo efibootmgr -v 2>/dev/null) || return 0
+    first=$(sed -n 's/^BootOrder: \([0-9A-Fa-f]\{4\}\).*/\1/p' <<< "$out")
+    [ -n "$first" ] && grep -qiE "^Boot$first\*? +Windows Boot Manager" <<< "$out" || return 0
+    grep -iE "^Boot[0-9A-Fa-f]{4}\*.*\\\\EFI\\\\$EFI_ID\\\\" <<< "$out" | head -n1 | cut -c5-8
+}
+
+# Pone la entrada $1 primera en el orden de arranque UEFI (el resto queda en el mismo orden)
+uefi_put_first() {
+    local id="$1" order rest
+    order=$(LC_ALL=C sudo efibootmgr 2>/dev/null | sed -n 's/^BootOrder: //p')
+    rest=$(tr ',' '\n' <<< "$order" | grep -vix "$id" | paste -sd, -)
+    run "No se pudo cambiar el orden de arranque" sudo efibootmgr -o "$id${rest:+,$rest}"
 }
 
 # ¿GRUB arranca solo Windows? (GRUB_DEFAULT apunta a su entrada, o es "saved" y lo último fue Windows)

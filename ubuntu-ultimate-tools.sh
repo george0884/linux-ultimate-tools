@@ -53,7 +53,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.17.1"
+UT_VERSION="3.18.0"
 UT_VERSION_DATE="2026-12-09"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
@@ -8188,8 +8188,12 @@ boot_section() {
 }
 
 grub_repair_menu() {
+    # Desde el Live (live_chroot_run) se entra con una opción ya elegida: se hace esa y se vuelve
+    # al menú del Live, sin mostrar otro menú de arranque adentro (si no, había que salir dos veces con 0)
+    local once=false
     boot_detect
     while true; do
+        $once && return 0
         BOOT_LIVE=false BOOT_UEFI=false BOOT_GRUB=false
         is_live_session && BOOT_LIVE=true
         [ -d /sys/firmware/efi ] && BOOT_UEFI=true
@@ -8275,6 +8279,7 @@ grub_repair_menu() {
         if [ -n "${UT_ARRANQUE_OPCION:-}" ]; then
             grub_option=$UT_ARRANQUE_OPCION
             unset UT_ARRANQUE_OPCION
+            [ "${UT_EN_CHROOT:-}" = 1 ] && once=true
         else
             read -r -p "📌 Opción: " grub_option
         fi
@@ -8360,6 +8365,11 @@ boot_report() {
         echo ""
         echo "== ENTRADAS UEFI"
         LC_ALL=C efibootmgr 2>/dev/null | sed 's/\t.*//; s/^/  /'
+        if [ -n "$(uefi_windows_first)" ]; then
+            echo "  ⚠ WINDOWS ESTÁ PRIMERO en el orden de arranque de la placa: sin tocar nada arranca Windows"
+            echo "    Se arregla en el menú de arranque → 8 (orden UEFI). Windows suele volver a ponerse primero"
+            echo "    al actualizarse: en la BIOS, Boot Option #1 = tu sistema lo deja fijo"
+        fi
         echo ""
         echo "== PARTICIÓN EFI"
         if findmnt "$ESP_DIR" > /dev/null 2>&1; then
@@ -8369,6 +8379,24 @@ boot_report() {
             echo "  ✗ No hay partición EFI montada (en /boot/efi, /efi ni /boot)"
         fi
     fi
+}
+
+# ¿La placa arranca primero Windows, habiendo una entrada de este sistema? Muestra el número de esa entrada
+uefi_windows_first() {
+    local out first
+    [ -d /sys/firmware/efi ] && command -v efibootmgr &> /dev/null || return 0
+    out=$(LC_ALL=C sudo efibootmgr -v 2>/dev/null) || return 0
+    first=$(sed -n 's/^BootOrder: \([0-9A-Fa-f]\{4\}\).*/\1/p' <<< "$out")
+    [ -n "$first" ] && grep -qiE "^Boot$first\*? +Windows Boot Manager" <<< "$out" || return 0
+    grep -iE "^Boot[0-9A-Fa-f]{4}\*.*\\\\EFI\\\\$EFI_ID\\\\" <<< "$out" | head -n1 | cut -c5-8
+}
+
+# Pone la entrada $1 primera en el orden de arranque UEFI (el resto queda en el mismo orden)
+uefi_put_first() {
+    local id="$1" order rest
+    order=$(LC_ALL=C sudo efibootmgr 2>/dev/null | sed -n 's/^BootOrder: //p')
+    rest=$(tr ',' '\n' <<< "$order" | grep -vix "$id" | paste -sd, -)
+    run "No se pudo cambiar el orden de arranque" sudo efibootmgr -o "$id${rest:+,$rest}"
 }
 
 # ¿GRUB arranca solo Windows? (GRUB_DEFAULT apunta a su entrada, o es "saved" y lo último fue Windows)
@@ -9002,6 +9030,13 @@ grub_live_repair() {
 
     echo ""
     if [ $ok -eq 0 ]; then
+        # Windows suele ponerse primero en la placa: sin tocar nada arrancaría Windows
+        local own
+        own=$(uefi_windows_first)
+        if $uefi && [ -n "$own" ] && uefi_put_first "$own"; then
+            log_success "Windows estaba primero en el orden de arranque de la placa: ahora va primero $BOOT_DISTRO (Boot$own)"
+            echo -e "${CYAN}  Si Windows vuelve a ponerse primero al actualizarse: en la BIOS, Boot Option #1 = $BOOT_DISTRO${NC}"
+        fi
         log_success "GRUB reparado. Quita el USB y reinicia"
         if confirm "${PURPLE}¿Reiniciar ahora?${NC}"; then
             sudo reboot
@@ -13485,7 +13520,7 @@ boot_only_menu() {
         echo -e "${CYAN}  Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE, y descargar sistemas y crear un USB.${NC}"
         echo -e "${CYAN}  El resto del script es para Ubuntu.${NC}\n"
         echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
-        echo -e "  ${CYAN} 1)${NC} 🔧 ARRANQUE: reparar y personalizar GRUB/EFI"
+        echo -e "  ${CYAN} 1)${NC} 🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
         echo ""
         echo -e "  ${CYAN} 2)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
         echo ""
@@ -15099,7 +15134,7 @@ main_menu_item() {
         perifericos) echo "🔌 Periféricos: impresoras, escáneres, cámaras, Bluetooth, mandos..." ;;
         energia) echo "🔋 Energía y rendimiento" ;;
         perfiles) echo "🚀 PERFILES AUTOMÁTICOS (gaming, productividad...)" ;;
-        arranque) echo "🔧 ARRANQUE: reparar y personalizar GRUB/EFI" ;;
+        arranque) echo "🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB" ;;
         descargar) echo "💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN" ;;
         apagar) echo "🔌 Apagar / Reiniciar sistema" ;;
     esac
@@ -15364,7 +15399,24 @@ update_git_behind() {
     [ "$(git -C "$here" rev-parse HEAD 2>/dev/null)" = "$sha" ] && return 1
     git -C "$here" cat-file -e "$sha^{commit}" 2>/dev/null && git -C "$here" merge-base --is-ancestor "$sha" HEAD 2>/dev/null && return 1
     echo -e "${GREEN}${BOLD}⬆ Hay cambios nuevos en el repositorio${NC} ${GREEN}(sin versión nueva todavía: sigue la ${UT_VERSION})${NC}"
+    # Qué trae: lo que está en "Sin publicar" del registro de cambios de ese commit (los títulos)
+    if command -v curl &> /dev/null; then
+        { curl -fsSL --connect-timeout 4 -m 10 "https://raw.githubusercontent.com/$UT_REPO/$sha/CHANGELOG.md" 2>/dev/null \
+            || curl -fsSL --connect-timeout 4 -m 10 "$UT_RAW_URL/CHANGELOG.md" 2>/dev/null; } | update_unreleased_titles
+    fi
     return 0
+}
+
+# Títulos de las novedades de "## Sin publicar" del CHANGELOG que llega por la entrada (hasta 12)
+update_unreleased_titles() {
+    awk '/^## Sin publicar/ { f = 1; next }
+        f && /^## / { exit }
+        f && /^- / && n < 12 {
+            t = $0; sub(/^- /, "", t)
+            if (match(t, /^\*\*[^*]+\*\*/)) t = substr(t, 3, RLENGTH - 4)
+            else if (length(t) > 90) t = substr(t, 1, 87) "..."
+            print "    - " t; n++
+        }'
 }
 
 # El script está en una copia de git (git clone): ofrece "git pull" y se vuelve a abrir.
@@ -15396,7 +15448,11 @@ update_with_git() {
             echo -e "${YELLOW}   Revisa con  git -C \"$here\" status  y sigue con lo que tienes${NC}\n"
             return 0
         fi
-        echo -e "${GREEN}✅ Copia al día con git pull (${now:-$UT_VERSION})${NC}\n"
+        echo -e "${GREEN}✅ Copia al día con git pull (${now:-$UT_VERSION})${NC}"
+        # Los cambios que trajo (los títulos de los commits nuevos)
+        echo -e "${CYAN}  Cambios que trajo:${NC}"
+        git -C "$here" log --no-merges --format='    - %s' "$before..HEAD" 2>/dev/null | head -n 15
+        echo
         sleep 1
         UT_SIN_ACTUALIZAR=1 exec bash "$self" "${UT_ARGS[@]}"
     fi
@@ -15450,7 +15506,7 @@ offer_right_script() {
 # Carpeta del registro. Los registros que dejaban las versiones anteriores en la carpeta personal
 # (de cualquiera de los tres scripts) se mueven ahí. Como root no se toca nada: el script no corre así,
 # salvo abierto desde un Live USB sobre el sistema del disco (UT_EN_CHROOT): ahí va a /root
-if [ "${UT_EN_CHROOT:-}" = 1 ]; then
+if [ "${UT_EN_CHROOT:-}" = 1 ] || [ "$EUID" -eq 0 ]; then
     LOG_DIR="$HOME/registros"
     mkdir -p "$LOG_DIR"
     LOG_FILE="$LOG_DIR/$(basename "$LOG_FILE")"
@@ -15515,7 +15571,8 @@ if [ -n "$PROFILE" ] && [ -z "$(profile_steps "$PROFILE")" ]; then
     exit 1
 fi
 
-if [ "$EUID" -eq 0 ] && [ "${UT_EN_CHROOT:-}" != 1 ]; then
+# Como root solo desde un Live USB (el de Arch y el de Manjaro entran como root) o dentro del sistema montado
+if [ "$EUID" -eq 0 ] && [ "${UT_EN_CHROOT:-}" != 1 ] && ! is_live_session; then
     echo -e "${RED}❌ No ejecutes este script como root (no uses sudo)${NC}"
     exit 1
 fi
@@ -15529,8 +15586,20 @@ update_check
 
 echo "=== Linux Ultimate Tools (Ubuntu) ${UT_VERSION} - $(date) ===" > "$LOG_FILE"
 
+# Como root en un Live USB sin sudo instalado: los comandos se ejecutan directo
+if [ "$EUID" -eq 0 ] && ! command -v sudo &> /dev/null; then
+    UT_SUDO_DIR=$(mktemp -d)
+    printf '%s\n' '#!/bin/bash' 'while [[ "${1:-}" == -* ]]; do shift; done' '[ $# -eq 0 ] || exec "$@"' > "$UT_SUDO_DIR/sudo"
+    chmod +x "$UT_SUDO_DIR/sudo"
+    PATH="$UT_SUDO_DIR:$PATH"
+fi
+
 # Pide la contraseña una sola vez y la mantiene activa mientras corre el script
 echo -e "${YELLOW}🔑 Se necesitan permisos de administrador${NC}"
+# En un Live USB el usuario no tiene contraseña: si la pide igual, se sigue con Enter
+if is_live_session && [ "$EUID" -ne 0 ]; then
+    echo -e "${CYAN}   💿 Estás en un Live USB: no hay contraseña. Si te la pide, presiona Enter (vacía)${NC}"
+fi
 if ! sudo -v; then
     echo -e "${RED}❌ No se pudo obtener sudo${NC}"
     exit 1
