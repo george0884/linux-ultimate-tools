@@ -109,6 +109,9 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 - **Arranque de respaldo UEFI con la ruta de Windows**: si la placa va directo a Windows aunque se elija el sistema
   en el menú de la BIOS, ahora se puede poner GRUB en `\EFI\BOOT\BOOTX64.EFI` (antes se negaba). Se pregunta
   antes y se guarda una copia; Windows sigue arrancando con su propia entrada y desde el menú de GRUB.
+- **Arranque detallado (verbose): restaurar funciona aunque falte la nota del script.** Por ejemplo, desde un Live
+  USB, o si la nota se perdió: antes «restaurar la pantalla de carga» no veía el cambio y no lo deshacía. Ahora se
+  reconoce por su archivo en `/etc/default/grub.d` y se borra.
 
 ## [3.17.1] — 2026-12-09
 

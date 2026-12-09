@@ -9755,7 +9755,8 @@ grub_effective_var() {
     )
 }
 
-boot_verbose_active() { [ -f "$BOOT_VERBOSE_STATE" ]; }
+# Lo anotado por el script, o su archivo en /etc/default/grub.d (desde un Live no está la nota del usuario)
+boot_verbose_active() { [ -f "$BOOT_VERBOSE_STATE" ] || [ -f "$BOOT_VERBOSE_DROPIN" ]; }
 
 # Valor entre comillas dobles, escapado para /etc/default/grub (parámetros como acpi_osi="Windows 2020")
 grub_quote() {
@@ -9818,15 +9819,16 @@ boot_verbose_on() {
 
 boot_verbose_off() {
     local mode orig_def orig_lin bls
-    mode=$(sed -n 's/^modo=//p' "$BOOT_VERBOSE_STATE")
-    orig_def=$(sed -n 's/^orig_default=//p' "$BOOT_VERBOSE_STATE")
-    orig_lin=$(sed -n 's/^orig_linux=//p' "$BOOT_VERBOSE_STATE")
-    bls=$(sed -n 's/^bls_quitados=//p' "$BOOT_VERBOSE_STATE" | head -1)
-    if [ "$mode" = archivo ]; then
+    mode=$(sed -n 's/^modo=//p' "$BOOT_VERBOSE_STATE" 2>/dev/null)
+    orig_def=$(sed -n 's/^orig_default=//p' "$BOOT_VERBOSE_STATE" 2>/dev/null)
+    orig_lin=$(sed -n 's/^orig_linux=//p' "$BOOT_VERBOSE_STATE" 2>/dev/null)
+    bls=$(sed -n 's/^bls_quitados=//p' "$BOOT_VERBOSE_STATE" 2>/dev/null | head -1)
+    # Sin la nota (otro usuario, o desde un Live USB): alcanza con borrar el archivo propio
+    if [ "$mode" = archivo ] || { [ -z "$mode" ] && [ -f "$BOOT_VERBOSE_DROPIN" ]; }; then
         sudo rm -f "$BOOT_VERBOSE_DROPIN"
     else
-        grep -q '^orig_default=' "$BOOT_VERBOSE_STATE" && set_grub_var GRUB_CMDLINE_LINUX_DEFAULT "$(grub_quote "$orig_def")"
-        grep -q '^orig_linux=' "$BOOT_VERBOSE_STATE" && set_grub_var GRUB_CMDLINE_LINUX "$(grub_quote "$orig_lin")"
+        grep -qs '^orig_default=' "$BOOT_VERBOSE_STATE" && set_grub_var GRUB_CMDLINE_LINUX_DEFAULT "$(grub_quote "$orig_def")"
+        grep -qs '^orig_linux=' "$BOOT_VERBOSE_STATE" && set_grub_var GRUB_CMDLINE_LINUX "$(grub_quote "$orig_lin")"
     fi
     if [ -n "$bls" ] && command -v grubby &> /dev/null; then
         run "No se pudieron restaurar los parámetros de los kernels" sudo grubby --update-kernel=ALL --args="$bls"
