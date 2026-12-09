@@ -92,6 +92,7 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
     Antes estaban a nombre de root y no podían actualizarse; las instalaciones que ya existen se pasan solas.
   - **Tema Tokyo Night GTK** (GNOME): avisa cuando su repositorio tiene una versión nueva.
   - **Kernels de kernel.org** (Ubuntu): avisa si salió uno más nuevo de la misma serie, porque no se instalan solos.
+  - **SysMonitorPro**: se compara con su repositorio y se reemplaza si cambió (antes quedaba como se instaló).
 
 ## [3.17.1] — 2026-12-09
 
