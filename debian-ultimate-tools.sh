@@ -12974,6 +12974,18 @@ update_check() {
     here=$(dirname "$self")
     tmp=$(mktemp -d) || return 0
     echo -ne "${CYAN}🔎 Buscando actualizaciones...${NC}\r"
+    # Copia de git: se pregunta al mismo remoto que usa git pull (no depende de la API de GitHub,
+    # que puede no responder o limitar las consultas). Si eso falla, se sigue como una copia suelta.
+    local up_sha
+    if [ -d "$here/.git" ] && command -v git &> /dev/null; then
+        up_sha=$(update_git_upstream "$here")
+        if [[ "$up_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo -ne "\033[2K"
+            rmdir "$tmp"
+            update_git_behind "$here" "$up_sha" && update_with_git "$here" "$self" "" "$up_sha"
+            return 0
+        fi
+    fi
     # Lo publicado en "main" queda en caché hasta 5 minutos: se pregunta a GitHub cuál es el último
     # commit y se baja de ese commit exacto (script, sumas y registro de cambios del mismo momento)
     local sha base="$UT_RAW_URL"
@@ -12989,8 +13001,6 @@ update_check() {
     remote=$(sed -n 's/^UT_VERSION="\(.*\)"$/\1/p' "$tmp/$name" | head -n1)
     if [ -z "$remote" ] || ! update_version_newer "$remote" "$UT_VERSION"; then
         rm -f "$tmp/$name"; rmdir "$tmp"
-        # Copia de git: entre versiones también hay cambios en main (se juntan antes de publicar)
-        [[ "$sha" =~ ^[0-9a-f]{40}$ ]] && update_git_behind "$here" "$sha" && update_with_git "$here" "$self" "" "$sha"
         return 0
     fi
     echo -e "${GREEN}${BOLD}⬆ Hay una versión nueva: ${remote}${NC} ${GREEN}(tienes ${UT_VERSION})${NC}"
@@ -13051,6 +13061,14 @@ update_check() {
     echo -e "${GREEN}✅ Actualizado a ${remote} (la anterior quedó en $STATE_DIR/respaldos)${NC}\n"
     sleep 1
     UT_SIN_ACTUALIZAR=1 exec bash "$self" "${UT_ARGS[@]}"
+}
+
+# Último commit de la rama que sigue la copia de git $1 (la de git pull), preguntado a su remoto
+update_git_upstream() {
+    local up
+    up=$(git -C "$1" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null) || return 1
+    [[ "$up" == */* ]] || return 1
+    GIT_TERMINAL_PROMPT=0 timeout 10 git -C "$1" ls-remote -q "${up%%/*}" "refs/heads/${up#*/}" 2>/dev/null | cut -f1
 }
 
 # ¿La copia de git $1 está atrás del commit $2 de main? (sin terminal o con perfil, no se pregunta)
