@@ -32,7 +32,7 @@ necesita. La primera vez muestra un [aviso](#aviso-del-primer-uso) con la licenc
 |---|---|---|
 | [Ubuntu y derivadas](#ubuntu-y-derivadas) | Paquete del PPA | Estable |
 | [Debian y derivadas](#debian-y-derivadas) | Repositorio apt | Beta |
-| [Arch y derivadas](#arch-y-derivadas) | Script (AUR, pronto) | Beta |
+| [Arch y derivadas](#arch-y-derivadas) | Script | Beta |
 | [Fedora, openSUSE y otras](#fedora-opensuse-y-otras) | Script | Solo arranque y USB |
 
 ### Ubuntu y derivadas
@@ -103,7 +103,7 @@ curl -LO https://raw.githubusercontent.com/george0884/linux-ultimate-tools/main/
 bash arch-ultimate-tools.sh
 ```
 
-Pronto también como paquete en el AUR (`yay -S linux-ultimate-tools`).
+Para tenerlo como programa (comando y acceso en el menú), ver [Con Git](#con-git-todas-las-distribuciones) (`sudo make install`).
 
 ### Fedora, openSUSE y otras
 
@@ -155,7 +155,7 @@ Todas abren el mismo programa y **comparten lo hecho**: un cambio hecho con una 
 
 | Cómo se abre | Necesita | Se actualiza | Conviene para |
 |---|---|---|---|
-| `linux-ultimate-tools` o el menú de aplicaciones (PPA, repositorio de Debian o AUR) | `apt install` / `yay -S` | Con `apt upgrade` o `pacman -Syu` | Uso habitual |
+| `linux-ultimate-tools` o el menú de aplicaciones (PPA o repositorio de Debian) | `apt install` | Con `apt upgrade` | Uso habitual |
 | `bash <distro>-ultimate-tools.sh` | Nada | Solo, desde GitHub (pregunta al abrirse) | Probarlo, usarlo una vez, llevarlo en un USB |
 | `./<distro>-ultimate-tools.sh` | `chmod +x *-ultimate-tools.sh` una vez | Solo, desde GitHub | Lo mismo, más corto de escribir |
 | `sh <distro>-ultimate-tools.sh` | Nada | Solo, desde GitHub | Funciona igual: se vuelve a abrir con `bash` |
@@ -168,7 +168,7 @@ Las opciones de terminal son las mismas en todas: `--version`, `--help`, `--perf
   [`SHA256SUMS`](SHA256SUMS), guarda el anterior en `~/.local/share/<script>/respaldos` y se vuelve a abrir ya
   actualizado. Sin internet no dice nada y sigue normal. En una copia hecha con `git clone` ofrece `git pull` (solo
   si no tienes cambios propios en ella). Para no buscar: `UT_SIN_ACTUALIZAR=1 bash <distro>-ultimate-tools.sh`.
-- **Paquete (PPA, AUR o `make install`):** no se actualiza solo desde GitHub, para no pisar los archivos del gestor
+- **Paquete (PPA, repositorio de Debian o `make install`):** no se actualiza solo desde GitHub, para no pisar los archivos del gestor
   de paquetes; lo actualiza `apt` o `pacman`. Puede ir unas horas detrás de GitHub: la versión abierta se ve arriba
   en el menú y con `--version`. Cómo se arman y publican los paquetes: [`empaquetado/LEEME.md`](empaquetado/LEEME.md).
 

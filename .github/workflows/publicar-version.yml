@@ -1,0 +1,69 @@
+name: Publicar versión
+
+# Se corre a mano al cerrar una versión (Actions → Publicar versión → Run workflow), con el merge
+# de la versión nueva ya hecho en main (ver empaquetado/LEEME.md, «Cerrar una versión»):
+#   1. Crea la etiqueta vX.Y.Z y el Release de GitHub con las notas del CHANGELOG
+#   2. Publica el repositorio apt de Debian (corre «Repositorio apt para Debian»)
+# El PPA de Ubuntu se sigue subiendo desde tu PC (bash empaquetado/subir-ppa.sh): firma con tu clave.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-version
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Etiqueta y Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versión y sus notas
+        id: version
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Se publica solo desde main"; exit 1; }
+          bash armar.sh --comprobar
+          version=$(sed -n 's/^UT_VERSION="\(.*\)"$/\1/p' partes/comun.sh)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # Las notas: la entrada de esta versión en CHANGELOG.md
+          awk -v v="$version" '
+            index($0, "## [" v "]") == 1 { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md > notas.md
+          [ -s notas.md ] || { echo "::error::No encontré la entrada de $version en CHANGELOG.md"; exit 1; }
+          {
+            echo
+            echo "---"
+            echo "**Instalar:** Ubuntu: \`sudo add-apt-repository ppa:theonex/linux-ultimate-tools\` ·"
+            echo "Debian: [repositorio apt](https://george0884.github.io/linux-ultimate-tools) ·"
+            echo "Arch y otras: el script suelto de tu distribución (abajo)."
+          } >> notas.md
+      - name: Etiqueta y Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "ℹ El Release v$VERSION ya existe: no se toca"
+          else
+            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Linux Ultimate Tools $VERSION" \
+              --notes-file notas.md ubuntu-ultimate-tools.sh debian-ultimate-tools.sh arch-ultimate-tools.sh SHA256SUMS
+          fi
+          echo "### Release v$VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$VERSION" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publicar el repositorio de Debian
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run repo-debian.yml --ref main
+          echo "Se lanzó «Repositorio apt para Debian»: mira su avance en Actions" >> "$GITHUB_STEP_SUMMARY"
+
