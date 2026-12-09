@@ -1,0 +1,141 @@
+name: Repositorio apt para Debian
+
+# Arma el paquete .deb y el repositorio apt firmado (empaquetado/armar-repo-debian.sh), lo prueba
+# instalándolo en Debian 12 y 13 limpios, y lo publica en GitHub Pages:
+#   https://george0884.github.io/linux-ultimate-tools
+# Se publica solo a mano (Actions → Run workflow), cuando se cierra una versión: igual que la subida
+# al PPA. En los PR que tocan el paquete solo se arma y se prueba.
+#
+# Una sola vez (ver empaquetado/LEEME.md):
+#   - Settings → Pages → Source: "GitHub Actions"
+#   - Settings → Secrets and variables → Actions → secreto APT_GPG_KEY con la clave que firma
+#     (y APT_GPG_FRASE si la clave tiene frase)
+on:
+  pull_request:
+    paths:
+      - debian/**
+      - Makefile
+      - empaquetado/linux-ultimate-tools*
+      - empaquetado/armar-repo-debian.sh
+      - .github/workflows/repo-debian.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repo-debian-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  armar:
+    name: Armar el paquete y el repositorio
+    runs-on: ubuntu-latest
+    outputs:
+      firmado: ${{ steps.clave.outputs.firmado }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Herramientas
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq build-essential debhelper apt-utils gnupg > /dev/null
+      - name: Clave que firma
+        id: clave
+        env:
+          APT_GPG_KEY: ${{ secrets.APT_GPG_KEY }}
+        run: |
+          if [ -z "$APT_GPG_KEY" ]; then
+            echo "firmado=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Falta el secreto APT_GPG_KEY: el repositorio se arma sin firmar y no se publica"
+            exit 0
+          fi
+          # Acepta la clave en texto (-----BEGIN PGP...) o en base64 (una sola línea, más fácil de copiar)
+          if printf '%s' "$APT_GPG_KEY" | grep -q 'BEGIN PGP'; then
+            printf '%s\n' "$APT_GPG_KEY" | gpg --batch --import
+          else
+            printf '%s' "$APT_GPG_KEY" | base64 -d | gpg --batch --import
+          fi
+          huella=$(gpg --batch --list-secret-keys --with-colons | awk -F: '$1 == "fpr" {print $10; exit}')
+          echo "huella=$huella" >> "$GITHUB_OUTPUT"
+          echo "firmado=true" >> "$GITHUB_OUTPUT"
+          echo "Firma con la clave $huella"
+      - name: Armar
+        env:
+          REPO_CLAVE: ${{ steps.clave.outputs.huella }}
+          REPO_CLAVE_FRASE: ${{ secrets.APT_GPG_FRASE }}
+        run: |
+          # Fecha fija (la de la versión): el mismo código da el mismo .deb
+          export SOURCE_DATE_EPOCH=$(date -d "$(sed -n 's/^UT_VERSION_DATE="\(.*\)"$/\1/p' partes/comun.sh) 12:00" +%s)
+          bash empaquetado/armar-repo-debian.sh sitio
+          echo "### Repositorio apt" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat sitio/dists/stable/Release | head -9 >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sitio
+          path: sitio
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.clave.outputs.firmado == 'true'
+        with:
+          path: sitio
+
+  probar:
+    name: Instalar en ${{ matrix.imagen }}
+    needs: armar
+    runs-on: ubuntu-latest
+    container: ${{ matrix.imagen }}
+    strategy:
+      fail-fast: false
+      matrix:
+        imagen: ["debian:12", "debian:13", "ubuntu:24.04"]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sitio
+          path: /srv/repo
+      - name: Agregar el repositorio e instalar con apt
+        env:
+          FIRMADO: ${{ needs.armar.outputs.firmado }}
+        run: |
+          chmod -R a+rX /srv/repo
+          if [ "$FIRMADO" = true ]; then
+            # Como lo haría quien lo instala: la clave en /etc/apt/keyrings y el .sources
+            install -d -m 0755 /etc/apt/keyrings
+            cp /srv/repo/linux-ultimate-tools.gpg /etc/apt/keyrings/
+            sed 's|^URIs: .*|URIs: file:///srv/repo|' /srv/repo/linux-ultimate-tools.sources \
+              > /etc/apt/sources.list.d/linux-ultimate-tools.sources
+          else
+            echo "deb [trusted=yes] file:///srv/repo stable main" > /etc/apt/sources.list.d/linux-ultimate-tools.list
+          fi
+          for i in 1 2 3; do apt-get update -qq && break; sleep 20; done
+          apt-cache policy linux-ultimate-tools
+          DEBIAN_FRONTEND=noninteractive apt-get install -y linux-ultimate-tools
+      - name: El comando abre el script de este sistema
+        run: |
+          linux-ultimate-tools --version
+          esperado=debian; grep -q '^ID=ubuntu' /etc/os-release && esperado=ubuntu
+          linux-ultimate-tools --version | grep -q "$esperado-ultimate-tools.sh"
+          test -f /usr/share/applications/linux-ultimate-tools.desktop
+          # La página de man va en el paquete (las imágenes mínimas de Ubuntu no instalan las de man)
+          dpkg -L linux-ultimate-tools | grep -q '/man1/linux-ultimate-tools.1.gz$'
+      - name: Se quita limpio
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get purge -y linux-ultimate-tools
+          ! command -v linux-ultimate-tools
+          test ! -e /usr/share/linux-ultimate-tools
+
+  publicar:
+    name: Publicar en GitHub Pages
+    needs: [armar, probar]
+    if: needs.armar.outputs.firmado == 'true' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4
