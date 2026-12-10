@@ -115,8 +115,9 @@ cat > index.html << EOF
 a{color:#7aa2f7}pre{background:#24283b;padding:12px;border-radius:8px;overflow-x:auto}code{font-size:.9em}</style></head>
 <body>
 <h1>🐧 Linux Ultimate Tools</h1>
-<p>Repositorio apt para <b>Debian 12 y 13</b> y sus derivadas (LMDE, MX Linux, Kali...). Versión <b>$version</b> ($fecha).
-En Ubuntu conviene el PPA: <code>sudo add-apt-repository ppa:theonex/linux-ultimate-tools</code>.</p>
+<p>Repositorio apt para <b>Debian 12 y 13</b> y <b>Ubuntu 22.04, 24.04 y 26.04</b>, y sus derivadas (LMDE, MX Linux, Kali,
+Kubuntu, Linux Mint, Pop!_OS...). Versión <b>$version</b> ($fecha). Lo publica GitHub apenas sale cada versión.
+En Ubuntu también está el PPA: <code>sudo add-apt-repository ppa:theonex/linux-ultimate-tools</code> (usa uno u otro).</p>
 <pre><code>sudo apt update &amp;&amp; sudo apt install -y curl
 sudo install -d -m 0755 /etc/apt/keyrings
 curl -fsSL $URL/linux-ultimate-tools.gpg | sudo tee /etc/apt/keyrings/linux-ultimate-tools.gpg &gt; /dev/null

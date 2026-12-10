@@ -88,7 +88,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        imagen: ["debian:12", "debian:13", "ubuntu:24.04"]
+        imagen: ["debian:12", "debian:13", "ubuntu:22.04", "ubuntu:24.04", "ubuntu:26.04"]
     steps:
       - uses: actions/download-artifact@v8
         with:
