@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.18.1-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.19.0-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -180,6 +180,13 @@ sudo make uninstall
 ```
 
 **Si lo usabas sin instalar:** borra el archivo `.sh` (o la carpeta de `git clone`).
+
+**La renovación de claves** (si el script agregó Spotify, Brave, Edge, Firefox de Mozilla, XanMod o Liquorix) se quita
+sola cuando ya no queda ninguno de esos repositorios. Para quitarla antes:
+
+```bash
+sudo linux-ultimate-tools-claves --quitar
+```
 
 ### Por qué los scripts se llaman ubuntu-, debian- y arch-ultimate-tools
 
@@ -387,7 +394,7 @@ o desde la terminal. Por ahora solo en el script de Ubuntu:
 
 | Opción | Qué hace |
 |---|---|
-| **1** Actualizar paquetes | Lo de todos los días: arreglos de seguridad y programas nuevos (`apt full-upgrade`, `apt full-upgrade` también en KDE neon, `pacman -Syu` en Arch), limpieza, Flatpak y lo instalado por fuera de los repositorios (Proton-GE, SysMonitorPro, SeaMonkey, Android Studio, tema GTK; aviso de kernels de kernel.org) |
+| **1** Actualizar paquetes | Lo de todos los días: arreglos de seguridad y programas nuevos (`apt full-upgrade`, `apt full-upgrade` también en KDE neon, `pacman -Syu` en Arch), limpieza, Flatpak y lo instalado por fuera de los repositorios (Proton-GE, SysMonitorPro, SeaMonkey, Android Studio, tema GTK; aviso de kernels de kernel.org). En Ubuntu y Debian, antes renueva las claves de los repositorios externos ([ver](#-orígenes-externos)) |
 | **2** Subir de versión | Pasa a la versión nueva del sistema con su **herramienta oficial**: `do-release-upgrade` en Ubuntu y KDE neon, `mintupgrade` en Linux Mint, `pop-upgrade` en Pop!_OS. En Debian sigue sus notas de publicación: pone el sistema al día, cambia las fuentes **oficiales** a la versión siguiente (respaldo de las anteriores; las de terceros no se tocan), muestra qué se quita y hace `upgrade --without-new-pkgs` y `full-upgrade`. Arch y Manjaro no tienen versiones (rolling): basta con la 1 |
 
 Antes de subir avisa qué conviene hacer (copia de tus archivos, PC enchufada, no cerrar la ventana) y no sigue si hay
@@ -1152,8 +1159,8 @@ Si algo no te convence, la opción 12 deshace optimizaciones y quita programas, 
 - ✅ **Kernel de respaldo**: el kernel oficial se conserva siempre y el que está en uso nunca se borra en caliente.
 - ✅ **Orígenes oficiales y vigilados**: todo lo que se baja de afuera sale de su sitio oficial, y las direcciones
   están juntas en [`origenes.conf`](origenes.conf). Las claves de los repositorios se comprueban antes de agregarlos
-  (con su huella, si está fijada), y GitHub revisa cada semana que todo siga funcionando (ver
-  [Orígenes externos](#-orígenes-externos)).
+  (con su huella, si está fijada) y se renuevan solas cada día antes de que venzan, y GitHub revisa cada semana que
+  todo siga funcionando (ver [Orígenes externos](#-orígenes-externos)).
 - ✅ **Aviso del primer uso**: antes de tocar nada explica la licencia y que el script modifica el sistema.
 - ✅ **Registro**: todo queda en el registro de cada script, dentro de la carpeta del programa:
   `registros/ubuntu-ultimate-tools.log`, `registros/debian-ultimate-tools.log` o `registros/arch-ultimate-tools.log`
@@ -1255,8 +1262,8 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
   `$(origen nvidia.url debian=13 version=1.1-1)`.
 - Con **`huella`**, el script no agrega el repositorio si la clave bajada no es esa. Solo se escribe una huella
   comprobada en la página oficial del proyecto.
-- **Revisarlo en tu PC**: `bash armar.sh --origenes`. Comprueba que cada dirección responda, que cada repositorio
-  esté firmado con su clave y tenga lo que se usa, que las páginas sigan teniendo el enlace que buscan los scripts y
+- **Revisarlo en tu PC**: `bash armar.sh --origenes`. Comprueba que cada dirección responda, que ninguna clave esté
+  por vencer, que cada repositorio esté firmado con su clave y tenga lo que se usa, que las páginas sigan teniendo el enlace que buscan los scripts y
   si salió una versión más nueva de algo fijado. Opciones: `--distro debian`, `--enlaces` (los que solo se muestran
   en pantalla), `--isos` (las ISOs para crear USB), `--apt` (agrega de verdad cada repositorio y corre
   `apt-get update`, como root, para un contenedor de prueba).
@@ -1264,6 +1271,18 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
   Ubuntu 22.04, 24.04 y 26.04, Debian 12 y 13 y Arch. Si algo se rompió abre un issue con el detalle, y lo cierra
   solo cuando vuelve a funcionar. También se corre en cada PR que toque los orígenes, y a mano desde **Actions →
   Revisar orígenes externos → Run workflow**.
+- **Claves que vencen**: muchas claves de repositorios tienen fecha de vencimiento (la de Spotify, por ejemplo,
+  vence cada tanto) y con una vencida `apt update` rechaza el repositorio. Por eso:
+  - **En tu PC se renuevan solas**, uses o no el script para actualizar (Discover, el Centro de software o
+    `sudo apt upgrade` también sirven): al agregar un repositorio de `origenes.conf`, el script instala un
+    temporizador de systemd (`linux-ultimate-tools-claves.timer`) que una vez por día baja la clave, comprueba que
+    tenga la huella fijada y, si cambió, la reemplaza. La dirección y la huella las lee de `origenes.conf` en
+    GitHub, así que cuando un proyecto cambia de clave basta con fijar la nueva acá. La opción 1 lo corre también
+    antes de `apt update`, y anota los repositorios que el script agregó con versiones anteriores. Nunca instala una
+    clave cuya huella no esté fijada.
+  - **GitHub avisa con tiempo**: la revisión de cada lunes mira la fecha de cada clave y, si alguna vence en los
+    próximos 90 días o ya venció, abre el issue «Orígenes externos: claves por vencer». Se cierra solo cuando
+    ninguna vence en ese plazo.
 - **Versiones fijadas**: las de `origenes.conf` (como la llave del repositorio de NVIDIA) las vigila esa misma
   revisión, que avisa si salió una más nueva. Las de las acciones de GitHub las actualiza **Dependabot**
   ([`dependabot.yml`](.github/dependabot.yml)), con un PR cada lunes si hay versiones nuevas.
@@ -1272,7 +1291,7 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
 
 ## 🔖 Versiones
 
-Versión actual: **3.18.1** (2026-12-10). Todos los cambios, contados por versión, están en
+Versión actual: **3.19.0** (2026-12-10). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 
