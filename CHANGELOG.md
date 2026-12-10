@@ -14,6 +14,8 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.18.1](#3181--2026-12-10) | 2026-12-10 | Ubuntu sin depender de Launchpad | 3 | | |
+| [3.18.0](#3180--2026-12-09) | 2026-12-09 | Rescate del arranque desde Live, apt para Debian y actualización de lo instalado por fuera | 20 | | |
 | [3.17.1](#3171--2026-12-09) | 2026-12-09 | Huellas fijadas de Mozilla, Brave y XanMod | 1 | | |
 | [3.17.0](#3170--2026-12-09) | 2026-12-09 | Orígenes externos en un solo lugar, revisados cada semana | 6 | | |
 | [3.16.0](#3160--2026-12-08) | 2026-12-08 | Menú de drivers de NVIDIA | 5 | | |
@@ -63,7 +65,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **176** | **59.153** | **3.784** |
+| **Total** | | | **215** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
@@ -71,6 +73,12 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 ## Sin publicar
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
+
+## [3.18.1] — 2026-12-10
+
+**Ubuntu sin depender de Launchpad.**
+
+3 cambios
 
 - **`subir-ppa.sh` con varias claves GPG**: si el correo de git no tiene clave, muestra las claves de la PC y se
   elige con un número (antes había que escribir `DEBEMAIL="..."`). La clave del repositorio apt de Debian no se
@@ -84,6 +92,8 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 ## [3.18.0] — 2026-12-09
 
 **Rescate del arranque desde un Live USB, repositorio apt para Debian y actualización de lo instalado por fuera.**
+
+20 cambios
 
 - **Repositorio apt para Debian** en GitHub Pages (`george0884.github.io/linux-ultimate-tools`): el paquete
   `linux-ultimate-tools` se instala y se actualiza con apt, como el PPA en Ubuntu. GitHub lo arma, lo firma, lo
