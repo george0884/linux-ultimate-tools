@@ -30,29 +30,19 @@ necesita. La primera vez muestra un [aviso](#aviso-del-primer-uso) con la licenc
 
 | Distribución | Instalación recomendada | Estado |
 |---|---|---|
-| [Ubuntu y derivadas](#ubuntu-y-derivadas) | Paquete del PPA | Estable |
+| [Ubuntu y derivadas](#ubuntu-y-derivadas) | Repositorio apt de GitHub (o PPA) | Estable |
 | [Debian y derivadas](#debian-y-derivadas) | Repositorio apt | Beta |
 | [Arch y derivadas](#arch-y-derivadas) | Script | Beta |
 | [Fedora, openSUSE y otras](#fedora-opensuse-y-otras) | Script | Solo arranque y USB |
+
+🗑️ ¿Quieres quitarlo? Mira [Desinstalar](#desinstalar).
 
 ### Ubuntu y derivadas
 
 Ubuntu 22.04, 24.04 y 26.04 y todo lo basado en ellas: Kubuntu, Xubuntu, Lubuntu, Ubuntu Server, KDE neon,
 Linux Mint, Pop!_OS, Zorin OS...
 
-**Con el paquete del PPA (recomendado):**
-
-```bash
-sudo add-apt-repository ppa:theonex/linux-ultimate-tools
-sudo apt install linux-ultimate-tools
-linux-ultimate-tools
-```
-
-Queda en el **menú de aplicaciones**, se actualiza con `sudo apt upgrade` y tiene ayuda con
-`man linux-ultimate-tools`. [Página del PPA en Launchpad](https://launchpad.net/~theonex/+archive/ubuntu/linux-ultimate-tools).
-
-**O con el repositorio apt de GitHub** (el mismo de Debian): no depende de Launchpad y tiene cada versión apenas
-sale. GitHub lo prueba en Ubuntu 22.04, 24.04 y 26.04 limpios antes de publicarlo. Usa uno u otro, no los dos:
+**1️⃣ Con el repositorio apt de GitHub — recomendado, siempre la última versión:**
 
 ```bash
 sudo apt update && sudo apt install -y curl
@@ -60,9 +50,27 @@ sudo install -d -m 0755 /etc/apt/keyrings
 curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.gpg | sudo tee /etc/apt/keyrings/linux-ultimate-tools.gpg > /dev/null
 curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.sources | sudo tee /etc/apt/sources.list.d/linux-ultimate-tools.sources > /dev/null
 sudo apt update && sudo apt install linux-ultimate-tools
+linux-ultimate-tools
 ```
 
-Si ya tenías el PPA y te cambias a este: `sudo add-apt-repository --remove ppa:theonex/linux-ultimate-tools`.
+Es el mismo repositorio de Debian. Cada versión llega **apenas sale**: GitHub la arma, la firma y la prueba en
+Ubuntu 22.04, 24.04 y 26.04 limpios antes de publicarla. Queda en el **menú de aplicaciones**, se actualiza con
+`sudo apt upgrade` y tiene ayuda con `man linux-ultimate-tools`
+([página del repositorio](https://george0884.github.io/linux-ultimate-tools)).
+
+**2️⃣ O con el PPA de Launchpad — puede estar atrasado algunas versiones:**
+
+```bash
+sudo add-apt-repository ppa:theonex/linux-ultimate-tools
+sudo apt install linux-ultimate-tools
+linux-ultimate-tools
+```
+
+Funciona igual, pero cada versión depende de que Launchpad la compile y la publique, y a veces tarda horas o días.
+[Página del PPA en Launchpad](https://launchpad.net/~theonex/+archive/ubuntu/linux-ultimate-tools).
+
+> Usa **uno u otro**, no los dos. Para pasar del PPA al repositorio de GitHub: quita el PPA (ver
+> [Desinstalar](#desinstalar)) y sigue los pasos de 1️⃣.
 
 **Sin instalar:**
 
@@ -94,7 +102,7 @@ linux-ultimate-tools
 > su - -c "apt install -y sudo && usermod -aG sudo $USER"
 > ```
 
-Igual que el PPA en Ubuntu: queda en el **menú de aplicaciones**, se actualiza con `sudo apt upgrade` y tiene ayuda con
+Igual que en Ubuntu: queda en el **menú de aplicaciones**, se actualiza con `sudo apt upgrade` y tiene ayuda con
 `man linux-ultimate-tools`. El repositorio está firmado y lo arma y prueba GitHub en Debian 12 y 13 limpios en cada
 versión ([página del repositorio](https://george0884.github.io/linux-ultimate-tools)).
 
@@ -143,6 +151,35 @@ bash arch-ultimate-tools.sh       # Arch y derivadas
 Para tenerlo como programa (comando `linux-ultimate-tools` y acceso en el menú) en una distribución sin paquete:
 `sudo make install` desde esa carpeta; se quita con `sudo make uninstall`. También se puede bajar como ZIP desde
 GitHub (**Code → Download ZIP**).
+
+### Desinstalar
+
+Quita el programa y el repositorio que agregaste. Los ajustes que hiciste con el script **no se tocan**: para
+deshacerlos, usa antes la opción de deshacer del propio script.
+
+**Si lo instalaste con el repositorio apt de GitHub (Ubuntu o Debian):**
+
+```bash
+sudo apt purge linux-ultimate-tools
+sudo rm -f /etc/apt/sources.list.d/linux-ultimate-tools.sources /etc/apt/keyrings/linux-ultimate-tools.gpg
+sudo apt update
+```
+
+**Si lo instalaste con el PPA (Ubuntu):**
+
+```bash
+sudo apt purge linux-ultimate-tools
+sudo add-apt-repository --remove ppa:theonex/linux-ultimate-tools
+sudo apt update
+```
+
+**Si lo instalaste con `sudo make install` (Arch u otras), desde la carpeta del proyecto:**
+
+```bash
+sudo make uninstall
+```
+
+**Si lo usabas sin instalar:** borra el archivo `.sh` (o la carpeta de `git clone`).
 
 ### Por qué los scripts se llaman ubuntu-, debian- y arch-ultimate-tools
 

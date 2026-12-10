@@ -76,8 +76,10 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
   elige con un número (antes había que escribir `DEBEMAIL="..."`). La clave del repositorio apt de Debian no se
   ofrece (no es la de Launchpad): si queda una sola, la usa directo.
 - **Ubuntu sin depender de Launchpad**: el repositorio apt de GitHub (el de Debian) sirve también en Ubuntu, y ahora
-  GitHub lo prueba en Ubuntu 22.04, 24.04 y 26.04 limpios antes de publicarlo. El README lo explica como alternativa
-  al PPA: tiene cada versión apenas sale, sin esperar a que Launchpad la publique.
+  GitHub lo prueba en Ubuntu 22.04, 24.04 y 26.04 limpios antes de publicarlo. En el README pasa a ser la forma
+  recomendada en Ubuntu (tiene cada versión apenas sale); el PPA queda como opción, avisando que puede estar atrasado.
+- **README: sección «Desinstalar»** con los comandos para el repositorio apt de GitHub, el PPA, `make install` y el
+  script sin instalar.
 
 ## [3.18.0] — 2026-12-09
 
