@@ -53,7 +53,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.19.0"
+UT_VERSION="3.19.1"
 UT_VERSION_DATE="2026-12-09"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
@@ -2531,9 +2531,20 @@ debian_official_kernel() {
     echo -e "${BLUE}${BOLD}"
     box_title "║                    🐧 KERNEL OFICIAL DE DEBIAN                   ║"
     echo -e "${NC}\n"
-    local arch codename target
+    local arch codename target fam others=()
     arch=$(dpkg --print-architecture)
     codename=$(debian_codename)
+    for fam in liquorix xanmod; do
+        [ -n "$(kernel_versions "$fam")" ] && { [ "$fam" = xanmod ] && others+=(XanMod) || others+=(Liquorix); }
+    done
+    echo -e "${BLUE}📋 Se va a hacer:${NC}"
+    echo -e "  • Instalar el kernel oficial de tu versión de Debian (linux-image-$arch). Está firmado por Debian:"
+    echo -e "    funciona con Secure Boot"
+    debian_is_stable && debian_backports_enabled && echo -e "  • Con backports activo, se pide la versión de la estable (puede volver a una versión anterior)"
+    [ ${#others[@]} -gt 0 ] && echo -e "  • Preguntar si quitas los kernels de terceros: ${others[*]}"
+    echo -e "  • Dejarlo como predeterminado en GRUB. Los demás kernels quedan de respaldo"
+    echo ""
+    confirm "${BLUE}¿Cambiar al kernel oficial de Debian?${NC}" || return 2
     apt_update
     # Con backports activo, se pide expresamente la versión de la estable
     target=("linux-image-$arch" "linux-headers-$arch")
@@ -2546,7 +2557,6 @@ debian_official_kernel() {
         || { kernel_txn_rollback; return 1; }
 
     echo -e "${BLUE}[2/3] Kernels de terceros...${NC}"
-    local fam
     for fam in liquorix xanmod; do
         if [ -n "$(kernel_versions "$fam")" ] && confirm "${BLUE}¿Quitar el kernel $fam?${NC}"; then
             remove_kernel_family "$fam"
@@ -2584,6 +2594,7 @@ debian_backports_kernel() {
     local arch codename version
     arch=$(dpkg --print-architecture)
     codename=$(debian_codename)
+    confirm "${BLUE}¿Instalar el kernel de ${codename}-backports y dejarlo como predeterminado en GRUB?${NC}" || return 2
     apt_update
     echo -e "${BLUE}[1/2] Instalando el kernel de ${codename}-backports...${NC}"
     kernel_txn_begin || return 1
@@ -2617,6 +2628,7 @@ install_liquorix_kernel() {
     echo -e "${NC}\n"
 
     check_custom_kernel_requirements || return 1
+    custom_kernel_confirm Liquorix xanmod XanMod || return 2
     local codename
     codename=$(debian_codename)
     debian_is_stable || codename=sid
@@ -2984,6 +2996,17 @@ purge_kernel_pkgs() {
     apt_purge "${pkgs[@]}"
 }
 
+# Resumen y confirmación antes de instalar Liquorix o XanMod: custom_kernel_confirm NOMBRE OTRO_ID OTRO_NOMBRE
+custom_kernel_confirm() {
+    echo -e "\n${BLUE}📋 Se va a hacer:${NC}"
+    echo -e "  • Agregar el repositorio de $1 e instalar su kernel con los headers (puede tardar varios minutos)"
+    echo -e "  • ${YELLOW}No está firmado${NC}: no arranca con Secure Boot (ya se comprobó que lo tienes desactivado)"
+    [ -n "$(kernel_versions "$2")" ] && echo -e "  • Quitar el kernel $3, que tienes instalado"
+    echo -e "  • Dejarlo como predeterminado en GRUB. El kernel oficial queda instalado de respaldo"
+    echo ""
+    confirm "${BLUE}¿Instalar el kernel $1?${NC}"
+}
+
 # Elimina por completo un kernel de terceros (imágenes, headers y su repositorio)
 remove_kernel_family() {
     local family="$1" pkgs
@@ -3143,7 +3166,9 @@ install_xanmod_kernel() {
     package="linux-xanmod-x64v${level}"
     # shellcheck disable=SC1091
     codename=$(. /etc/os-release && echo "$VERSION_CODENAME")
-    echo -e "${BLUE}📋 CPU compatible con x86-64-v${level} → paquete ${package}${NC}\n"
+    echo -e "${BLUE}📋 CPU compatible con x86-64-v${level} → paquete ${package}${NC}"
+    custom_kernel_confirm XanMod liquorix Liquorix || return 2
+    echo ""
 
     echo -e "${BLUE}[1/4] Agregando repositorio XanMod...${NC}"
     command -v wget &> /dev/null || apt_install wget || return 1

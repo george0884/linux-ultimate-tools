@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.19.0-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.19.1-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -855,6 +855,10 @@ script no lo toca y te avisa.
 | 4 | Oficial + Livepatch | LTS o HWE + Ubuntu Pro (solo versiones LTS, requiere Snap) |
 | 6 | De kernel.org | Los **3 estables más nuevos** y el **de prueba (rc)**, como en la portada de kernel.org; se instalan las compilaciones para Ubuntu de `kernel.ubuntu.com/mainline`, solo amd64 |
 
+**Antes de instalar cualquier kernel, el script muestra qué va a hacer y pregunta**: qué kernel entra, si está
+firmado (funciona con Secure Boot) o no, qué kernels se quitan y qué queda de respaldo. Con **0** o **n** se vuelve
+sin cambiar nada. Igual en Debian (oficial, backports, Liquorix, XanMod) y en Arch y Manjaro.
+
 Dentro de la opción 6:
 
 - La lista sale de kernel.org (`releases.json`); si no responde, se calcula con las compilaciones de Ubuntu.
@@ -1291,7 +1295,7 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
 
 ## 🔖 Versiones
 
-Versión actual: **3.19.0** (2026-12-10). Todos los cambios, contados por versión, están en
+Versión actual: **3.19.1** (2026-12-10). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

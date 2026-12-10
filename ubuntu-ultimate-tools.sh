@@ -53,7 +53,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.19.0"
+UT_VERSION="3.19.1"
 UT_VERSION_DATE="2026-12-09"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
@@ -2556,6 +2556,17 @@ purge_kernel_pkgs() {
     apt_purge "${pkgs[@]}"
 }
 
+# Resumen y confirmación antes de instalar Liquorix o XanMod: custom_kernel_confirm NOMBRE OTRO_ID OTRO_NOMBRE
+custom_kernel_confirm() {
+    echo -e "\n${BLUE}📋 Se va a hacer:${NC}"
+    echo -e "  • Agregar el repositorio de $1 e instalar su kernel con los headers (puede tardar varios minutos)"
+    echo -e "  • ${YELLOW}No está firmado${NC}: no arranca con Secure Boot (ya se comprobó que lo tienes desactivado)"
+    [ -n "$(kernel_versions "$2")" ] && echo -e "  • Quitar el kernel $3, que tienes instalado"
+    echo -e "  • Dejarlo como predeterminado en GRUB. El kernel oficial queda instalado de respaldo"
+    echo ""
+    confirm "${BLUE}¿Instalar el kernel $1?${NC}"
+}
+
 # Elimina por completo un kernel de terceros (imágenes, headers y su repositorio)
 remove_kernel_family() {
     local family="$1" pkgs
@@ -2707,6 +2718,7 @@ install_liquorix_kernel() {
     echo -e "${NC}\n"
 
     check_custom_kernel_requirements || return 1
+    custom_kernel_confirm Liquorix xanmod XanMod || return 2
 
     echo -e "${BLUE}[1/4] Agregando repositorio Liquorix...${NC}"
     run "No se pudo agregar el PPA de Liquorix" sudo add-apt-repository -y ppa:damentz/liquorix || return 1
@@ -2743,7 +2755,9 @@ install_xanmod_kernel() {
     package="linux-xanmod-x64v${level}"
     # shellcheck disable=SC1091
     codename=$(. /etc/os-release && echo "$VERSION_CODENAME")
-    echo -e "${BLUE}📋 CPU compatible con x86-64-v${level} → paquete ${package}${NC}\n"
+    echo -e "${BLUE}📋 CPU compatible con x86-64-v${level} → paquete ${package}${NC}"
+    custom_kernel_confirm XanMod liquorix Liquorix || return 2
+    echo ""
 
     echo -e "${BLUE}[1/5] Agregando repositorio XanMod...${NC}"
     command -v wget &> /dev/null || apt_install wget || return 1
@@ -3330,6 +3344,37 @@ choose_official_kernel() {
     esac
 }
 
+# Resumen de lo que hará switch_to_official_kernel y confirmación
+official_kernel_confirm() {
+    local kind="$1" version="$2" release what fam others=() metas=()
+    release=$(os_release_value VERSION_ID)
+    case $kind in
+        ga) what="LTS / GA (linux-generic)" ;;
+        hwe) what="HWE (linux-generic-hwe-$release)" ;;
+        *) what="$version" ;;
+    esac
+    for fam in "${CUSTOM_KERNELS[@]}"; do
+        [ -n "$(kernel_versions "$fam")" ] && { [ "$fam" = xanmod ] && others+=(XanMod) || others+=(Liquorix); }
+    done
+    case $kind in
+        ga) mapfile -t metas < <(installed_pkgs 'linux-*generic-hwe-*') ;;
+        hwe) mapfile -t metas < <(installed_pkgs linux-generic linux-image-generic linux-headers-generic) ;;
+    esac
+    echo -e "\n${BLUE}📋 Se va a hacer:${NC}"
+    echo -e "  • Instalar el kernel oficial ${BOLD}$what${NC}. Está firmado por Ubuntu: funciona con Secure Boot"
+    [ ${#others[@]} -gt 0 ] && echo -e "  • ${YELLOW}Quitar los kernels de terceros:${NC} ${others[*]}"
+    [ ${#metas[@]} -gt 0 ] && echo -e "  • ${YELLOW}Quitar la otra línea oficial (LTS/HWE):${NC} ${metas[*]}"
+    echo -e "  • Antes de borrar las demás versiones oficiales, se pregunta"
+    echo -e "  • El kernel en uso ($(uname -r)) nunca se borra en caliente: si hay que quitarlo, se quita al reiniciar"
+    if [ "$kind" = specific ]; then
+        echo -e "  • GRUB queda fijo en $version: las actualizaciones no cambian el kernel con el que arranca"
+    else
+        echo -e "  • GRUB arranca el más nuevo de esa línea, que se actualiza con el sistema"
+    fi
+    echo ""
+    confirm "${BLUE}¿Cambiar al kernel oficial $what?${NC}"
+}
+
 # Instala el kernel oficial elegido y elimina los de terceros. Devuelve 1 si falla.
 switch_to_official_kernel() {
     local kind="$1" version="$2" release pkgs=() family v
@@ -3439,6 +3484,7 @@ optimize_standard_kernel() {
     echo -e "${NC}\n"
 
     choose_official_kernel true || return 1
+    official_kernel_confirm "$OFFICIAL_KIND" "$OFFICIAL_VERSION" || return 2
     switch_to_official_kernel "$OFFICIAL_KIND" "$OFFICIAL_VERSION" || return 1
 
     echo -e "${BLUE}🔧 Aplicando optimizaciones de rendimiento...${NC}"
@@ -3466,6 +3512,7 @@ install_standard_livepatch_kernel() {
 
     # Livepatch solo da soporte a los kernels oficiales LTS (GA) y HWE
     choose_official_kernel false || return 1
+    official_kernel_confirm "$OFFICIAL_KIND" || return 2
     switch_to_official_kernel "$OFFICIAL_KIND" || return 1
 
     echo -e "${BLUE}🔧 Instalando Ubuntu Pro client...${NC}"

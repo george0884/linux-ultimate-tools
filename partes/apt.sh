@@ -357,6 +357,18 @@ enable_mandb() {
 kernel_versions() {
     installed_pkgs 'linux-image-[0-9]*' | sed 's/^linux-image-//' | grep -- "$1" | sort -V
 }
+#@@ custom_kernel_confirm
+
+# Resumen y confirmación antes de instalar Liquorix o XanMod: custom_kernel_confirm NOMBRE OTRO_ID OTRO_NOMBRE
+custom_kernel_confirm() {
+    echo -e "\n${BLUE}📋 Se va a hacer:${NC}"
+    echo -e "  • Agregar el repositorio de $1 e instalar su kernel con los headers (puede tardar varios minutos)"
+    echo -e "  • ${YELLOW}No está firmado${NC}: no arranca con Secure Boot (ya se comprobó que lo tienes desactivado)"
+    [ -n "$(kernel_versions "$2")" ] && echo -e "  • Quitar el kernel $3, que tienes instalado"
+    echo -e "  • Dejarlo como predeterminado en GRUB. El kernel oficial queda instalado de respaldo"
+    echo ""
+    confirm "${BLUE}¿Instalar el kernel $1?${NC}"
+}
 #@@ purge_kernel_pkgs
 
 # Elimina paquetes de kernel, salvo los del kernel en uso: esos se apuntan

@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.19.1](#3191--2026-12-10) | 2026-12-10 | Los kernels se instalan solo después de confirmar | 1 | | |
 | [3.19.0](#3190--2026-12-10) | 2026-12-10 | Claves de repositorios que no vencen sin aviso | 2 | | |
 | [3.18.1](#3181--2026-12-10) | 2026-12-10 | Ubuntu sin depender de Launchpad | 3 | | |
 | [3.18.0](#3180--2026-12-09) | 2026-12-09 | Rescate del arranque desde Live, apt para Debian y actualización de lo instalado por fuera | 20 | | |
@@ -66,7 +67,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **217** | **59.153** | **3.784** |
+| **Total** | | | **218** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
@@ -74,6 +75,23 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 ## Sin publicar
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
+
+## [3.19.1] — 2026-12-10
+
+**Los kernels se instalan solo después de confirmar.**
+
+1 cambio
+
+- **Cambiar de kernel ahora pregunta antes de instalar**, con un resumen de lo que va a pasar. Antes, al elegir un
+  kernel del menú, se instalaba enseguida y, en el caso del oficial, también se quitaban otros kernels sin avisar.
+  - **Ubuntu**: oficial **LTS / GA, HWE o versión específica** (firmado por Ubuntu, funciona con Secure Boot), el de
+    **Livepatch**, **Liquorix** y **XanMod**. El resumen dice qué kernel entra, si está firmado, qué kernels de
+    terceros y qué línea oficial (LTS/HWE) se quitan, y cómo queda GRUB. El de kernel.org ya preguntaba.
+  - **Debian**: **oficial** (firmado por Debian), **backports** (también cuando el repositorio ya estaba activo),
+    **Liquorix** y **XanMod**.
+  - **Arch**: `linux`, `linux-lts` y `linux-zen`, y en **Manjaro** el elegido de la lista. Si Secure Boot está
+    activado, avisa que esos kernels no vienen firmados (arrancan solo si los firmas, por ejemplo con `sbctl`).
+  - Con **0** o **n** se vuelve al menú sin cambiar nada.
 
 ## [3.19.0] — 2026-12-10
 
