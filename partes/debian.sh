@@ -1110,9 +1110,20 @@ debian_official_kernel() {
     echo -e "${BLUE}${BOLD}"
     box_title "║                    🐧 KERNEL OFICIAL DE DEBIAN                   ║"
     echo -e "${NC}\n"
-    local arch codename target
+    local arch codename target fam others=()
     arch=$(dpkg --print-architecture)
     codename=$(debian_codename)
+    for fam in liquorix xanmod; do
+        [ -n "$(kernel_versions "$fam")" ] && { [ "$fam" = xanmod ] && others+=(XanMod) || others+=(Liquorix); }
+    done
+    echo -e "${BLUE}📋 Se va a hacer:${NC}"
+    echo -e "  • Instalar el kernel oficial de tu versión de Debian (linux-image-$arch). Está firmado por Debian:"
+    echo -e "    funciona con Secure Boot"
+    debian_is_stable && debian_backports_enabled && echo -e "  • Con backports activo, se pide la versión de la estable (puede volver a una versión anterior)"
+    [ ${#others[@]} -gt 0 ] && echo -e "  • Preguntar si quitas los kernels de terceros: ${others[*]}"
+    echo -e "  • Dejarlo como predeterminado en GRUB. Los demás kernels quedan de respaldo"
+    echo ""
+    confirm "${BLUE}¿Cambiar al kernel oficial de Debian?${NC}" || return 2
     apt_update
     # Con backports activo, se pide expresamente la versión de la estable
     target=("linux-image-$arch" "linux-headers-$arch")
@@ -1125,7 +1136,6 @@ debian_official_kernel() {
         || { kernel_txn_rollback; return 1; }
 
     echo -e "${BLUE}[2/3] Kernels de terceros...${NC}"
-    local fam
     for fam in liquorix xanmod; do
         if [ -n "$(kernel_versions "$fam")" ] && confirm "${BLUE}¿Quitar el kernel $fam?${NC}"; then
             remove_kernel_family "$fam"
@@ -1163,6 +1173,7 @@ debian_backports_kernel() {
     local arch codename version
     arch=$(dpkg --print-architecture)
     codename=$(debian_codename)
+    confirm "${BLUE}¿Instalar el kernel de ${codename}-backports y dejarlo como predeterminado en GRUB?${NC}" || return 2
     apt_update
     echo -e "${BLUE}[1/2] Instalando el kernel de ${codename}-backports...${NC}"
     kernel_txn_begin || return 1
@@ -1196,6 +1207,7 @@ install_liquorix_kernel() {
     echo -e "${NC}\n"
 
     check_custom_kernel_requirements || return 1
+    custom_kernel_confirm Liquorix xanmod XanMod || return 2
     local codename
     codename=$(debian_codename)
     debian_is_stable || codename=sid
@@ -1268,7 +1280,7 @@ check_custom_kernel_requirements() {
     fi
     return 0
 }
-#@parte apt: purge_kernel_pkgs
+#@parte apt: purge_kernel_pkgs custom_kernel_confirm
 
 # Elimina por completo un kernel de terceros (imágenes, headers y su repositorio)
 remove_kernel_family() {
@@ -1335,7 +1347,9 @@ install_xanmod_kernel() {
     package="linux-xanmod-x64v${level}"
     # shellcheck disable=SC1091
     codename=$(. /etc/os-release && echo "$VERSION_CODENAME")
-    echo -e "${BLUE}📋 CPU compatible con x86-64-v${level} → paquete ${package}${NC}\n"
+    echo -e "${BLUE}📋 CPU compatible con x86-64-v${level} → paquete ${package}${NC}"
+    custom_kernel_confirm XanMod liquorix Liquorix || return 2
+    echo ""
 
     echo -e "${BLUE}[1/4] Agregando repositorio XanMod...${NC}"
     command -v wget &> /dev/null || apt_install wget || return 1

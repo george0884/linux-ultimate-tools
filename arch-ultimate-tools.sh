@@ -51,7 +51,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.19.0"
+UT_VERSION="3.19.1"
 UT_VERSION_DATE="2026-12-09"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
@@ -2073,6 +2073,24 @@ running_kernel_pkg() {
     pacman -Qqo "/usr/lib/modules/$(uname -r)/vmlinuz" 2>/dev/null
 }
 
+# Resumen y confirmación antes de instalar un kernel: arch_kernel_confirm PAQUETE
+arch_kernel_confirm() {
+    local k="$1"
+    echo -e "\n${BLUE}📋 Se va a hacer:${NC}"
+    if pkg_installed "$k" | grep -qx -- "$k"; then
+        echo -e "  • $k ya está instalado: se reinstala con sus headers, a la última versión"
+    else
+        echo -e "  • Instalar $k y sus headers (para drivers como NVIDIA o VirtualBox)"
+    fi
+    echo -e "  • Agregarlo al menú de arranque. El kernel que usas ahora queda instalado de respaldo"
+    if secure_boot_enabled; then
+        echo -e "  • ${YELLOW}Secure Boot está activado y $k no viene firmado: solo arranca si firmas tus kernels${NC}"
+        echo -e "    ${YELLOW}(por ejemplo con sbctl). Si no, desactiva Secure Boot en la BIOS antes de reiniciar${NC}"
+    fi
+    echo ""
+    confirm "${BLUE}¿Instalar el kernel $k?${NC}"
+}
+
 arch_install_kernel() {
     local k="$1" had=() saved mark p
     if is_manjaro && command -v mhwd-kernel &> /dev/null; then
@@ -2080,6 +2098,7 @@ arch_install_kernel() {
         return
     fi
     mapfile -t had < <(pkg_installed "$k" "$k-headers")
+    arch_kernel_confirm "$k" || return 2
     saved=$(arch_grub_saved)
     echo -e "${BLUE}📦 Instalando $k y sus headers (para drivers como NVIDIA o VirtualBox)...${NC}"
     mark=$(log_mark)
@@ -2203,6 +2222,7 @@ manjaro_install_kernel() {
     read -r -p "📌 Kernel a instalar (0 = ninguno): " choice
     [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#list[@]} ] || return 0
     k=${list[$((choice - 1))]}
+    arch_kernel_confirm "$k" || return 2
     local saved mark
     saved=$(arch_grub_saved)
     mark=$(log_mark)
