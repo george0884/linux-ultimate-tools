@@ -51,6 +51,19 @@ linux-ultimate-tools
 Queda en el **menú de aplicaciones**, se actualiza con `sudo apt upgrade` y tiene ayuda con
 `man linux-ultimate-tools`. [Página del PPA en Launchpad](https://launchpad.net/~theonex/+archive/ubuntu/linux-ultimate-tools).
 
+**O con el repositorio apt de GitHub** (el mismo de Debian): no depende de Launchpad y tiene cada versión apenas
+sale. GitHub lo prueba en Ubuntu 22.04, 24.04 y 26.04 limpios antes de publicarlo. Usa uno u otro, no los dos:
+
+```bash
+sudo apt update && sudo apt install -y curl
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.gpg | sudo tee /etc/apt/keyrings/linux-ultimate-tools.gpg > /dev/null
+curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.sources | sudo tee /etc/apt/sources.list.d/linux-ultimate-tools.sources > /dev/null
+sudo apt update && sudo apt install linux-ultimate-tools
+```
+
+Si ya tenías el PPA y te cambias a este: `sudo add-apt-repository --remove ppa:theonex/linux-ultimate-tools`.
+
 **Sin instalar:**
 
 ```bash

@@ -75,6 +75,9 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 - **`subir-ppa.sh` con varias claves GPG**: si el correo de git no tiene clave, muestra las claves de la PC y se
   elige con un número (antes había que escribir `DEBEMAIL="..."`). La clave del repositorio apt de Debian no se
   ofrece (no es la de Launchpad): si queda una sola, la usa directo.
+- **Ubuntu sin depender de Launchpad**: el repositorio apt de GitHub (el de Debian) sirve también en Ubuntu, y ahora
+  GitHub lo prueba en Ubuntu 22.04, 24.04 y 26.04 limpios antes de publicarlo. El README lo explica como alternativa
+  al PPA: tiene cada versión apenas sale, sin esperar a que Launchpad la publique.
 
 ## [3.18.0] — 2026-12-09
 
