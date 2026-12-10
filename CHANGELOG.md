@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.19.0](#3190--2026-12-10) | 2026-12-10 | Claves de repositorios que no vencen sin aviso | 2 | | |
 | [3.18.1](#3181--2026-12-10) | 2026-12-10 | Ubuntu sin depender de Launchpad | 3 | | |
 | [3.18.0](#3180--2026-12-09) | 2026-12-09 | Rescate del arranque desde Live, apt para Debian y actualización de lo instalado por fuera | 20 | | |
 | [3.17.1](#3171--2026-12-09) | 2026-12-09 | Huellas fijadas de Mozilla, Brave y XanMod | 1 | | |
@@ -65,7 +66,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **215** | **59.153** | **3.784** |
+| **Total** | | | **217** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
@@ -73,6 +74,26 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 ## Sin publicar
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
+
+## [3.19.0] — 2026-12-10
+
+**Claves de repositorios que no vencen sin aviso.**
+
+2 cambios
+
+- **Las claves de los repositorios externos se renuevan solas** (Ubuntu y Debian): Spotify, Brave, Edge, Firefox de
+  Mozilla, XanMod y Liquorix. Con una clave vencida, `apt update` rechaza el repositorio y el programa deja de
+  actualizarse; la de Spotify, por ejemplo, vence el 14 de febrero de 2027. Al agregar uno de esos repositorios, el
+  script instala un temporizador de systemd (`linux-ultimate-tools-claves.timer`) que cada día baja la clave,
+  comprueba que tenga la huella fijada y, si cambió, la reemplaza: funciona aunque se actualice con Discover, el
+  Centro de software o `apt`, sin pasar por el script. La dirección y la huella las lee de `origenes.conf` en
+  GitHub, así una clave nueva llega sola en cuanto se fija ahí. La opción 1 lo corre también antes de `apt update`
+  y anota los repositorios agregados con versiones anteriores. Nunca instala una clave con otra huella, y se quita
+  solo cuando ya no queda ninguno de esos repositorios (o con `sudo linux-ultimate-tools-claves --quitar`).
+- **GitHub avisa antes de que venza una clave**: la revisión de cada lunes mira la fecha de vencimiento de cada
+  clave de `origenes.conf` y, si alguna vence en los próximos 90 días o ya venció, abre el issue «Orígenes
+  externos: claves por vencer» (aparte del de fallas). Dependabot no sirve para esto: solo vigila las acciones de
+  GitHub.
 
 ## [3.18.1] — 2026-12-10
 

@@ -53,7 +53,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.18.1"
+UT_VERSION="3.19.0"
 UT_VERSION_DATE="2026-12-09"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
@@ -634,7 +634,173 @@ repo_key_install() {
     run "No se pudo instalar la clave de $name" sudo install -m 0644 "$tmp/clave" "$dest"
     local rc=$?
     rm -rf "$tmp"
+    # Con la huella fijada, se renueva sola cada día (ver keys_renew_setup)
+    [ $rc -eq 0 ] && keys_renew_register "$id" "$dest" "$url" "$want"
     return $rc
+}
+# Renovación de las claves de los repositorios externos (Spotify, Brave, Edge, Mozilla, XanMod,
+# Liquorix), aunque se actualice con Discover, el Centro de software o apt sin pasar por el script:
+# un temporizador de systemd la corre cada día. Ver keys_renew_setup.
+KEYS_RENEW_BIN="/usr/local/sbin/linux-ultimate-tools-claves"
+KEYS_RENEW_LIST="/etc/linux-ultimate-tools/claves.list"
+KEYS_RENEW_UNIT="linux-ultimate-tools-claves"
+
+# Instala (o deja al día) el programa que renueva las claves y su temporizador diario.
+# Las direcciones y las huellas las lee de origenes.conf del repositorio, así una clave nueva
+# (Spotify cambia la suya cada tanto) llega sola en cuanto se fija ahí; si no responde, usa las
+# guardadas al agregar el repositorio. Solo instala una clave cuya huella esté fijada.
+keys_renew_setup() {
+    [ -d /run/systemd/system ] || return 0
+    local tmp
+    tmp=$(mktemp -d)
+    {
+        echo '#!/bin/bash'
+        echo '# Linux Ultimate Tools: renueva las claves de los repositorios externos que agregó el script.'
+        echo "# Lo corre cada día $KEYS_RENEW_UNIT.timer (y la opción Actualizar del script)."
+        echo '# Direcciones y huellas: las de origenes.conf del repositorio; si no responde, las guardadas'
+        echo "# en $KEYS_RENEW_LIST. Solo se instala una clave cuya huella esté fijada."
+        echo "# Para quitarlo: sudo $KEYS_RENEW_BIN --quitar"
+        echo "CONF_URL=\"$UT_RAW_URL/origenes.conf\""
+        echo "LISTA=\"$KEYS_RENEW_LIST\""
+        echo "UNIDAD=\"$KEYS_RENEW_UNIT\""
+        cat << 'EOF'
+set -u
+[ "$(id -u)" -eq 0 ] || { echo "Hay que correrlo con sudo" >&2; exit 1; }
+quitar() {
+    systemctl disable --now "$UNIDAD.timer" > /dev/null 2>&1
+    rm -f "/etc/systemd/system/$UNIDAD.timer" "/etc/systemd/system/$UNIDAD.service" "$LISTA" "$0"
+    rmdir "$(dirname "$LISTA")" 2> /dev/null
+    systemctl daemon-reload 2> /dev/null
+}
+if [ "${1:-}" = --quitar ]; then quitar; echo "✓ Renovación de claves quitada"; exit 0; fi
+[ -s "$LISTA" ] || exit 0
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export GNUPGHOME="$tmp/gpg"
+mkdir -m 700 "$GNUPGHOME"
+bajar() { wget -qO "$2" --timeout=20 --tries=2 "$1" 2> /dev/null || curl -fsSL --connect-timeout 20 -m 60 -o "$2" "$1" 2> /dev/null; }
+bajar "$CONF_URL" "$tmp/conf" || : > "$tmp/conf"
+campo() {
+    awk -v id="$1" -v k="$2" '/^\[/ { s = substr($0, 2, index($0, "]") - 2); next }
+        s == id && $1 == k && $2 == "=" { sub(/^[^=]*=[ \t]*/, ""); print; exit }' "$tmp/conf"
+}
+rc=0
+: > "$tmp/lista"
+while IFS=$'\t' read -r id dest url want; do
+    # Si el archivo de la clave ya no está, se quitó el repositorio: deja de renovarse
+    [ -n "$id" ] && [ -f "$dest" ] || continue
+    u=$(campo "$id" clave)
+    h=$(campo "$id" huella)
+    if [ -n "$u" ] && [ -n "$h" ]; then url=$u; want=$h; fi
+    printf '%s\t%s\t%s\t%s\n' "$id" "$dest" "$url" "$want" >> "$tmp/lista"
+    [ -n "$want" ] || continue
+    rm -f "$tmp/k" "$tmp/k.gpg"
+    if ! bajar "$url" "$tmp/k" || ! [ -s "$tmp/k" ]; then
+        echo "⚠ $id: no se pudo bajar la clave ($url); se prueba de nuevo mañana"; rc=1; continue
+    fi
+    got=$(gpg --batch --show-keys --with-colons "$tmp/k" 2> /dev/null \
+        | awk -F: '$1 == "pub" {p = 1; next} $1 == "fpr" && p {print $10; p = 0}')
+    if [ -z "$got" ]; then echo "⚠ $id: lo que se bajó de $url no es una clave"; rc=1; continue; fi
+    ok=true
+    for fp in $got; do [[ " $want " == *" $fp "* ]] || ok=false; done
+    if ! $ok; then
+        echo "⚠ $id: la clave bajada no tiene la huella fijada ($got): no se cambia"; rc=1; continue
+    fi
+    if [[ "$dest" != *.asc ]] && grep -q 'BEGIN PGP' "$tmp/k"; then
+        gpg --batch --yes --dearmor -o "$tmp/k.gpg" "$tmp/k" 2> /dev/null && mv -f "$tmp/k.gpg" "$tmp/k"
+    fi
+    if ! cmp -s "$tmp/k" "$dest"; then
+        install -m 0644 "$tmp/k" "$dest" && echo "✓ $id: clave renovada"
+    fi
+done < "$LISTA"
+# Sin repositorios que renovar, se quita solo
+if ! [ -s "$tmp/lista" ]; then quitar; exit 0; fi
+cmp -s "$tmp/lista" "$LISTA" || install -m 0644 "$tmp/lista" "$LISTA"
+exit $rc
+EOF
+    } > "$tmp/bin"
+    cat > "$tmp/service" << EOF
+[Unit]
+Description=Linux Ultimate Tools: renovar las claves de los repositorios externos
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=$KEYS_RENEW_BIN
+EOF
+    cat > "$tmp/timer" << EOF
+[Unit]
+Description=Linux Ultimate Tools: renovar cada día las claves de los repositorios externos
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=2h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+    local changed=false f dest
+    for f in bin service timer; do
+        case $f in
+            bin) dest=$KEYS_RENEW_BIN ;;
+            *) dest="/etc/systemd/system/$KEYS_RENEW_UNIT.$f" ;;
+        esac
+        cmp -s "$tmp/$f" "$dest" && continue
+        if [ $f = bin ]; then
+            sudo install -D -m 0755 "$tmp/$f" "$dest" 2>> "$LOG_FILE"
+        else
+            sudo install -D -m 0644 "$tmp/$f" "$dest" 2>> "$LOG_FILE"
+        fi
+        changed=true
+    done
+    rm -rf "$tmp"
+    $changed && sudo systemctl daemon-reload 2>> "$LOG_FILE"
+    systemctl is-enabled --quiet "$KEYS_RENEW_UNIT.timer" 2> /dev/null \
+        || sudo systemctl enable --now "$KEYS_RENEW_UNIT.timer" >> "$LOG_FILE" 2>&1
+    return 0
+}
+
+# Anota la clave de un repositorio de origenes.conf (con huella fijada) para renovarla sola
+keys_renew_register() {
+    local id="$1" dest="$2" url="$3" want="$4" tmp
+    [ -n "$want" ] && [ -d /run/systemd/system ] || return 0
+    tmp=$(mktemp)
+    { sudo cat "$KEYS_RENEW_LIST" 2> /dev/null | awk -F'\t' -v d="$dest" '$2 != d'
+      printf '%s\t%s\t%s\t%s\n' "$id" "$dest" "$url" "$want"; } > "$tmp"
+    if ! sudo cmp -s "$tmp" "$KEYS_RENEW_LIST"; then
+        sudo install -D -m 0644 "$tmp" "$KEYS_RENEW_LIST" 2>> "$LOG_FILE"
+    fi
+    rm -f "$tmp"
+    keys_renew_setup
+}
+
+# Opción Actualizar: anota las claves de los repositorios que el script agregó antes (de versiones
+# sin renovación), deja al día el programa que las renueva y lo corre antes de apt update
+keys_renew_now() {
+    local pair id dest url tab=$'\t'
+    for pair in "mozilla:/etc/apt/keyrings/packages.mozilla.org.asc" "brave:${BRAVE_KEYRING:-}" \
+        "edge:${EDGE_KEYRING:-}" "spotify:/etc/apt/trusted.gpg.d/spotify.gpg" \
+        "xanmod:${XANMOD_KEYRING:-}" "liquorix:${LIQUORIX_KEYRING:-}"; do
+        id=${pair%%:*} dest=${pair#*:}
+        [ -n "$dest" ] && [ -f "$dest" ] && [ -n "${ORIGEN[$id.huella]-}" ] || continue
+        url=$(origen "$id.clave" 2> /dev/null) || continue
+        sudo grep -qF "$tab$dest$tab" "$KEYS_RENEW_LIST" 2> /dev/null && continue
+        keys_renew_register "$id" "$dest" "$url" "${ORIGEN[$id.huella]}"
+    done
+    [ -f "$KEYS_RENEW_LIST" ] || return 0
+    keys_renew_setup
+    echo -e "  ${CYAN}Claves de los repositorios externos (Spotify, Brave, Edge...):${NC}"
+    local out
+    out=$(sudo "$KEYS_RENEW_BIN" 2>&1)
+    echo "$out" >> "$LOG_FILE"
+    if [ -n "$out" ]; then
+        sed 's/^/    /' <<< "$out"
+    else
+        echo -e "    ${GREEN}✓ al día${NC}"
+    fi
+    return 0
 }
 
 # Quita paquetes del registro de instalados
@@ -3696,6 +3862,8 @@ update_external_programs() {
     return 0
 }
 do_system_update() {
+    # Antes de apt update: una clave vencida de un repositorio externo hace fallar la actualización
+    keys_renew_now
     if is_kde_neon; then
         echo -e "${GREEN}[1-2/6] KDE neon: apt update y apt full-upgrade (como indica su documentación)...${NC}"
         neon_apt_upgrade || { apt_update_cleanup; return 1; }
@@ -3951,6 +4119,7 @@ system_update() {
     echo -e "${NC}"
 
     echo -e "\n${GREEN}📋 Se ejecutará:${NC}"
+    [ -f "$KEYS_RENEW_LIST" ] && echo -e "  • renovar las claves de los repositorios externos (Spotify, Brave, Edge...)"
     if is_kde_neon; then
         echo -e "  • sudo apt update"
         echo -e "  • sudo apt full-upgrade  ${CYAN}(lo que indica KDE neon; antes muestra qué se quita o vuelve atrás)${NC}"

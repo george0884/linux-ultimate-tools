@@ -86,7 +86,7 @@ apt-cache() { LC_ALL=C command apt-cache "$@"; }
 # Sin preguntas: ante un archivo de configuración modificado se conserva el del usuario
 APT_OPTS=(-y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 APT_LISTS_FRESH=false
-#@parte apt: apt_update apt_install apt_purge apt_install_recorded repo_key_install forget_installed record_installed install_origin installed_pkgs purge_and_record flavor_meta_pkgs pkg_sources app_leftovers datos_apt_red apt_update_failed apt_find_mirror apt_update_checked apt_update_cleanup
+#@parte apt: apt_update apt_install apt_purge apt_install_recorded repo_key_install datos_keys_renew keys_renew_setup keys_renew_register keys_renew_now forget_installed record_installed install_origin installed_pkgs purge_and_record flavor_meta_pkgs pkg_sources app_leftovers datos_apt_red apt_update_failed apt_find_mirror apt_update_checked apt_update_cleanup
 
 SYSCTL_FILE="/etc/sysctl.d/99-debian-ultimate-tools.conf"
 BBR_MODULES_FILE="/etc/modules-load.d/debian-ultimate-tools-bbr.conf"
@@ -1378,6 +1378,8 @@ do_system_update() {
         log_warning "apt usa el DVD/USB de instalación como fuente: se desactiva para poder actualizar"
         disable_cdrom_sources
     fi
+    # Antes de apt update: una clave vencida de un repositorio externo hace fallar la actualización
+    keys_renew_now
 
     echo -e "${GREEN}[1/6] Actualizando lista de paquetes...${NC}"
     apt_update_checked
@@ -1549,6 +1551,7 @@ system_update() {
     echo -e "${NC}"
 
     echo -e "\n${GREEN}📋 Se ejecutará:${NC}"
+    [ -f "$KEYS_RENEW_LIST" ] && echo -e "  • renovar las claves de los repositorios externos (Spotify, Brave, Edge...)"
     echo -e "  • sudo apt update"
     echo -e "  • sudo apt full-upgrade -y"
     echo -e "  • sudo apt autoremove --purge -y (también los kernels viejos)"

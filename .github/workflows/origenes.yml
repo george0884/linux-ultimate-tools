@@ -149,3 +149,36 @@ jobs:
           elif [ -n "$abierto" ]; then
             gh issue close "$abierto" --comment "La revisión de hoy pasó entera: todo volvió a funcionar. $EJECUCION"
           fi
+      - name: Issue de claves por vencer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EJECUCION: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # Aparte del de arriba: una clave que vence en los próximos 90 días todavía funciona, pero
+          # hay que cambiarla a tiempo (en origenes.conf). Las PCs la renuevan solas cada día.
+          titulo="Orígenes externos: claves por vencer"
+          abierto=$(gh issue list --state open --search "in:title \"$titulo\"" --json number,title \
+            --jq "map(select(.title == \"$titulo\")) | .[0].number // empty")
+          cat resumenes/*/resumen.md 2>/dev/null | grep '^- 🔑' | sort -u > vencen.md || true
+          if [ -s vencen.md ]; then
+            {
+              echo "Claves de repositorios externos vencidas o que vencen en los próximos 90 días:"
+              echo
+              cat vencen.md
+              echo
+              echo "Qué hacer: ver en la página oficial si ya hay una clave nueva (o la misma con la fecha"
+              echo "extendida). Si cambió la huella o la dirección, ponerlas en \`origenes.conf\` y publicar:"
+              echo "las PCs con el repositorio la toman solas en el día (temporizador \`linux-ultimate-tools-claves\`),"
+              echo "aunque no usen el script para actualizar. Si es la misma clave extendida, no hay que tocar nada."
+              echo
+              echo "Revisión: $EJECUCION"
+            } > vencen-cuerpo.md
+            if [ -n "$abierto" ]; then
+              gh issue comment "$abierto" --body-file vencen-cuerpo.md
+            else
+              gh issue create --title "$titulo" --body-file vencen-cuerpo.md
+            fi
+          elif [ -n "$abierto" ]; then
+            gh issue close "$abierto" --comment "Ninguna clave vence en los próximos 90 días. $EJECUCION"
+          fi

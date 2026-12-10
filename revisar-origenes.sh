@@ -4,6 +4,8 @@
 #
 #   - cada dirección responde
 #   - cada clave se baja, es una clave válida y su huella es la fijada (si hay una fijada)
+#   - cada clave no está vencida ni vence en los próximos 90 días: aviso aparte,
+#     para el issue «claves por vencer», así hay tiempo de cambiarla antes de que apt falle
 #   - cada repositorio apt está firmado por esa clave y tiene la suite, los componentes y
 #     las arquitecturas que usan los scripts
 #   - las páginas y APIs todavía tienen lo que los scripts buscan en ellas
@@ -54,7 +56,8 @@ trap 'rm -rf -- "$TMP"' EXIT
 export GNUPGHOME="$TMP/gnupg"
 mkdir -m 700 "$GNUPGHOME"
 
-ERRORES=() AVISOS=() BIEN=0
+ERRORES=() AVISOS=() VENCEN=() BIEN=0
+DIAS_VENCE=90
 bien()  { printf "  ${G}✓${N} %s\n" "$1"; BIEN=$((BIEN + 1)); }
 aviso() { printf "  ${Y}⚠${N} %s\n" "$1"; AVISOS+=("**$ID** — $1"); }
 error() { printf "  ${R}✗${N} %s\n" "$1"; ERRORES+=("**$ID** — $1"); }
@@ -118,6 +121,34 @@ falla_red() {
 }
 motivo() { sed -n '1{s/^curl: ([0-9]*) //;p}' "$TMP/curl.err" 2>/dev/null; }
 
+# Vencimiento de cada clave principal de un archivo: "huella fecha" (fecha en segundos; vacía si no
+# vence). Cuenta lo que vence primero entre la clave principal y la última subclave que firma.
+vencimientos() {
+    gpg --batch --show-keys --with-colons "$1" 2>/dev/null | awk -F: '
+        function fin() { if (fpr != "") { e = pe; if (se != "inf" && (e == "" || se < e)) e = se; print fpr, e } }
+        $1 == "pub" { fin(); fpr = ""; pe = $7; se = ($12 ~ /s/) ? ($7 == "" ? "inf" : $7) : ""; quiero = 1; next }
+        $1 == "fpr" && quiero { fpr = $10; quiero = 0; next }
+        $1 == "sub" && $2 != "r" && $12 ~ /s/ { if ($7 == "" || se == "inf") se = "inf"; else if (se == "" || $7 > se) se = $7 }
+        END { fin() }'
+}
+# Avisa si alguna clave del archivo venció o vence pronto
+revisar_vencimiento() {
+    local fp e dias fecha
+    while read -r fp e; do
+        [ -n "$e" ] || continue
+        dias=$(( (e - $(date +%s)) / 86400 ))
+        fecha=$(date -u -d "@$e" +%Y-%m-%d)
+        if [ "$dias" -lt 0 ]; then
+            error "la clave $fp venció el $fecha: apt rechaza el repositorio hasta que se cambie"
+            VENCEN+=("**$ID** — la clave \`$fp\` **venció** el $fecha")
+        elif [ "$dias" -le "$DIAS_VENCE" ]; then
+            aviso "la clave $fp vence el $fecha (en $dias días): ver si ya hay una nueva y fijarla en origenes.conf"
+            VENCEN+=("**$ID** — la clave \`$fp\` vence el **$fecha** (en $dias días)")
+        else
+            bien "la clave $fp vence el $fecha"
+        fi
+    done < <(vencimientos "$2")
+}
 # Huellas de las claves principales de un archivo de claves
 huellas() { gpg --batch --show-keys --with-colons "$1" 2>/dev/null | awk -F: '$1 == "pub" {p = 1; next} $1 == "fpr" && p {print $10; p = 0}'; }
 
@@ -177,6 +208,7 @@ revisar_apt() {
         done
         bien "clave con la huella fijada (${got//$'\n'/ })"
     fi
+    revisar_vencimiento "$clave" "$dir/clave"
     if grep -q 'BEGIN PGP' "$dir/clave"; then
         gpg --batch --yes --dearmor -o "$dir/clave.gpg" "$dir/clave" 2>/dev/null
     else
@@ -396,6 +428,10 @@ if [ -n "$RESUMEN" ]; then
         fi
         if [ ${#AVISOS[@]} -gt 0 ]; then
             echo; echo "#### ⚠ Avisos"; printf -- '- %s\n' "${AVISOS[@]}"
+        fi
+        # El workflow junta estas líneas (empiezan con "- 🔑") en el issue «claves por vencer»
+        if [ ${#VENCEN[@]} -gt 0 ]; then
+            echo; echo "#### 🔑 Claves por vencer"; printf -- '- 🔑 %s\n' "${VENCEN[@]}"
         fi
         echo
     } >> "$RESUMEN"
