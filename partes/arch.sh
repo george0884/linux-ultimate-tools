@@ -9,8 +9,9 @@
 # Script: Linux Ultimate Tools — edición Arch (arch-ultimate-tools.sh) — VERSIÓN BETA
 # Descripción: Limpia, optimiza y repara Arch Linux y derivadas (Manjaro, EndeavourOS...)
 #              desde un solo menú. Hermano de ubuntu-ultimate-tools.sh.
-# Versión: 0.1 BETA — probado con sistemas simulados; úsalo con cuidado y reporta errores
-# Autor: Old The One Deluxe (@george0884)
+# Versión: la de UT_VERSION, más abajo (también: arch-ultimate-tools.sh --version) — beta
+# Autor: Oldtheone — Old The One Deluxe (@george0884), Argentina 🇦🇷 🧉
+# Repositorio: https://github.com/george0884/linux-ultimate-tools
 # Licencia: GNU AGPL v3 o posterior (ver archivo LICENSE)
 # Créditos del software que instala o usa: ver CREDITOS.md
 # SPDX-License-Identifier: AGPL-3.0-or-later
@@ -55,7 +56,7 @@ SELECTED_OPTIONAL=()
 #@parte comun: datos_version
 #@parte origenes: datos_origenes
 #@parte comun: origen
-#@parte comun: log log_info log_success log_error log_warning log_title box_title
+#@parte comun: log log_info log_success ut_signature ut_in_argentina ut_special_day ut_goodbye criollo_on criollo_prefix criollo_tip mate_easter_egg log_error log_warning log_title box_title
 
 print_header() {
     clear
@@ -66,7 +67,11 @@ print_header() {
     version=$(os_release_value VERSION_ID)
     echo -e "${GREEN}🐧 Detectado: ${FLAVOR_NAME}${version:+ $version} · ${DESKTOP_NAME}${NC}"
     echo -e "${YELLOW}📁 Log activo: $LOG_FILE${NC}"
-    echo -e "${CYAN}🔖 Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE})${NC}\n"
+    echo -e "${CYAN}🔖 Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE})${NC}"
+    local special
+    special=$(ut_special_day)
+    [ -n "$special" ] && echo -e "${BOLD}${special}${NC}"
+    echo ""
 }
 
 # Modo automático (perfiles): sin pausas ni preguntas; las confirmaciones responden "no"
@@ -1702,6 +1707,7 @@ remove_installed_programs() {
 
 do_system_update() {
     echo -e "${GREEN}[1/5] Actualizando todo el sistema (pacman -Syu)...${NC}"
+    criollo_tip
     pacman_full_upgrade || return 1
 
     echo -e "${GREEN}[2/5] Paquetes huérfanos...${NC}"
@@ -4205,6 +4211,7 @@ main_menu() {
         echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
         echo -e "\n${YELLOW}ℹ Versión beta: los perfiles automáticos llegan en una próxima versión.${NC}"
         echo ""
+        ut_signature
         read -r -p "🔢 Opción (0-20): " option
 
         case $option in
@@ -4229,9 +4236,10 @@ main_menu() {
             8) ( MENU_SUBSHELL=1; desktop_theme_menu ) ;;
             16) ( MENU_SUBSHELL=1; peripherals_menu ) ;;
             0)
-                echo -e "\n${GREEN}✅ ¡Hasta luego!${NC}"
+                ut_goodbye
                 exit 0
                 ;;
+            mate|🧉) ( MENU_SUBSHELL=1; mate_easter_egg ) ;;
             *)
                 echo -e "${RED}❌ Opción inválida${NC}"
                 sleep 1
@@ -4300,7 +4308,8 @@ fi
 
 # La versión se puede ver siempre (también como root)
 case ${1:-} in
-    -v|--version) echo "Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE}) · $(basename "$0") (beta)"; exit 0 ;;
+    -v|--version) echo "Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE}) · $(basename "$0") (beta)"
+        echo "Hecho en Argentina 🇦🇷 por Oldtheone · https://github.com/george0884/linux-ultimate-tools"; exit 0 ;;
     # Prueba que se encuentren las ISOs de la opción de crear USB (sin bajarlas). La usa el control semanal
     --probar-descargas) usb_test_all; exit $? ;;
 esac

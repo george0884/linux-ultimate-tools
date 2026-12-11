@@ -7,10 +7,10 @@
 
 # ============================================================
 # Script: Linux Ultimate Tools — edición Ubuntu (ubuntu-ultimate-tools.sh)
-# Descripción: Transforma cualquier sabor de Ubuntu en un sistema minimalista
-#              con optimizaciones de rendimiento extremo
-# Versión: 7.0 - MENÚS UNIFORMES Y ESTÉTICA CUIDADA
-# Autor: Old The One Deluxe (@george0884)
+# Descripción: Limpia, optimiza y repara Ubuntu y sus derivadas desde un solo menú
+# Versión: la de UT_VERSION, más abajo (también: ubuntu-ultimate-tools.sh --version)
+# Autor: Oldtheone — Old The One Deluxe (@george0884), Argentina 🇦🇷 🧉
+# Repositorio: https://github.com/george0884/linux-ultimate-tools
 # Licencia: GNU AGPL v3 o posterior (ver archivo LICENSE)
 # Créditos del software que instala o usa: ver CREDITOS.md
 # SPDX-License-Identifier: AGPL-3.0-or-later
@@ -57,7 +57,7 @@ SELECTED_OPTIONAL=()
 #@parte comun: datos_version
 #@parte origenes: datos_origenes
 #@parte comun: origen
-#@parte comun: log log_info log_success log_error log_warning log_title box_title
+#@parte comun: log log_info log_success ut_signature ut_in_argentina ut_special_day ut_goodbye criollo_on criollo_prefix criollo_tip mate_easter_egg log_error log_warning log_title box_title
 
 print_header() {
     clear
@@ -68,7 +68,11 @@ print_header() {
     version=$(os_release_value VERSION_ID)
     echo -e "${GREEN}🐧 Detectado: ${FLAVOR_NAME}${version:+ $version} · ${DESKTOP_NAME}${NC}"
     echo -e "${YELLOW}📁 Log activo: $LOG_FILE${NC}"
-    echo -e "${CYAN}🔖 Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE})${NC}\n"
+    echo -e "${CYAN}🔖 Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE})${NC}"
+    local special
+    special=$(ut_special_day)
+    [ -n "$special" ] && echo -e "${BOLD}${special}${NC}"
+    echo ""
 }
 
 # Modo automático (perfiles): sin pausas ni preguntas; las confirmaciones responden "no"
@@ -1761,6 +1765,7 @@ do_system_update() {
         APT_LISTS_FRESH=true
 
         echo -e "${GREEN}[2/6] Actualizando paquetes del sistema...${NC}"
+        criollo_tip
         run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive \
             apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" full-upgrade || { apt_update_cleanup; return 1; }
     fi
@@ -5824,13 +5829,16 @@ main_menu() {
         done
         echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
         echo ""
+        ut_signature
         read -r -p "🔢 Opción (0-$total): " option
 
         if [[ "$option" =~ ^[0-9]+$ ]] && [ "$option" -ge 1 ] && [ "$option" -le "$total" ]; then
             ( MENU_SUBSHELL=1; main_menu_run "${MAIN_MENU_KEYS[$((option - 1))]}" )
         elif [ "$option" = 0 ]; then
-            echo -e "\n${GREEN}✅ ¡Hasta luego!${NC}"
+            ut_goodbye
             exit 0
+        elif [ "$option" = mate ] || [ "$option" = "🧉" ]; then
+            ( MENU_SUBSHELL=1; mate_easter_egg )
         else
             echo -e "${RED}❌ Opción inválida${NC}"
             sleep 1
@@ -5931,7 +5939,8 @@ while [ $# -gt 0 ]; do
         -y|--si) ASSUME_YES=true ;;
         -l|--perfiles) list_profiles; exit 0 ;;
         -h|--ayuda) usage; exit 0 ;;
-        -v|--version) echo "Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE}) · $(basename "$0")"; exit 0 ;;
+        -v|--version) echo "Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE}) · $(basename "$0")"
+        echo "Hecho en Argentina 🇦🇷 por Oldtheone · https://github.com/george0884/linux-ultimate-tools"; exit 0 ;;
         --entiendo) NOTICE_OK=true ;;
         --probar-descargas) usb_test_all; exit $? ;;
         *) echo -e "${RED}❌ Opción desconocida: $1${NC}\n"; usage; exit 1 ;;
