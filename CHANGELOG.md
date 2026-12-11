@@ -80,6 +80,9 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 - **Política de seguridad (`SECURITY.md`)**: cómo reportar en privado un problema de seguridad (pestaña
   *Security → Report a vulnerability*, sin publicarlo en un issue), qué cuenta como tal, qué versión recibe arreglos
   y qué pasa después. En el README, dentro de «Seguridad», el apartado «Reportar un problema de seguridad».
+- **Revisión de los scripts con permisos mínimos**: el workflow `revisar.yml` (ShellCheck y comprobación de los
+  scripts en cada PR) ahora declara que solo lee el repositorio, como los demás. Lo marcó CodeQL: sin eso, GitHub
+  le da al token los permisos por defecto, que pueden incluir escribir.
 
 ## [3.20.0] — 2026-12-11
 
