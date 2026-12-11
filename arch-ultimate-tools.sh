@@ -51,7 +51,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.19.1"
+UT_VERSION="3.20.0"
 UT_VERSION_DATE="2026-12-09"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
@@ -11913,15 +11913,64 @@ update_version_newer() {
     [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n1)" = "$1" ]
 }
 
+# Instalado como programa (UT_EMPAQUETADO): el script no se reemplaza solo, pero avisa si hay una
+# versión publicada más nueva y cómo actualizar según cómo se instaló: repositorio apt de GitHub,
+# PPA de Launchpad (que puede estar atrasado) o make install. Solo avisa: no cambia nada.
+# La versión publicada es la del último Release de GitHub (la misma que tiene el repositorio apt).
+update_notice_packaged() {
+    local latest how
+    command -v curl &> /dev/null || return 0
+    latest=$(curl -fsSL --connect-timeout 4 -m 10 "https://api.github.com/repos/$UT_REPO/releases/latest" 2>/dev/null \
+        | sed -n 's/^ *"tag_name": *"v\{0,1\}\([0-9][0-9.]*\)".*/\1/p' | head -n1)
+    [ -n "$latest" ] && update_version_newer "$latest" "$UT_VERSION" || return 0
+    how=make
+    if command -v dpkg-query &> /dev/null \
+        && dpkg-query -W -f='${Status}' linux-ultimate-tools 2>/dev/null | grep -q 'ok installed'; then
+        how=apt
+        if grep -rqs 'george0884.github.io/linux-ultimate-tools' /etc/apt/sources.list /etc/apt/sources.list.d/; then
+            how=github
+        elif grep -rqs 'theonex/linux-ultimate-tools' /etc/apt/sources.list /etc/apt/sources.list.d/; then
+            how=ppa
+            # Si el PPA ya la tiene (según el último apt update), alcanza con actualizar
+            local cand
+            cand=$(LC_ALL=C apt-cache policy linux-ultimate-tools 2>/dev/null | awk '/Candidate:/ {print $2}')
+            cand=${cand%%~*}
+            [ -n "$cand" ] && ! update_version_newer "$latest" "$cand" && how=apt
+        fi
+    fi
+    echo -e "${GREEN}${BOLD}⬆ Hay una versión nueva: ${latest}${NC} ${GREEN}(tienes ${UT_VERSION})${NC}"
+    case $how in
+        github|apt)
+            echo -e "  Para actualizar: ${CYAN}sudo apt update && sudo apt install --only-upgrade linux-ultimate-tools${NC}"
+            echo -e "  (o con Discover / el Centro de software)" ;;
+        ppa)
+            echo -e "${YELLOW}  Lo instalaste con el PPA de Launchpad, que está atrasado: todavía no publicó la ${latest}.${NC}"
+            echo -e "  El repositorio apt de GitHub tiene siempre la última. Para pasarte (quita el PPA y agrega el de GitHub):"
+            echo -e "  ${CYAN}sudo add-apt-repository -y --remove ppa:theonex/linux-ultimate-tools${NC}"
+            echo -e "  ${CYAN}sudo install -d -m 0755 /etc/apt/keyrings${NC}"
+            echo -e "  ${CYAN}curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.gpg | sudo tee /etc/apt/keyrings/linux-ultimate-tools.gpg > /dev/null${NC}"
+            echo -e "  ${CYAN}curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.sources | sudo tee /etc/apt/sources.list.d/linux-ultimate-tools.sources > /dev/null${NC}"
+            echo -e "  ${CYAN}sudo apt update && sudo apt install linux-ultimate-tools${NC}" ;;
+        make)
+            echo -e "  Lo instalaste con ${BOLD}make install${NC}: en la carpeta donde hiciste git clone, corre"
+            echo -e "  ${CYAN}git pull && sudo make install${NC}" ;;
+    esac
+    echo ""
+}
+
 # Al iniciar: busca en el repositorio si hay una versión nueva del script y ofrece actualizarlo.
-# Sin internet o si GitHub no responde, sigue sin decir nada. Se salta con UT_SIN_ACTUALIZAR=1
-# y cuando está instalado como paquete (UT_EMPAQUETADO, lo pone el comando linux-ultimate-tools).
+# Sin internet o si GitHub no responde, sigue sin decir nada. Se salta con UT_SIN_ACTUALIZAR=1.
+# Instalado como paquete o con make install (UT_EMPAQUETADO, lo pone el comando linux-ultimate-tools),
+# no se reemplaza: solo avisa cómo actualizar (update_notice_packaged).
 # Lo bajado se comprueba con las sumas SHA-256 publicadas (SHA256SUMS) y con bash -n antes de reemplazar.
 update_check() {
     local name self here tmp remote answer want sum line
     [ "${UT_SIN_ACTUALIZAR:-0}" = 1 ] && return 0
-    # Instalado como paquete (apt) o con make install: se actualiza por ahí, no solo
-    [ -n "${UT_EMPAQUETADO:-}" ] && return 0
+    # Instalado como paquete (apt) o con make install: se actualiza por ahí, no solo; solo se avisa
+    if [ -n "${UT_EMPAQUETADO:-}" ]; then
+        update_notice_packaged
+        return 0
+    fi
     command -v curl &> /dev/null || return 0
     name="$SCRIPT_FAMILY-ultimate-tools.sh"
     self=$(readlink -f "$0")

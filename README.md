@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.19.1-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.20.0-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -212,11 +212,11 @@ Todas abren el mismo programa y **comparten lo hecho**: un cambio hecho con una 
 
 | Cómo se abre | Necesita | Se actualiza | Conviene para |
 |---|---|---|---|
-| `linux-ultimate-tools` o el menú de aplicaciones (PPA o repositorio de Debian) | `apt install` | Con `apt upgrade` | Uso habitual |
+| `linux-ultimate-tools` o el menú de aplicaciones (repositorio apt de GitHub o PPA) | `apt install` | Con `apt upgrade` (avisa al abrirse si hay una nueva) | Uso habitual |
 | `bash <distro>-ultimate-tools.sh` | Nada | Solo, desde GitHub (pregunta al abrirse) | Probarlo, usarlo una vez, llevarlo en un USB |
 | `./<distro>-ultimate-tools.sh` | `chmod +x *-ultimate-tools.sh` una vez | Solo, desde GitHub | Lo mismo, más corto de escribir |
 | `sh <distro>-ultimate-tools.sh` | Nada | Solo, desde GitHub | Funciona igual: se vuelve a abrir con `bash` |
-| `linux-ultimate-tools` tras `sudo make install` | El repositorio | `git pull && sudo make install` | Distribuciones sin paquete |
+| `linux-ultimate-tools` tras `sudo make install` | El repositorio | `git pull && sudo make install` (avisa al abrirse si hay una nueva) | Distribuciones sin paquete |
 
 Las opciones de terminal son las mismas en todas: `--version`, `--help`, `--perfiles`, `--perfil gaming`...
 
@@ -225,9 +225,17 @@ Las opciones de terminal son las mismas en todas: `--version`, `--help`, `--perf
   [`SHA256SUMS`](SHA256SUMS), guarda el anterior en `~/.local/share/<script>/respaldos` y se vuelve a abrir ya
   actualizado. Sin internet no dice nada y sigue normal. En una copia hecha con `git clone` ofrece `git pull` (solo
   si no tienes cambios propios en ella). Para no buscar: `UT_SIN_ACTUALIZAR=1 bash <distro>-ultimate-tools.sh`.
-- **Paquete (PPA, repositorio de Debian o `make install`):** no se actualiza solo desde GitHub, para no pisar los archivos del gestor
-  de paquetes; lo actualiza `apt` o `pacman`. Puede ir unas horas detrás de GitHub: la versión abierta se ve arriba
-  en el menú y con `--version`. Cómo se arman y publican los paquetes: [`empaquetado/LEEME.md`](empaquetado/LEEME.md).
+- **Instalado como programa (repositorio apt de GitHub, PPA o `make install`):** no se reemplaza solo, para no pisar
+  los archivos del sistema: lo actualiza `apt`, o `git pull && sudo make install`. Pero **al abrirse avisa si hay una
+  versión publicada más nueva** y dice cómo actualizar según cómo lo instalaste:
+  - **Repositorio apt de GitHub:** `sudo apt update && sudo apt install --only-upgrade linux-ultimate-tools` (o
+    Discover / el Centro de software).
+  - **PPA:** si el PPA ya la tiene, lo mismo. Si está atrasado (Launchpad todavía no la publicó), lo dice y muestra
+    los comandos para pasarte al repositorio de GitHub, que tiene siempre la última.
+  - **`make install`:** `git pull && sudo make install` en la carpeta de `git clone`.
+
+  Solo avisa, no cambia nada; sin internet no dice nada. La versión abierta se ve arriba en el menú y con
+  `--version`. Cómo se arman y publican los paquetes: [`empaquetado/LEEME.md`](empaquetado/LEEME.md).
 
 ---
 
@@ -1295,7 +1303,7 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
 
 ## 🔖 Versiones
 
-Versión actual: **3.19.1** (2026-12-10). Todos los cambios, contados por versión, están en
+Versión actual: **3.20.0** (2026-12-11). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 
