@@ -6,8 +6,9 @@
 # Script: Linux Ultimate Tools — edición Debian (debian-ultimate-tools.sh) — VERSIÓN BETA
 # Descripción: Limpia, optimiza y repara Debian (y derivadas como MX Linux o LMDE)
 #              desde un solo menú. Hermano de ubuntu-ultimate-tools.sh.
-# Versión: 0.1 BETA — probado con sistemas simulados; úsalo con cuidado y reporta errores
-# Autor: Old The One Deluxe (@george0884)
+# Versión: la de UT_VERSION, más abajo (también: debian-ultimate-tools.sh --version) — beta
+# Autor: Oldtheone — Old The One Deluxe (@george0884), Argentina 🇦🇷 🧉
+# Repositorio: https://github.com/george0884/linux-ultimate-tools
 # Licencia: GNU AGPL v3 o posterior (ver archivo LICENSE)
 # Créditos del software que instala o usa: ver CREDITOS.md
 # SPDX-License-Identifier: AGPL-3.0-or-later
@@ -53,8 +54,8 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.20.0"
-UT_VERSION_DATE="2026-12-09"
+UT_VERSION="3.21.0"
+UT_VERSION_DATE="2026-12-11"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
 declare -A ORIGEN=(
@@ -182,7 +183,110 @@ log() {
 }
 
 log_info() { log "${BLUE}ℹ $1${NC}"; }
-log_success() { log "${GREEN}✓ $1${NC}"; }
+log_success() { log "${GREEN}✓ $(criollo_prefix)$1${NC}"; }
+
+# Firma del creador: al pie del menú principal y en --version
+ut_signature() { echo -e "  \033[2m🧉 Hecho en Argentina por Oldtheone · github.com/george0884\033[0m"; }
+
+# ¿La PC está en la zona horaria de Argentina? (para las fechas patrias que solo se ven ahí)
+ut_in_argentina() {
+    [[ "${TZ:-}" == *America/Argentina/* ]] && return 0
+    [[ "$(readlink -f /etc/localtime 2>/dev/null)" == */America/Argentina/* ]] && return 0
+    grep -qs '^America/Argentina/' /etc/timezone
+}
+
+# Fecha especial de hoy, para la cabecera (vacío si no hay ninguna). El 9 de julio, el 2 de abril, el
+# Día del Mate y el del Programador los ve todo el mundo; las demás fechas patrias, solo en Argentina.
+# Las de memoria (24 de marzo, 2 de abril) van sin "feliz" ni humor.
+ut_special_day() {
+    local today
+    today=$(date +%m-%d)
+    case $today in
+        07-09) echo "🇦🇷 ¡Feliz 9 de Julio, Día de la Independencia Argentina!"; return ;;
+        04-02) echo "🇦🇷 2 de Abril: homenaje a los veteranos y caídos en Malvinas · Las Malvinas son argentinas"; return ;;
+        11-30) echo "🧉 ¡Feliz Día Nacional del Mate! Guarda que no se hierva el agua"; return ;;
+    esac
+    [ "$(date +%-j)" = 256 ] && { echo "💻 ¡Feliz Día del Programador!"; return; }
+    ut_in_argentina || return 0
+    case $today in
+        05-25) echo "🇦🇷 ¡Feliz 25 de Mayo!" ;;
+        06-17) echo "🇦🇷 Homenaje al Gral. Martín Miguel de Güemes" ;;
+        06-20) echo "🇦🇷 Día de la Bandera · Homenaje al Gral. Manuel Belgrano" ;;
+        08-17) echo "🇦🇷 Homenaje al Gral. José de San Martín" ;;
+        11-20) echo "🇦🇷 Día de la Soberanía Nacional" ;;
+        03-24) echo "🇦🇷 24 de Marzo: Día Nacional de la Memoria por la Verdad y la Justicia" ;;
+    esac
+}
+
+# Despedida al salir con 0
+ut_goodbye() {
+    echo -e "\n${GREEN}✅ ¡Gracias por usar Linux Ultimate Tools!${NC} 🧉"
+    echo -e "  \033[2mHecho en Argentina por Oldtheone · ¿Te sirvió? Dale una ⭐ en github.com/george0884/linux-ultimate-tools\033[0m"
+}
+
+# Tono criollo: se prende y se apaga escribiendo "mate" en el menú principal (queda guardado).
+# Solo cambia los mensajes de ánimo: nunca las advertencias ni las preguntas. Apagado en modo automático.
+criollo_on() { ! ${AUTO_MODE:-false} && [ -f "$STATE_DIR/tono-criollo" ]; }
+
+# Con el tono criollo, a veces un "¡Quedó joya!" delante de un mensaje de éxito
+criollo_prefix() {
+    criollo_on || return 0
+    [ $((RANDOM % 3)) -eq 0 ] || return 0
+    local f=("¡Quedó joya! " "¡Listo el pollo! " "¡Joya, che! " "¡De diez! ")
+    echo -n "${f[RANDOM % ${#f[@]}]}"
+}
+
+# Con el tono criollo, una frase para las tareas largas
+criollo_tip() {
+    criollo_on || return 0
+    local f=("🧉 Mientras tanto, cebate un mate." "🧉 Esto tarda: buen momento para unos mates."
+        "🧉 Andá poniendo la pava (guarda que no se hierva el agua).")
+    echo -e "  ${CYAN}${f[RANDOM % ${#f[@]}]}${NC}"
+}
+
+# Opción escondida: "mate" (o 🧉) en el menú principal. Ceba un mate y prende o apaga el tono criollo.
+mate_easter_egg() {
+    local t i bar hot=false file="$STATE_DIR/tono-criollo"
+    local frases=("¡Guarda que no se hierva el agua!" "Listo el pollo, pelada la gallina" "Pasame la yerba, che"
+        "El que cebó, que no se queje" "A 80° y sin palito, como debe ser")
+    [ $((RANDOM % 6)) -eq 0 ] && hot=true
+    clear
+    echo -e "${GREEN}"
+    echo "        ( ("
+    echo "         ) )"
+    echo "      .______."
+    echo "      |      |]    Calentando el agua..."
+    echo "      \\      /"
+    echo "       \`----´"
+    echo -e "${NC}"
+    for ((t = 20; t <= 100; t += 5)); do
+        $hot || [ $t -le 80 ] || break
+        bar=""
+        for ((i = 20; i < 100; i += 6)); do
+            if [ $i -lt $t ]; then bar+="█"; else bar+="░"; fi
+        done
+        printf "\r      [%s] %3d°" "$bar" "$t"
+        sleep 0.08
+    done
+    echo ""
+    if $hot; then
+        echo -e "\n  ${RED}💨 ¡Uh, se hirvió el agua! Se te lavó el mate.${NC}"
+        echo -e "  Tirá la yerba y empezá de nuevo 🧉"
+    else
+        echo -e "\n  ${GREEN}🧉 ${frases[RANDOM % ${#frases[@]}]}${NC}"
+        echo -e "  El mate está servido."
+    fi
+    mkdir -p "$STATE_DIR"
+    if [ -f "$file" ]; then
+        rm -f "$file"
+        echo -e "\n  Tono criollo: ${BOLD}APAGADO${NC}  (escribe \"mate\" de nuevo para prenderlo)"
+    else
+        touch "$file"
+        echo -e "\n  Tono criollo: ${BOLD}ACTIVADO${NC}  (escribe \"mate\" de nuevo para apagarlo)"
+    fi
+    echo ""
+    pause
+}
 log_error() { log "${RED}✗ $1${NC}"; }
 log_warning() { log "${YELLOW}⚠ $1${NC}"; }
 log_title() { log "\n${PURPLE}${BOLD}► $1${NC}\n"; }
@@ -218,7 +322,11 @@ print_header() {
     version=$(os_release_value VERSION_ID)
     echo -e "${GREEN}🐧 Detectado: ${FLAVOR_NAME}${version:+ $version} · ${DESKTOP_NAME}${NC}"
     echo -e "${YELLOW}📁 Log activo: $LOG_FILE${NC}"
-    echo -e "${CYAN}🔖 Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE})${NC}\n"
+    echo -e "${CYAN}🔖 Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE})${NC}"
+    local special
+    special=$(ut_special_day)
+    [ -n "$special" ] && echo -e "${BOLD}${special}${NC}"
+    echo ""
 }
 
 # Modo automático (perfiles): sin pausas ni preguntas; las confirmaciones responden "no"
@@ -3583,6 +3691,7 @@ do_system_update() {
     APT_LISTS_FRESH=true
 
     echo -e "${GREEN}[2/6] Actualizando paquetes del sistema...${NC}"
+    criollo_tip
     if ! run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive \
         apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" full-upgrade; then
         # Una instalación cortada a la mitad deja dpkg a medias: se intenta terminarla
@@ -13295,6 +13404,7 @@ main_menu() {
         echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
         echo -e "\n${YELLOW}ℹ Versión beta: los perfiles automáticos llegan en una próxima versión.${NC}"
         echo ""
+        ut_signature
         read -r -p "🔢 Opción (0-20): " option
 
         case $option in
@@ -13319,9 +13429,10 @@ main_menu() {
             8) ( MENU_SUBSHELL=1; desktop_theme_menu ) ;;
             16) ( MENU_SUBSHELL=1; peripherals_menu ) ;;
             0)
-                echo -e "\n${GREEN}✅ ¡Hasta luego!${NC}"
+                ut_goodbye
                 exit 0
                 ;;
+            mate|🧉) ( MENU_SUBSHELL=1; mate_easter_egg ) ;;
             *)
                 echo -e "${RED}❌ Opción inválida${NC}"
                 sleep 1
@@ -13699,7 +13810,8 @@ fi
 
 # La versión se puede ver siempre (también como root)
 case ${1:-} in
-    -v|--version) echo "Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE}) · $(basename "$0") (beta)"; exit 0 ;;
+    -v|--version) echo "Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE}) · $(basename "$0") (beta)"
+        echo "Hecho en Argentina 🇦🇷 por Oldtheone · https://github.com/george0884/linux-ultimate-tools"; exit 0 ;;
     # Prueba que se encuentren las ISOs de la opción de crear USB (sin bajarlas). La usa el control semanal
     --probar-descargas) usb_test_all; exit $? ;;
 esac

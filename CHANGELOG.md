@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.21.0](#3210--2026-12-11) | 2026-12-11 | Hecho en Argentina: firma, fechas patrias y mate escondido | 6 | | |
 | [3.20.0](#3200--2026-12-11) | 2026-12-11 | Aviso de versión nueva también instalado como programa | 1 | | |
 | [3.19.1](#3191--2026-12-10) | 2026-12-10 | Los kernels se instalan solo después de confirmar | 1 | | |
 | [3.19.0](#3190--2026-12-10) | 2026-12-10 | Claves de repositorios que no vencen sin aviso | 2 | | |
@@ -68,7 +69,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **219** | **59.153** | **3.784** |
+| **Total** | | | **225** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
@@ -77,6 +78,28 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
 
+## [3.21.0] — 2026-12-11
+
+**Hecho en Argentina: firma del creador, fechas patrias y un mate escondido.**
+
+6 cambios
+
+- **Firma del creador en el script**: al pie del menú principal («🧉 Hecho en Argentina por Oldtheone»), en
+  `--version`, en la despedida al salir con 0 y en la cabecera de cada script (autor, repositorio y licencia; la
+  cabecera vieja decía «Versión 7.0» y «0.1 BETA», que ya no correspondían). La página de manual tiene su sección
+  **AUTOR**.
+- **Fechas especiales en la cabecera**: el **9 de Julio** (Día de la Independencia), el **2 de Abril** (veteranos
+  y caídos en Malvinas), el **30 de noviembre** (Día Nacional del Mate) y el **Día del Programador** (día 256 del
+  año) los ve todo el mundo. Las demás fechas patrias (25 de Mayo, Güemes, Día de la Bandera, San Martín, Día de la
+  Soberanía) y el 24 de Marzo (Memoria, Verdad y Justicia), solo con la PC en hora de Argentina. Las fechas de
+  memoria van sin «feliz» ni humor.
+- **El mate escondido**: escribiendo `mate` (o 🧉) en el menú principal, el script calienta el agua y ceba un mate,
+  con una frase al azar («¡Guarda que no se hierva el agua!»). A veces el agua se pasa de 80° y el mate se lava.
+  También prende o apaga el **tono criollo**: algunos mensajes de éxito suman un «¡Quedó joya!» y las
+  actualizaciones largas un «🧉 Mientras tanto, cebate un mate». Nunca cambia las advertencias ni las preguntas, y
+  en el modo automático de los perfiles queda apagado.
+- **`--version` mostraba una fecha vieja**: de la 3.18.1 a la 3.20.0 decía 2026-12-09. Ahora `bash armar.sh`
+  comprueba que la fecha de la versión sea la de su entrada en el CHANGELOG.
 - **Política de seguridad (`SECURITY.md`)**: cómo reportar en privado un problema de seguridad (pestaña
   *Security → Report a vulnerability*, sin publicarlo en un issue), qué cuenta como tal, qué versión recibe arreglos
   y qué pasa después. En el README, dentro de «Seguridad», el apartado «Reportar un problema de seguridad».

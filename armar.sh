@@ -114,7 +114,14 @@ if ! grep -q "^## \[$version\]" CHANGELOG.md 2>/dev/null; then
     echo "✗ La versión $version no tiene su entrada en CHANGELOG.md (\"## [$version] — fecha\")" >&2
     exit 1
 fi
-echo "✓ Versión $version (con su entrada en CHANGELOG.md)"
+# Y la fecha (UT_VERSION_DATE, la que muestra --version) tiene que ser la de esa entrada
+fecha=$(sed -n 's/^UT_VERSION_DATE="\(.*\)"$/\1/p' partes/comun.sh)
+fecha_log=$(sed -n "s/^## \[$version\] — \([0-9-]*\).*/\1/p" CHANGELOG.md | head -n1)
+if [ "$fecha" != "$fecha_log" ]; then
+    echo "✗ UT_VERSION_DATE ($fecha) no es la fecha de $version en CHANGELOG.md ($fecha_log): cámbiala en partes/comun.sh" >&2
+    exit 1
+fi
+echo "✓ Versión $version del $fecha (con su entrada en CHANGELOG.md)"
 for d in "${DISTROS[@]}"; do
     destino="$d-ultimate-tools.sh"
     tmp=$(mktemp)
