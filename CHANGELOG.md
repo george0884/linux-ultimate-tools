@@ -77,6 +77,10 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
 
+- **Política de seguridad (`SECURITY.md`)**: cómo reportar en privado un problema de seguridad (pestaña
+  *Security → Report a vulnerability*, sin publicarlo en un issue), qué cuenta como tal, qué versión recibe arreglos
+  y qué pasa después. En el README, dentro de «Seguridad», el apartado «Reportar un problema de seguridad».
+
 ## [3.20.0] — 2026-12-11
 
 **Aviso de versión nueva también instalado como programa.**

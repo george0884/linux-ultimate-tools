@@ -1178,6 +1178,18 @@ Si algo no te convence, la opción 12 deshace optimizaciones y quita programas, 
   `registros/ubuntu-ultimate-tools.log`, `registros/debian-ultimate-tools.log` o `registros/arch-ultimate-tools.log`
   (si esa carpeta no se puede escribir, en `~/.local/share/<script>/registros`).
 
+### Reportar un problema de seguridad
+
+Si encuentras un fallo de seguridad (el script haciendo con `sudo` algo que no debería, una comprobación de
+descargas o de claves que se pueda saltar, un secreto expuesto en GitHub Actions...), **no lo publiques en un
+issue**: repórtalo en privado desde la pestaña
+**[Security → Report a vulnerability](https://github.com/george0884/linux-ultimate-tools/security)**. Solo lo ven
+quien reporta y el mantenedor, y se arregla en una versión nueva antes de hacerlo público. Qué contar, qué cuenta
+como problema de seguridad y qué versión recibe arreglos: [SECURITY.md](SECURITY.md).
+
+Un error común (una opción que falla o no funciona en tu sistema) va en un
+[issue](https://github.com/george0884/linux-ultimate-tools/issues) normal.
+
 ---
 
 ## 📸 Capturas
