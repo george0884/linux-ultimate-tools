@@ -2,6 +2,11 @@
 # Linux Ultimate Tools instalado como paquete (apt) o con make install: abre el script de este sistema.
 # Los tres scripts están en /usr/share/linux-ultimate-tools; se actualizan con el gestor de paquetes.
 DIR="${UT_DIR:-/usr/share/linux-ultimate-tools}"
+# Abierto desde el menú de aplicaciones: la ventana se cierra al salir, así que la despedida espera un poco
+if [ "${1:-}" = --desde-menu ]; then
+    shift
+    export UT_DESDE_MENU=1
+fi
 
 valor() { sed -n "s/^$1=//p" /etc/os-release 2>/dev/null | head -n1 | tr -d '"'; }
 ids=" $(valor ID) $(valor ID_LIKE) "

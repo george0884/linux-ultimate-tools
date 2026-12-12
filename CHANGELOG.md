@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.23.1](#3231--2026-12-12) | 2026-12-12 | La despedida se ve al abrirlo desde el menú de aplicaciones | 1 | | |
 | [3.23.0](#3230--2026-12-12) | 2026-12-12 | Paquete de Arch: .pkg.tar.zst y PKGBUILD en cada versión | 1 | | |
 | [3.22.0](#3220--2026-12-12) | 2026-12-12 | Despedida distinta cada vez e «Ir al repositorio» en el menú | 3 | | |
 | [3.21.0](#3210--2026-12-11) | 2026-12-11 | Hecho en Argentina: firma, fechas patrias y mate escondido | 6 | | |
@@ -71,7 +72,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **229** | **59.153** | **3.784** |
+| **Total** | | | **230** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
@@ -79,6 +80,17 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 ## Sin publicar
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
+
+## [3.23.1] — 2026-12-12
+
+**La despedida se ve al abrirlo desde el menú de aplicaciones.**
+
+1 cambio
+
+- **Abierto desde el menú de aplicaciones, la ventana ya no se cierra de golpe al salir con 0**: la despedida queda
+  a la vista unos segundos («La ventana se cierra sola en unos segundos») y Enter la cierra antes. En la terminal
+  sigue saliendo directo, como siempre. El acceso del menú ahora abre `linux-ultimate-tools --desde-menu`; llega
+  con la actualización del paquete (apt, PPA, Arch o `make install`).
 
 ## [3.23.0] — 2026-12-12
 
