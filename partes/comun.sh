@@ -4,7 +4,7 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.23.0"
+UT_VERSION="3.23.1"
 UT_VERSION_DATE="2026-12-12"
 #@@ origen
 
@@ -89,6 +89,12 @@ ut_goodbye() {
     )
     echo -e "\n${GREEN}✅ ${phrases[RANDOM % ${#phrases[@]}]}${NC} 🧉"
     echo -e "  \033[2m¿Te sirvió? Dale una ⭐ en github.com/george0884/linux-ultimate-tools\033[0m"
+    # Abierto desde el menú de aplicaciones, la ventana se cierra al salir: se espera para que se lea
+    if [ "${UT_DESDE_MENU:-}" = 1 ] && [ -t 0 ]; then
+        echo ""
+        read -r -t 8 -p "  La ventana se cierra sola en unos segundos (Enter para cerrarla ya)" || true
+        echo ""
+    fi
 }
 #@@ open_repo
 
