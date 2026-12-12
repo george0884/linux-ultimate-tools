@@ -1,0 +1,25 @@
+# Linux Ultimate Tools como paquete de Arch (y Manjaro, EndeavourOS, CachyOS, Garuda...).
+#
+# Este es el molde: «Publicar versión» le pone la versión y la suma SHA-256 del código y lo sube a cada Release,
+# junto con el paquete ya armado (.pkg.tar.zst). Para instalar, baja el de la Release, no este:
+#
+#   curl -LO https://github.com/george0884/linux-ultimate-tools/releases/latest/download/PKGBUILD
+#   makepkg -si
+#
+# Se quita con  sudo pacman -R linux-ultimate-tools
+pkgname=linux-ultimate-tools
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="Personaliza y mantiene Arch, Ubuntu, Debian y derivadas desde un menú en la terminal"
+arch=('any')
+url="https://github.com/george0884/linux-ultimate-tools"
+license=('AGPL-3.0-or-later')
+depends=('bash' 'sudo' 'curl' 'ca-certificates')
+optdepends=('dialog: menús con casillas' 'wget: descargas' 'pciutils: detectar la tarjeta de video')
+source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
+sha256sums=('@SHA256@')
+
+package() {
+    cd "$pkgname-$pkgver"
+    make install PREFIX=/usr DESTDIR="$pkgdir"
+}

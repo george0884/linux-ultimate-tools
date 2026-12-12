@@ -1,8 +1,9 @@
 # Paquetes de Linux Ultimate Tools
 
 Cómo se publica Linux Ultimate Tools como paquete: en un **PPA de Launchpad** (Ubuntu y derivadas) y en un
-**repositorio apt en GitHub Pages** (Debian y derivadas). En Arch y las demás se usa el script, o `sudo make install`
-para tenerlo como programa (el AUR no acepta cuentas nuevas por el spam). Quien solo usa el programa no necesita nada de esto.
+**repositorio apt en GitHub Pages** (Debian y derivadas). En Arch, un **paquete de pacman** (`.pkg.tar.zst`) y su
+**PKGBUILD** en cada Release (el AUR no acepta cuentas nuevas por el spam). En las demás se usa el script, o
+`sudo make install` para tenerlo como programa. Quien solo usa el programa no necesita nada de esto.
 
 | Archivo | Para qué |
 |---|---|
@@ -12,6 +13,7 @@ para tenerlo como programa (el AUR no acepta cuentas nuevas por el spam). Quien 
 | `../Makefile` | `make install` copia todo a su lugar (lo usa el .deb; en Arch y otras, a mano) |
 | `../debian/` | El paquete .deb |
 | `subir-ppa.sh` | Arma, firma y sube al PPA |
+| `arch/PKGBUILD` | El molde del paquete de Arch: «Publicar versión» le pone la versión y la suma y lo sube al Release |
 | `armar-repo-debian.sh` | Arma el repositorio apt de Debian (lo usa GitHub para publicarlo en Pages) |
 | `../.github/workflows/publicar-version.yml` | Al cerrar una versión: etiqueta, Release y repositorio de Debian |
 
@@ -102,6 +104,9 @@ Los cambios se juntan en `main` sin cambiar la versión, en la sección **«Sin 
 2. Después del merge, **un botón**: *Actions → Publicar versión → Run workflow*
    ([`publicar-version.yml`](../.github/workflows/publicar-version.yml)). Hace solo:
    - la **etiqueta** `vX.Y.Z` y el **Release** de GitHub, con las notas del CHANGELOG y los tres scripts;
+   - el **paquete de Arch**: arma el código de la versión (`linux-ultimate-tools-X.Y.Z.tar.gz`), completa el
+     `PKGBUILD` con su suma SHA-256, arma el `.pkg.tar.zst` con `makepkg` en un Arch limpio (Docker), lo instala en
+     otro Arch limpio para probarlo y sube los tres al Release;
    - el **repositorio de Debian** (corre «Repositorio apt para Debian»).
 3. **Ubuntu** desde tu PC (firma con tu clave de Launchpad): `git pull && bash empaquetado/subir-ppa.sh`.
 
