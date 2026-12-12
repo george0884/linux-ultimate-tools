@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.21.0-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.22.0-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -318,7 +318,8 @@ documento los números son los de Ubuntu; en Debian y Arch son estos:
 | Perfiles automáticos | 21 | — |
 | Arranque | 22 | 18 |
 | Descargar sistemas y crear USB | 23 | 19 |
-| Apagar / Reiniciar | 24 | 20 |
+| Ir al repositorio (abrirlo en el navegador) | 24 | 20 |
+| Apagar / Reiniciar | 25 | 21 |
 
 Los mensajes del script siempre dicen el número que corresponde al script que estás usando.
 
@@ -1315,7 +1316,7 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
 
 ## 🔖 Versiones
 
-Versión actual: **3.21.0** (2026-12-11). Todos los cambios, contados por versión, están en
+Versión actual: **3.22.0** (2026-12-12). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

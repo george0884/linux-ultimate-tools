@@ -58,7 +58,7 @@ SELECTED_OPTIONAL=()
 #@parte comun: datos_version
 #@parte origenes: datos_origenes
 #@parte comun: origen
-#@parte comun: log log_info log_success ut_signature ut_in_argentina ut_special_day ut_goodbye criollo_on criollo_prefix criollo_tip mate_easter_egg log_error log_warning log_title box_title
+#@parte comun: log log_info log_success ut_signature ut_in_argentina ut_special_day ut_goodbye open_repo criollo_on criollo_prefix criollo_tip mate_easter_egg log_error log_warning log_title box_title
 
 print_header() {
     clear
@@ -3658,8 +3658,8 @@ boot_only_menu() {
         case $option in
             1|18) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
             2|19) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
-            3|20) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
-            0) echo -e "\n${GREEN}✅ ¡Hasta luego!${NC}"; exit 0 ;;
+            3|21) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
+            0) ut_goodbye; exit 0 ;;
             *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
         esac
     done
@@ -3695,12 +3695,13 @@ main_menu() {
         echo ""
         echo -e "  ${CYAN}19)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
         echo ""
-        echo -e "  ${CYAN}20)${NC} 🔌 Apagar / Reiniciar sistema"
+        echo -e "  ${CYAN}20)${NC} 🌐 Ir al repositorio (abrirlo en el navegador)"
+        echo -e "  ${CYAN}21)${NC} 🔌 Apagar / Reiniciar sistema"
         echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
         echo -e "\n${YELLOW}ℹ Versión beta: los perfiles automáticos llegan en una próxima versión.${NC}"
         echo ""
         ut_signature
-        read -r -p "🔢 Opción (0-20): " option
+        read -r -p "🔢 Opción (0-21): " option
 
         case $option in
             1) ( MENU_SUBSHELL=1; system_update_menu ) ;;
@@ -3720,7 +3721,8 @@ main_menu() {
             17) ( MENU_SUBSHELL=1; power_menu ) ;;
             18) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
             19) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
-            20) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
+            20) ( MENU_SUBSHELL=1; open_repo ) ;;
+            21) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
             8) ( MENU_SUBSHELL=1; desktop_theme_menu ) ;;
             16) ( MENU_SUBSHELL=1; peripherals_menu ) ;;
             0)

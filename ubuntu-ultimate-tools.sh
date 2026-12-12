@@ -22,7 +22,7 @@ MAIN_MENU_KEYS=(
     actualizar origenes auditoria info eliminar_apps snap_nuclear accesos
     software alacritty tema reinstalar_snap deshacer revertir
     configurar gpu kernel ram red perifericos
-    energia perfiles arranque descargar apagar
+    energia perfiles arranque descargar repositorio apagar
 )
 # El registro va en la carpeta del programa (donde está el script), en registros/.
 # Si ahí no se puede escribir (p. ej. el script está en /usr/local/bin), va con el estado del script.
@@ -53,8 +53,8 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.21.0"
-UT_VERSION_DATE="2026-12-11"
+UT_VERSION="3.22.0"
+UT_VERSION_DATE="2026-12-12"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
 declare -A ORIGEN=(
@@ -201,10 +201,35 @@ ut_special_day() {
     esac
 }
 
-# Despedida al salir con 0
+# Despedida al salir con 0: una frase distinta cada vez, y el pedido de la estrella
 ut_goodbye() {
-    echo -e "\n${GREEN}✅ ¡Gracias por usar Linux Ultimate Tools!${NC} 🧉"
-    echo -e "  \033[2mHecho en Argentina por Oldtheone · ¿Te sirvió? Dale una ⭐ en github.com/george0884/linux-ultimate-tools\033[0m"
+    local phrases=(
+        "¡Gracias por usar Linux Ultimate Tools!"
+        "¡Nos vemos! Que la PC te ande joya"
+        "¡Chau, che! Cualquier cosa, acá estamos"
+        "¡Listo! Andá a cebarte unos mates, que la compu quedó al día"
+        "¡Hasta la próxima! No te olvides de apagar la pava"
+        "¡Nos vemos! Que la PC vuele"
+        "¡Abrazo grande! Volvé cuando quieras"
+    )
+    echo -e "\n${GREEN}✅ ${phrases[RANDOM % ${#phrases[@]}]}${NC} 🧉"
+    echo -e "  \033[2m¿Te sirvió? Dale una ⭐ en github.com/george0884/linux-ultimate-tools\033[0m"
+}
+
+# Opción del menú «Ir al repositorio»: lo abre en el navegador; sin escritorio (por SSH, en un servidor)
+# muestra el enlace, y si está qrencode, también un código QR para abrirlo desde el celular
+open_repo() {
+    local url="https://github.com/george0884/linux-ultimate-tools"
+    echo -e "\n${CYAN}🌐 Repositorio de Linux Ultimate Tools:${NC} ${BOLD}$url${NC}"
+    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open > /dev/null; then
+        setsid xdg-open "$url" > /dev/null 2>&1 < /dev/null &
+        echo -e "${GREEN}✓ Abriendo en el navegador...${NC}"
+    else
+        echo -e "${YELLOW}ℹ No hay un escritorio en esta sesión: abrí el enlace en tu navegador.${NC}"
+        command -v qrencode > /dev/null && qrencode -t ANSIUTF8 "$url"
+    fi
+    echo -e "  \033[2mAhí están las novedades, el manual y para avisar de errores (Issues). ¡Y dale una ⭐!\033[0m"
+    pause
 }
 
 # Tono criollo: se prende y se apaga escribiendo "mate" en el menú principal (queda guardado).
@@ -13853,11 +13878,11 @@ boot_only_menu() {
         echo ""
         read -r -p "🔢 Opción (0-3): " option
         case $option in
-            1|21) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
-            2|22) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
-            3|23) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
+            1|"$(menu_n arranque)") ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
+            2|"$(menu_n descargar)") ( MENU_SUBSHELL=1; create_usb_menu ) ;;
+            3|"$(menu_n apagar)") ( MENU_SUBSHELL=1; shutdown_menu ) ;;
             0)
-                echo -e "\n${GREEN}✅ ¡Hasta luego!${NC}"
+                ut_goodbye
                 exit 0
                 ;;
             *)
@@ -15460,6 +15485,7 @@ main_menu_item() {
         perfiles) echo "🚀 PERFILES AUTOMÁTICOS (gaming, productividad...)" ;;
         arranque) echo "🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB" ;;
         descargar) echo "💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN" ;;
+        repositorio) echo "🌐 Ir al repositorio (abrirlo en el navegador)" ;;
         apagar) echo "🔌 Apagar / Reiniciar sistema" ;;
     esac
 }
@@ -15489,6 +15515,7 @@ main_menu_run() {
         perfiles) profiles_menu ;;
         arranque) grub_repair_menu ;;
         descargar) create_usb_menu ;;
+        repositorio) open_repo ;;
         apagar) shutdown_menu ;;
     esac
 }
