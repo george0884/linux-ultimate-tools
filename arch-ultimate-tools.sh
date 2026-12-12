@@ -52,8 +52,8 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.21.0"
-UT_VERSION_DATE="2026-12-11"
+UT_VERSION="3.22.0"
+UT_VERSION_DATE="2026-12-12"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
 declare -A ORIGEN=(
@@ -156,10 +156,35 @@ ut_special_day() {
     esac
 }
 
-# Despedida al salir con 0
+# Despedida al salir con 0: una frase distinta cada vez, y el pedido de la estrella
 ut_goodbye() {
-    echo -e "\n${GREEN}✅ ¡Gracias por usar Linux Ultimate Tools!${NC} 🧉"
-    echo -e "  \033[2mHecho en Argentina por Oldtheone · ¿Te sirvió? Dale una ⭐ en github.com/george0884/linux-ultimate-tools\033[0m"
+    local phrases=(
+        "¡Gracias por usar Linux Ultimate Tools!"
+        "¡Nos vemos! Que la PC te ande joya"
+        "¡Chau, che! Cualquier cosa, acá estamos"
+        "¡Listo! Andá a cebarte unos mates, que la compu quedó al día"
+        "¡Hasta la próxima! No te olvides de apagar la pava"
+        "¡Nos vemos! Que la PC vuele"
+        "¡Abrazo grande! Volvé cuando quieras"
+    )
+    echo -e "\n${GREEN}✅ ${phrases[RANDOM % ${#phrases[@]}]}${NC} 🧉"
+    echo -e "  \033[2m¿Te sirvió? Dale una ⭐ en github.com/george0884/linux-ultimate-tools\033[0m"
+}
+
+# Opción del menú «Ir al repositorio»: lo abre en el navegador; sin escritorio (por SSH, en un servidor)
+# muestra el enlace, y si está qrencode, también un código QR para abrirlo desde el celular
+open_repo() {
+    local url="https://github.com/george0884/linux-ultimate-tools"
+    echo -e "\n${CYAN}🌐 Repositorio de Linux Ultimate Tools:${NC} ${BOLD}$url${NC}"
+    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open > /dev/null; then
+        setsid xdg-open "$url" > /dev/null 2>&1 < /dev/null &
+        echo -e "${GREEN}✓ Abriendo en el navegador...${NC}"
+    else
+        echo -e "${YELLOW}ℹ No hay un escritorio en esta sesión: abrí el enlace en tu navegador.${NC}"
+        command -v qrencode > /dev/null && qrencode -t ANSIUTF8 "$url"
+    fi
+    echo -e "  \033[2mAhí están las novedades, el manual y para avisar de errores (Issues). ¡Y dale una ⭐!\033[0m"
+    pause
 }
 
 # Tono criollo: se prende y se apaga escribiendo "mate" en el menú principal (queda guardado).
@@ -10322,8 +10347,8 @@ boot_only_menu() {
         case $option in
             1|18) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
             2|19) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
-            3|20) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
-            0) echo -e "\n${GREEN}✅ ¡Hasta luego!${NC}"; exit 0 ;;
+            3|21) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
+            0) ut_goodbye; exit 0 ;;
             *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
         esac
     done
@@ -11920,12 +11945,13 @@ main_menu() {
         echo ""
         echo -e "  ${CYAN}19)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
         echo ""
-        echo -e "  ${CYAN}20)${NC} 🔌 Apagar / Reiniciar sistema"
+        echo -e "  ${CYAN}20)${NC} 🌐 Ir al repositorio (abrirlo en el navegador)"
+        echo -e "  ${CYAN}21)${NC} 🔌 Apagar / Reiniciar sistema"
         echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
         echo -e "\n${YELLOW}ℹ Versión beta: los perfiles automáticos llegan en una próxima versión.${NC}"
         echo ""
         ut_signature
-        read -r -p "🔢 Opción (0-20): " option
+        read -r -p "🔢 Opción (0-21): " option
 
         case $option in
             1) ( MENU_SUBSHELL=1; system_update_menu ) ;;
@@ -11945,7 +11971,8 @@ main_menu() {
             17) ( MENU_SUBSHELL=1; power_menu ) ;;
             18) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
             19) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
-            20) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
+            20) ( MENU_SUBSHELL=1; open_repo ) ;;
+            21) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
             8) ( MENU_SUBSHELL=1; desktop_theme_menu ) ;;
             16) ( MENU_SUBSHELL=1; peripherals_menu ) ;;
             0)

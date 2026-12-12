@@ -25,7 +25,7 @@ MAIN_MENU_KEYS=(
     actualizar origenes auditoria info eliminar_apps snap_nuclear accesos
     software alacritty tema reinstalar_snap deshacer revertir
     configurar gpu kernel ram red perifericos
-    energia perfiles arranque descargar apagar
+    energia perfiles arranque descargar repositorio apagar
 )
 # El registro va en la carpeta del programa (donde está el script), en registros/.
 # Si ahí no se puede escribir (p. ej. el script está en /usr/local/bin), va con el estado del script.
@@ -57,7 +57,7 @@ SELECTED_OPTIONAL=()
 #@parte comun: datos_version
 #@parte origenes: datos_origenes
 #@parte comun: origen
-#@parte comun: log log_info log_success ut_signature ut_in_argentina ut_special_day ut_goodbye criollo_on criollo_prefix criollo_tip mate_easter_egg log_error log_warning log_title box_title
+#@parte comun: log log_info log_success ut_signature ut_in_argentina ut_special_day ut_goodbye open_repo criollo_on criollo_prefix criollo_tip mate_easter_egg log_error log_warning log_title box_title
 
 print_header() {
     clear
@@ -5729,11 +5729,11 @@ boot_only_menu() {
         echo ""
         read -r -p "🔢 Opción (0-3): " option
         case $option in
-            1|21) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
-            2|22) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
-            3|23) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
+            1|"$(menu_n arranque)") ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
+            2|"$(menu_n descargar)") ( MENU_SUBSHELL=1; create_usb_menu ) ;;
+            3|"$(menu_n apagar)") ( MENU_SUBSHELL=1; shutdown_menu ) ;;
             0)
-                echo -e "\n${GREEN}✅ ¡Hasta luego!${NC}"
+                ut_goodbye
                 exit 0
                 ;;
             *)
@@ -5775,6 +5775,7 @@ main_menu_item() {
         perfiles) echo "🚀 PERFILES AUTOMÁTICOS (gaming, productividad...)" ;;
         arranque) echo "🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB" ;;
         descargar) echo "💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN" ;;
+        repositorio) echo "🌐 Ir al repositorio (abrirlo en el navegador)" ;;
         apagar) echo "🔌 Apagar / Reiniciar sistema" ;;
     esac
 }
@@ -5804,6 +5805,7 @@ main_menu_run() {
         perfiles) profiles_menu ;;
         arranque) grub_repair_menu ;;
         descargar) create_usb_menu ;;
+        repositorio) open_repo ;;
         apagar) shutdown_menu ;;
     esac
 }

@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.22.0](#3220--2026-12-12) | 2026-12-12 | Despedida distinta cada vez e «Ir al repositorio» en el menú | 3 | | |
 | [3.21.0](#3210--2026-12-11) | 2026-12-11 | Hecho en Argentina: firma, fechas patrias y mate escondido | 6 | | |
 | [3.20.0](#3200--2026-12-11) | 2026-12-11 | Aviso de versión nueva también instalado como programa | 1 | | |
 | [3.19.1](#3191--2026-12-10) | 2026-12-10 | Los kernels se instalan solo después de confirmar | 1 | | |
@@ -69,7 +70,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **225** | **59.153** | **3.784** |
+| **Total** | | | **228** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
@@ -77,6 +78,22 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 ## Sin publicar
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
+
+## [3.22.0] — 2026-12-12
+
+**Despedida distinta cada vez e «Ir al repositorio» en el menú.**
+
+3 cambios
+
+- **La despedida al salir con 0 cambia cada vez**: una frase al azar («¡Nos vemos! Que la PC te ande joya», «¡Listo!
+  Andá a cebarte unos mates, que la compu quedó al día»...) y el pedido de la ⭐. Ya no repite «Hecho en Argentina»,
+  que está justo arriba, al pie del menú. El menú de arranque (en las distribuciones que no son la del script)
+  también se despide así.
+- **Nueva opción «🌐 Ir al repositorio»**, antes de Apagar (25 en Ubuntu, 21 en Debian y Arch): abre la página del
+  proyecto en el navegador. Sin escritorio (por SSH o en un servidor) muestra el enlace y, si está `qrencode`, un
+  código QR para abrirlo desde el celular. **Apagar / Reiniciar pasa a ser la 25 (Ubuntu) y la 21 (Debian y Arch).**
+- **Arreglo: en el menú de arranque de Ubuntu (en otras distribuciones) los números del menú completo apuntaban a
+  la opción anterior** (21, 22 y 23 en vez de 22, 23 y 24). Ahora salen de la lista del menú y no se desordenan.
 
 ## [3.21.0] — 2026-12-11
 
