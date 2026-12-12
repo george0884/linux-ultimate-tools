@@ -3,7 +3,8 @@ name: Publicar versión
 # Se corre a mano al cerrar una versión (Actions → Publicar versión → Run workflow), con el merge
 # de la versión nueva ya hecho en main (ver empaquetado/LEEME.md, «Cerrar una versión»):
 #   1. Crea la etiqueta vX.Y.Z y el Release de GitHub con las notas del CHANGELOG
-#   2. Publica el repositorio apt de Debian (corre «Repositorio apt para Debian»)
+#   2. Arma el paquete de Arch (.pkg.tar.zst y su PKGBUILD), lo prueba en un Arch limpio y lo sube al Release
+#   3. Publica el repositorio apt de Debian (corre «Repositorio apt para Debian»)
 # El PPA de Ubuntu se sigue subiendo desde tu PC (bash empaquetado/subir-ppa.sh): firma con tu clave.
 on:
   workflow_dispatch:
@@ -45,18 +46,54 @@ jobs:
             echo "---"
             echo "**Instalar:** Ubuntu: \`sudo add-apt-repository ppa:theonex/linux-ultimate-tools\` ·"
             echo "Debian: [repositorio apt](https://george0884.github.io/linux-ultimate-tools) ·"
-            echo "Arch y otras: el script suelto de tu distribución (abajo)."
+            echo "Arch: el paquete \`.pkg.tar.zst\` o el \`PKGBUILD\` (abajo; ver el README) ·"
+            echo "Otras: el script suelto de tu distribución (abajo)."
           } >> notas.md
-      - name: Etiqueta y Release
+      - name: ¿Ya está publicada?
+        id: existe
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          if gh release view "v$VERSION" > /dev/null 2>&1; then
+          if gh release view "v$VERSION" > /dev/null 2>&1; then echo "existe=true" >> "$GITHUB_OUTPUT"
+          else echo "existe=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Paquete de Arch (PKGBUILD y .pkg.tar.zst)
+        if: steps.existe.outputs.existe != 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir arch
+          # El código de la versión: el PKGBUILD lo baja del Release y lo comprueba con su suma
+          git archive --format=tar.gz --prefix="linux-ultimate-tools-$VERSION/" \
+            -o "arch/linux-ultimate-tools-$VERSION.tar.gz" HEAD
+          sum=$(sha256sum "arch/linux-ultimate-tools-$VERSION.tar.gz" | cut -d' ' -f1)
+          sed -e "s/@VERSION@/$VERSION/" -e "s/@SHA256@/$sum/" empaquetado/arch/PKGBUILD > arch/PKGBUILD
+          # Se arma en un Arch limpio (makepkg no corre como root: lo hace un usuario aparte)
+          docker run --rm -v "$PWD/arch:/build" archlinux:latest bash -euc '
+            pacman -Syu --noconfirm --needed base-devel > /dev/null
+            useradd -m armador
+            chown -R armador /build
+            su armador -c "cd /build && makepkg --noconfirm"'
+          # Prueba: se instala en otro Arch limpio y abre
+          docker run --rm -v "$PWD/arch:/build:ro" archlinux:latest bash -euc '
+            pacman -Syu --noconfirm > /dev/null
+            pacman -U --noconfirm /build/linux-ultimate-tools-*-any.pkg.tar.zst
+            linux-ultimate-tools --version
+            test -f /usr/share/applications/linux-ultimate-tools.desktop
+            pacman -R --noconfirm linux-ultimate-tools'
+          ls -l arch
+      - name: Etiqueta y Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          EXISTE: ${{ steps.existe.outputs.existe }}
+        run: |
+          if [ "$EXISTE" = true ]; then
             echo "ℹ El Release v$VERSION ya existe: no se toca"
           else
             gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Linux Ultimate Tools $VERSION" \
-              --notes-file notas.md ubuntu-ultimate-tools.sh debian-ultimate-tools.sh arch-ultimate-tools.sh SHA256SUMS
+              --notes-file notas.md ubuntu-ultimate-tools.sh debian-ultimate-tools.sh arch-ultimate-tools.sh SHA256SUMS \
+              arch/PKGBUILD arch/linux-ultimate-tools-*.tar.gz arch/linux-ultimate-tools-*-any.pkg.tar.zst
           fi
           echo "### Release v$VERSION" >> "$GITHUB_STEP_SUMMARY"
           echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$VERSION" >> "$GITHUB_STEP_SUMMARY"

@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.22.0-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.23.0-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -119,12 +119,33 @@ Sin `sudo`, el script lo detecta y explica cómo agregarlo (lo mismo de arriba).
 
 Arch, Manjaro, EndeavourOS, CachyOS, Garuda...
 
+**Como paquete de pacman (recomendado):** cada versión trae el paquete ya armado. Se instala con:
+
+```bash
+v=$(curl -fsSL https://api.github.com/repos/george0884/linux-ultimate-tools/releases/latest | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p')
+curl -LO "https://github.com/george0884/linux-ultimate-tools/releases/download/v$v/linux-ultimate-tools-$v-1-any.pkg.tar.zst"
+sudo pacman -U "linux-ultimate-tools-$v-1-any.pkg.tar.zst"
+linux-ultimate-tools
+```
+
+**O armarlo tú con el PKGBUILD**, como con el AUR (hace falta `base-devel`):
+
+```bash
+curl -LO https://github.com/george0884/linux-ultimate-tools/releases/latest/download/PKGBUILD
+makepkg -si
+```
+
+Las dos formas lo dejan en el **menú de aplicaciones**, con ayuda en `man linux-ultimate-tools`, y se ven en
+`pacman -Q linux-ultimate-tools`. No vienen de un repositorio, así que `pacman -Syu` no lo actualiza: al abrirse
+**avisa si hay una versión nueva** y muestra los comandos para instalarla. El paquete lo arma GitHub en un Arch
+limpio en cada versión y lo prueba antes de publicarlo. No está en el AUR, que no acepta cuentas nuevas.
+
+**Sin instalar:**
+
 ```bash
 curl -LO https://raw.githubusercontent.com/george0884/linux-ultimate-tools/main/arch-ultimate-tools.sh
 bash arch-ultimate-tools.sh
 ```
-
-Para tenerlo como programa (comando y acceso en el menú), ver [Con Git](#con-git-todas-las-distribuciones) (`sudo make install`).
 
 ### Fedora, openSUSE y otras
 
@@ -173,6 +194,12 @@ sudo add-apt-repository --remove ppa:theonex/linux-ultimate-tools
 sudo apt update
 ```
 
+**Si lo instalaste como paquete de Arch (`pacman -U` o `makepkg -si`):**
+
+```bash
+sudo pacman -R linux-ultimate-tools
+```
+
 **Si lo instalaste con `sudo make install` (Arch u otras), desde la carpeta del proyecto:**
 
 ```bash
@@ -216,6 +243,7 @@ Todas abren el mismo programa y **comparten lo hecho**: un cambio hecho con una 
 | `bash <distro>-ultimate-tools.sh` | Nada | Solo, desde GitHub (pregunta al abrirse) | Probarlo, usarlo una vez, llevarlo en un USB |
 | `./<distro>-ultimate-tools.sh` | `chmod +x *-ultimate-tools.sh` una vez | Solo, desde GitHub | Lo mismo, más corto de escribir |
 | `sh <distro>-ultimate-tools.sh` | Nada | Solo, desde GitHub | Funciona igual: se vuelve a abrir con `bash` |
+| `linux-ultimate-tools` o el menú de aplicaciones (paquete de Arch) | `pacman -U` o `makepkg -si` | Bajando el paquete nuevo (avisa al abrirse si hay una nueva) | Uso habitual en Arch |
 | `linux-ultimate-tools` tras `sudo make install` | El repositorio | `git pull && sudo make install` (avisa al abrirse si hay una nueva) | Distribuciones sin paquete |
 
 Las opciones de terminal son las mismas en todas: `--version`, `--help`, `--perfiles`, `--perfil gaming`...
@@ -225,13 +253,15 @@ Las opciones de terminal son las mismas en todas: `--version`, `--help`, `--perf
   [`SHA256SUMS`](SHA256SUMS), guarda el anterior en `~/.local/share/<script>/respaldos` y se vuelve a abrir ya
   actualizado. Sin internet no dice nada y sigue normal. En una copia hecha con `git clone` ofrece `git pull` (solo
   si no tienes cambios propios en ella). Para no buscar: `UT_SIN_ACTUALIZAR=1 bash <distro>-ultimate-tools.sh`.
-- **Instalado como programa (repositorio apt de GitHub, PPA o `make install`):** no se reemplaza solo, para no pisar
-  los archivos del sistema: lo actualiza `apt`, o `git pull && sudo make install`. Pero **al abrirse avisa si hay una
+- **Instalado como programa (repositorio apt de GitHub, PPA, paquete de Arch o `make install`):** no se reemplaza solo, para no pisar
+  los archivos del sistema: lo actualiza `apt`, `pacman -U` o `git pull && sudo make install`. Pero **al abrirse avisa si hay una
   versión publicada más nueva** y dice cómo actualizar según cómo lo instalaste:
   - **Repositorio apt de GitHub:** `sudo apt update && sudo apt install --only-upgrade linux-ultimate-tools` (o
     Discover / el Centro de software).
   - **PPA:** si el PPA ya la tiene, lo mismo. Si está atrasado (Launchpad todavía no la publicó), lo dice y muestra
     los comandos para pasarte al repositorio de GitHub, que tiene siempre la última.
+  - **Paquete de Arch:** los comandos para bajar el `.pkg.tar.zst` nuevo e instalarlo con `sudo pacman -U` (o el
+    PKGBUILD nuevo con `makepkg -si`).
   - **`make install`:** `git pull && sudo make install` en la carpeta de `git clone`.
 
   Solo avisa, no cambia nada; sin internet no dice nada. La versión abierta se ve arriba en el menú y con
@@ -1316,7 +1346,7 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
 
 ## 🔖 Versiones
 
-Versión actual: **3.22.0** (2026-12-12). Todos los cambios, contados por versión, están en
+Versión actual: **3.23.0** (2026-12-12). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

@@ -4,7 +4,7 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.22.0"
+UT_VERSION="3.23.0"
 UT_VERSION_DATE="2026-12-12"
 #@@ origen
 
@@ -3228,6 +3228,8 @@ update_notice_packaged() {
             cand=${cand%%~*}
             [ -n "$cand" ] && ! update_version_newer "$latest" "$cand" && how=apt
         fi
+    elif command -v pacman &> /dev/null && pacman -Qq linux-ultimate-tools &> /dev/null; then
+        how=pacman
     fi
     echo -e "${GREEN}${BOLD}⬆ Hay una versión nueva: ${latest}${NC} ${GREEN}(tienes ${UT_VERSION})${NC}"
     case $how in
@@ -3242,6 +3244,12 @@ update_notice_packaged() {
             echo -e "  ${CYAN}curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.gpg | sudo tee /etc/apt/keyrings/linux-ultimate-tools.gpg > /dev/null${NC}"
             echo -e "  ${CYAN}curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.sources | sudo tee /etc/apt/sources.list.d/linux-ultimate-tools.sources > /dev/null${NC}"
             echo -e "  ${CYAN}sudo apt update && sudo apt install linux-ultimate-tools${NC}" ;;
+        pacman)
+            local pkg="linux-ultimate-tools-${latest}-1-any.pkg.tar.zst"
+            echo -e "  Lo instalaste como paquete de Arch: baja el nuevo e instálalo con pacman"
+            echo -e "  ${CYAN}curl -LO https://github.com/$UT_REPO/releases/download/v${latest}/${pkg}${NC}"
+            echo -e "  ${CYAN}sudo pacman -U ${pkg}${NC}"
+            echo -e "  (o con el PKGBUILD: ${CYAN}curl -LO https://github.com/$UT_REPO/releases/latest/download/PKGBUILD && makepkg -si${NC})" ;;
         make)
             echo -e "  Lo instalaste con ${BOLD}make install${NC}: en la carpeta donde hiciste git clone, corre"
             echo -e "  ${CYAN}git pull && sudo make install${NC}" ;;

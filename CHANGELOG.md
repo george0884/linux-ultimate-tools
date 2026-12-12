@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.23.0](#3230--2026-12-12) | 2026-12-12 | Paquete de Arch: .pkg.tar.zst y PKGBUILD en cada versión | 1 | | |
 | [3.22.0](#3220--2026-12-12) | 2026-12-12 | Despedida distinta cada vez e «Ir al repositorio» en el menú | 3 | | |
 | [3.21.0](#3210--2026-12-11) | 2026-12-11 | Hecho en Argentina: firma, fechas patrias y mate escondido | 6 | | |
 | [3.20.0](#3200--2026-12-11) | 2026-12-11 | Aviso de versión nueva también instalado como programa | 1 | | |
@@ -70,7 +71,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **228** | **59.153** | **3.784** |
+| **Total** | | | **229** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
@@ -78,6 +79,20 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 ## Sin publicar
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
+
+## [3.23.0] — 2026-12-12
+
+**Paquete de Arch: .pkg.tar.zst y PKGBUILD en cada versión.**
+
+1 cambio
+
+- **Linux Ultimate Tools como paquete de Arch** (y Manjaro, EndeavourOS, CachyOS...). Cada Release trae el paquete
+  ya armado (`linux-ultimate-tools-X.Y.Z-1-any.pkg.tar.zst`, se instala con `sudo pacman -U`) y su **PKGBUILD**,
+  para armarlo uno mismo con `makepkg -si`, como con el AUR. Queda en el menú de aplicaciones, con
+  `man linux-ultimate-tools`, y se quita con `sudo pacman -R linux-ultimate-tools`. Lo arma «Publicar versión» en
+  un Arch limpio y lo instala en otro para probarlo antes de publicarlo. Como no viene de un repositorio,
+  `pacman -Syu` no lo actualiza: al abrirse avisa si hay una versión nueva y muestra los comandos para instalarla.
+  El README tiene los pasos en «Arch y derivadas».
 
 ## [3.22.0] — 2026-12-12
 
