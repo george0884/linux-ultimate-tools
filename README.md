@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.23.1-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.24.0-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -274,7 +274,8 @@ Las opciones de terminal son las mismas en todas: `--version`, `--help`, `--perf
 - 🗑️ **Eliminar** las apps preinstaladas: las conocidas de tu sabor y **todas las demás que detecta en el menú** y en
   Flatpak (con un seguro que nunca quita piezas del escritorio)
 - 🗂️ **Orígenes del software** (Ubuntu y sus sabores oficiales): activar main, universe, restricted, multiverse y el código
-  fuente, y elegir el servidor de descarga, comprobando que cada repositorio exista y con vuelta atrás
+  fuente, las actualizaciones (updates, **backports**, proposed) e instalar desde backports, y elegir el servidor de
+  descarga, comprobando que cada repositorio exista y con vuelta atrás
 - 🛡️ **Auditar la seguridad** con Lynis y linaudit (puntaje y consejos) y llevar un registro de auditoría
 - ⚡ **Cambiar de kernel** (Liquorix, XanMod, oficial LTS/HWE, backports...) y **reparar o personalizar GRUB**
 - 🎮 **Optimizar** GPU, RAM, red, DNS y energía, o aplicar un **perfil automático** (gaming, productividad...)
@@ -456,13 +457,20 @@ en Mint, "Fuentes de software"; en Pop!_OS, Pop!_Shop → Repositorios).
 | **3** restricted | Controladores privativos para dispositivos |
 | **4** multiverse | Software restringido por copyright o cuestiones legales |
 | **5** Código fuente | Agrega o quita los repositorios `deb-src` |
-| **6** Descargar desde | **Servidor principal** (`archive.ubuntu.com`), el **de tu país** (según tu idioma, por ejemplo `ar.archive.ubuntu.com`) u **otro espejo** que escribas. Antes de aceptarlo comprueba que responda y tenga tu versión |
-| **7** Guardar los cambios | Comprueba en el servidor que **exista cada repositorio** (cada versión, componente y código fuente), muestra qué cambia en cada archivo, guarda una **copia** y actualiza la lista de paquetes. Si los repositorios de Ubuntu no responden con el cambio, **vuelve solo a como estaba** |
-| **8** Volver atrás | Deja las fuentes como estaban antes del último cambio (aparece cuando hay una copia) |
+| — Seguridad | `<versión>-security`: se muestra si está activa. Siempre queda, no se puede quitar desde aquí |
+| **6** Actualizaciones recomendadas | `<versión>-updates`: los arreglos de errores de los programas. Para quitarla pide confirmar |
+| **7** Versiones más nuevas (backports) | `<versión>-backports`: versiones más nuevas de algunos programas, preparadas por Ubuntu para tu versión. Ubuntu la trae activa. Tener backports no cambia nada solo: sus paquetes se instalan cuando los pides (con la opción 11 o `sudo apt install -t <versión>-backports programa`) y desde ahí siguen actualizándose |
+| **8** Actualizaciones en pruebas (proposed) | `<versión>-proposed`: lo que Ubuntu todavía está probando. Puede romper el sistema; para activarla pide confirmar |
+| **9** Descargar desde | **Servidor principal** (`archive.ubuntu.com`), el **de tu país** (según tu idioma, por ejemplo `ar.archive.ubuntu.com`) u **otro espejo** que escribas. Antes de aceptarlo comprueba que responda y tenga tu versión |
+| **10** Guardar los cambios | Comprueba en el servidor que **exista cada repositorio** (cada versión, componente y código fuente), muestra qué cambia en cada archivo, guarda una **copia** y actualiza la lista de paquetes. Si los repositorios de Ubuntu no responden con el cambio, **vuelve solo a como estaba** |
+| **11** Instalar desde backports | Aparece con backports activo. Actualiza la lista, muestra **lo que tienes instalado que tiene una versión más nueva en backports** (de qué versión a cuál) y, si aceptas, lo instala |
+| **12** Volver atrás | Deja las fuentes como estaban antes del último cambio (aparece cuando hay una copia) |
 
 - Solo toca las entradas **oficiales de Ubuntu**: los PPAs y los repositorios de terceros (Docker, Chrome...) quedan
   como están. El servidor de seguridad (`security.ubuntu.com`) no cambia al elegir otro servidor, igual que en la
   ventana de Ubuntu.
+- Al quitar o agregar actualizaciones cambia solo la línea `Suites` (o las líneas de esa versión, en el formato
+  viejo); lo agregado va junto al repositorio principal.
 - Lee y escribe los dos formatos: el de una línea por repositorio (`sources.list`, Ubuntu 22.04 y anteriores) y el
   de Ubuntu 24.04 en adelante (`ubuntu.sources`).
 - Las copias quedan en `~/.local/share/ubuntu-ultimate-tools/origenes-copias/`.
@@ -1346,7 +1354,7 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
 
 ## 🔖 Versiones
 
-Versión actual: **3.23.1** (2026-12-12). Todos los cambios, contados por versión, están en
+Versión actual: **3.24.0** (2026-12-12). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

@@ -53,7 +53,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.23.1"
+UT_VERSION="3.24.0"
 UT_VERSION_DATE="2026-12-12"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
@@ -4354,6 +4354,8 @@ system_update() {
 SRC_APT_ETC="${SRC_APT_ETC:-/etc/apt}"
 ORIGINS_BACKUP_DIR="$STATE_DIR/origenes-copias"
 UBUNTU_COMPONENTS=(main universe restricted multiverse)
+# Las actualizaciones que se pueden prender y apagar (security queda siempre)
+UBUNTU_POCKETS=(updates backports proposed)
 
 # Solo Ubuntu y sus sabores oficiales de Canonical (Kubuntu, Xubuntu, Lubuntu...: todos dicen ID=ubuntu)
 origins_supported() { [ "$(os_release_value ID)" = ubuntu ]; }
@@ -4373,6 +4375,14 @@ origins_component_desc() {
         universe) echo "Software libre y abierto mantenido por la comunidad" ;;
         restricted) echo "Controladores privativos para dispositivos" ;;
         multiverse) echo "Software restringido por copyright o cuestiones legales" ;;
+    esac
+}
+
+origins_pocket_desc() {
+    case $1 in
+        updates) echo "Actualizaciones recomendadas" ;;
+        backports) echo "Versiones más nuevas de algunos programas" ;;
+        proposed) echo "Actualizaciones en pruebas ⚠" ;;
     esac
 }
 
@@ -4411,6 +4421,13 @@ function keyval(line) { sub(/^[^:]*:[ \t]*/, "", line); sub(/[ \t]+$/, "", line)
 origins_read() {
     local cn="$1" f
     for f in $(origins_files); do
+        origins_read_file "$cn" "$f"
+    done
+}
+
+# Lo mismo, de un solo archivo de fuentes
+origins_read_file() {
+    local cn="$1" f="$2"
         awk -v cn="$cn" "$ORIGINS_AWK_COMMON"'
         function flush(   n, a, i) {
             if (types != "" && tolower(enabled) != "no" && okuris(uris) && oksuites(suites) && okcomps(comps)) {
@@ -4436,21 +4453,42 @@ origins_read() {
             if (okuri(uri) && oksuites(suite) && okcomps(c)) print typ "|" uri "|" suite "|" c
         }
         END { flush() }' "$f"
-    done
 }
 
 # Escribe una copia de un archivo de fuentes con los componentes, el código fuente (0/1) y el servidor
-# nuevos (vacío = el mismo). El servidor de seguridad (security.ubuntu.com) y el de ports no cambian
+# nuevos (vacío = el mismo). El servidor de seguridad (security.ubuntu.com) y el de ports no cambian.
+# Actualizaciones: addp son las suites que se agregan (p. ej. "resolute-backports"), junto a la principal
+# ($cn) de este archivo si addhere es 1; delp, las que se quitan de donde estén
 origins_rewrite() {
-    local f="$1" cn="$2" comps="$3" src="$4" newuri="$5"
-    awk -v cn="$cn" -v comps="$comps" -v src="$src" -v newuri="$newuri" "$ORIGINS_AWK_COMMON"'
+    local f="$1" cn="$2" comps="$3" src="$4" newuri="$5" addp="${6:-}" delp="${7:-}" addhere="${8:-0}"
+    awk -v cn="$cn" -v comps="$comps" -v src="$src" -v newuri="$newuri" \
+        -v addp="$addp" -v delp="$delp" -v addhere="$addhere" "$ORIGINS_AWK_COMMON"'
     function moveuri(u) { return newuri != "" && u !~ /security\.ubuntu\.com/ && u !~ /ubuntu-ports\/?$/ }
-    function flush(   i, k, n, a, out) {
+    function indel(x,   n, a, i) { n = split(delp, a, " "); for (i = 1; i <= n; i++) if (a[i] == x) return 1; return 0 }
+    # Las suites que quedan en una entrada: sin las que se quitan y, en la principal, con las que se agregan
+    function newsuites(s,   n, a, i, out, base, m, b, j) {
+        n = split(s, a, " "); out = ""; base = 0
+        for (i = 1; i <= n; i++) {
+            if (a[i] == cn) base = 1
+            if (!indel(a[i])) out = out (out == "" ? "" : " ") a[i]
+        }
+        if (base && addhere == 1 && !added) {
+            m = split(addp, b, " ")
+            for (j = 1; j <= m; j++) if ((" " out " ") !~ (" " b[j] " ")) out = out " " b[j]
+            added = 1
+        }
+        return out
+    }
+    function flush(   i, k, n, a, out, ns) {
         if (nl == 0) return
         if (types != "" && tolower(enabled) != "no" && okuris(uris) && oksuites(suites) && okcomps(comps_old)) {
+            ns = newsuites(suites)
             for (i = 1; i <= nl; i++) {
                 k = tolower(L[i]); sub(/:.*/, "", k)
                 if (L[i] ~ /^#/ || L[i] ~ /^[ \t]/) { print L[i]; continue }
+                # Si no le queda ninguna suite, la entrada queda apagada (Enabled: no) tal como estaba
+                if (k == "enabled" && ns == "") continue
+                if (k == "suites") { print (ns == "" ? L[i] "\nEnabled: no" : "Suites: " ns); continue }
                 if (k == "types") print "Types: " (src == 1 ? "deb deb-src" : "deb")
                 else if (k == "components") print "Components: " comps
                 else if (k == "uris") {
@@ -4481,12 +4519,23 @@ origins_rewrite() {
         if (okuri(uri) && oksuites(suite) && okcomps(c)) {
             # Las deb-src se vuelven a escribir junto a cada deb (o se quitan si no se quiere el código fuente)
             if (typ == "deb-src") next
+            if (indel(suite)) next
             if (moveuri(uri)) uri = newuri
             # En el formato viejo cada componente puede ir en su línea: queda una sola por servidor y versión
             if ((uri " " suite) in done) next
             done[uri " " suite] = 1
             print "deb " opts uri " " suite " " comps
             if (src == 1) print "deb-src " opts uri " " suite " " comps
+            # Las actualizaciones que se agregan van justo después de la principal
+            if (suite == cn && addhere == 1 && !added) {
+                m = split(addp, b, " ")
+                for (j = 1; j <= m; j++) {
+                    done[uri " " b[j]] = 1
+                    print "deb " opts uri " " b[j] " " comps
+                    if (src == 1) print "deb-src " opts uri " " b[j] " " comps
+                }
+                added = 1
+            }
             next
         }
     }
@@ -4581,10 +4630,18 @@ origins_pick_server() {
 # Escribe los cambios con copia de seguridad, actualiza la lista de paquetes y, si apt falla con
 # los repositorios de Ubuntu, vuelve a la copia
 origins_apply() {
-    local cn="$1" comps="$2" src="$3" newuri="$4" tmp f files_changed=() backup start failed
+    local cn="$1" comps="$2" src="$3" newuri="$4" addp="${5:-}" delp="${6:-}" tmp f files_changed=() backup start failed
+    local target=""
     tmp=$(mktemp -d)
+    # Las actualizaciones nuevas se agregan en el archivo de la entrada principal ($cn)
+    if [ -n "$addp" ]; then
+        for f in $(origins_files); do
+            origins_read_file "$cn" "$f" | awk -F'|' -v cn="$cn" '$1 ~ /(^| )deb( |$)/ && (" " $3 " ") ~ (" " cn " ") {ok = 1} END {exit !ok}' \
+                && { target=$f; break; }
+        done
+    fi
     for f in $(origins_files); do
-        origins_rewrite "$f" "$cn" "$comps" "$src" "$newuri" > "$tmp/$(basename "$f")"
+        origins_rewrite "$f" "$cn" "$comps" "$src" "$newuri" "$addp" "$delp" "$([ "$f" = "$target" ] && echo 1 || echo 0)" > "$tmp/$(basename "$f")"
         cmp -s "$f" "$tmp/$(basename "$f")" || files_changed+=("$f")
     done
     if [ ${#files_changed[@]} -eq 0 ]; then
@@ -4620,6 +4677,37 @@ origins_apply() {
     log_success "Orígenes del software actualizados"
 }
 
+# Lo instalado que tiene una versión más nueva en backports: la lista y, si se quiere, se actualiza.
+# Lo que viene de backports después se sigue actualizando desde ahí con las actualizaciones normales
+origins_backports_upgrade() {
+    local cn="$1" list pkgs
+    echo -e "\n${BLUE}🔍 Buscando en ${cn}-backports versiones más nuevas de lo que tienes instalado...${NC}"
+    run_visible "Falló 'apt update'" sudo apt-get -o Acquire::http::Timeout=20 -o Acquire::Retries=1 update
+    list=$(LC_ALL=C apt-get -s -t "${cn}-backports" full-upgrade 2>/dev/null \
+        | awk -v bp="${cn}-backports" '/^Inst / && index($0, bp) {
+            old = $3; gsub(/[][]/, "", old); new = $4; sub(/^\(/, "", new)
+            if (old ~ /^\(/) { new = old; sub(/^\(/, "", new); old = "nuevo" }
+            print $2 "|" old "|" new }')
+    if [ -z "$list" ]; then
+        echo -e "${GREEN}✓ Backports no tiene versiones más nuevas de lo que tienes instalado${NC}"
+        echo -e "${CYAN}ℹ Para instalar un programa desde backports: ${BOLD}sudo apt install -t ${cn}-backports programa${NC}"
+        return 0
+    fi
+    echo -e "\n${CYAN}⬆ Con versión más nueva en backports:${NC}"
+    while IFS='|' read -r p o n; do
+        if [ "$o" = nuevo ]; then printf "   %-32s ${GREEN}%s${NC} (nuevo: lo necesita lo de arriba)\n" "$p" "$n"
+        else printf "   %-32s %s → ${GREEN}%s${NC}\n" "$p" "$o" "$n"; fi
+    done <<< "$list"
+    echo -e "\n${YELLOW}ℹ Son versiones preparadas por Ubuntu para tu versión, pero con menos pruebas que las normales.${NC}"
+    confirm "${GREEN}¿Instalarlas?${NC}" || return 0
+    # Solo lo que ya está instalado: lo nuevo que haga falta lo agrega apt (y queda como dependencia)
+    pkgs=$(awk -F'|' '$2 != "nuevo" {print $1}' <<< "$list" | tr '\n' ' ')
+    # shellcheck disable=SC2086
+    if run_visible "No se pudo instalar desde backports" sudo apt-get install -y -t "${cn}-backports" $pkgs; then
+        log_success "Instalado desde backports: ${pkgs% }"
+    fi
+}
+
 origins_restore() {
     local backup="$1" f
     [ -f "$backup/archivos.txt" ] || { log_error "La copia $backup está incompleta"; return 1; }
@@ -4636,6 +4724,7 @@ origins_menu() {
     box_title "║               🗂️  ORÍGENES DEL SOFTWARE (REPOSITORIOS)            ║"
     echo -e "${NC}"
     local cn entries main cur_uri cur_comps cur_src sel_uri sel_comps sel_src c i option last pending
+    local cur_pockets sel_pockets security p
     if ! origins_supported; then
         echo -e "${YELLOW}ℹ Esta opción es solo para Ubuntu y sus sabores oficiales (Kubuntu, Xubuntu, Lubuntu, Ubuntu MATE...).${NC}"
         echo -e "${YELLOW}  $(origins_distro_name) maneja sus repositorios a su manera: para no romperlo, aquí no se toca nada.${NC}"
@@ -4667,12 +4756,19 @@ origins_menu() {
     done
     cur_src=0
     cut -d'|' -f1 <<< "$entries" | grep -q 'deb-src' && cur_src=1
-    sel_uri=$cur_uri sel_comps=$cur_comps sel_src=$cur_src
+    # Las actualizaciones activas (updates, backports, proposed) y si está la de seguridad
+    cur_pockets=" "
+    for p in "${UBUNTU_POCKETS[@]}"; do
+        awk -F'|' '$1 ~ /(^| )deb( |$)/ {print " " $3 " "}' <<< "$entries" | grep -q " $cn-$p " && cur_pockets="$cur_pockets$p "
+    done
+    security=0
+    awk -F'|' '$1 ~ /(^| )deb( |$)/ {print " " $3 " "}' <<< "$entries" | grep -q " $cn-security " && security=1
+    sel_uri=$cur_uri sel_comps=$cur_comps sel_src=$cur_src sel_pockets=$cur_pockets
     echo -e "Los repositorios oficiales de Ubuntu ${BOLD}$cn${NC} de tu sistema (como la ventana \"Orígenes del software\")."
     echo -e "Los PPAs y los repositorios de terceros no se tocan."
     while true; do
         pending=""
-        [ "$sel_uri$sel_comps$sel_src" != "$cur_uri$cur_comps$cur_src" ] && pending=" ${YELLOW}(hay cambios sin guardar)${NC}"
+        [ "$sel_uri$sel_comps$sel_src$sel_pockets" != "$cur_uri$cur_comps$cur_src$cur_pockets" ] && pending=" ${YELLOW}(hay cambios sin guardar)${NC}"
         echo -e "\n${CYAN}📦 Descargable desde Internet${NC}$pending"
         i=1
         for c in "${UBUNTU_COMPONENTS[@]}"; do
@@ -4680,10 +4776,24 @@ origins_menu() {
             i=$((i + 1))
         done
         printf "  ${CYAN}%d)${NC} [%s] Código fuente\n" 5 "$([ "$sel_src" = 1 ] && echo x || echo ' ')"
-        echo -e "  ${CYAN}6)${NC} 🌐 Descargar desde: ${BOLD}$(origins_server_name "$sel_uri")${NC} ($sel_uri)"
-        echo -e "  ${CYAN}7)${NC} ✅ Guardar los cambios (comprueba que existan y actualiza la lista de paquetes)"
+        echo -e "\n${CYAN}🔄 Actualizaciones${NC}"
+        if [ "$security" = 1 ]; then
+            echo -e "      [x] Actualizaciones de seguridad (${cn}-security): siempre activas"
+        else
+            echo -e "      ${YELLOW}[ ] Actualizaciones de seguridad (${cn}-security): no están en tus fuentes${NC}"
+        fi
+        i=6
+        for p in "${UBUNTU_POCKETS[@]}"; do
+            printf "  ${CYAN}%d)${NC} [%s] %s (%s)\n" "$i" "$([[ "$sel_pockets" == *" $p "* ]] && echo x || echo ' ')" "$(origins_pocket_desc "$p")" "$cn-$p"
+            i=$((i + 1))
+        done
+        echo ""
+        echo -e "  ${CYAN}9)${NC} 🌐 Descargar desde: ${BOLD}$(origins_server_name "$sel_uri")${NC} ($sel_uri)"
+        echo -e "  ${CYAN}10)${NC} ✅ Guardar los cambios (comprueba que existan y actualiza la lista de paquetes)"
+        [[ "$cur_pockets" == *" backports "* ]] \
+            && echo -e "  ${CYAN}11)${NC} ⬆ Instalar desde backports las versiones más nuevas de lo que tienes instalado"
         last=$(ls -1d "$ORIGINS_BACKUP_DIR"/*/ 2>/dev/null | tail -1)
-        [ -n "$last" ] && echo -e "  ${CYAN}8)${NC} ⏪ Volver a como estaba antes del último cambio ($(basename "$last"))"
+        [ -n "$last" ] && echo -e "  ${CYAN}12)${NC} ⏪ Volver a como estaba antes del último cambio ($(basename "$last"))"
         echo -e "  ${CYAN}0)${NC} 🔙 Volver"
         read -r -p "🔢 Opción: " option
         case $option in
@@ -4692,27 +4802,59 @@ origins_menu() {
                 c=${UBUNTU_COMPONENTS[$((option - 1))]}
                 if [[ "$sel_comps" == *" $c "* ]]; then sel_comps=${sel_comps/ $c / }; else sel_comps="$sel_comps$c "; fi ;;
             5) sel_src=$((1 - sel_src)) ;;
-            6) origins_pick_server "$sel_uri" "$cn" && sel_uri=$ORIGINS_NEW_URI ;;
-            7)
-                local comps="" new_entries
+            6|7|8)
+                p=${UBUNTU_POCKETS[$((option - 6))]}
+                if [[ "$sel_pockets" == *" $p "* ]]; then
+                    if [ "$p" = updates ]; then
+                        echo -e "${YELLOW}⚠ Sin ${cn}-updates no te llegan los arreglos de errores de los programas (solo los de seguridad).${NC}"
+                        confirm "${YELLOW}¿Quitarlas igual?${NC}" || continue
+                    fi
+                    sel_pockets=${sel_pockets/ $p / }
+                else
+                    if [ "$p" = proposed ]; then
+                        echo -e "${YELLOW}⚠ proposed son actualizaciones que todavía se están probando: pueden romper el sistema.${NC}"
+                        echo -e "${YELLOW}  Ubuntu la recomienda solo para ayudar a probarlas. Para estar más al día conviene backports.${NC}"
+                        confirm "${YELLOW}¿Activarla igual?${NC}" || continue
+                    fi
+                    sel_pockets="$sel_pockets$p "
+                fi ;;
+            9) origins_pick_server "$sel_uri" "$cn" && sel_uri=$ORIGINS_NEW_URI ;;
+            10)
+                local comps="" new_entries addp="" delp=""
                 for c in "${UBUNTU_COMPONENTS[@]}"; do [[ "$sel_comps" == *" $c "* ]] && comps="$comps $c"; done
                 comps=${comps# }
+                # Sin cambios en los componentes, quedan escritos como estaban (mismo orden)
+                [ "$sel_comps" = "$cur_comps" ] && comps=$(cut -d'|' -f4 <<< "$main")
+                for p in "${UBUNTU_POCKETS[@]}"; do
+                    if [[ "$sel_pockets" == *" $p "* && "$cur_pockets" != *" $p "* ]]; then addp="$addp $cn-$p"
+                    elif [[ "$sel_pockets" != *" $p "* && "$cur_pockets" == *" $p "* ]]; then delp="$delp $cn-$p"; fi
+                done
+                addp=${addp# } delp=${delp# }
                 # Lo que quedaría, para comprobarlo en el servidor antes de tocar nada
                 new_entries=$(while IFS='|' read -r t u s _; do
                         [ "$t" = deb-src ] && continue
                         if [ "$sel_uri" != "$cur_uri" ] && [[ "$u" != *security.ubuntu.com* && "$u" != *ubuntu-ports* ]]; then u=$sel_uri; fi
-                        echo "deb|$u|$s|$comps"
+                        local ns="" x
+                        for x in $s; do [[ " $delp " == *" $x "* ]] || ns="$ns $x"; done
+                        [[ " $s " == *" $cn "* ]] && ns="$ns $addp"
+                        ns=$(xargs <<< "$ns")
+                        [ -n "$ns" ] && echo "deb|$u|$ns|$comps"
                     done <<< "$entries")
                 echo -e "\n${BLUE}🔍 Comprobando en el servidor que existan los repositorios...${NC}"
                 if ! origins_verify "$new_entries" "$sel_src"; then
                     log_error "Falta algo en el servidor: no se cambió nada"
                     continue
                 fi
-                origins_apply "$cn" "$comps" "$sel_src" "$([ "$sel_uri" != "$cur_uri" ] && echo "$sel_uri")"
+                origins_apply "$cn" "$comps" "$sel_src" "$([ "$sel_uri" != "$cur_uri" ] && echo "$sel_uri")" "$addp" "$delp"
                 pause
                 return
                 ;;
-            8)
+            11)
+                [[ "$cur_pockets" == *" backports "* ]] || { echo -e "${RED}❌ Opción inválida${NC}"; continue; }
+                origins_backports_upgrade "$cn"
+                pause
+                return ;;
+            12)
                 [ -n "$last" ] || { echo -e "${RED}❌ Opción inválida${NC}"; continue; }
                 confirm "${YELLOW}¿Volver las fuentes a como estaban el $(basename "$last")?${NC}" && origins_restore "${last%/}"
                 pause
