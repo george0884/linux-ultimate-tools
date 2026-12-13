@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.24.0-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.25.0-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -576,7 +576,8 @@ Todo lo hace el propio script, sin instalar programas externos.
   guías siguen valiendo):
   - **UEFI:** partición EFI, orden de arranque UEFI y arranque de respaldo; se oculta "Instalar en otro disco".
   - **BIOS (Legacy):** "Instalar en otro disco"; se ocultan las opciones de EFI y UEFI.
-  - **Desde un Live USB:** la reparación del sistema del disco (10), las guías, el diagnóstico y el orden UEFI.
+  - **Desde un Live USB:** la reparación del sistema del disco (12), las guías, el diagnóstico, el orden UEFI y,
+    entrando al sistema del disco, también la configuración del menú, el arranque detallado y el video (18).
   - **Sin GRUB (systemd-boot):** diagnóstico, partición EFI, orden UEFI y guías.
   - Si escribes el número de una opción oculta, el script explica por qué no aplica.
 - El script detecta la distribución, la carpeta de GRUB (`/boot/grub` o `/boot/grub2`), dónde está montada la
@@ -610,6 +611,7 @@ Todo lo hace el propio script, sin instalar programas externos.
 | | **13–15** Guías | Prompt `grub>`, `grub rescue>` y reparación manual desde Live USB. Las de `grub>` y `grub rescue>` muestran primero **los comandos exactos de tu PC** y luego cómo hacer que GRUB busque solo dónde está Ubuntu |
 | 🛟 | **16** Tarjeta de rescate | Los comandos exactos de **tu** PC para `grub>` y `grub rescue>`, para fotografiar y copiar al pendrive junto con el script |
 | | **17** Arranque de respaldo UEFI | Que la PC arranque aunque la BIOS pierda la entrada de tu sistema (en Fedora y openSUSE ya viene: solo se comprueba) |
+| 🖥 | **18** Video: pantalla negra o trabada | Para cuando el arranque se queda en negro por el **driver de video** (lo típico: NVIDIA después de actualizar el kernel). **1) Modo seguro de video (`nomodeset`)**: arranca con video básico para poder entrar; se quita con la misma opción (en Ubuntu y Debian, con un archivo propio en `/etc/default/grub.d/`; en Fedora y openSUSE también en cada kernel con `grubby`). **2) Recompilar el driver de NVIDIA** para cada kernel instalado (`akmods` en Fedora, DKMS en las demás; avisa si faltan los headers o si el driver viene ya armado). **3) Quitar el driver de NVIDIA** y volver al libre (nouveau): quita sus paquetes, apaga los bloqueos de nouveau que quedaron en `/etc/modprobe.d` (los renombra, no los borra), saca sus parámetros del kernel y rearma el initramfs. **Desde un Live USB** entra al sistema del disco y lo hace ahí, sin que tenga que arrancar |
 
 Antes del primer cambio, el script guarda una copia de `/etc/default/grub`
 (`/etc/default/grub.ubuntu-ultimate-tools.orig`; en Debian y Arch, `debian-…` o `arch-…`) para poder volver al
@@ -1354,7 +1356,7 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
 
 ## 🔖 Versiones
 
-Versión actual: **3.24.0** (2026-12-12). Todos los cambios, contados por versión, están en
+Versión actual: **3.25.0** (2026-12-13). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

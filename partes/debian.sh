@@ -2807,7 +2807,7 @@ grub_appearance_menu() {
         echo -e "${YELLOW}ℹ El menú está oculto al arrancar: dale unos segundos con la opción 6 para verlo${NC}"
     fi
 }
-#@parte arranque: datos_boot_verbose_state boot_strip_quiet grub_effective_var boot_verbose_active grub_quote boot_verbose_on boot_verbose_off boot_verbose_menu grub_kernel_params_menu
+#@parte arranque: datos_boot_verbose_state boot_strip_quiet grub_effective_var boot_verbose_active grub_quote boot_verbose_on boot_verbose_off boot_verbose_menu datos_boot_video boot_cmdline_without boot_nomodeset_active boot_nomodeset_on boot_nomodeset_off boot_nvidia_gpu boot_nvidia_pkgs boot_kernels boot_initramfs_rebuild boot_nvidia_rebuild boot_nvidia_remove boot_video_menu grub_kernel_params_menu
 
 # Deshace los cambios de Grub Customizer en /etc/grub.d sin usar el programa:
 # cada script original de un paquete vuelve a su nombre (desde su copia renumerada,
