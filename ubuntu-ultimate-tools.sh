@@ -53,8 +53,8 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.24.0"
-UT_VERSION_DATE="2026-12-12"
+UT_VERSION="3.25.0"
+UT_VERSION_DATE="2026-12-13"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
 declare -A ORIGEN=(
@@ -8640,7 +8640,7 @@ is_live_session() {
 boot_option_ok() {
     # Live USB con un sistema encontrado en el disco: se entra a ese sistema y la opción corre ahí
     if $BOOT_LIVE && [ -n "${BOOT_LIVE_SYSTEMS:-}" ]; then
-        case $1 in 1|2|3|5|6|7|9|10|11|16|17) return 0 ;; esac
+        case $1 in 1|2|3|5|6|7|9|10|11|16|17|18) return 0 ;; esac
     fi
     case $1 in
         1|12|13|14|15) return 0 ;;
@@ -8650,6 +8650,7 @@ boot_option_ok() {
         4) $BOOT_GRUB && ! $BOOT_LIVE && ! $BOOT_UEFI ;;
         17) $BOOT_GRUB && ! $BOOT_LIVE && $BOOT_UEFI ;;
         2|3|6|7|9|16|10) $BOOT_GRUB && ! $BOOT_LIVE ;;
+        18) ! $BOOT_LIVE ;;
         *) return 1 ;;
     esac
 }
@@ -8766,6 +8767,8 @@ grub_repair_menu() {
             "'grub rescue>', para fotografiar y copiar al pendrive junto con el script"
         boot_option 17 "🛟 ARRANQUE DE RESPALDO UEFI - Que la PC arranque aunque la BIOS" \
             "pierda la entrada de tu sistema (actualización de BIOS, reseteo...)"
+        boot_section "🖥 Pantalla negra o trabada al arrancar (driver de video):" 18
+        boot_option 18 "🖥 VIDEO - Modo seguro (nomodeset), recompilar o quitar el driver de NVIDIA"
         if [ "${UT_EN_CHROOT:-}" = 1 ]; then
             echo -e "\n  ${PURPLE} 0)${NC} 🔙 Volver al Live USB (se desmonta el sistema del disco)"
         else
@@ -8781,12 +8784,12 @@ grub_repair_menu() {
             read -r -p "📌 Opción: " grub_option
         fi
 
-        if $BOOT_LIVE && [ -n "${BOOT_LIVE_SYSTEMS:-}" ] && [[ " 1 2 3 5 6 7 9 10 11 16 17 " == *" $grub_option "* ]]; then
+        if $BOOT_LIVE && [ -n "${BOOT_LIVE_SYSTEMS:-}" ] && [[ " 1 2 3 5 6 7 9 10 11 16 17 18 " == *" $grub_option "* ]]; then
             submenu_run live_chroot_run "$grub_option"
             continue
         fi
 
-        if [[ "$grub_option" =~ ^[0-9]+$ ]] && [ "$grub_option" -ge 1 ] && [ "$grub_option" -le 17 ] \
+        if [[ "$grub_option" =~ ^[0-9]+$ ]] && [ "$grub_option" -ge 1 ] && [ "$grub_option" -le 18 ] \
             && ! boot_option_ok "$grub_option"; then
             echo -e "${YELLOW}ℹ La opción $grub_option no aplica: $(boot_option_reason "$grub_option")${NC}"
             sleep 3
@@ -8810,6 +8813,7 @@ grub_repair_menu() {
             17) submenu_run uefi_fallback_menu ;;
             10) submenu_run boot_verbose_menu; menu_pause ;;
             11) submenu_run uefi_cleanup_menu; menu_pause ;;
+            18) submenu_run boot_video_menu; menu_pause ;;
             0) return 0 ;;
             *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
         esac
@@ -10299,7 +10303,7 @@ grub_effective_var() {
         if [ "$BOOT_FAMILY" = debian ]; then
             for f in /etc/default/grub.d/*.cfg; do
                 # shellcheck disable=SC1090
-                [ -e "$f" ] && [ "$f" != "$BOOT_VERBOSE_DROPIN" ] && . "$f"
+                [ -e "$f" ] && [ "$f" != "$BOOT_VERBOSE_DROPIN" ] && [ "$f" != "$BOOT_NOMODESET_DROPIN" ] && . "$f"
             done
         fi
         eval "printf '%s' \"\${$1}\""
@@ -10405,6 +10409,244 @@ boot_verbose_menu() {
     fi
 }
 
+# ------------------------------------------------------------
+# Video: pantalla negra o trabada al arrancar (opción 18 del menú de arranque)
+# Modo seguro de video (nomodeset) y rescate del driver de NVIDIA: recompilarlo para los kernels
+# instalados o quitarlo y volver al driver libre (nouveau). Sirve con el sistema arrancado y desde
+# un Live USB (entra al sistema del disco). Cada familia usa sus comandos (apt, dnf, pacman, zypper)
+# ------------------------------------------------------------
+# En Ubuntu y Debian, un archivo propio que agrega nomodeset (se lee después del de arranque detallado)
+BOOT_NOMODESET_DROPIN="/etc/default/grub.d/99-ultimate-tools-video-seguro.cfg"
+# Parámetros que deja el driver de NVIDIA (RPM Fusion los pone en Fedora) y que molestan sin él
+BOOT_NVIDIA_ARGS_RE='^(rd\.driver\.blacklist=nouveau|modprobe\.blacklist=nouveau|nouveau\.modeset=0|nvidia-drm\.modeset=.*|nvidia-drm\.fbdev=.*)$'
+
+# Los parámetros de una variable de GRUB sin las palabras que cumplen la expresión
+boot_cmdline_without() {
+    local w words=() out=()
+    read -r -a words <<< "$1"
+    for w in "${words[@]}"; do
+        [[ "$w" =~ $2 ]] || out+=("$w")
+    done
+    echo "${out[*]}"
+}
+
+boot_nomodeset_active() {
+    [ -f "$BOOT_NOMODESET_DROPIN" ] && return 0
+    [[ " $(grub_effective_var GRUB_CMDLINE_LINUX) $(grub_effective_var GRUB_CMDLINE_LINUX_DEFAULT) " == *" nomodeset "* ]]
+}
+
+boot_nomodeset_on() {
+    local cur
+    if boot_nomodeset_active; then
+        echo -e "${GREEN}✓ El modo seguro de video ya está activado${NC}"
+        return 0
+    fi
+    if [ "$BOOT_FAMILY" = debian ] && [ -d /etc/default/grub.d ]; then
+        # Se suma a lo que haya (no se toca /etc/default/grub) y se deshace borrando el archivo
+        printf '%s\n' "# Linux Ultimate Tools: modo seguro de video (se quita en el menú de arranque → 18)" \
+            'GRUB_CMDLINE_LINUX="$GRUB_CMDLINE_LINUX nomodeset"' | sudo tee "$BOOT_NOMODESET_DROPIN" > /dev/null
+    else
+        cur=$(grub_effective_var GRUB_CMDLINE_LINUX)
+        set_grub_var GRUB_CMDLINE_LINUX "$(grub_quote "$(xargs <<< "$cur nomodeset")")"
+    fi
+    # Fedora y openSUSE con BLS: cada kernel guarda sus parámetros
+    if grub_uses_bls && command -v grubby &> /dev/null; then
+        run "No se pudo agregar nomodeset a los kernels" sudo grubby --update-kernel=ALL --args=nomodeset
+    fi
+    regen_grub || return 1
+    log_success "Modo seguro de video activado: arranca con video básico, sin el driver de la placa"
+    echo -e "${CYAN}ℹ La imagen puede verse con baja resolución y sin aceleración: es para poder entrar y arreglar el driver.${NC}"
+    echo -e "${CYAN}  Cuando esté arreglado, quítalo desde esta misma opción.${NC}"
+}
+
+boot_nomodeset_off() {
+    local var cur new
+    sudo rm -f "$BOOT_NOMODESET_DROPIN"
+    for var in GRUB_CMDLINE_LINUX GRUB_CMDLINE_LINUX_DEFAULT; do
+        cur=$(sed -n "s/^$var=//p" /etc/default/grub 2>/dev/null | tail -n1)
+        cur=${cur#[\"\']}; cur=${cur%[\"\']}
+        new=$(boot_cmdline_without "$cur" '^nomodeset$')
+        [ "$new" != "$(xargs <<< "$cur")" ] && set_grub_var "$var" "$(grub_quote "$new")"
+    done
+    if grub_uses_bls && command -v grubby &> /dev/null; then
+        run "No se pudo quitar nomodeset de los kernels" sudo grubby --update-kernel=ALL --remove-args=nomodeset
+    fi
+    regen_grub && log_success "Modo seguro de video quitado: vuelve a arrancar con el driver de la placa"
+}
+
+# ¿Hay una placa NVIDIA en el equipo? (se lee del hardware: sirve igual desde el Live)
+boot_nvidia_gpu() {
+    local d
+    for d in /sys/bus/pci/devices/*; do
+        [ "$(cat "$d/vendor" 2>/dev/null)" = 0x10de ] && [[ "$(cat "$d/class" 2>/dev/null)" == 0x03* ]] && return 0
+    done
+    return 1
+}
+
+# Paquetes del driver de NVIDIA instalados (no el firmware que usa el driver libre)
+boot_nvidia_pkgs() {
+    case $BOOT_FAMILY in
+        debian)
+            dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 2>/dev/null \
+                | awk '$1 ~ /^.i/ && $2 ~ /^(nvidia-|libnvidia-|xserver-xorg-video-nvidia|linux-modules-nvidia-|linux-objects-nvidia-|linux-signatures-nvidia-)/ {print $2}' ;;
+        fedora|suse)
+            rpm -qa --qf '%{NAME}\n' 2>/dev/null \
+                | grep -E '^(akmod-nvidia|kmod-nvidia|xorg-x11-drv-nvidia|nvidia-|libnvidia-)' | grep -vE '^nvidia-gpu-firmware' ;;
+        arch)
+            pacman -Qq 2>/dev/null | grep -E '^(lib32-)?(nvidia|opencl-nvidia)' ;;
+    esac | sort -u
+}
+
+# Kernels instalados en el sistema (sus carpetas de módulos)
+boot_kernels() {
+    local d
+    for d in /lib/modules/*/; do
+        [ -f "${d}modules.dep" ] || [ -d "${d}kernel" ] || continue
+        basename "$d"
+    done | sort -V
+}
+
+# Vuelve a armar el initramfs de todos los kernels (lleva o no el driver de video adentro)
+boot_initramfs_rebuild() {
+    echo -e "${PURPLE}🔄 Rearmando el initramfs de los kernels...${NC}"
+    case $BOOT_FAMILY in
+        debian) run_visible "No se pudo rearmar el initramfs" sudo update-initramfs -u -k all ;;
+        fedora|suse) run_visible "No se pudo rearmar el initramfs" sudo dracut --force --regenerate-all ;;
+        arch) run_visible "No se pudo rearmar el initramfs" sudo mkinitcpio -P ;;
+    esac
+}
+
+# Recompila el driver para cada kernel instalado (akmods en Fedora, DKMS en las demás)
+boot_nvidia_rebuild() {
+    local k ok=0 fail=0
+    if [ "$BOOT_FAMILY" = fedora ] && command -v akmods &> /dev/null; then
+        for k in $(boot_kernels); do
+            echo -e "\n${PURPLE}🔧 Kernel $k${NC}"
+            if run_visible "No se pudo compilar el driver para $k" sudo akmods --force --kernels "$k"; then ok=$((ok + 1)); else fail=$((fail + 1)); fi
+        done
+    elif command -v dkms &> /dev/null && dkms status 2>/dev/null | grep -qi nvidia; then
+        for k in $(boot_kernels); do
+            echo -e "\n${PURPLE}🔧 Kernel $k${NC}"
+            if [ ! -e "/lib/modules/$k/build" ]; then
+                echo -e "${YELLOW}  ⚠ Faltan los encabezados (headers) de $k: no se puede compilar para ese kernel${NC}"
+                fail=$((fail + 1))
+                continue
+            fi
+            if run_visible "No se pudo compilar el driver para $k" sudo dkms autoinstall -k "$k"; then ok=$((ok + 1)); else fail=$((fail + 1)); fi
+        done
+    else
+        case $BOOT_FAMILY in
+            debian) echo -e "${YELLOW}ℹ Tu driver viene ya armado para cada kernel (paquetes linux-modules-nvidia): no se compila.${NC}"
+                    echo -e "${YELLOW}  Si con un kernel nuevo no arranca, elige el anterior (menú de arranque → 6) o quita el driver (opción 3).${NC}" ;;
+            arch) echo -e "${YELLOW}ℹ Tu driver viene armado para el kernel de Arch (nvidia / nvidia-open): no se compila.${NC}"
+                  echo -e "${YELLOW}  Tiene que ser de la misma actualización que el kernel: se arregla con 'sudo pacman -Syu'${NC}"
+                  echo -e "${YELLOW}  con el sistema arrancado (con nomodeset), o quitando el driver (opción 3).${NC}" ;;
+            *) echo -e "${YELLOW}ℹ No encontré cómo recompilar el driver en $BOOT_DISTRO (ni akmods ni DKMS).${NC}"
+               echo -e "${YELLOW}  Arráncalo con el modo seguro de video (opción 1) y reinstala el driver desde el sistema.${NC}" ;;
+        esac
+        return 1
+    fi
+    [ $ok -gt 0 ] && boot_initramfs_rebuild
+    if [ $fail -eq 0 ]; then
+        log_success "Driver de NVIDIA compilado para $ok kernel(s)"
+    else
+        log_warning "Compilado para $ok kernel(s); falló en $fail (si no arranca: modo seguro de video o quitar el driver)"
+    fi
+}
+
+# Quita el driver de NVIDIA y lo que bloquea al driver libre (nouveau)
+boot_nvidia_remove() {
+    local pkgs f var cur new changed=false
+    mapfile -t pkgs < <(boot_nvidia_pkgs)
+    [ ${#pkgs[@]} -gt 0 ] || { echo -e "${GREEN}✓ No hay paquetes del driver de NVIDIA instalados${NC}"; return 0; }
+    echo -e "${PURPLE}Se quitan:${NC} ${pkgs[*]}"
+    confirm "${YELLOW}¿Quitar el driver de NVIDIA? El equipo va a usar el driver libre (nouveau); después lo puedes volver a instalar${NC}" || return 0
+    case $BOOT_FAMILY in
+        debian) run_visible "No se pudo quitar el driver" sudo apt-get purge -y "${pkgs[@]}" || return 1 ;;
+        fedora) run_visible "No se pudo quitar el driver" sudo dnf remove -y "${pkgs[@]}" || return 1 ;;
+        suse) run_visible "No se pudo quitar el driver" sudo zypper --non-interactive remove "${pkgs[@]}" || return 1 ;;
+        arch) run_visible "No se pudo quitar el driver" sudo pacman -Rns --noconfirm "${pkgs[@]}" || return 1 ;;
+        *) log_error "No sé quitar paquetes en $BOOT_DISTRO"; return 1 ;;
+    esac
+    # Bloqueos de nouveau que quedaron sueltos (hechos a mano o por otros programas): se apagan, no se borran
+    for f in /etc/modprobe.d/*.conf; do
+        [ -f "$f" ] && grep -Eq '^[[:space:]]*(blacklist[[:space:]]+nouveau|options[[:space:]]+nouveau[[:space:]]+modeset=0)' "$f" || continue
+        sudo mv "$f" "$f.desactivado-ultimate-tools" && echo -e "  ${GREEN}✓${NC} Desactivado $f (queda como $f.desactivado-ultimate-tools)"
+    done
+    # Parámetros del kernel que dejó el driver (bloquear nouveau, nvidia-drm.modeset...)
+    for var in GRUB_CMDLINE_LINUX GRUB_CMDLINE_LINUX_DEFAULT; do
+        cur=$(sed -n "s/^$var=//p" /etc/default/grub 2>/dev/null | tail -n1)
+        cur=${cur#[\"\']}; cur=${cur%[\"\']}
+        new=$(boot_cmdline_without "$cur" "$BOOT_NVIDIA_ARGS_RE")
+        [ "$new" != "$(xargs <<< "$cur")" ] && { set_grub_var "$var" "$(grub_quote "$new")"; changed=true; }
+    done
+    if grub_uses_bls && command -v grubby &> /dev/null; then
+        sudo grubby --update-kernel=ALL --remove-args="rd.driver.blacklist=nouveau modprobe.blacklist=nouveau nouveau.modeset=0 nvidia-drm.modeset=1 nvidia-drm.fbdev=1" >> "$LOG_FILE" 2>&1
+        changed=true
+    fi
+    boot_initramfs_rebuild
+    $changed && grub_available && regen_grub
+    log_success "Driver de NVIDIA quitado: al reiniciar usa el driver libre (nouveau)"
+    boot_nomodeset_active && echo -e "${CYAN}ℹ El modo seguro de video sigue activado: si arranca bien, quítalo (opción 1) para tener la resolución completa.${NC}"
+}
+
+boot_video_menu() {
+    local option pkgs has_grub=false nv=false
+    grub_available && has_grub=true
+    boot_nvidia_gpu && nv=true
+    pkgs=$(boot_nvidia_pkgs | tr '\n' ' ')
+    echo -e "${PURPLE}🖥 VIDEO: PANTALLA NEGRA O TRABADA AL ARRANCAR${NC}\n"
+    echo -e "   Suele pasar con el driver de la placa de video, sobre todo NVIDIA después de actualizar el kernel:"
+    echo -e "   el driver no se armó para el kernel nuevo y la pantalla queda negra o trabada."
+    echo -e "   ${CYAN}💡 Para un solo arranque: en el menú de GRUB pulsa 'e', agrega 'nomodeset' al final de la línea${NC}"
+    echo -e "   ${CYAN}   que empieza con 'linux' y pulsa Ctrl+X.${NC}\n"
+    echo -e "   Placa NVIDIA: $($nv && echo "${GREEN}sí${NC}" || echo "no detectada")"
+    if [ -n "$pkgs" ]; then
+        echo -e "   Driver de NVIDIA instalado: ${GREEN}sí${NC} ($(wc -w <<< "$pkgs") paquetes)"
+    else
+        echo -e "   Driver de NVIDIA instalado: no"
+    fi
+    if $has_grub; then
+        echo -e "   Modo seguro de video: $(boot_nomodeset_active && echo "${YELLOW}activado${NC}" || echo "no")"
+    fi
+    echo ""
+    if $has_grub; then
+        if boot_nomodeset_active; then
+            echo -e "  ${PURPLE}1)${NC} Quitar el modo seguro de video (volver a usar el driver de la placa)"
+        else
+            echo -e "  ${PURPLE}1)${NC} Modo seguro de video (nomodeset): arrancar con video básico para poder entrar"
+        fi
+    else
+        echo -e "  \033[2m 1) Modo seguro de video  (no aplica: el sistema no usa GRUB)\033[0m"
+    fi
+    if [ -n "$pkgs" ]; then
+        echo -e "  ${PURPLE}2)${NC} Recompilar el driver de NVIDIA para los kernels instalados ($(boot_kernels | xargs))"
+        echo -e "  ${PURPLE}3)${NC} Quitar el driver de NVIDIA y volver al driver libre (nouveau)"
+    else
+        echo -e "  \033[2m 2) Recompilar el driver de NVIDIA  (no hay driver de NVIDIA instalado)\033[0m"
+        echo -e "  \033[2m 3) Quitar el driver de NVIDIA  (no hay driver de NVIDIA instalado)\033[0m"
+    fi
+    echo -e "\n  ${PURPLE}0)${NC} 🔙 Volver"
+    echo ""
+    read -r -p "📌 Opción: " option
+    case $option in
+        1)
+            $has_grub || { echo -e "${YELLOW}ℹ Sin GRUB no se puede agregar nomodeset desde aquí${NC}"; return 0; }
+            if boot_nomodeset_active; then
+                confirm "${PURPLE}¿Quitar el modo seguro de video?${NC}" && boot_nomodeset_off
+            else
+                confirm "${PURPLE}¿Activar el modo seguro de video (nomodeset)?${NC}" && boot_nomodeset_on
+            fi ;;
+        2)
+            [ -n "$pkgs" ] || { echo -e "${YELLOW}ℹ No hay driver de NVIDIA instalado${NC}"; return 0; }
+            confirm "${PURPLE}¿Recompilar el driver de NVIDIA para cada kernel instalado?${NC}" && boot_nvidia_rebuild ;;
+        3)
+            [ -n "$pkgs" ] || { echo -e "${YELLOW}ℹ No hay driver de NVIDIA instalado${NC}"; return 0; }
+            boot_nvidia_remove ;;
+        *) echo -e "${YELLOW}ℹ No se cambió nada${NC}" ;;
+    esac
+}
+
 grub_kernel_params_menu() {
     local current option params word
     current=$(sed -n 's/^GRUB_CMDLINE_LINUX_DEFAULT=//p' /etc/default/grub | tr -d '"')
@@ -10412,11 +10654,17 @@ grub_kernel_params_menu() {
     echo -e "  ${PURPLE}1)${NC} Arranque detallado (verbose): quitar la pantalla de carga para ver errores"
     echo -e "  ${PURPLE}2)${NC} Restaurar la pantalla de carga y el arranque silencioso (como estaba, o 'quiet splash')"
     echo -e "  ${PURPLE}3)${NC} Escribirlos a mano"
+    if boot_nomodeset_active; then
+        echo -e "  ${PURPLE}4)${NC} Quitar el modo seguro de video (nomodeset)"
+    else
+        echo -e "  ${PURPLE}4)${NC} Modo seguro de video (nomodeset): para la pantalla negra por el driver de video"
+    fi
     echo -e "\n  ${PURPLE}0)${NC} 🔙 Volver"
     echo ""
     read -r -p "📌 Opción: " option
     case $option in
         1) boot_verbose_on; return ;;
+        4) if boot_nomodeset_active; then boot_nomodeset_off; else boot_nomodeset_on; fi; return ;;
         2) if boot_verbose_active; then boot_verbose_off; return; fi ;;&
         2)
             params=""
