@@ -52,8 +52,8 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.25.0"
-UT_VERSION_DATE="2026-12-13"
+UT_VERSION="3.26.0"
+UT_VERSION_DATE="2026-12-14"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
 declare -A ORIGEN=(
@@ -2499,7 +2499,7 @@ ensure_grub_saved() {
 
 os_release_value() {
     # shellcheck disable=SC1091
-    (. /etc/os-release && eval "echo \"\$$1\"")
+    (. /etc/os-release && eval "echo \"\${$1:-}\"")
 }
 
 enable_trim() {
@@ -5041,9 +5041,13 @@ install_seamonkey() {
     # Comprobación con la lista de sumas de la versión, si la publica
     root=${url%%/linux-x86_64/*}
     rel=${url#"$root/"}
-    for algo in 512 256; do
-        sums=$(curl -fsSL -m 30 "$root/SHA${algo}SUMS" 2>/dev/null) || continue
-        expected=$(awk -v f="$rel" '{n = $2; sub(/^\*/, "", n)} n == f {print $1; exit}' <<< "$sums")
+    # SeaMonkey publica SHA512SUMS.txt («suma sha512 tamaño archivo»); también se aceptan las listas
+    # clásicas («suma  archivo»). El nombre del archivo es siempre la última columna
+    local list
+    for list in SHA512SUMS.txt SHA512SUMS SHA256SUMS.txt SHA256SUMS; do
+        algo=${list#SHA}; algo=${algo%%SUMS*}
+        sums=$(curl -fsSL -m 30 "$root/$list" 2>/dev/null) || continue
+        expected=$(awk -v f="$rel" '{n = $NF; sub(/^\*/, "", n)} n == f {print $1; exit}' <<< "$sums")
         [ -n "$expected" ] && break
     done
     if [ -n "$expected" ]; then
@@ -5086,6 +5090,16 @@ remove_seamonkey() {
     log_success "SeaMonkey quitado (tu perfil en ~/.mozilla/seamonkey no se toca)"
 }
 
+# Después de instalar tor: que quede corriendo y explicar para qué sirve
+tor_service_started() {
+    if [ -d /run/systemd/system ]; then
+        run "No se pudo iniciar el servicio tor" sudo systemctl enable --now tor
+    fi
+    log_success "Tor instalado y corriendo"
+    echo -e "${CYAN}ℹ Los programas que lo usen se conectan por SOCKS5 a ${BOLD}127.0.0.1:9050${NC}${CYAN} (por ejemplo: torsocks programa).${NC}"
+    echo -e "${CYAN}  Para navegar de forma anónima usa Tor Browser, que trae su propio Tor.${NC}"
+}
+
 ARCH_SOFTWARE=(
     "firefox|🦊 Firefox (de los repositorios oficiales, sin Snap)|firefox||org.mozilla.firefox"
     "google-chrome|🌐 Google Chrome (Flathub)|||com.google.Chrome"
@@ -5093,6 +5107,7 @@ ARCH_SOFTWARE=(
     "brave|🦁 Brave, con bloqueo de anuncios (Flathub)|||com.brave.Browser"
     "microsoft-edge|🌐 Microsoft Edge (Flathub)|||com.microsoft.Edge"
     "torbrowser-launcher|🧅 Tor Browser (navegación anónima; el lanzador verifica la firma)|torbrowser-launcher||org.torproject.torbrowser-launcher"
+    "tor-servicio|🧅 Tor, el servicio (la red Tor para otros programas, sin navegador)|@tor||"
     "seamonkey|🐒 SeaMonkey (navegador, correo y editor HTML; descarga oficial)|@seamonkey||"
     "telegram-desktop|📱 Telegram|telegram-desktop||org.telegram.desktop"
     "discord|🎮 Discord|discord||com.discordapp.Discord"
@@ -5145,6 +5160,7 @@ arch_software_installed() {
         flatpak) command -v flatpak &> /dev/null; return ;;
         flatpak-builder) command -v flatpak-builder &> /dev/null; return ;;
         seamonkey) seamonkey_installed; return ;;
+        tor-servicio) [ -n "$(pkg_installed tor)" ]; return ;;
     esac
     repo=$(arch_software_field "$key" 3); fp=$(arch_software_field "$key" 5)
     [ -n "$repo" ] && [ -n "$(pkg_installed "${repo%%,*}")" ] && return 0
@@ -5228,6 +5244,7 @@ install_optional_with_progress() {
             @docker) install_docker || failed+=(docker); continue ;;
             @virtualbox) install_virtualbox || failed+=(virtualbox); continue ;;
             @seamonkey) install_seamonkey || failed+=(seamonkey); continue ;;
+            @tor) { pkg_install_recorded tor && tor_service_started; } || failed+=(tor); continue ;;
         esac
         # No está en los repositorios oficiales: Flathub, si la app está ahí
         if [ -n "$fp" ]; then
@@ -9485,7 +9502,7 @@ power_menu() {
 # Programas que el script puede instalar. Sirve para ofrecer también los que se
 # instalaron antes de que existiera el registro. No incluye paquetes del sistema
 # que Ubuntu ya trae (python3, curl, wget): quitarlos podría romper otras cosas.
-SCRIPT_PROGRAMS=(torbrowser-launcher inetutils filezilla code virtualbox virtualbox-host-dkms chromium telegram-desktop python-pip git htop
+SCRIPT_PROGRAMS=(torbrowser-launcher tor inetutils filezilla code virtualbox virtualbox-host-dkms chromium telegram-desktop python-pip git htop
     fastfetch inxi timeshift gparted vim discord obs-studio alacritty gamemode lib32-gamemode mangohud lib32-mangohud
     steam corectrl tlp tlp-rdw zram-generator reflector pacman-contrib smartmontools jdk21-openjdk jdk17-openjdk
     android-tools android-udev flatpak flatpak-builder docker docker-compose docker-buildx cuda)

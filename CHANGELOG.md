@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.26.0](#3260--2026-12-14) | 2026-12-14 | Tor, el servicio, y SeaMonkey verificado | 3 | | |
 | [3.25.0](#3250--2026-12-13) | 2026-12-13 | Pantalla negra al arrancar: modo seguro de video y rescate del driver de NVIDIA | 2 | | |
 | [3.24.0](#3240--2026-12-12) | 2026-12-12 | Backports y demás actualizaciones en Orígenes del software | 2 | | |
 | [3.23.1](#3231--2026-12-12) | 2026-12-12 | La despedida se ve al abrirlo desde el menú de aplicaciones | 1 | | |
@@ -74,7 +75,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **234** | **59.153** | **3.784** |
+| **Total** | | | **237** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
@@ -82,6 +83,25 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 ## Sin publicar
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
+
+## [3.26.0] — 2026-12-14
+
+**Tor, el servicio, y SeaMonkey verificado.**
+
+3 cambios
+
+- **Nuevo en Software opcional: Tor, el servicio** («little-t tor»), junto a Tor Browser: la conexión a la red Tor
+  para otros programas, sin navegador. Queda corriendo y se usa por SOCKS5 en `127.0.0.1:9050`. En Ubuntu y Debian
+  viene del **repositorio oficial de Tor Project** (`deb.torproject.org`), el que recomiendan porque el de las
+  distribuciones suele ir atrasado: su clave se comprueba con la huella fijada en `origenes.conf` y se renueva sola
+  como las demás. Si Tor Project no tiene tu versión o tu arquitectura (solo publica amd64 y arm64), se usa el
+  `tor` de tu distribución. En Arch, el de los repositorios oficiales. Al quitarlo (Deshacer → 1) se va también
+  su repositorio.
+- **SeaMonkey se verifica de verdad**: publica sus sumas en `SHA512SUMS.txt` (con otro formato), y el script las
+  buscaba como `SHA512SUMS`, así que nunca las encontraba y preguntaba si instalar sin verificar. Ahora la
+  descarga (en castellano) se comprueba con la suma oficial SHA-512.
+- **Arreglo**: leer un dato que no está en `/etc/os-release` (por ejemplo `UBUNTU_CODENAME` en Debian) mostraba
+  un error de variable sin definir.
 
 ## [3.25.0] — 2026-12-13
 

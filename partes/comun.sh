@@ -4,8 +4,8 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.25.0"
-UT_VERSION_DATE="2026-12-13"
+UT_VERSION="3.26.0"
+UT_VERSION_DATE="2026-12-14"
 #@@ origen
 
 # Un origen externo de la tabla ORIGEN (sale de origenes.conf), con sus "{nombre}" completados:
@@ -180,6 +180,17 @@ mate_easter_egg() {
     fi
     echo ""
     pause
+}
+#@@ tor_service_started
+
+# Después de instalar tor: que quede corriendo y explicar para qué sirve
+tor_service_started() {
+    if [ -d /run/systemd/system ]; then
+        run "No se pudo iniciar el servicio tor" sudo systemctl enable --now tor
+    fi
+    log_success "Tor instalado y corriendo"
+    echo -e "${CYAN}ℹ Los programas que lo usen se conectan por SOCKS5 a ${BOLD}127.0.0.1:9050${NC}${CYAN} (por ejemplo: torsocks programa).${NC}"
+    echo -e "${CYAN}  Para navegar de forma anónima usa Tor Browser, que trae su propio Tor.${NC}"
 }
 #@@ log_error
 log_error() { log "${RED}✗ $1${NC}"; }
@@ -1859,9 +1870,13 @@ install_seamonkey() {
     # Comprobación con la lista de sumas de la versión, si la publica
     root=${url%%/linux-x86_64/*}
     rel=${url#"$root/"}
-    for algo in 512 256; do
-        sums=$(curl -fsSL -m 30 "$root/SHA${algo}SUMS" 2>/dev/null) || continue
-        expected=$(awk -v f="$rel" '{n = $2; sub(/^\*/, "", n)} n == f {print $1; exit}' <<< "$sums")
+    # SeaMonkey publica SHA512SUMS.txt («suma sha512 tamaño archivo»); también se aceptan las listas
+    # clásicas («suma  archivo»). El nombre del archivo es siempre la última columna
+    local list
+    for list in SHA512SUMS.txt SHA512SUMS SHA256SUMS.txt SHA256SUMS; do
+        algo=${list#SHA}; algo=${algo%%SUMS*}
+        sums=$(curl -fsSL -m 30 "$root/$list" 2>/dev/null) || continue
+        expected=$(awk -v f="$rel" '{n = $NF; sub(/^\*/, "", n)} n == f {print $1; exit}' <<< "$sums")
         [ -n "$expected" ] && break
     done
     if [ -n "$expected" ]; then

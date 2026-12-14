@@ -219,7 +219,7 @@ keys_renew_register() {
 keys_renew_now() {
     local pair id dest url tab=$'\t'
     for pair in "mozilla:/etc/apt/keyrings/packages.mozilla.org.asc" "brave:${BRAVE_KEYRING:-}" \
-        "edge:${EDGE_KEYRING:-}" "spotify:/etc/apt/trusted.gpg.d/spotify.gpg" \
+        "edge:${EDGE_KEYRING:-}" "spotify:/etc/apt/trusted.gpg.d/spotify.gpg" "tor:${TOR_KEYRING:-}" \
         "xanmod:${XANMOD_KEYRING:-}" "liquorix:${LIQUORIX_KEYRING:-}"; do
         id=${pair%%:*} dest=${pair#*:}
         [ -n "$dest" ] && [ -f "$dest" ] && [ -n "${ORIGEN[$id.huella]-}" ] || continue
@@ -446,7 +446,7 @@ available_pkgs() {
 
 os_release_value() {
     # shellcheck disable=SC1091
-    (. /etc/os-release && eval "echo \"\$$1\"")
+    (. /etc/os-release && eval "echo \"\${$1:-}\"")
 }
 #@@ cleanup_pending_kernels
 
@@ -1057,6 +1057,45 @@ install_tor() {
     fi
     log_success "Tor Browser instalado: la primera vez que lo abras, descarga y verifica el navegador"
 }
+#@@ tor_service_installed
+
+tor_service_installed() { [ -n "$(installed_pkgs tor)" ]; }
+#@@ setup_tor_repo
+
+# Repositorio oficial de Tor Project (el que recomiendan: el de la distribución suele ir atrasado).
+# Devuelve 1 si no sirve en este equipo (otra arquitectura o versión que no tienen): se usa el tor de la distribución
+setup_tor_repo() {
+    local arch cn
+    [ -f "$TOR_LIST" ] && return 0
+    arch=$(dpkg --print-architecture 2>/dev/null)
+    if [[ " $(origen tor.arq) " != *" $arch "* ]]; then
+        echo -e "${CYAN}ℹ Tor Project no tiene paquetes para $arch: se usa el tor de tu distribución${NC}"
+        return 1
+    fi
+    cn=$(os_release_value UBUNTU_CODENAME)
+    [ -n "$cn" ] || cn=$(os_release_value VERSION_CODENAME)
+    if [ -z "$cn" ] || ! curl -fsSI --connect-timeout 10 -m 20 "$(origen tor.url)/dists/$cn/InRelease" > /dev/null 2>&1; then
+        echo -e "${CYAN}ℹ Tor Project todavía no tiene paquetes para ${cn:-esta versión}: se usa el tor de tu distribución${NC}"
+        return 1
+    fi
+    repo_key_install tor "$TOR_KEYRING" || return 1
+    echo "deb [arch=$arch signed-by=$TOR_KEYRING] $(origen tor.url) $cn main" | sudo tee "$TOR_LIST" > /dev/null
+}
+#@@ install_tor_servicio
+
+# Tor (el servicio, «little-t tor»): la conexión a la red Tor para otros programas, sin navegador
+install_tor_servicio() {
+    echo -e "${BLUE}🧅 Tor (servicio de la red Tor)${NC}"
+    if tor_service_installed; then
+        echo -e "  ${GREEN}✓ Ya está instalado${NC}"
+        return 0
+    fi
+    if setup_tor_repo; then
+        apt_update force || { sudo rm -f "$TOR_LIST"; apt_update force; }
+    fi
+    apt_install_recorded tor || return 1
+    tor_service_started
+}
 #@@ install_torbrowser_launcher
 
 install_torbrowser_launcher() { install_tor; }
@@ -1395,6 +1434,10 @@ remove_installed_programs() {
     # Sin Edge, el repositorio de Microsoft para Edge tampoco
     if printf '%s\n' "${CHOSEN[@]}" | grep -qx microsoft-edge-stable; then
         sudo rm -f "$EDGE_LIST" "$EDGE_KEYRING"
+    fi
+    # Sin tor, el repositorio de Tor Project tampoco
+    if printf '%s\n' "${CHOSEN[@]}" | grep -qx tor && [ -n "${TOR_LIST:-}" ]; then
+        sudo rm -f "$TOR_LIST" "$TOR_KEYRING"
     fi
     # Sin Firefox, el repositorio de Mozilla tampoco
     if printf '%s\n' "${CHOSEN[@]}" | grep -qx firefox; then

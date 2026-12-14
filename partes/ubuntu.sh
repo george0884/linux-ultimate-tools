@@ -3253,6 +3253,12 @@ EDGE_LIST="/etc/apt/sources.list.d/microsoft-edge.list"
 TOR_FLATPAK=org.torproject.torbrowser-launcher
 #@parte apt: tor_installed install_tor
 
+# Tor, el servicio (sin navegador): del repositorio oficial de Tor Project, o el de la distribución
+TOR_KEYRING="/usr/share/keyrings/torproject.gpg"
+TOR_LIST="/etc/apt/sources.list.d/torproject.list"
+#@parte apt: tor_service_installed setup_tor_repo install_tor_servicio
+#@parte comun: tor_service_started
+
 # SeaMonkey (navegador, correo, editor HTML y chat de la comunidad de Mozilla): no está en los
 # repositorios de ninguna distribución, se baja la versión oficial a /opt/seamonkey
 SEAMONKEY_DIR="/opt/seamonkey"
@@ -3274,6 +3280,7 @@ select_optional_software() {
         "brave|🦁 Brave (con bloqueo de anuncios)"
         "microsoft-edge-stable|🌐 Microsoft Edge (navegador de Microsoft)"
         "torbrowser-launcher|🧅 Tor Browser (navegación anónima por la red Tor)"
+        "tor-servicio|🧅 Tor, el servicio (la red Tor para otros programas, sin navegador)"
         "seamonkey|🐒 SeaMonkey (navegador, correo y editor HTML)"
         "telegram-desktop|📱 Telegram"
         "discord|🎮 Discord"
@@ -3317,6 +3324,7 @@ select_optional_software() {
     firefox_nosnap_installed && installed+=(firefox)
     brave_installed && installed+=(brave)
     tor_installed && installed+=(torbrowser-launcher)
+    tor_service_installed && installed+=(tor-servicio)
     seamonkey_installed && installed+=(seamonkey)
     chromium_installed && installed+=(chromium)
     # Los que se instalaron desde Flathub porque no estaban en los repositorios
@@ -3499,7 +3507,7 @@ install_optional_with_progress() {
             "wine") want_wine=true ;;
             "proton-ge") want_ge=true ;;
             # Descargas grandes con pasos propios: van al final, en este orden
-            "android-tools"|"android-studio"|"flatpak"|"flatpak-builder"|"docker"|"firefox"|"brave"|"chromium"|"torbrowser-launcher"|"seamonkey"|"escritorio") want_extra+=("$app") ;;
+            "android-tools"|"android-studio"|"flatpak"|"flatpak-builder"|"docker"|"firefox"|"brave"|"chromium"|"torbrowser-launcher"|"tor-servicio"|"seamonkey"|"escritorio") want_extra+=("$app") ;;
             *) repo+=("$app") ;;
         esac
     done
@@ -3577,7 +3585,7 @@ install_optional_with_progress() {
     if $want_steam; then install_steam || failed+=(steam); fi
     if $want_wine; then install_wine || failed+=(wine); fi
     if $want_ge; then install_proton_ge || failed+=(proton-ge); fi
-    for app in escritorio firefox brave chromium torbrowser-launcher seamonkey android-tools android-studio flatpak flatpak-builder docker; do
+    for app in escritorio firefox brave chromium torbrowser-launcher tor-servicio seamonkey android-tools android-studio flatpak flatpak-builder docker; do
         [[ " ${want_extra[*]} " == *" $app "* ]] || continue
         # flatpak-builder ya instala Flatpak si hace falta
         [ "$app" = flatpak ] && [[ " ${want_extra[*]} " == *" flatpak-builder "* ]] && continue
@@ -5453,7 +5461,7 @@ profiles_menu() {
 # Programas que el script puede instalar. Sirve para ofrecer también los que se
 # instalaron antes de que existiera el registro. No incluye paquetes del sistema
 # que Ubuntu ya trae (python3, curl, wget): quitarlos podría romper otras cosas.
-SCRIPT_PROGRAMS=(microsoft-edge-stable torbrowser-launcher telnet filezilla code virtualbox google-chrome-stable telegram-desktop python3-pip
+SCRIPT_PROGRAMS=(microsoft-edge-stable torbrowser-launcher tor telnet filezilla code virtualbox google-chrome-stable telegram-desktop python3-pip
     python3-venv git htop fastfetch timeshift gparted vim discord spotify-client obs-studio
     qrca build-essential alacritty gamemode mangohud steam-launcher steam-installer flatpak flatpak-builder
     openjdk-21-jdk-headless openjdk-17-jdk-headless android-sdk-platform-tools-common docker.io docker-buildx docker-compose-v2 brave-browser tlp tlp-rdw zram-tools corectrl

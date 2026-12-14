@@ -53,8 +53,8 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.25.0"
-UT_VERSION_DATE="2026-12-13"
+UT_VERSION="3.26.0"
+UT_VERSION_DATE="2026-12-14"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
 declare -A ORIGEN=(
@@ -78,6 +78,13 @@ declare -A ORIGEN=(
     [edge.arq]='amd64'
     [edge.clave]='https://packages.microsoft.com/keys/microsoft.asc'
     [edge.huella]='BC528686B50D79E339D3721CEB3E94ADBE1229CF'
+    [tor.nombre]='Tor Project (servicio tor)'
+    [tor.url]='https://deb.torproject.org/torproject.org'
+    [tor.suite]='{codename}'
+    [tor.comp]='main'
+    [tor.arq]='amd64 arm64'
+    [tor.clave]='https://deb.torproject.org/torproject.org/A3C4F0F979CAA22CDBA8F512EE8CBC9E886DDD89.asc'
+    [tor.huella]='A3C4F0F979CAA22CDBA8F512EE8CBC9E886DDD89'
     [xanmod.nombre]='XanMod'
     [xanmod.url]='http://deb.xanmod.org'
     [xanmod.suite]='{codename}'
@@ -919,7 +926,7 @@ keys_renew_register() {
 keys_renew_now() {
     local pair id dest url tab=$'\t'
     for pair in "mozilla:/etc/apt/keyrings/packages.mozilla.org.asc" "brave:${BRAVE_KEYRING:-}" \
-        "edge:${EDGE_KEYRING:-}" "spotify:/etc/apt/trusted.gpg.d/spotify.gpg" \
+        "edge:${EDGE_KEYRING:-}" "spotify:/etc/apt/trusted.gpg.d/spotify.gpg" "tor:${TOR_KEYRING:-}" \
         "xanmod:${XANMOD_KEYRING:-}" "liquorix:${LIQUORIX_KEYRING:-}"; do
         id=${pair%%:*} dest=${pair#*:}
         [ -n "$dest" ] && [ -f "$dest" ] && [ -n "${ORIGEN[$id.huella]-}" ] || continue
@@ -3391,7 +3398,7 @@ meta_kernel_version() {
 
 os_release_value() {
     # shellcheck disable=SC1091
-    (. /etc/os-release && eval "echo \"\$$1\"")
+    (. /etc/os-release && eval "echo \"\${$1:-}\"")
 }
 
 # Borra todos los paquetes de una versión concreta del kernel oficial
@@ -7343,6 +7350,56 @@ install_tor() {
     log_success "Tor Browser instalado: la primera vez que lo abras, descarga y verifica el navegador"
 }
 
+# Tor, el servicio (sin navegador): del repositorio oficial de Tor Project, o el de la distribución
+TOR_KEYRING="/usr/share/keyrings/torproject.gpg"
+TOR_LIST="/etc/apt/sources.list.d/torproject.list"
+
+tor_service_installed() { [ -n "$(installed_pkgs tor)" ]; }
+
+# Repositorio oficial de Tor Project (el que recomiendan: el de la distribución suele ir atrasado).
+# Devuelve 1 si no sirve en este equipo (otra arquitectura o versión que no tienen): se usa el tor de la distribución
+setup_tor_repo() {
+    local arch cn
+    [ -f "$TOR_LIST" ] && return 0
+    arch=$(dpkg --print-architecture 2>/dev/null)
+    if [[ " $(origen tor.arq) " != *" $arch "* ]]; then
+        echo -e "${CYAN}ℹ Tor Project no tiene paquetes para $arch: se usa el tor de tu distribución${NC}"
+        return 1
+    fi
+    cn=$(os_release_value UBUNTU_CODENAME)
+    [ -n "$cn" ] || cn=$(os_release_value VERSION_CODENAME)
+    if [ -z "$cn" ] || ! curl -fsSI --connect-timeout 10 -m 20 "$(origen tor.url)/dists/$cn/InRelease" > /dev/null 2>&1; then
+        echo -e "${CYAN}ℹ Tor Project todavía no tiene paquetes para ${cn:-esta versión}: se usa el tor de tu distribución${NC}"
+        return 1
+    fi
+    repo_key_install tor "$TOR_KEYRING" || return 1
+    echo "deb [arch=$arch signed-by=$TOR_KEYRING] $(origen tor.url) $cn main" | sudo tee "$TOR_LIST" > /dev/null
+}
+
+# Tor (el servicio, «little-t tor»): la conexión a la red Tor para otros programas, sin navegador
+install_tor_servicio() {
+    echo -e "${BLUE}🧅 Tor (servicio de la red Tor)${NC}"
+    if tor_service_installed; then
+        echo -e "  ${GREEN}✓ Ya está instalado${NC}"
+        return 0
+    fi
+    if setup_tor_repo; then
+        apt_update force || { sudo rm -f "$TOR_LIST"; apt_update force; }
+    fi
+    apt_install_recorded tor || return 1
+    tor_service_started
+}
+
+# Después de instalar tor: que quede corriendo y explicar para qué sirve
+tor_service_started() {
+    if [ -d /run/systemd/system ]; then
+        run "No se pudo iniciar el servicio tor" sudo systemctl enable --now tor
+    fi
+    log_success "Tor instalado y corriendo"
+    echo -e "${CYAN}ℹ Los programas que lo usen se conectan por SOCKS5 a ${BOLD}127.0.0.1:9050${NC}${CYAN} (por ejemplo: torsocks programa).${NC}"
+    echo -e "${CYAN}  Para navegar de forma anónima usa Tor Browser, que trae su propio Tor.${NC}"
+}
+
 # SeaMonkey (navegador, correo, editor HTML y chat de la comunidad de Mozilla): no está en los
 # repositorios de ninguna distribución, se baja la versión oficial a /opt/seamonkey
 SEAMONKEY_DIR="/opt/seamonkey"
@@ -7377,9 +7434,13 @@ install_seamonkey() {
     # Comprobación con la lista de sumas de la versión, si la publica
     root=${url%%/linux-x86_64/*}
     rel=${url#"$root/"}
-    for algo in 512 256; do
-        sums=$(curl -fsSL -m 30 "$root/SHA${algo}SUMS" 2>/dev/null) || continue
-        expected=$(awk -v f="$rel" '{n = $2; sub(/^\*/, "", n)} n == f {print $1; exit}' <<< "$sums")
+    # SeaMonkey publica SHA512SUMS.txt («suma sha512 tamaño archivo»); también se aceptan las listas
+    # clásicas («suma  archivo»). El nombre del archivo es siempre la última columna
+    local list
+    for list in SHA512SUMS.txt SHA512SUMS SHA256SUMS.txt SHA256SUMS; do
+        algo=${list#SHA}; algo=${algo%%SUMS*}
+        sums=$(curl -fsSL -m 30 "$root/$list" 2>/dev/null) || continue
+        expected=$(awk -v f="$rel" '{n = $NF; sub(/^\*/, "", n)} n == f {print $1; exit}' <<< "$sums")
         [ -n "$expected" ] && break
     done
     if [ -n "$expected" ]; then
@@ -7438,6 +7499,7 @@ select_optional_software() {
         "brave|🦁 Brave (con bloqueo de anuncios)"
         "microsoft-edge-stable|🌐 Microsoft Edge (navegador de Microsoft)"
         "torbrowser-launcher|🧅 Tor Browser (navegación anónima por la red Tor)"
+        "tor-servicio|🧅 Tor, el servicio (la red Tor para otros programas, sin navegador)"
         "seamonkey|🐒 SeaMonkey (navegador, correo y editor HTML)"
         "telegram-desktop|📱 Telegram"
         "discord|🎮 Discord"
@@ -7481,6 +7543,7 @@ select_optional_software() {
     firefox_nosnap_installed && installed+=(firefox)
     brave_installed && installed+=(brave)
     tor_installed && installed+=(torbrowser-launcher)
+    tor_service_installed && installed+=(tor-servicio)
     seamonkey_installed && installed+=(seamonkey)
     chromium_installed && installed+=(chromium)
     # Los que se instalaron desde Flathub porque no estaban en los repositorios
@@ -7731,7 +7794,7 @@ install_optional_with_progress() {
             "wine") want_wine=true ;;
             "proton-ge") want_ge=true ;;
             # Descargas grandes con pasos propios: van al final, en este orden
-            "android-tools"|"android-studio"|"flatpak"|"flatpak-builder"|"docker"|"firefox"|"brave"|"chromium"|"torbrowser-launcher"|"seamonkey"|"escritorio") want_extra+=("$app") ;;
+            "android-tools"|"android-studio"|"flatpak"|"flatpak-builder"|"docker"|"firefox"|"brave"|"chromium"|"torbrowser-launcher"|"tor-servicio"|"seamonkey"|"escritorio") want_extra+=("$app") ;;
             *) repo+=("$app") ;;
         esac
     done
@@ -7809,7 +7872,7 @@ install_optional_with_progress() {
     if $want_steam; then install_steam || failed+=(steam); fi
     if $want_wine; then install_wine || failed+=(wine); fi
     if $want_ge; then install_proton_ge || failed+=(proton-ge); fi
-    for app in escritorio firefox brave chromium torbrowser-launcher seamonkey android-tools android-studio flatpak flatpak-builder docker; do
+    for app in escritorio firefox brave chromium torbrowser-launcher tor-servicio seamonkey android-tools android-studio flatpak flatpak-builder docker; do
         [[ " ${want_extra[*]} " == *" $app "* ]] || continue
         # flatpak-builder ya instala Flatpak si hace falta
         [ "$app" = flatpak ] && [[ " ${want_extra[*]} " == *" flatpak-builder "* ]] && continue
@@ -12878,7 +12941,7 @@ profiles_menu() {
 # Programas que el script puede instalar. Sirve para ofrecer también los que se
 # instalaron antes de que existiera el registro. No incluye paquetes del sistema
 # que Ubuntu ya trae (python3, curl, wget): quitarlos podría romper otras cosas.
-SCRIPT_PROGRAMS=(microsoft-edge-stable torbrowser-launcher telnet filezilla code virtualbox google-chrome-stable telegram-desktop python3-pip
+SCRIPT_PROGRAMS=(microsoft-edge-stable torbrowser-launcher tor telnet filezilla code virtualbox google-chrome-stable telegram-desktop python3-pip
     python3-venv git htop fastfetch timeshift gparted vim discord spotify-client obs-studio
     qrca build-essential alacritty gamemode mangohud steam-launcher steam-installer flatpak flatpak-builder
     openjdk-21-jdk-headless openjdk-17-jdk-headless android-sdk-platform-tools-common docker.io docker-buildx docker-compose-v2 brave-browser tlp tlp-rdw zram-tools corectrl
@@ -12981,6 +13044,10 @@ remove_installed_programs() {
     # Sin Edge, el repositorio de Microsoft para Edge tampoco
     if printf '%s\n' "${CHOSEN[@]}" | grep -qx microsoft-edge-stable; then
         sudo rm -f "$EDGE_LIST" "$EDGE_KEYRING"
+    fi
+    # Sin tor, el repositorio de Tor Project tampoco
+    if printf '%s\n' "${CHOSEN[@]}" | grep -qx tor && [ -n "${TOR_LIST:-}" ]; then
+        sudo rm -f "$TOR_LIST" "$TOR_KEYRING"
     fi
     # Sin Firefox, el repositorio de Mozilla tampoco
     if printf '%s\n' "${CHOSEN[@]}" | grep -qx firefox; then
