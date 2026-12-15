@@ -14,7 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
-| [3.26.0](#3260--2026-12-14) | 2026-12-14 | Tor, el servicio, y SeaMonkey verificado | 3 | | |
+| [3.26.0](#3260--2026-12-14) | 2026-12-14 | Tor, el servicio, y SeaMonkey verificado | 4 | | |
 | [3.25.0](#3250--2026-12-13) | 2026-12-13 | Pantalla negra al arrancar: modo seguro de video y rescate del driver de NVIDIA | 2 | | |
 | [3.24.0](#3240--2026-12-12) | 2026-12-12 | Backports y demás actualizaciones en Orígenes del software | 2 | | |
 | [3.23.1](#3231--2026-12-12) | 2026-12-12 | La despedida se ve al abrirlo desde el menú de aplicaciones | 1 | | |
@@ -75,7 +75,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **237** | **59.153** | **3.784** |
+| **Total** | | | **238** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
@@ -88,7 +88,7 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 
 **Tor, el servicio, y SeaMonkey verificado.**
 
-3 cambios
+4 cambios
 
 - **Nuevo en Software opcional: Tor, el servicio** («little-t tor»), junto a Tor Browser: la conexión a la red Tor
   para otros programas, sin navegador. Queda corriendo y se usa por SOCKS5 en `127.0.0.1:9050`. En Ubuntu y Debian
@@ -102,6 +102,11 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
   descarga (en castellano) se comprueba con la suma oficial SHA-512.
 - **Arreglo**: leer un dato que no está en `/etc/os-release` (por ejemplo `UBUNTU_CODENAME` en Debian) mostraba
   un error de variable sin definir.
+- **Crear USB: Linux Mint y LMDE se buscan en un mirror que no se corta.** El que se usaba
+  (`mirrors.kernel.org`) cortaba muchas conexiones o tardaba, y entonces Mint, Mint Xfce, Mint MATE o LMDE
+  salían como «no se encontró la ISO o su suma oficial». Ahora se usa `mirror.rackspace.com`, de la lista oficial
+  de mirrors de Linux Mint (las mismas ISOs y sumas). Además, cada consulta de la búsqueda de ISOs se reintenta
+  hasta 3 veces si se corta la red (un archivo que no existe no se reintenta, así no se demora).
 
 ## [3.25.0] — 2026-12-13
 
