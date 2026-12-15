@@ -53,8 +53,8 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.25.0"
-UT_VERSION_DATE="2026-12-13"
+UT_VERSION="3.26.0"
+UT_VERSION_DATE="2026-12-14"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
 declare -A ORIGEN=(
@@ -78,6 +78,13 @@ declare -A ORIGEN=(
     [edge.arq]='amd64'
     [edge.clave]='https://packages.microsoft.com/keys/microsoft.asc'
     [edge.huella]='BC528686B50D79E339D3721CEB3E94ADBE1229CF'
+    [tor.nombre]='Tor Project (servicio tor)'
+    [tor.url]='https://deb.torproject.org/torproject.org'
+    [tor.suite]='{codename}'
+    [tor.comp]='main'
+    [tor.arq]='amd64 arm64'
+    [tor.clave]='https://deb.torproject.org/torproject.org/A3C4F0F979CAA22CDBA8F512EE8CBC9E886DDD89.asc'
+    [tor.huella]='A3C4F0F979CAA22CDBA8F512EE8CBC9E886DDD89'
     [xanmod.nombre]='XanMod'
     [xanmod.url]='http://deb.xanmod.org'
     [xanmod.suite]='{codename}'
@@ -919,7 +926,7 @@ keys_renew_register() {
 keys_renew_now() {
     local pair id dest url tab=$'\t'
     for pair in "mozilla:/etc/apt/keyrings/packages.mozilla.org.asc" "brave:${BRAVE_KEYRING:-}" \
-        "edge:${EDGE_KEYRING:-}" "spotify:/etc/apt/trusted.gpg.d/spotify.gpg" \
+        "edge:${EDGE_KEYRING:-}" "spotify:/etc/apt/trusted.gpg.d/spotify.gpg" "tor:${TOR_KEYRING:-}" \
         "xanmod:${XANMOD_KEYRING:-}" "liquorix:${LIQUORIX_KEYRING:-}"; do
         id=${pair%%:*} dest=${pair#*:}
         [ -n "$dest" ] && [ -f "$dest" ] && [ -n "${ORIGEN[$id.huella]-}" ] || continue
@@ -3391,7 +3398,7 @@ meta_kernel_version() {
 
 os_release_value() {
     # shellcheck disable=SC1091
-    (. /etc/os-release && eval "echo \"\$$1\"")
+    (. /etc/os-release && eval "echo \"\${$1:-}\"")
 }
 
 # Borra todos los paquetes de una versión concreta del kernel oficial
@@ -7343,6 +7350,56 @@ install_tor() {
     log_success "Tor Browser instalado: la primera vez que lo abras, descarga y verifica el navegador"
 }
 
+# Tor, el servicio (sin navegador): del repositorio oficial de Tor Project, o el de la distribución
+TOR_KEYRING="/usr/share/keyrings/torproject.gpg"
+TOR_LIST="/etc/apt/sources.list.d/torproject.list"
+
+tor_service_installed() { [ -n "$(installed_pkgs tor)" ]; }
+
+# Repositorio oficial de Tor Project (el que recomiendan: el de la distribución suele ir atrasado).
+# Devuelve 1 si no sirve en este equipo (otra arquitectura o versión que no tienen): se usa el tor de la distribución
+setup_tor_repo() {
+    local arch cn
+    [ -f "$TOR_LIST" ] && return 0
+    arch=$(dpkg --print-architecture 2>/dev/null)
+    if [[ " $(origen tor.arq) " != *" $arch "* ]]; then
+        echo -e "${CYAN}ℹ Tor Project no tiene paquetes para $arch: se usa el tor de tu distribución${NC}"
+        return 1
+    fi
+    cn=$(os_release_value UBUNTU_CODENAME)
+    [ -n "$cn" ] || cn=$(os_release_value VERSION_CODENAME)
+    if [ -z "$cn" ] || ! curl -fsSI --connect-timeout 10 -m 20 "$(origen tor.url)/dists/$cn/InRelease" > /dev/null 2>&1; then
+        echo -e "${CYAN}ℹ Tor Project todavía no tiene paquetes para ${cn:-esta versión}: se usa el tor de tu distribución${NC}"
+        return 1
+    fi
+    repo_key_install tor "$TOR_KEYRING" || return 1
+    echo "deb [arch=$arch signed-by=$TOR_KEYRING] $(origen tor.url) $cn main" | sudo tee "$TOR_LIST" > /dev/null
+}
+
+# Tor (el servicio, «little-t tor»): la conexión a la red Tor para otros programas, sin navegador
+install_tor_servicio() {
+    echo -e "${BLUE}🧅 Tor (servicio de la red Tor)${NC}"
+    if tor_service_installed; then
+        echo -e "  ${GREEN}✓ Ya está instalado${NC}"
+        return 0
+    fi
+    if setup_tor_repo; then
+        apt_update force || { sudo rm -f "$TOR_LIST"; apt_update force; }
+    fi
+    apt_install_recorded tor || return 1
+    tor_service_started
+}
+
+# Después de instalar tor: que quede corriendo y explicar para qué sirve
+tor_service_started() {
+    if [ -d /run/systemd/system ]; then
+        run "No se pudo iniciar el servicio tor" sudo systemctl enable --now tor
+    fi
+    log_success "Tor instalado y corriendo"
+    echo -e "${CYAN}ℹ Los programas que lo usen se conectan por SOCKS5 a ${BOLD}127.0.0.1:9050${NC}${CYAN} (por ejemplo: torsocks programa).${NC}"
+    echo -e "${CYAN}  Para navegar de forma anónima usa Tor Browser, que trae su propio Tor.${NC}"
+}
+
 # SeaMonkey (navegador, correo, editor HTML y chat de la comunidad de Mozilla): no está en los
 # repositorios de ninguna distribución, se baja la versión oficial a /opt/seamonkey
 SEAMONKEY_DIR="/opt/seamonkey"
@@ -7377,9 +7434,13 @@ install_seamonkey() {
     # Comprobación con la lista de sumas de la versión, si la publica
     root=${url%%/linux-x86_64/*}
     rel=${url#"$root/"}
-    for algo in 512 256; do
-        sums=$(curl -fsSL -m 30 "$root/SHA${algo}SUMS" 2>/dev/null) || continue
-        expected=$(awk -v f="$rel" '{n = $2; sub(/^\*/, "", n)} n == f {print $1; exit}' <<< "$sums")
+    # SeaMonkey publica SHA512SUMS.txt («suma sha512 tamaño archivo»); también se aceptan las listas
+    # clásicas («suma  archivo»). El nombre del archivo es siempre la última columna
+    local list
+    for list in SHA512SUMS.txt SHA512SUMS SHA256SUMS.txt SHA256SUMS; do
+        algo=${list#SHA}; algo=${algo%%SUMS*}
+        sums=$(curl -fsSL -m 30 "$root/$list" 2>/dev/null) || continue
+        expected=$(awk -v f="$rel" '{n = $NF; sub(/^\*/, "", n)} n == f {print $1; exit}' <<< "$sums")
         [ -n "$expected" ] && break
     done
     if [ -n "$expected" ]; then
@@ -7438,6 +7499,7 @@ select_optional_software() {
         "brave|🦁 Brave (con bloqueo de anuncios)"
         "microsoft-edge-stable|🌐 Microsoft Edge (navegador de Microsoft)"
         "torbrowser-launcher|🧅 Tor Browser (navegación anónima por la red Tor)"
+        "tor-servicio|🧅 Tor, el servicio (la red Tor para otros programas, sin navegador)"
         "seamonkey|🐒 SeaMonkey (navegador, correo y editor HTML)"
         "telegram-desktop|📱 Telegram"
         "discord|🎮 Discord"
@@ -7481,6 +7543,7 @@ select_optional_software() {
     firefox_nosnap_installed && installed+=(firefox)
     brave_installed && installed+=(brave)
     tor_installed && installed+=(torbrowser-launcher)
+    tor_service_installed && installed+=(tor-servicio)
     seamonkey_installed && installed+=(seamonkey)
     chromium_installed && installed+=(chromium)
     # Los que se instalaron desde Flathub porque no estaban en los repositorios
@@ -7731,7 +7794,7 @@ install_optional_with_progress() {
             "wine") want_wine=true ;;
             "proton-ge") want_ge=true ;;
             # Descargas grandes con pasos propios: van al final, en este orden
-            "android-tools"|"android-studio"|"flatpak"|"flatpak-builder"|"docker"|"firefox"|"brave"|"chromium"|"torbrowser-launcher"|"seamonkey"|"escritorio") want_extra+=("$app") ;;
+            "android-tools"|"android-studio"|"flatpak"|"flatpak-builder"|"docker"|"firefox"|"brave"|"chromium"|"torbrowser-launcher"|"tor-servicio"|"seamonkey"|"escritorio") want_extra+=("$app") ;;
             *) repo+=("$app") ;;
         esac
     done
@@ -7809,7 +7872,7 @@ install_optional_with_progress() {
     if $want_steam; then install_steam || failed+=(steam); fi
     if $want_wine; then install_wine || failed+=(wine); fi
     if $want_ge; then install_proton_ge || failed+=(proton-ge); fi
-    for app in escritorio firefox brave chromium torbrowser-launcher seamonkey android-tools android-studio flatpak flatpak-builder docker; do
+    for app in escritorio firefox brave chromium torbrowser-launcher tor-servicio seamonkey android-tools android-studio flatpak flatpak-builder docker; do
         [[ " ${want_extra[*]} " == *" $app "* ]] || continue
         # flatpak-builder ya instala Flatpak si hace falta
         [ "$app" = flatpak ] && [[ " ${want_extra[*]} " == *" flatpak-builder "* ]] && continue
@@ -12878,7 +12941,7 @@ profiles_menu() {
 # Programas que el script puede instalar. Sirve para ofrecer también los que se
 # instalaron antes de que existiera el registro. No incluye paquetes del sistema
 # que Ubuntu ya trae (python3, curl, wget): quitarlos podría romper otras cosas.
-SCRIPT_PROGRAMS=(microsoft-edge-stable torbrowser-launcher telnet filezilla code virtualbox google-chrome-stable telegram-desktop python3-pip
+SCRIPT_PROGRAMS=(microsoft-edge-stable torbrowser-launcher tor telnet filezilla code virtualbox google-chrome-stable telegram-desktop python3-pip
     python3-venv git htop fastfetch timeshift gparted vim discord spotify-client obs-studio
     qrca build-essential alacritty gamemode mangohud steam-launcher steam-installer flatpak flatpak-builder
     openjdk-21-jdk-headless openjdk-17-jdk-headless android-sdk-platform-tools-common docker.io docker-buildx docker-compose-v2 brave-browser tlp tlp-rdw zram-tools corectrl
@@ -12981,6 +13044,10 @@ remove_installed_programs() {
     # Sin Edge, el repositorio de Microsoft para Edge tampoco
     if printf '%s\n' "${CHOSEN[@]}" | grep -qx microsoft-edge-stable; then
         sudo rm -f "$EDGE_LIST" "$EDGE_KEYRING"
+    fi
+    # Sin tor, el repositorio de Tor Project tampoco
+    if printf '%s\n' "${CHOSEN[@]}" | grep -qx tor && [ -n "${TOR_LIST:-}" ]; then
+        sudo rm -f "$TOR_LIST" "$TOR_KEYRING"
     fi
     # Sin Firefox, el repositorio de Mozilla tampoco
     if printf '%s\n' "${CHOSEN[@]}" | grep -qx firefox; then
@@ -14333,9 +14400,9 @@ USB_DISTROS=(
     "kdeneon|KDE neon User (el KDE Plasma más nuevo y estable, sobre Ubuntu LTS)|neon|user|neon-user(-desk(top)?)?-.+\\.iso"
     "kdeneon-testing|KDE neon Testing (Plasma en prueba, antes de salir: para probar)|neon|testing|neon-testing(-desk(top)?)?-.+\\.iso"
     "kdeneon-unstable|KDE neon Unstable (lo último en desarrollo: puede fallar)|neon|unstable|neon-unstable(-desk(top)?)?-.+\\.iso"
-    "mint|Linux Mint Cinnamon (la más fácil si vienes de Windows)|carpeta|https://mirrors.kernel.org/linuxmint/stable|[0-9.]+|linuxmint-[0-9.]+-cinnamon-64bit\\.iso|sha256sum.txt"
-    "mint-xfce|Linux Mint Xfce (liviano)|carpeta|https://mirrors.kernel.org/linuxmint/stable|[0-9.]+|linuxmint-[0-9.]+-xfce-64bit\\.iso|sha256sum.txt"
-    "mint-mate|Linux Mint MATE (clásico)|carpeta|https://mirrors.kernel.org/linuxmint/stable|[0-9.]+|linuxmint-[0-9.]+-mate-64bit\\.iso|sha256sum.txt"
+    "mint|Linux Mint Cinnamon (la más fácil si vienes de Windows)|carpeta|https://mirror.rackspace.com/linuxmint/iso/stable|[0-9.]+|linuxmint-[0-9.]+-cinnamon-64bit\\.iso|sha256sum.txt"
+    "mint-xfce|Linux Mint Xfce (liviano)|carpeta|https://mirror.rackspace.com/linuxmint/iso/stable|[0-9.]+|linuxmint-[0-9.]+-xfce-64bit\\.iso|sha256sum.txt"
+    "mint-mate|Linux Mint MATE (clásico)|carpeta|https://mirror.rackspace.com/linuxmint/iso/stable|[0-9.]+|linuxmint-[0-9.]+-mate-64bit\\.iso|sha256sum.txt"
     "zorin|Zorin OS Core (se parece a Windows o macOS)|zorin|Core|Zorin-OS-[0-9.]+-Core-64-bit(-r[0-9]+)?\\.iso"
     "pop|Pop!_OS (de System76, escritorio COSMIC)|pop|generic,intel|pop-os_[0-9.]+_amd64_[gi][a-z]+_[0-9]+\\.iso"
     "pop-nvidia|Pop!_OS para placas NVIDIA (trae el driver)|pop|nvidia|pop-os_[0-9.]+_amd64_nvidia_[0-9]+\\.iso"
@@ -14345,7 +14412,7 @@ USB_DISTROS=(
     "debian-net|Debian estable netinst (instalador mínimo, baja el resto de internet)|lista|https://cdimage.debian.org/debian-cd/current/amd64/iso-cd|SHA256SUMS|debian-[0-9.]+-amd64-netinst\\.iso"
     "debian-testing-kde|Debian testing con KDE Plasma (live: la próxima versión, se arma cada semana)|lista|https://cdimage.debian.org/cdimage/weekly-live-builds/amd64/iso-hybrid|SHA256SUMS|debian-live-testing-amd64-kde\\.iso"
     "debian-testing-net|Debian testing netinst (la próxima versión, se arma cada semana)|lista|https://cdimage.debian.org/cdimage/weekly-builds/amd64/iso-cd|SHA256SUMS|debian-testing-amd64-netinst\\.iso"
-    "lmde|LMDE: Linux Mint sobre Debian (Cinnamon)|lista|https://mirrors.kernel.org/linuxmint/debian|sha256sum.txt|lmde-[0-9.]+-cinnamon-64bit\\.iso"
+    "lmde|LMDE: Linux Mint sobre Debian (Cinnamon)|lista|https://mirror.rackspace.com/linuxmint/iso/debian|sha256sum.txt|lmde-[0-9.]+-cinnamon-64bit\\.iso"
     "mx|MX Linux Xfce (liviano y muy estable)|sf|mx-linux|Final/Xfce|MX-[0-9.]+_Xfce_x64\\.iso|sha256"
     "mx-kde|MX Linux KDE Plasma|sf|mx-linux|Final/KDE|MX-[0-9.]+_KDE_x64\\.iso|sha256"
     "goldendog|GoldenDog Linux (KDE Plasma sobre Debian, simple y amigable)|goldendog|https://raw.githubusercontent.com/goldendoglinux/goldendoglinux.github.io/main/src/data/release.json|goldendog-[0-9.]+-amd64\\.iso"
@@ -14448,9 +14515,21 @@ usb_check_signature() {
     return 0
 }
 
+# Lee una página o archivo de texto (curl -sSfL -m 30 más lo que se agregue). Si la conexión se
+# corta o no responde (pasa a veces con los mirrors), reintenta hasta 3 veces; un 404 no se reintenta
+usb_get() {
+    local try out rc=0
+    for try in 1 2 3; do
+        out=$(curl -sSfL -m 30 "$@" 2>/dev/null) && { printf '%s\n' "$out"; return 0; }
+        rc=$?
+        case $rc in 5|6|7|16|18|28|35|52|55|56|92) sleep "$try" ;; *) return "$rc" ;; esac
+    done
+    return "$rc"
+}
+
 # Nombres de los enlaces de una página índice de un servidor (las carpetas sin la "/" final)
 usb_index_names() {
-    curl -sSfL -m 30 "$1/" 2>/dev/null | grep -oiE 'href="[^"?#]+"' \
+    usb_get "$1/" | grep -oiE 'href="[^"?#]+"' \
         | sed -E 's/^href="//I; s/"$//; s#/$##; s#.*/##'
 }
 
@@ -14468,7 +14547,7 @@ usb_sorted() {
 usb_windows_sum() {
     local page="$1" lang re
     re=$(sed 's/[][().*+?^$|]/\\&/g' <<< "$2")
-    curl -sSfL -m 30 -A "$USB_WIN_UA" "https://www.microsoft.com/en-us/software-download/$page" 2>/dev/null \
+    usb_get -A "$USB_WIN_UA" "https://www.microsoft.com/en-us/software-download/$page" \
         | sed 's/<[^>]*>/ /g; s/&nbsp;/ /g' | tr -s ' \n\t' ' ' \
         | grep -oE "$re 64-bit[^0-9A-Fa-f]{0,40}[0-9A-Fa-f]{64}" | head -1 | grep -oE '[0-9A-Fa-f]{64}$'
 }
@@ -14483,7 +14562,7 @@ usb_resolve_download() {
         ubuntu)
             # Las LTS de la más nueva a la más vieja: si un sabor todavía no sacó (o no saca)
             # la última LTS, se usa la anterior
-            mapfile -t dirs < <(curl -sSfL -m 30 "${ORIGEN[ubuntu_lts.url]}" 2>/dev/null \
+            mapfile -t dirs < <(usb_get "${ORIGEN[ubuntu_lts.url]}" \
                 | awk '/^Dist:/ {print $2}' | tac | head -2)
             [ ${#dirs[@]} -gt 0 ] || { log_error "No se pudo saber cuál es la última versión LTS de Ubuntu"; return 1; }
             for dist in "${dirs[@]}"; do
@@ -14492,19 +14571,19 @@ usb_resolve_download() {
                 else
                     base="https://cdimage.ubuntu.com/$a/releases/$dist/release"
                 fi
-                sums=$(curl -sSfL -m 30 "$base/SHA256SUMS" 2>/dev/null) || continue
+                sums=$(usb_get "$base/SHA256SUMS") || continue
                 picked=$(usb_pick_from_sums "$sums" "$b")
                 [ -n "$picked" ] && break
             done ;;
         fijo)
             # Una sola ISO con su archivo de suma (que puede nombrarla con la fecha en vez de "current")
             base="$a"
-            sums=$(curl -sSfL -m 30 "$base/$c" 2>/dev/null) || sums=$(curl -sSfL -m 30 "$base/SHA256SUMS" 2>/dev/null)
+            sums=$(usb_get "$base/$c") || sums=$(usb_get "$base/SHA256SUMS")
             h=$(usb_first_hash <<< "$sums")
             [ -n "$h" ] && picked="$h $b" ;;
         lista)
             base="$a"
-            sums=$(curl -sSfL -m 30 "$base/$b") || { log_error "No se pudo leer la lista de $name"; return 1; }
+            sums=$(usb_get "$base/$b") || { log_error "No se pudo leer la lista de $name"; return 1; }
             picked=$(usb_pick_from_sums "$sums" "$c") ;;
         carpeta)
             # La subcarpeta de la versión más nueva (si recién salió y aún no tiene la lista
@@ -14523,25 +14602,25 @@ usb_resolve_download() {
                     [ -n "$iso" ] || continue
                     local ext
                     for ext in ${d//,/ }; do
-                        h=$(curl -sSfL -m 30 "$base/$iso$ext" 2>/dev/null | usb_first_hash)
+                        h=$(usb_get "$base/$iso$ext" | usb_first_hash)
                         [ -n "$h" ] && { picked="$h $iso"; break; }
                     done
                 else
-                    sums=$(curl -sSfL -m 30 "$base/$d" 2>/dev/null) || continue
+                    sums=$(usb_get "$base/$d") || continue
                     picked=$(usb_pick_from_sums "$sums" "$c")
                 fi
                 [ -n "$picked" ] && break
             done ;;
         sf)
             # La lista de archivos de SourceForge (RSS) trae también las subcarpetas de versión
-            rel=$(curl -sSfL -m 30 "https://sourceforge.net/projects/$a/rss?path=/$b&limit=100" 2>/dev/null \
+            rel=$(usb_get "https://sourceforge.net/projects/$a/rss?path=/$b&limit=100" \
                 | grep -oE "https://sourceforge\\.net/projects/$a/files/[^<\"]+/download" \
                 | sed -E "s#^https://sourceforge\\.net/projects/$a/files/##; s#/download\$##" \
                 | usb_sorted "$c" | tail -1)
             if [ -n "$rel" ]; then
                 base="https://downloads.sourceforge.net/project/$a/${rel%/*}"
                 iso=${rel##*/}
-                h=$(curl -sSfL -m 30 "$base/$iso.$d" 2>/dev/null | usb_first_hash)
+                h=$(usb_get "$base/$iso.$d" | usb_first_hash)
                 [ -n "$h" ] && picked="$h $iso"
             fi ;;
         pop)
@@ -14550,7 +14629,7 @@ usb_resolve_download() {
             local var
             for ver in 26.04 24.04 22.04; do
                 for var in ${a//,/ }; do
-                    json=$(curl -sSfL -m 30 "https://api.pop-os.org/builds/$ver/$var" 2>/dev/null) || continue
+                    json=$(usb_get "https://api.pop-os.org/builds/$ver/$var") || continue
                     url=$(grep -oE '"url" *: *"[^"]+\.iso"' <<< "$json" | sed -E 's/.*"([^"]+)"$/\1/' | head -1)
                     h=$(grep -oE '"sha_sum" *: *"[0-9a-fA-F]+"' <<< "$json" | sed -E 's/.*"([^"]+)"$/\1/' | usb_first_hash)
                     if [ -n "$url" ] && [ -n "$h" ]; then
@@ -14562,7 +14641,7 @@ usb_resolve_download() {
             done ;;
         fedora)
             # releases.json (el que usa Fedora Media Writer): la ISO x86_64 de la versión estable más nueva
-            json=$(curl -sSfL -m 60 https://fedoraproject.org/releases.json 2>/dev/null)
+            json=$(usb_get -m 60 https://fedoraproject.org/releases.json)
             picked=$(tr -d '\n' <<< "$json" | sed 's/}[[:space:]]*,[[:space:]]*{/}\n{/g' \
                 | grep -E '"arch" *: *"x86_64"' | grep -E "\"subvariant\" *: *\"$a\"" \
                 | while IFS= read -r i; do
@@ -14580,7 +14659,7 @@ usb_resolve_download() {
             # La página oficial de ayuda de Zorin lista "Zorin OS 18.1 Core 64-bit" y su SHA-256.
             # El nombre exacto del archivo (a veces con "-r2") sale de la carpeta del espejo
             local page major m names
-            page=$(curl -sSfL -m 30 https://help.zorin.com/docs/getting-started/check-the-integrity-of-your-copy-of-zorin-os/ 2>/dev/null \
+            page=$(usb_get https://help.zorin.com/docs/getting-started/check-the-integrity-of-your-copy-of-zorin-os/ \
                 | sed 's/<[^>]*>/ /g; s/&nbsp;/ /g' | tr -s ' \n\t' ' ')
             ver=$(grep -oE "Zorin OS [0-9]+(\.[0-9]+)? $a 64-bit" <<< "$page" | awk '{print $3}' | sort -V | tail -1)
             if [ -n "$ver" ]; then
@@ -14600,7 +14679,7 @@ usb_resolve_download() {
             # El sitio oficial publica la última versión en release.json (enlace, archivo y SHA-256) y el
             # CDN deja un .sha256 al lado de la ISO. Si las dos sumas no coinciden, no se descarga
             local h_web="" h_cdn="" sumurl=""
-            json=$(curl -sSfL -m 30 "$a" 2>/dev/null)
+            json=$(usb_get "$a")
             url=$(grep -oE '"isoUrl" *: *"[^"]+\.iso"' <<< "$json" | sed -E 's/.*"([^"]+)"$/\1/' | head -1)
             sumurl=$(grep -oE '"sha256Url" *: *"[^"]+"' <<< "$json" | sed -E 's/.*"([^"]+)"$/\1/' | head -1)
             h_web=$(grep -oE '"sha256" *: *"[0-9a-fA-F]{64}"' <<< "$json" | sed -E 's/.*"([^"]+)"$/\1/' | head -1)
@@ -14611,7 +14690,7 @@ usb_resolve_download() {
             fi
             if [ -n "$url" ]; then
                 iso=${url##*/}
-                h_cdn=$(curl -sSfL -m 30 "${sumurl:-$url.sha256}" 2>/dev/null | usb_first_hash)
+                h_cdn=$(usb_get "${sumurl:-$url.sha256}" | usb_first_hash)
                 if [ -n "$h_web" ] && [ -n "$h_cdn" ] && [ "${h_web,,}" != "${h_cdn,,}" ]; then
                     log_error "GoldenDog publica dos sumas distintas para $iso (el sitio y el CDN): no se descarga hasta que lo corrijan"
                     return 1
@@ -14635,11 +14714,11 @@ usb_resolve_download() {
                 iso=$(usb_sorted "neon-$a(-desk(top)?)?-[0-9]{8}-[0-9]{4}\\.iso" <<< "$names" | tail -1)
                 [ -n "$iso" ] || iso=$(usb_sorted "neon-$a(-desk(top)?)?-current\\.iso" <<< "$names" | tail -1)
                 [ -n "$iso" ] || continue
-                h=$(curl -sSfL -m 30 "$cand/$iso.sha256sum" 2>/dev/null | usb_first_hash)
+                h=$(usb_get "$cand/$iso.sha256sum" | usb_first_hash)
                 if [ -z "$h" ]; then
                     # La "current" a veces solo tiene la suma con el nombre fechado: un único .sha256sum
                     for sumf in $(grep -E '\.sha256sum$' <<< "$names"); do
-                        sums=$(curl -sSfL -m 30 "$cand/$sumf" 2>/dev/null) || continue
+                        sums=$(usb_get "$cand/$sumf") || continue
                         h=$(usb_sum_lookup "$sums" "$iso") || h=""
                         [ -z "$h" ] && [ "$(grep -cE '\.sha256sum$' <<< "$names")" -eq 1 ] && h=$(usb_first_hash <<< "$sums")
                         [ -n "$h" ] && break
@@ -14653,13 +14732,13 @@ usb_resolve_download() {
             done ;;
         gentoo)
             # latest-iso.txt: "20261124T170000Z/livegui-amd64-20261124T170000Z.iso tamaño"
-            rel=$(curl -sSfL -m 30 "$a/latest-iso.txt" 2>/dev/null | grep -v '^#' | awk '{print $1}' | usb_sorted "$b" | tail -1)
+            rel=$(usb_get "$a/latest-iso.txt" | grep -v '^#' | awk '{print $1}' | usb_sorted "$b" | tail -1)
             if [ -n "$rel" ]; then
                 base="$a/${rel%/*}"
                 iso=${rel##*/}
-                h=$(curl -sSfL -m 30 "$base/$iso.sha256" 2>/dev/null | usb_first_hash)
+                h=$(usb_get "$base/$iso.sha256" | usb_first_hash)
                 # Si no hay .sha256, la SHA-512 del archivo DIGESTS (que también trae BLAKE2)
-                [ -n "$h" ] || h=$(curl -sSfL -m 30 "$base/$iso.DIGESTS" 2>/dev/null \
+                [ -n "$h" ] || h=$(usb_get "$base/$iso.DIGESTS" \
                     | awk '/^# SHA512 HASH/ {getline; print $1; exit}' | usb_first_hash)
                 [ -n "$h" ] && picked="$h $iso"
             fi ;;
@@ -14671,7 +14750,7 @@ usb_resolve_download() {
             if [ -n "$ver" ]; then
                 base="$a/slackware-iso/slackware64-$ver-iso"
                 iso="slackware64-$ver-install-dvd.iso"
-                h=$(curl -sSfL -m 30 "$base/$iso.md5" 2>/dev/null | grep -oiE '^[0-9a-f]{32}' | head -1)
+                h=$(usb_get "$base/$iso.md5" | grep -oiE '^[0-9a-f]{32}' | head -1)
                 if [ -n "$h" ]; then
                     picked="$h $iso"
                     USB_ISO_SIG="$base/$iso.asc"
@@ -14687,7 +14766,7 @@ usb_resolve_download() {
             for cand in "$y.11" "$y.05" "$((10#$y - 1)).11" "$((10#$y - 1)).05"; do
                 [ "$(( ${cand%.*} * 100 + 10#${cand#*.} ))" -lt "$(( 10#$y * 100 + 10#$m ))" ] || continue
                 url="https://channels.nixos.org/nixos-$cand/latest-nixos-$a-x86_64-linux.iso"
-                sums=$(curl -sSfL -m 30 "$url.sha256" 2>/dev/null) || { url=""; continue; }
+                sums=$(usb_get "$url.sha256") || { url=""; continue; }
                 h=$(usb_first_hash <<< "$sums")
                 iso=$(awk '{print $2; exit}' <<< "$sums")
                 if [ -n "$h" ] && [ -n "$iso" ]; then
@@ -14709,12 +14788,12 @@ usb_resolve_download() {
                 sid=$(cat /proc/sys/kernel/random/uuid 2>/dev/null)
                 curl -sS -m 30 -A "$USB_WIN_UA" -o /dev/null \
                     "https://vlscppe.microsoft.com/tags?org_id=y6jn8c31&session_id=$sid" 2>/dev/null
-                skus=$(curl -sSfL -m 30 -A "$USB_WIN_UA" -H "Referer: $page_url" \
+                skus=$(usb_get -A "$USB_WIN_UA" -H "Referer: $page_url" \
                     "$api/getskuinformationbyproductedition?profile=606624d44113&ProductEditionId=$a&SKU=undefined&friendlyFileName=undefined&Locale=en-US&sessionID=$sid" 2>/dev/null)
                 sku_id=$(sed 's/},{/}\n{/g' <<< "$skus" | grep -F "\"Language\":\"$c\"" \
                     | grep -oE '"Id":"[0-9]+"' | head -1 | grep -oE '[0-9]+')
                 if [ -n "$sku_id" ]; then
-                    links=$(curl -sSfL -m 30 -A "$USB_WIN_UA" -H "Referer: $page_url" \
+                    links=$(usb_get -A "$USB_WIN_UA" -H "Referer: $page_url" \
                         "$api/GetProductDownloadLinksBySku?profile=606624d44113&ProductEditionId=undefined&SKU=$sku_id&friendlyFileName=undefined&Locale=en-US&sessionID=$sid" 2>/dev/null \
                         | sed 's/\\u0026/\&/g; s#\\/#/#g')
                     url=$(grep -oE '"Uri":"[^"]+"' <<< "$links" | cut -d'"' -f4 | grep -i 'x64' | head -1)
@@ -14976,27 +15055,27 @@ usb_official_sum_for() {
             for base in "$ver" "$major"; do
                 if [ "$a" = releases ]; then
                     for url in "https://releases.ubuntu.com/$base" "https://old-releases.ubuntu.com/releases/$base"; do
-                        sums=$(curl -sSfL -m 30 "$url/SHA256SUMS" 2>/dev/null) && usb_sum_lookup "$sums" "$name" && return 0
+                        sums=$(usb_get "$url/SHA256SUMS") && usb_sum_lookup "$sums" "$name" && return 0
                     done
                 else
                     url="https://cdimage.ubuntu.com/$a/releases/$base/release"
-                    sums=$(curl -sSfL -m 30 "$url/SHA256SUMS" 2>/dev/null) && usb_sum_lookup "$sums" "$name" && return 0
+                    sums=$(usb_get "$url/SHA256SUMS") && usb_sum_lookup "$sums" "$name" && return 0
                 fi
             done ;;
         lista)
-            sums=$(curl -sSfL -m 30 "$a/$b" 2>/dev/null) && usb_sum_lookup "$sums" "$name" && return 0 ;;
+            sums=$(usb_get "$a/$b") && usb_sum_lookup "$sums" "$name" && return 0 ;;
         fijo)
-            sums=$(curl -sSfL -m 30 "$a/$c" 2>/dev/null) || return 1
+            sums=$(usb_get "$a/$c") || return 1
             usb_sum_lookup "$sums" "$name" && return 0
             # Bajada con el nombre "current": su suma está en el archivo con el nombre fechado
             [ "$name" = "$b" ] && usb_first_hash <<< "$sums" | grep . && return 0 ;;
         sf)
             # Cualquier versión que siga publicada: su archivo de suma está al lado
-            url=$(curl -sSfL -m 30 "https://sourceforge.net/projects/$a/rss?path=/$b&limit=100" 2>/dev/null \
+            url=$(usb_get "https://sourceforge.net/projects/$a/rss?path=/$b&limit=100" \
                 | grep -oE "https://sourceforge\\.net/projects/$a/files/[^<\"]+/$name/download" | head -1)
             if [ -n "$url" ]; then
                 url=${url#https://sourceforge.net/projects/$a/files/}
-                curl -sSfL -m 30 "https://downloads.sourceforge.net/project/$a/${url%/download}.$d" 2>/dev/null \
+                usb_get "https://downloads.sourceforge.net/project/$a/${url%/download}.$d" \
                     | usb_first_hash | grep . && return 0
             fi ;;
         windows)
@@ -15311,7 +15390,7 @@ VENTOY_DIR=/var/cache/linux-ultimate-tools
 ventoy_get_tool() {
     local rel ver base sums h tmp
     echo -e "${BLUE}🔍 Buscando la última versión de Ventoy...${NC}"
-    rel=$(curl -sSfL -m 30 "${ORIGEN[ventoy.rss]}" 2>/dev/null \
+    rel=$(usb_get "${ORIGEN[ventoy.rss]}" \
         | grep -oE 'https://sourceforge\.net/projects/ventoy/files/v[0-9.]+/ventoy-[0-9.]+-linux\.tar\.gz/download' \
         | sed -E 's#^https://sourceforge\.net/projects/ventoy/files/##; s#/download$##' \
         | usb_sorted 'ventoy-[0-9.]+-linux\.tar\.gz' | tail -1)
@@ -15337,7 +15416,7 @@ ventoy_get_tool() {
     tmp=$(mktemp -d)
     echo -e "${BLUE}⬇ Descargando Ventoy $ver (oficial)...${NC}"
     if ! curl -fL --progress-bar -o "$tmp/ventoy.tar.gz" "$base/ventoy-$ver-linux.tar.gz" \
-        || ! sums=$(curl -sSfL -m 30 "$base/sha256.txt"); then
+        || ! sums=$(usb_get "$base/sha256.txt"); then
         rm -rf -- "$tmp"
         log_error "No se pudo descargar Ventoy"
         return 1

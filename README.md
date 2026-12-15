@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.25.0-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.26.0-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -208,7 +208,7 @@ sudo make uninstall
 
 **Si lo usabas sin instalar:** borra el archivo `.sh` (o la carpeta de `git clone`).
 
-**La renovación de claves** (si el script agregó Spotify, Brave, Edge, Firefox de Mozilla, XanMod o Liquorix) se quita
+**La renovación de claves** (si el script agregó Spotify, Brave, Edge, Firefox de Mozilla, Tor, XanMod o Liquorix) se quita
 sola cuando ya no queda ninguno de esos repositorios. Para quitarla antes:
 
 ```bash
@@ -1037,8 +1037,8 @@ Si un programa **no está en los repositorios** de tu distribución (por ejemplo
 y Linux Mint 22) o no se pudo bajar su .deb oficial, se instala desde **Flathub** (la versión oficial o verificada):
 Telegram, generador de QR, FileZilla, OBS, Discord, VS Code, Chrome y Spotify. Se quitan en la opción 5.
 
-Los **navegadores van juntos** al principio de la lista: Firefox, Chrome, Chromium, Brave, Edge, Tor Browser y
-SeaMonkey.
+Los **navegadores van juntos** al principio de la lista: Firefox, Chrome, Chromium, Brave, Edge, Tor Browser,
+Tor (el servicio) y SeaMonkey.
 
 | Programa | Para qué sirve | Origen |
 |----------|----------------|--------|
@@ -1048,7 +1048,8 @@ SeaMonkey.
 | Chromium | La base libre de Chrome, sin cuenta de Google | Ubuntu: Flathub (el de apt es Snap) · Debian: repos oficiales · Arch: repos oficiales |
 | Microsoft Edge | Navegador de Microsoft | Repositorio oficial de Microsoft (`packages.microsoft.com`) · Arch: Flathub |
 | Tor Browser | Navegación anónima por la red Tor | `torbrowser-launcher` de los repositorios oficiales (baja el navegador del sitio de Tor y **verifica su firma**); si la distro no lo trae (Debian sin `contrib`), Flathub |
-| SeaMonkey | Navegador, correo, editor HTML y chat de la comunidad de Mozilla | Descarga oficial de seamonkey-project.org en `/opt/seamonkey` (no está en ningún repositorio); se verifica con su suma oficial si la publica. Se quita en 12 → 1 |
+| Tor (el servicio) | La conexión a la red Tor **para otros programas**, sin navegador («little-t tor»): queda corriendo y se usa por SOCKS5 en `127.0.0.1:9050` (por ejemplo con `torsocks`). Para navegar, Tor Browser, que trae su propio Tor | Ubuntu y Debian: **repositorio oficial de Tor Project** (`deb.torproject.org`, el que recomiendan; clave con huella fijada que se renueva sola); si no tiene tu versión o tu arquitectura, el `tor` de tu distribución · Arch: repos oficiales |
+| SeaMonkey | Navegador, correo, editor HTML y chat de la comunidad de Mozilla | Descarga oficial de seamonkey-project.org en `/opt/seamonkey` (no está en ningún repositorio), **en castellano**, verificada con su suma oficial **SHA-512**. Se quita en 12 → 1 |
 | Telegram | Mensajería | Ubuntu |
 | Telnet | Cliente para conectarse a otros equipos o probar si un puerto responde | Ubuntu (`telnet`) · Arch: `inetutils` |
 | FileZilla | Cliente FTP/SFTP | Ubuntu |
@@ -1356,7 +1357,7 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
 
 ## 🔖 Versiones
 
-Versión actual: **3.25.0** (2026-12-13). Todos los cambios, contados por versión, están en
+Versión actual: **3.26.0** (2026-12-14). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

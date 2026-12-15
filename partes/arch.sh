@@ -1400,7 +1400,7 @@ GRUB_DEFAULT_BACKUP="/etc/default/grub.arch-ultimate-tools.orig"
 
 os_release_value() {
     # shellcheck disable=SC1091
-    (. /etc/os-release && eval "echo \"\$$1\"")
+    (. /etc/os-release && eval "echo \"\${$1:-}\"")
 }
 #@parte comun: enable_trim
 
@@ -2334,6 +2334,7 @@ dev_nuclear() {
 SEAMONKEY_DIR="/opt/seamonkey"
 SEAMONKEY_PAGE=${ORIGEN[seamonkey.pagina]}
 #@parte comun: seamonkey_installed install_seamonkey remove_seamonkey
+#@parte comun: tor_service_started
 
 ARCH_SOFTWARE=(
     "firefox|🦊 Firefox (de los repositorios oficiales, sin Snap)|firefox||org.mozilla.firefox"
@@ -2342,6 +2343,7 @@ ARCH_SOFTWARE=(
     "brave|🦁 Brave, con bloqueo de anuncios (Flathub)|||com.brave.Browser"
     "microsoft-edge|🌐 Microsoft Edge (Flathub)|||com.microsoft.Edge"
     "torbrowser-launcher|🧅 Tor Browser (navegación anónima; el lanzador verifica la firma)|torbrowser-launcher||org.torproject.torbrowser-launcher"
+    "tor-servicio|🧅 Tor, el servicio (la red Tor para otros programas, sin navegador)|@tor||"
     "seamonkey|🐒 SeaMonkey (navegador, correo y editor HTML; descarga oficial)|@seamonkey||"
     "telegram-desktop|📱 Telegram|telegram-desktop||org.telegram.desktop"
     "discord|🎮 Discord|discord||com.discordapp.Discord"
@@ -2394,6 +2396,7 @@ arch_software_installed() {
         flatpak) command -v flatpak &> /dev/null; return ;;
         flatpak-builder) command -v flatpak-builder &> /dev/null; return ;;
         seamonkey) seamonkey_installed; return ;;
+        tor-servicio) [ -n "$(pkg_installed tor)" ]; return ;;
     esac
     repo=$(arch_software_field "$key" 3); fp=$(arch_software_field "$key" 5)
     [ -n "$repo" ] && [ -n "$(pkg_installed "${repo%%,*}")" ] && return 0
@@ -2477,6 +2480,7 @@ install_optional_with_progress() {
             @docker) install_docker || failed+=(docker); continue ;;
             @virtualbox) install_virtualbox || failed+=(virtualbox); continue ;;
             @seamonkey) install_seamonkey || failed+=(seamonkey); continue ;;
+            @tor) { pkg_install_recorded tor && tor_service_started; } || failed+=(tor); continue ;;
         esac
         # No está en los repositorios oficiales: Flathub, si la app está ahí
         if [ -n "$fp" ]; then
@@ -3713,7 +3717,7 @@ install_proton_ge() {
 # Programas que el script puede instalar. Sirve para ofrecer también los que se
 # instalaron antes de que existiera el registro. No incluye paquetes del sistema
 # que Ubuntu ya trae (python3, curl, wget): quitarlos podría romper otras cosas.
-SCRIPT_PROGRAMS=(torbrowser-launcher inetutils filezilla code virtualbox virtualbox-host-dkms chromium telegram-desktop python-pip git htop
+SCRIPT_PROGRAMS=(torbrowser-launcher tor inetutils filezilla code virtualbox virtualbox-host-dkms chromium telegram-desktop python-pip git htop
     fastfetch inxi timeshift gparted vim discord obs-studio alacritty gamemode lib32-gamemode mangohud lib32-mangohud
     steam corectrl tlp tlp-rdw zram-generator reflector pacman-contrib smartmontools jdk21-openjdk jdk17-openjdk
     android-tools android-udev flatpak flatpak-builder docker docker-compose docker-buildx cuda)
@@ -4176,7 +4180,7 @@ boot_only_menu() {
         esac
     done
 }
-#@parte usb: datos_usb_distros usb_download_dir usb_norm_sums usb_pick_from_sums usb_first_hash usb_hash_of usb_hash_name usb_check_signature usb_index_names usb_sorted usb_windows_sum usb_resolve_download usb_choose_distro usb_download_iso usb_write_sum_file usb_pick_local_iso usb_entry_pattern usb_official_sum_for usb_sum_lookup usb_known_sum usb_verify_local_iso usb_check_iso usb_candidates usb_pick_device usb_unmount_dev create_usb_menu datos_ventoy_dir ventoy_get_tool ventoy_has ventoy_need_partitioner ventoy_part_label ventoy_find_part ventoy_run ventoy_candidates ventoy_pick_and_mount ventoy_list_images ventoy_write_json ventoy_conf_set ventoy_alias_for ventoy_install ventoy_add ventoy_guess_name ventoy_manage ventoy_persistence_kind ventoy_persistence ventoy_update ventoy_menu
+#@parte usb: datos_usb_distros usb_download_dir usb_norm_sums usb_pick_from_sums usb_first_hash usb_hash_of usb_hash_name usb_check_signature usb_get usb_index_names usb_sorted usb_windows_sum usb_resolve_download usb_choose_distro usb_download_iso usb_write_sum_file usb_pick_local_iso usb_entry_pattern usb_official_sum_for usb_sum_lookup usb_known_sum usb_verify_local_iso usb_check_iso usb_candidates usb_pick_device usb_unmount_dev create_usb_menu datos_ventoy_dir ventoy_get_tool ventoy_has ventoy_need_partitioner ventoy_part_label ventoy_find_part ventoy_run ventoy_candidates ventoy_pick_and_mount ventoy_list_images ventoy_write_json ventoy_conf_set ventoy_alias_for ventoy_install ventoy_add ventoy_guess_name ventoy_manage ventoy_persistence_kind ventoy_persistence ventoy_update ventoy_menu
 
 main_menu() {
     $BOOT_ONLY && boot_only_menu
