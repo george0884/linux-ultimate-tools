@@ -5872,7 +5872,7 @@ boot_only_menu() {
         echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
         echo -e "  ${CYAN} 1)${NC} 🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
         echo ""
-        echo -e "  ${CYAN} 2)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
+        echo -e "  ${CYAN} 2)${NC} 💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails"
         echo ""
         echo -e "  ${CYAN} 3)${NC} 🔌 Apagar / Reiniciar sistema"
         echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
@@ -5924,7 +5924,7 @@ main_menu_item() {
         energia) echo "🔋 Energía y rendimiento" ;;
         perfiles) echo "🚀 PERFILES AUTOMÁTICOS (gaming, productividad...)" ;;
         arranque) echo "🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB" ;;
-        descargar) echo "💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN" ;;
+        descargar) echo "💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails" ;;
         repositorio) echo "🌐 Ir al repositorio (abrirlo en el navegador)" ;;
         apagar) echo "🔌 Apagar / Reiniciar sistema" ;;
     esac

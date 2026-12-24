@@ -10614,7 +10614,7 @@ boot_only_menu() {
         echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
         echo -e "  ${CYAN} 1)${NC} 🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
         echo ""
-        echo -e "  ${CYAN} 2)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
+        echo -e "  ${CYAN} 2)${NC} 💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails"
         echo ""
         echo -e "  ${CYAN} 3)${NC} 🔌 Apagar / Reiniciar sistema"
         echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
@@ -11562,7 +11562,7 @@ create_usb_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        box_title "║       💿 DESCARGAR SISTEMAS Y CREAR USB DE INSTALACIÓN           ║"
+        box_title "║       💿 SISTEMAS Y USB: ISOs, INSTALACIÓN, VENTOY Y TAILS       ║"
         echo -e "${NC}"
         echo -e "Descarga la imagen (ISO) oficial de más de 40 sistemas, verificada, y grábala en un USB"
         echo -e "para instalarla o probarla en cualquier PC. También sirve para solo descargarla."
@@ -12423,7 +12423,7 @@ main_menu() {
         echo -e "  ${CYAN}17)${NC} 🔋 Energía y rendimiento"
         echo -e "  ${CYAN}18)${NC} 🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
         echo ""
-        echo -e "  ${CYAN}19)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
+        echo -e "  ${CYAN}19)${NC} 💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails"
         echo ""
         echo -e "  ${CYAN}20)${NC} 🌐 Ir al repositorio (abrirlo en el navegador)"
         echo -e "  ${CYAN}21)${NC} 🔌 Apagar / Reiniciar sistema"

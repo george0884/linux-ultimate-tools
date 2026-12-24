@@ -348,7 +348,7 @@ documento los números son los de Ubuntu; en Debian y Arch son estos:
 | Energía | 20 | 17 |
 | Perfiles automáticos | 21 | — |
 | Arranque | 22 | 18 |
-| Descargar sistemas y crear USB | 23 | 19 |
+| Sistemas y USB: ISOs, USB de instalación, Ventoy y Tails | 23 | 19 |
 | Ir al repositorio (abrirlo en el navegador) | 24 | 20 |
 | Apagar / Reiniciar | 25 | 21 |
 
@@ -583,7 +583,7 @@ Todo lo hace el propio script, sin instalar programas externos.
 - El script detecta la distribución, la carpeta de GRUB (`/boot/grub` o `/boot/grub2`), dónde está montada la
   partición EFI y cómo se llama su carpeta (`ubuntu`, `debian`, `GRUB`, `manjaro`, `fedora`...).
 - **En Ubuntu y sus derivadas** (Kubuntu, Mint, Pop!_OS...) está todo el script. **En las demás distribuciones**
-  el menú principal muestra solo **1) Arranque**, **2) Descargar sistemas y crear USB de instalación** y **3) Apagar** (también acepta los números del menú completo), así la tarjeta de
+  el menú principal muestra solo **1) Arranque**, **2) Sistemas y USB** y **3) Apagar** (también acepta los números del menú completo), así la tarjeta de
   rescate y las guías sirven igual.
 - Desde el USB de cualquiera de estas distribuciones, la **reparación desde Live USB (22 → 12)** detecta qué
   sistema hay en el disco y usa sus comandos (también con btrfs, `/boot` aparte y discos cifrados).
@@ -809,7 +809,7 @@ categoría y lo más urgente; con Enter se abre el detalle de cada hallazgo y c�
 
 ---
 
-## 💿 Descargar sistemas y crear USB de instalación (opción 23)
+## 💿 Sistemas y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails (opción 23)
 
 ![Descargar sistemas y crear USB de instalación](screenshots/27-crear-usb.png)
 

@@ -961,7 +961,7 @@ create_usb_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        box_title "║       💿 DESCARGAR SISTEMAS Y CREAR USB DE INSTALACIÓN           ║"
+        box_title "║       💿 SISTEMAS Y USB: ISOs, INSTALACIÓN, VENTOY Y TAILS       ║"
         echo -e "${NC}"
         echo -e "Descarga la imagen (ISO) oficial de más de 40 sistemas, verificada, y grábala en un USB"
         echo -e "para instalarla o probarla en cualquier PC. También sirve para solo descargarla."
