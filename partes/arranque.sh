@@ -451,7 +451,7 @@ grub_repair_menu() {
         boot_option 15 "📖 GUÍA LIVE USB - Reparación manual con comandos"
         boot_section "🛟 Prepárate ANTES de que falle (con el sistema funcionando):" 16 17
         boot_option 16 "🪪 TARJETA DE RESCATE - Los comandos exactos de TU PC para 'grub>' y" \
-            "'grub rescue>', para fotografiar y copiar al pendrive junto con el script"
+            "'grub rescue>', para fotografiar y copiar al USB junto con el script"
         boot_option 17 "🛟 ARRANQUE DE RESPALDO UEFI - Que la PC arranque aunque la BIOS" \
             "pierda la entrada de tu sistema (actualización de BIOS, reseteo...)"
         boot_section "🖥 Pantalla negra o trabada al arrancar (driver de video):" 18
@@ -733,7 +733,7 @@ guide_my_commands() {
             $rc_approx && echo -e "${YELLOW}  (el número de disco es calculado: si falla, prueba hd0, hd1, hd2...)${NC}"
             ;;
     esac
-    echo -e "${YELLOW}  📷 Sácales una foto, o guarda la tarjeta completa con la opción 16 (también al pendrive).${NC}"
+    echo -e "${YELLOW}  📷 Sácales una foto, o guarda la tarjeta completa con la opción 16 (también al USB).${NC}"
     echo -e "${YELLOW}  Si ya estás frente a 'grub>' en otra PC o no tienes la foto, sigue la guía de abajo.${NC}\n"
 }
 #@@ grub_prompt_guide
@@ -2202,7 +2202,7 @@ rescue_card_write() {
 }
 #@@ mounted_usb_drives
 
-# Pendrives montados: "carpeta|tamaño libre"
+# USB montados: "carpeta|tamaño libre"
 mounted_usb_drives() {
     findmnt -rno TARGET,SOURCE 2>/dev/null | awk '$1 ~ "^(/media/|/run/media/)" {print $1}' | while read -r dir; do
         dir=$(printf '%b' "$dir")   # findmnt escapa los espacios como \x20
@@ -2227,7 +2227,7 @@ este script ni buscar en internet desde la PC.
 Esta tarjeta trae esos comandos ya calculados para esta PC. Guárdala ahora,
 mientras todo funciona:
   📷 sácale una FOTO con el celular (es lo más seguro: la tienes siempre),
-  💾 y cópiala al pendrive junto con este script (opción de abajo).
+  💾 y cópiala al USB junto con este script (opción de abajo).
 Se guarda también en tu carpeta personal y en la partición EFI, y se actualiza
 sola cada vez que el script cambia GRUB.
 EXPL
@@ -2245,7 +2245,7 @@ EXPL
     echo -e "${GREEN}💾 Guardada en: $RESCUE_CARD${NC}"
     [ "$(findmnt -no FSTYPE "$ESP_DIR" 2>/dev/null)" = vfat ] && echo -e "${GREEN}💾 Copia en la partición EFI: $RESCUE_CARD_ESP${NC}"
     echo ""
-    if confirm "${PURPLE}¿Copiar la tarjeta y este script a un pendrive?${NC}"; then
+    if confirm "${PURPLE}¿Copiar la tarjeta y este script a un USB?${NC}"; then
         rescue_copy_to_usb
     fi
     echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"

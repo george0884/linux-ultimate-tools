@@ -175,8 +175,38 @@ if $APT_REAL; then
     [ -n "$DISTRO" ] || DISTRO=$SISTEMA
 fi
 
+# La clave del origen (campo clave): que se baje, sea una clave, tenga la huella fijada y no
+# venza pronto. La deja en "$1/clave"; falla si no se puede usar
+revisar_clave() {
+    local dir="$1" clave got want fp
+    mkdir -p "$dir"
+    clave=${V[$ID.clave]}
+    if ! bajar "$clave" "$dir/clave"; then
+        falla_red "no se pudo bajar la clave $clave ($(motivo))"
+        return 1
+    fi
+    got=$(huellas "$dir/clave")
+    if [ -z "$got" ]; then
+        error "lo que se bajó de $clave no es una clave"
+        return 1
+    fi
+    want=${V[$ID.huella]-}
+    if [ -z "$want" ]; then
+        aviso "clave sin huella fijada; la actual es: ${got//$'\n'/ }. Comprobarla en la página oficial y fijarla en origenes.conf"
+    else
+        for fp in $got; do
+            if [[ " $want " != *" $fp "* ]]; then
+                error "la clave cambió: tiene la huella $fp, que no está en origenes.conf (los scripts no la aceptan)"
+                return 1
+            fi
+        done
+        bien "clave con la huella fijada (${got//$'\n'/ })"
+    fi
+    revisar_vencimiento "$clave" "$dir/clave"
+}
+
 revisar_apt() {
-    local url suite comp arq clave got want fp dir rel firmado c a lista salida
+    local url suite comp arq clave dir rel firmado c a lista salida
     url=${V[$ID.url]%/}
     suite=$(completar "${V[$ID.suite]}")
     $APT_REAL && [ -n "$CODENAME" ] && suite=$(completar "${V[$ID.suite]}" codename="$CODENAME")
@@ -186,29 +216,8 @@ revisar_apt() {
     mkdir -p "$dir"
 
     # La clave
+    revisar_clave "$dir" || return
     clave=${V[$ID.clave]}
-    if ! bajar "$clave" "$dir/clave"; then
-        falla_red "no se pudo bajar la clave $clave ($(motivo))"
-        return
-    fi
-    got=$(huellas "$dir/clave")
-    if [ -z "$got" ]; then
-        error "lo que se bajó de $clave no es una clave"
-        return
-    fi
-    want=${V[$ID.huella]-}
-    if [ -z "$want" ]; then
-        aviso "clave sin huella fijada; la actual es: ${got//$'\n'/ }. Comprobarla en la página oficial y fijarla en origenes.conf"
-    else
-        for fp in $got; do
-            if [[ " $want " != *" $fp "* ]]; then
-                error "la clave cambió: tiene la huella $fp, que no está en origenes.conf (los scripts no agregan el repositorio)"
-                return
-            fi
-        done
-        bien "clave con la huella fijada (${got//$'\n'/ })"
-    fi
-    revisar_vencimiento "$clave" "$dir/clave"
     if grep -q 'BEGIN PGP' "$dir/clave"; then
         gpg --batch --yes --dearmor -o "$dir/clave.gpg" "$dir/clave" 2>/dev/null
     else
@@ -343,8 +352,10 @@ for ID in "${IDS[@]}"; do
     YA_PROBADA=""
     if [ "$tipo" = apt ]; then
         revisar_apt
-    elif [ -n "${V[$ID.patron]-}" ] && [ -z "${V[$ID.indice]-}" ]; then
-        revisar_patron
+    else
+        # Las descargas firmadas (por ejemplo Tails): su clave, como la de los repositorios
+        [ -n "${V[$ID.clave]-}" ] && revisar_clave "$TMP/$ID"
+        [ -n "${V[$ID.patron]-}" ] && [ -z "${V[$ID.indice]-}" ] && revisar_patron
     fi
     revisar_versiones
     # Las demás direcciones: que respondan

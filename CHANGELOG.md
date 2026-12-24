@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.27.0](#3270--2026-12-24) | 2026-12-24 | Tails: grabarlo en un USB y mantenerlo al día; «USB» en vez de «pendrive» | 4 | | |
 | [3.26.0](#3260--2026-12-14) | 2026-12-14 | Tor, el servicio, y SeaMonkey verificado | 4 | | |
 | [3.25.0](#3250--2026-12-13) | 2026-12-13 | Pantalla negra al arrancar: modo seguro de video y rescate del driver de NVIDIA | 2 | | |
 | [3.24.0](#3240--2026-12-12) | 2026-12-12 | Backports y demás actualizaciones en Orígenes del software | 2 | | |
@@ -75,7 +76,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **238** | **59.153** | **3.784** |
+| **Total** | | | **242** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
@@ -83,6 +84,28 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 ## Sin publicar
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
+
+## [3.27.0] — 2026-12-24
+
+**Tails: grabarlo en un USB y mantenerlo al día; «USB» en vez de «pendrive».**
+
+4 cambios
+
+- **Tails en Descargar sistemas y crear USB**, en un grupo nuevo, «Privacidad y anonimato»: la imagen para USB
+  (`.img`) o la ISO para una máquina virtual o un DVD. Se baja de la API oficial de Tails y se comprueba con su
+  SHA-256 y además con la **firma GPG de Tails** (la huella de su llave queda fijada en `origenes.conf`). Pide un
+  USB de 8 GB o más y, al terminar, explica los primeros pasos (el Almacenamiento Persistente, las
+  actualizaciones). Ventoy no lo agrega: Tails advierte que dentro de Ventoy no funciona bien.
+- **Nueva opción 6 en Crear USB: Tails, ver si tu USB está al día y actualizarlo.** Detecta el USB con
+  Tails, lee qué versión tiene y la compara con la última. Si Tails pide actualizar a mano (o la automática
+  falló), sigue el camino oficial: graba un Tails «intermedio» en **otro** USB (el tuyo no aparece en la
+  lista, así no se borra por error) y explica cómo actualizar con **Tails Cloner** sin perder el Almacenamiento
+  Persistente. Al grabar cualquier sistema sobre un USB que tiene Tails con Almacenamiento Persistente, avisa
+  en rojo que esos datos cifrados se pierden.
+- **El control semanal de orígenes revisa también las llaves de las descargas firmadas** (por ahora, Tails), no
+  solo las de los repositorios apt: que tengan la huella fijada y avise antes de que venzan.
+- **«USB» en vez de «pendrive»** en los tres scripts, el README y los créditos, una palabra que se entiende en
+  todos los países.
 
 ## [3.26.0] — 2026-12-14
 

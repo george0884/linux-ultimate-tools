@@ -7,9 +7,9 @@
 # CREAR USB DE INSTALACIÓN (con dd), fácil y a prueba de errores
 # - La ISO: una que ya tengas (la busca sola) o la descarga oficial, siempre verificada con
 #   la suma (SHA-256 o SHA-512) que publica la propia distribución: sin suma, no se descarga
-# - El pendrive: solo discos USB (o tarjetas SD), nunca el disco del sistema; si no hay,
+# - El USB: solo discos USB (o tarjetas SD), nunca el disco del sistema; si no hay,
 #   espera a que lo conectes y lo detecta solo
-# - Muestra qué tiene el pendrive y pide escribir BORRAR antes de grabar
+# - Muestra qué tiene el USB y pide escribir BORRAR antes de grabar
 # - Graba con dd, comprueba que se copió bien y lo expulsa
 # ============================================================
 
@@ -29,6 +29,8 @@
 #   gentoo:  carpeta de autobuilds|patrón (latest-iso.txt dice cuál es la última)
 #   slackware: espejo oficial|patrón (suma MD5 y firma GPG oficial de Slackware)
 #   nixos:   variante|patrón (la última versión estable, de channels.nixos.org)
+#   tails:   img (para USB) o iso (máquina virtual o DVD)|patrón (API oficial de Tails, con su SHA-256;
+#            además se comprueba la firma GPG con la llave de Tails y su huella fijada en origenes.conf)
 #   enlace:  página de descarga|patrón (pide iniciar sesión: se explica cómo bajarla a mano)
 #   windows: código de la edición|página de Microsoft|idioma|patrón (enlace temporal de 24 h que da la misma
 #            API que usa la página; la suma SHA-256 de cada idioma está publicada en la página)
@@ -87,6 +89,9 @@ USB_DISTROS=(
     "gentoo-min|Gentoo mínima (instalación por terminal)|gentoo|https://distfiles.gentoo.org/releases/amd64/autobuilds|install-amd64-minimal-[0-9TZ]+\\.iso"
     "void|Void Linux Xfce (independiente, sin systemd)|lista|https://repo-default.voidlinux.org/live/current|sha256sum.txt|void-live-x86_64-[0-9]+-xfce\\.iso"
     "nixos|NixOS (todo el sistema en un archivo de configuración)|nixos|graphical|nixos-graphical-.+-x86_64-linux\\.iso"
+    "#Privacidad y anonimato|Tails (todo pasa por Tor y no deja rastro en la PC)"
+    "tails|Tails para USB (anonimato: todo pasa por Tor y al apagar no queda nada; de 8 GB o más)|tails|img|tails-amd64-[0-9.~a-z]+\\.img"
+    "tails-iso|Tails en ISO (para una máquina virtual o un DVD; para USB, la de arriba)|tails|iso|tails-amd64-[0-9.~a-z]+\\.iso"
     "#Windows|Windows 11 y 10 en español latinoamericano (solo descargar)"
     "windows11|Windows 11 en español latinoamericano|windows|3813|windows11|Spanish (Mexico)|Win11_.*Spanish_?Mexico.*x64.*\\.iso"
     "windows10|Windows 10 en español latinoamericano (sin soporte de Microsoft desde octubre de 2025)|windows|2618|windows10ISO|Spanish (Mexico)|Win10_.*Spanish_?Mexico.*x64.*\\.iso"
@@ -473,12 +478,28 @@ usb_resolve_download() {
                 fi
                 return 1
             fi ;;
+        tails)
+            # La API oficial que usa Tails: cada imagen ({"sha256", "size", "url"}) con su suma; la
+            # firma (.sig) está al lado y se comprueba con la llave de Tails y su huella fijada
+            json=$(usb_get "${ORIGEN[tails.url]}" | tr -d ' \n\t' | grep -oE '\{[^{}]*\}' \
+                | grep -E "\"url\":\"https://[^\"]+\\.$a\"" | head -1)
+            h=$(grep -oE '"sha256":"[0-9a-fA-F]{64}"' <<< "$json" | cut -d'"' -f4)
+            url=$(grep -oE '"url":"[^"]+"' <<< "$json" | cut -d'"' -f4)
+            iso=${url##*/}
+            if [ -n "$h" ] && [[ "$url" == https://* ]] && [[ "$iso" =~ ^$b$ ]]; then
+                picked="$h $iso"
+                USB_ISO_SIG="$url.sig"
+                USB_ISO_KEY="${ORIGEN[tails.clave]}"
+                USB_ISO_KEYID="${ORIGEN[tails.huella]}"
+            else
+                url=""
+            fi ;;
         enlace)
             echo -e "\n${YELLOW}ℹ ${name%% (*} se baja con una cuenta gratuita de su sitio${NC} (hay que iniciar sesión, por eso"
             echo -e "  no la puedo descargar sola). Pasos:"
             echo -e "  1. Entra a ${BOLD}$a${NC} y crea la cuenta o inicia sesión."
             echo -e "  2. Baja la ISO y copia la suma SHA-256 que muestra la página."
-            echo -e "  3. Vuelve aquí: ${BOLD}$(menu_n descargar) → 3) Grabar en un pendrive una ISO que ya tengo${NC}, y pega esa suma."
+            echo -e "  3. Vuelve aquí: ${BOLD}$(menu_n descargar) → 3) Grabar en un USB una ISO que ya tengo${NC}, y pega esa suma."
             if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open &> /dev/null \
                 && confirm "${CYAN}¿Abro la página en el navegador?${NC}"; then
                 xdg-open "$a" &> /dev/null &
@@ -542,7 +563,7 @@ usb_choose_distro() {
 #@@ usb_download_iso
 
 # Descarga (se puede retomar si se corta) y verifica; deja la ruta en USB_ISO y el nombre del
-# sistema en USB_CHOSEN_NAME. Con una carpeta (el pendrive Ventoy) baja ahí y deja al lado un
+# sistema en USB_CHOSEN_NAME. Con una carpeta (el USB con Ventoy) baja ahí y deja al lado un
 # archivo con la suma oficial, para poder comprobarla después sin internet
 usb_download_iso() {
     local entry dir size_mb free_mb target="${1:-}"
@@ -551,6 +572,11 @@ usb_download_iso() {
     IFS='|' read -r _ USB_CHOSEN_NAME _ <<< "$entry"
     # Windows no arranca grabado con dd: usb_burn solo la descarga
     [[ "$entry" == *"|windows|"* ]] && [ "${USB_FOR_DD:-false}" = true ] && return 3
+    # Tails no funciona dentro de Ventoy (lo advierte Tails): solo grabado en su propio USB
+    if [[ "$entry" == *"|tails|"* ]] && [ -n "$target" ]; then
+        tails_no_ventoy
+        return 1
+    fi
     command -v curl &> /dev/null || { log_error "Falta curl para descargar"; return 1; }
     echo -e "${BLUE}🔍 Buscando la última versión y su suma oficial...${NC}"
     usb_resolve_download "$entry" || return 1
@@ -659,7 +685,7 @@ usb_test_all() {
 usb_pick_local_iso() {
     local isos=() i choice f path
     mapfile -t isos < <(find "$(usb_download_dir)" "$HOME" "$HOME/Escritorio" "$HOME/Desktop" /media /run/media \
-        -maxdepth 3 -type f -iname '*.iso' -size +50M 2>/dev/null | sort -u)
+        -maxdepth 3 -type f \( -iname '*.iso' -o -iname 'tails-*.img' \) -size +50M 2>/dev/null | sort -u)
     echo ""
     if [ ${#isos[@]} -gt 0 ]; then
         echo -e "${CYAN}💿 ISOs encontradas:${NC}"
@@ -840,6 +866,7 @@ usb_check_iso() {
     local iso="$1" label sig
     label=$(dd if="$iso" bs=1 skip=32808 count=32 2>/dev/null | tr -d '\0' | sed 's/ *$//')
     sig=$(dd if="$iso" bs=1 skip=510 count=2 2>/dev/null | od -An -tx1 | tr -d ' \n')
+    [ -z "$label" ] && [[ "$(basename "$iso")" == tails-*.img ]] && label="Tails (imagen para USB)"
     echo -e "   Nombre del disco: ${CYAN}${label:-(sin nombre)}${NC}, tamaño ${CYAN}$(du -h "$iso" | cut -f1)${NC}"
     if [[ "$label" =~ ^(CCCOMA|CPBA|CCSA|CENA|ESD-ISO|J_CCSA|IR[0-9]) ]] || [[ "$(basename "$iso")" =~ [Ww]in(dows)?[0-9._-] ]]; then
         log_error "Es una ISO de Windows: grabada con dd no arranca, por eso no se graba"
@@ -857,6 +884,8 @@ usb_candidates() {
     local name tran rm size model vendor busy p mp
     while read -r name rm size tran; do
         [ "$tran" = usb ] || { [[ "$name" == /dev/mmcblk* ]] && [ "$rm" = 1 ]; } || continue
+        # El USB de Tails que se va a actualizar no se ofrece para grabar el intermedio
+        [ "$name" = "${USB_EXCLUDE_DEV:-}" ] && continue
         # Nunca un disco con algo del sistema montado (raíz, /boot, /home, swap, el Live USB...)
         busy=""
         while read -r p mp; do
@@ -872,22 +901,22 @@ usb_candidates() {
 }
 #@@ usb_pick_device
 
-# Elige el pendrive; si no hay, espera a que lo conectes. Deja USB_DEV, USB_DEV_SIZE, USB_DEV_DESC
+# Elige el USB; si no hay, espera a que lo conectes. Deja USB_DEV, USB_DEV_SIZE, USB_DEV_DESC
 usb_pick_device() {
     local min_bytes="$1" list_fn="${2:-usb_candidates}" devs=() i d choice waited=0
     mapfile -t devs < <("$list_fn")
     if [ ${#devs[@]} -eq 0 ]; then
-        echo -e "\n${YELLOW}🔌 Conecta el pendrive ahora... (lo detecto solo; Ctrl+C para cancelar)${NC}"
+        echo -e "\n${YELLOW}🔌 Conecta el USB ahora... (lo detecto solo; Ctrl+C para cancelar)${NC}"
         while [ ${#devs[@]} -eq 0 ] && [ $waited -lt 120 ]; do
             sleep 2
             waited=$((waited + 2))
             mapfile -t devs < <("$list_fn")
         done
-        [ ${#devs[@]} -gt 0 ] || { log_error "No se detectó ningún pendrive en 2 minutos"; return 1; }
+        [ ${#devs[@]} -gt 0 ] || { log_error "No se detectó ningún USB en 2 minutos"; return 1; }
         sleep 2   # que el sistema termine de reconocerlo
         mapfile -t devs < <("$list_fn")
     fi
-    echo -e "\n${CYAN}🔌 Pendrives conectados:${NC}"
+    echo -e "\n${CYAN}🔌 USB conectados:${NC}"
     i=1
     for d in "${devs[@]}"; do
         printf "  ${CYAN}%d)${NC} %s  ${YELLOW}%s${NC}\n" "$i" "${d%%|*}" "${d##*|}"
@@ -907,7 +936,7 @@ usb_pick_device() {
     fi
     IFS='|' read -r USB_DEV USB_DEV_SIZE USB_DEV_DESC <<< "${devs[$((choice - 1))]}"
     if [ "$USB_DEV_SIZE" -lt "$min_bytes" ]; then
-        log_error "El pendrive es chico: tiene $(numfmt --to=iec "$USB_DEV_SIZE") y la ISO necesita $(numfmt --to=iec "$min_bytes")"
+        log_error "El USB es chico: tiene $(numfmt --to=iec "$USB_DEV_SIZE") y la ISO necesita $(numfmt --to=iec "$min_bytes")"
         return 1
     fi
 }
@@ -934,21 +963,23 @@ create_usb_menu() {
         echo -e "${BLUE}${BOLD}"
         box_title "║       💿 DESCARGAR SISTEMAS Y CREAR USB DE INSTALACIÓN           ║"
         echo -e "${NC}"
-        echo -e "Descarga la imagen (ISO) oficial de más de 40 sistemas, verificada, y grábala en un pendrive"
+        echo -e "Descarga la imagen (ISO) oficial de más de 40 sistemas, verificada, y grábala en un USB"
         echo -e "para instalarla o probarla en cualquier PC. También sirve para solo descargarla."
-        echo -e "${YELLOW}⚠ Al grabar, se borra todo lo que tenga el pendrive.${NC} El disco de tu sistema nunca aparece.\n"
-        echo -e "  ${BLUE}1)${NC} 💿 Descargar un sistema y grabarlo en un pendrive"
+        echo -e "${YELLOW}⚠ Al grabar, se borra todo lo que tenga el USB.${NC} El disco de tu sistema nunca aparece.\n"
+        echo -e "  ${BLUE}1)${NC} 💿 Descargar un sistema y grabarlo en un USB"
         echo -e "  ${BLUE}2)${NC} ⬇  Solo descargar la imagen ISO (para grabarla después o usarla en una máquina virtual)"
-        echo -e "  ${BLUE}3)${NC} 🔥 Grabar en un pendrive una ISO que ya tengo (la busco sola)"
-        echo -e "  ${BLUE}4)${NC} 🧰 VENTOY: varios sistemas en un solo pendrive (live, con persistencia)"
+        echo -e "  ${BLUE}3)${NC} 🔥 Grabar en un USB una ISO que ya tengo (la busco sola)"
+        echo -e "  ${BLUE}4)${NC} 🧰 VENTOY: varios sistemas en un solo USB (live, con persistencia)"
         echo -e "  ${BLUE}5)${NC} 🧪 Probar que todas las descargas funcionen (no baja nada)"
+        echo -e "  ${BLUE}6)${NC} 🧅 TAILS: ver si tu USB con Tails está al día y actualizarlo"
         echo -e "  ${BLUE}0)${NC} 🔙 Volver\n"
-        read -r -p "📌 Opción (0-5): " option
+        read -r -p "📌 Opción (0-6): " option
         case $option in
             1|3) submenu_run usb_burn "$option" ;;
             2) submenu_run usb_download_only ;;
             4) ventoy_menu; continue ;;
             5) submenu_run usb_test_all ;;
+            6) submenu_run tails_update ;;
             0|"") return 0 ;;
             *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
         esac
@@ -964,7 +995,7 @@ usb_download_only() {
     if [[ "$USB_CHOSEN" == *"|windows|"* ]]; then
         echo -e "${CYAN}💡 Para activar Windows hace falta una licencia (la descarga es gratis).${NC}"
     else
-        echo -e "${CYAN}💡 Para grabarla en un pendrive más tarde: opción $(menu_n descargar) → 3.${NC}"
+        echo -e "${CYAN}💡 Para grabarla en un USB más tarde: opción $(menu_n descargar) → 3.${NC}"
     fi
 }
 
@@ -978,7 +1009,7 @@ usb_burn() {
         rc=$?
         if [ $rc -eq 3 ]; then
             # Windows no se graba con dd: en su lista dice "solo descargar", así que solo se descarga
-            echo -e "\n${CYAN}ℹ Windows no se graba directo en un pendrive: solo se descarga.${NC}"
+            echo -e "\n${CYAN}ℹ Windows no se graba directo en un USB: solo se descarga.${NC}"
             USB_FOR_DD=false USB_PRESET=$USB_CHOSEN usb_download_only
             return
         fi
@@ -998,38 +1029,45 @@ usb_burn() {
     usb_pick_device "$iso_bytes" || return
 
     # Qué se va a borrar, para que no haya dudas
-    echo -e "\n${RED}${BOLD}⚠ SE VA A BORRAR TODO ESTE PENDRIVE:${NC}"
+    echo -e "\n${RED}${BOLD}⚠ SE VA A BORRAR TODO ESTE USB:${NC}"
     echo -e "   ${BOLD}$USB_DEV${NC} — $USB_DEV_DESC"
     lsblk -no NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT "$USB_DEV" 2>/dev/null | sed 's/^/     /'
     [ "$USB_DEV_SIZE" -gt $((256 * 1024 * 1024 * 1024)) ] \
-        && echo -e "${YELLOW}   ⚠ Es muy grande para ser un pendrive: ¿no será un disco externo con tus archivos?${NC}"
+        && echo -e "${YELLOW}   ⚠ Es muy grande para ser un USB: ¿no será un disco externo con tus archivos?${NC}"
+    if tails_has_persistent "$USB_DEV"; then
+        echo -e "${RED}${BOLD}   ⚠ Tiene Tails con Almacenamiento Persistente: tus archivos cifrados de Tails se pierden.${NC}"
+        echo -e "${YELLOW}     Para actualizar Tails sin perderlos: opción $(menu_n descargar) → 6.${NC}"
+    fi
+    if [[ "$(basename "$USB_ISO")" == tails-*.img ]] && [ "$USB_DEV_SIZE" -lt 7000000000 ]; then
+        echo -e "${YELLOW}   ⚠ Tails pide un USB de 8 GB o más: en este arranca, pero no entra el Almacenamiento Persistente${NC}"
+    fi
     echo -e "\n   Se grabará: ${GREEN}$(basename "$USB_ISO")${NC}"
     if $AUTO_MODE; then
-        log_error "Grabar un pendrive siempre se confirma a mano"
+        log_error "Grabar un USB siempre se confirma a mano"
         return 1
     fi
     local answer
     read -r -p "✍ Para confirmar escribe BORRAR (cualquier otra cosa cancela): " answer
     [ "$answer" = BORRAR ] || { echo -e "${YELLOW}ℹ Cancelado: no se tocó nada${NC}"; return 0; }
 
-    # Se comprueba otra vez que sea el mismo pendrive (por si se desconectó o cambió de nombre)
+    # Se comprueba otra vez que sea el mismo USB (por si se desconectó o cambió de nombre)
     if ! usb_candidates | grep -q "^$USB_DEV|$USB_DEV_SIZE|"; then
-        log_error "El pendrive cambió o se desconectó: no se grabó nada"
+        log_error "El USB cambió o se desconectó: no se grabó nada"
         return 1
     fi
     usb_unmount_dev "$USB_DEV" || return 1
 
-    echo -e "\n${BLUE}🔥 Grabando (no desconectes el pendrive)...${NC}"
+    echo -e "\n${BLUE}🔥 Grabando (no desconectes el USB)...${NC}"
     if ! sudo dd if="$USB_ISO" of="$USB_DEV" bs=4M status=progress oflag=direct conv=fsync; then
-        log_error "Falló la grabación: prueba con otro puerto USB u otro pendrive"
+        log_error "Falló la grabación: prueba con otro puerto o con otro USB"
         return 1
     fi
     sync
     echo -e "\n${BLUE}🔍 Comprobando que se grabó bien...${NC}"
     if sudo cmp -n "$iso_bytes" "$USB_ISO" "$USB_DEV" > /dev/null 2>&1; then
-        log_success "Pendrive listo y verificado"
+        log_success "USB listo y verificado"
     else
-        log_error "La copia no coincide con la ISO: el pendrive puede estar dañado, prueba con otro"
+        log_error "La copia no coincide con la ISO: el USB puede estar dañado, prueba con otro"
         return 1
     fi
     if command -v udisksctl &> /dev/null && udisksctl power-off -b "$USB_DEV" &> /dev/null; then
@@ -1037,26 +1075,180 @@ usb_burn() {
     else
         echo -e "${GREEN}✓ Ya puedes sacarlo${NC}"
     fi
-    echo -e "\n${CYAN}💡 Para arrancar desde el pendrive: enchúfalo, enciende la PC y pulsa la tecla del menú de"
+    echo -e "\n${CYAN}💡 Para arrancar desde el USB: enchúfalo, enciende la PC y pulsa la tecla del menú de"
     echo -e "   arranque (suele ser F12, F11, F10, F8 o Esc según la marca) y elige el USB.${NC}"
     [ "$(boot_menu_key)" != "F8, F11 o F12" ] && echo -e "${CYAN}   En esta PC: $(boot_menu_key --texto).${NC}"
     echo -e "${CYAN}   Si no aparece, desactiva \"Secure Boot\" o activa el arranque USB en la BIOS.${NC}"
+    [[ "$(basename "$USB_ISO")" == tails-*.img ]] && [ "${TAILS_INTERMEDIO:-false}" != true ] && tails_first_steps
     if [ -n "$USB_ISO_SHA" ] && confirm "${CYAN}¿Borrar la ISO descargada para liberar espacio?${NC}"; then
         rm -f -- "$USB_ISO" && log_success "ISO borrada"
     fi
 }
+#@@ tails_update
+
+# ============================================================
+# TAILS (https://tails.net): sistema para el anonimato que va solo en un USB
+# - Se graba como cualquier otro (opción 1), con la imagen .img verificada con su suma y la
+#   firma de Tails. Ventoy no: Tails advierte que dentro de Ventoy no funciona bien
+# - Se actualiza solo (al conectarse a Tor). Cuando pide hacerlo a mano, Tails no se puede
+#   actualizar desde Linux directamente: hay que grabar un Tails «intermedio» en otro USB,
+#   arrancar desde ese y actualizar el de siempre con Tails Cloner, que conserva el
+#   Almacenamiento Persistente (https://tails.net/doc/upgrade/index.es.html)
+# - Un USB de Tails tiene la partición «Tails» (el sistema) y, si lo creaste, «TailsData»
+#   (el Almacenamiento Persistente, cifrado)
+# ============================================================
+
+tails_no_ventoy() {
+    log_error "Tails no funciona dentro de Ventoy: lo advierte el propio Tails"
+    echo -e "   Grábalo solo en un USB: opción $(menu_n descargar) → 1 → Privacidad y anonimato → Tails."
+}
+
+# La partición del sistema Tails de un disco (vacío si no tiene Tails)
+tails_part() {
+    lsblk -lnpPo NAME,PARTLABEL "$1" 2>/dev/null | sed -n 's/^NAME="\([^"]*\)" PARTLABEL="Tails"$/\1/p' | head -1
+}
+
+# ¿El disco tiene el Almacenamiento Persistente de Tails?
+tails_has_persistent() {
+    lsblk -lnpPo PARTLABEL "$1" 2>/dev/null | grep -qx 'PARTLABEL="TailsData"'
+}
+
+# USB conectados que tienen Tails (mismo formato que usb_candidates)
+tails_candidates() {
+    local dev size desc
+    usb_candidates | while IFS='|' read -r dev size desc; do
+        [ -n "$(tails_part "$dev")" ] && echo "$dev|$size|$desc"
+    done
+}
+
+# Versión de Tails de un USB, según su menú de arranque (lo monta solo para leer si hace falta)
+tails_usb_version() {
+    local part mp tmp="" v
+    part=$(tails_part "$1")
+    [ -n "$part" ] || return 1
+    mp=$(findmnt -rno TARGET -S "$part" 2>/dev/null | head -1)
+    if [ -z "$mp" ]; then
+        tmp=$(mktemp -d)
+        if ! sudo mount -o ro "$part" "$tmp" 2>/dev/null; then
+            rmdir "$tmp"
+            return 1
+        fi
+        mp=$tmp
+    fi
+    v=$( { grep -ohE "menuentry 'Tails [0-9][0-9.~a-z]*" "$mp/EFI/debian/grub/grub.cfg" 2>/dev/null
+           grep -ohE "menu label Tails [0-9][0-9.~a-z]*" "$mp"/syslinux/live*.cfg 2>/dev/null; } \
+        | grep -oE '[0-9][0-9.~a-z]*$' | sort -V | tail -1)
+    if [ -n "$tmp" ]; then
+        sudo umount "$tmp" 2>/dev/null
+        rmdir "$tmp" 2>/dev/null
+    fi
+    [ -n "$v" ] && echo "$v"
+}
+
+# Última versión publicada de Tails (de su API oficial)
+tails_latest_version() {
+    usb_get "${ORIGEN[tails.url]}" | tr -d ' \n\t' | grep -oE '"version":"[0-9][^"]*"' | cut -d'"' -f4 | sort -V | tail -1
+}
+
+# La línea de USB_DISTROS de una clave
+usb_entry_by_key() {
+    local e
+    for e in "${USB_DISTROS[@]}"; do
+        [ "${e%%|*}" = "$1" ] && { echo "$e"; return 0; }
+    done
+    return 1
+}
+
+tails_first_steps() {
+    echo -e "\n${CYAN}🧅 Primeros pasos con Tails:${NC}"
+    echo -e "   • Al arrancar, en la pantalla de bienvenida eliges idioma y teclado, y pulsas «Iniciar Tails»."
+    echo -e "   • Sin Almacenamiento Persistente, al apagar se borra todo. Para guardar archivos y ajustes (cifrados),"
+    echo -e "     activa «Crear Almacenamiento Persistente» en esa misma pantalla, o después en"
+    echo -e "     Aplicaciones ▸ Tails ▸ Almacenamiento Persistente."
+    echo -e "   • Se actualiza solo: al conectarse a Tor avisa si hay una versión nueva."
+    echo -e "   • Guía oficial en castellano: ${BOLD}https://tails.net/doc/index.es.html${NC}"
+}
+
+# Pasos oficiales para actualizar el Tails de siempre desde el intermedio (con Tails Cloner)
+tails_clone_steps() {
+    echo -e "\n${CYAN}${BOLD}📋 Ahora actualiza tu Tails sin perder tus datos${NC} (pasos oficiales de Tails):"
+    echo -e "   1. Apaga la PC y arranca desde el USB ${BOLD}nuevo${NC} (el intermedio)."
+    echo -e "   2. En la pantalla de bienvenida pulsa «Iniciar Tails» (no hace falta conectarse a internet)."
+    echo -e "   3. Conecta también tu USB de Tails de siempre${1:+ ($1)}."
+    echo -e "   4. Abre ${BOLD}Aplicaciones ▸ Tails ▸ Tails Cloner${NC}."
+    echo -e "   5. En el USB de destino (Target USB stick) elige tu Tails de siempre y pulsa ${BOLD}Actualizar${NC}"
+    echo -e "      (Upgrade). ${YELLOW}No marques «Clonar el Almacenamiento Persistente actual»: con eso solo se"
+    echo -e "      puede reinstalar, y se borran tus datos.${NC}"
+    echo -e "   6. Cuando termine, arranca desde tu Tails de siempre: ya está al día, con tus datos."
+    echo -e "   El intermedio después lo puedes borrar o guardar para la próxima vez."
+    echo -e "   Guía oficial: ${BOLD}https://tails.net/doc/upgrade/clone/index.es.html${NC}"
+}
+
+# 20 → 6: qué versión tiene un USB con Tails y cómo actualizarlo
+tails_update() {
+    local latest inst entry choice primary primary_desc rc
+    echo -e "\n${BLUE}${BOLD}🧅 Actualizar un USB con Tails${NC}\n"
+    echo -e "Tails se actualiza automáticamente al conectarse a Tor, sin tocar el Almacenamiento Persistente."
+    echo -e "Esta opción comprueba la versión de tu USB y, si hace falta una actualización manual, prepara"
+    echo -e "lo necesario.\n"
+    echo -e "${BLUE}🔍 Buscando la última versión de Tails...${NC}"
+    latest=$(tails_latest_version)
+    if [ -z "$latest" ]; then
+        log_error "No se pudo saber cuál es la última versión de Tails (¿sin internet?)"
+        return 1
+    fi
+    echo -e "   Última versión: ${GREEN}Tails $latest${NC}"
+    echo -e "\n${CYAN}Conecta tu USB con Tails.${NC}"
+    usb_pick_device 0 tails_candidates || return
+    primary=$USB_DEV
+    primary_desc="$USB_DEV, $USB_DEV_DESC"
+    # Para los pasos dentro de Tails: el nombre /dev/... puede cambiar allá, la marca y el tamaño no
+    local USB_DEV_DESC_TAILS=$USB_DEV_DESC
+    inst=$(tails_usb_version "$primary")
+    echo -e "\n   USB: ${BOLD}$primary_desc${NC}"
+    echo -e "   Tiene:    ${BOLD}Tails ${inst:-(no pude leer la versión)}${NC}"
+    if tails_has_persistent "$primary"; then
+        echo -e "   Con Almacenamiento Persistente (cifrado): ${GREEN}se conserva al actualizar con Tails Cloner${NC}"
+    else
+        echo -e "   Sin Almacenamiento Persistente"
+    fi
+    if [ -n "$inst" ] && [ "$(printf '%s\n%s\n' "$inst" "$latest" | sort -V | tail -1)" = "$inst" ]; then
+        log_success "Está al día"
+        return 0
+    fi
+    [ -n "$inst" ] && log_warning "Hay una versión nueva: Tails $inst → $latest"
+    echo -e "\nPara actualizarlo automáticamente, arráncalo y conéctate a Tor."
+    echo -e "Si Tails indica que la actualización debe ser manual, o la automática falló, hace falta un"
+    echo -e "${BOLD}segundo USB${NC} (8 GB o más; se borra) para grabar un Tails «intermedio» y actualizar el tuyo desde ahí.\n"
+    echo -e "  ${CYAN}1)${NC} Grabar el Tails intermedio en otro USB (recomendado: tus datos de Tails se conservan)"
+    echo -e "  ${CYAN}2)${NC} Reinstalar este USB desde cero ${RED}(BORRA el Almacenamiento Persistente)${NC}"
+    echo -e "  ${CYAN}0)${NC} Volver"
+    read -r -p "🔢 Opción: " choice
+    entry=$(usb_entry_by_key tails) || return 1
+    case $choice in
+        1)
+            echo -e "\n${CYAN}ℹ Deja conectado tu Tails y conecta el otro USB: el tuyo no aparece en la lista, así no se borra.${NC}"
+            USB_EXCLUDE_DEV=$primary USB_PRESET=$entry TAILS_INTERMEDIO=true usb_burn 1
+            rc=$?
+            [ $rc -eq 0 ] || return $rc
+            tails_clone_steps "$USB_DEV_DESC_TAILS" ;;
+        2)
+            USB_PRESET=$entry usb_burn 1 ;;
+        *) return 2 ;;
+    esac
+}
 #@@ datos_ventoy_dir
 
 # ============================================================
-# VENTOY: varios sistemas en un solo pendrive (opción 20 → 4)
+# VENTOY: varios sistemas en un solo USB (opción 20 → 4)
 # Ventoy (https://www.ventoy.net, GPL-3.0, de longpanda) se baja de su proyecto oficial en
-# SourceForge y se comprueba con su sha256.txt. El pendrive lo elige este script con las
+# SourceForge y se comprueba con su sha256.txt. El USB lo elige este script con las
 # mismas protecciones que la grabación con dd; después se usan las herramientas de Ventoy
 # (Ventoy2Disk.sh y CreatePersistentImg.sh). Lo que suma el script:
-# - Bajar las ISO de la misma lista de sistemas directo al pendrive, verificadas, con su
+# - Bajar las ISO de la misma lista de sistemas directo al USB, verificadas, con su
 #   suma al lado para comprobarlas después sin internet
 # - Nombres claros en el menú de arranque y persistencia (ventoy/ventoy.json)
-# - Ver, comprobar y quitar las ISO del pendrive
+# - Ver, comprobar y quitar las ISO del USB
 # ============================================================
 VENTOY_DIR=/var/cache/linux-ultimate-tools
 #@@ ventoy_get_tool
@@ -1129,7 +1321,7 @@ ventoy_need_partitioner() {
     { ventoy_has fdisk || ventoy_has parted; } || { names+=(fdisk); pkgs+=(fdisk); }
     ventoy_has mkfs.vfat || { names+=(mkfs.vfat); pkgs+=(dosfstools); }
     [ ${#pkgs[@]} -eq 0 ] && return 0
-    log_warning "Ventoy necesita ${names[*]} para preparar el pendrive y no está instalado"
+    log_warning "Ventoy necesita ${names[*]} para preparar el USB y no está instalado"
     confirm "${CYAN}¿Instalar ${pkgs[*]}?${NC}" || return 1
     if command -v apt-get &> /dev/null; then
         run "No se pudo instalar ${pkgs[*]}" sudo apt-get install -y "${pkgs[@]}"
@@ -1174,7 +1366,7 @@ ventoy_run() {
 }
 #@@ ventoy_candidates
 
-# Pendrives que ya tienen Ventoy (mismo formato que usb_candidates)
+# USB que ya tienen Ventoy (mismo formato que usb_candidates)
 ventoy_candidates() {
     local d
     while IFS= read -r d; do
@@ -1183,14 +1375,14 @@ ventoy_candidates() {
 }
 #@@ ventoy_pick_and_mount
 
-# Elige un pendrive con Ventoy y monta su partición de datos; deja USB_DEV y VENTOY_MNT
+# Elige un USB con Ventoy y monta su partición de datos; deja USB_DEV y VENTOY_MNT
 ventoy_pick_and_mount() {
     local part
     if [ -z "$(ventoy_candidates)" ] && [ -n "$(usb_candidates)" ]; then
-        log_error "Ningún pendrive conectado tiene Ventoy: instálalo primero (opción 1 de este menú)"
+        log_error "Ningún USB conectado tiene Ventoy: instálalo primero (opción 1 de este menú)"
         return 1
     fi
-    echo -e "\n${CYAN}Pendrive con Ventoy:${NC}"
+    echo -e "\n${CYAN}USB con Ventoy:${NC}"
     usb_pick_device 0 ventoy_candidates || return
     part=$(ventoy_find_part "$USB_DEV" Ventoy)
     VENTOY_MNT=$(findmnt -rno TARGET -S "$part" 2>/dev/null | head -1)
@@ -1207,12 +1399,12 @@ ventoy_pick_and_mount() {
         fi
     fi
     [ -n "$VENTOY_MNT" ] || { log_error "No se pudo abrir la partición de Ventoy ($part)"; return 1; }
-    [ -w "$VENTOY_MNT" ] || { log_error "No se puede escribir en el pendrive ($VENTOY_MNT): ¿está protegido contra escritura?"; return 1; }
+    [ -w "$VENTOY_MNT" ] || { log_error "No se puede escribir en el USB ($VENTOY_MNT): ¿está protegido contra escritura?"; return 1; }
     echo -e "   Abierto en ${CYAN}$VENTOY_MNT${NC} · libre: ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC}"
 }
 #@@ ventoy_list_images
 
-# Imágenes que Ventoy puede arrancar, con la ruta relativa al pendrive
+# Imágenes que Ventoy puede arrancar, con la ruta relativa al USB
 ventoy_list_images() {
     ( cd "$VENTOY_MNT" && find . -path ./ventoy -prune -o -path ./persistence -prune -o -type f \
         \( -iname '*.iso' -o -iname '*.img' -o -iname '*.wim' -o -iname '*.vhd' -o -iname '*.vhdx' -o -iname '*.efi' \) \
@@ -1227,7 +1419,7 @@ ventoy_write_json() {
     local mine="$VENTOY_MNT/ventoy/.ventoy.json.linux-ultimate-tools" kind img val sep aliases="" pers="" out
     mkdir -p "$VENTOY_MNT/ventoy"
     if [ -f "$json" ] && ! cmp -s "$json" "$mine"; then
-        log_warning "El pendrive tiene un ventoy.json propio: no lo cambio (los nombres y la persistencia quedan sin configurar)"
+        log_warning "El USB tiene un ventoy.json propio: no lo cambio (los nombres y la persistencia quedan sin configurar)"
         return 1
     fi
     [ -f "$conf" ] || touch "$conf"
@@ -1275,18 +1467,18 @@ ventoy_alias_for() {
 }
 #@@ ventoy_install
 
-# 1. Instalar Ventoy en un pendrive (lo borra)
+# 1. Instalar Ventoy en un USB (lo borra)
 ventoy_install() {
     local style answer opts=() info
     if $AUTO_MODE; then
-        log_error "Instalar Ventoy borra un pendrive: siempre se confirma a mano"
+        log_error "Instalar Ventoy borra un USB: siempre se confirma a mano"
         return 1
     fi
     ventoy_need_partitioner || return 1
     ventoy_get_tool || return 1
     usb_pick_device $((1024 * 1024 * 1024)) || return
     if ventoy_candidates | grep -q "^$USB_DEV|"; then
-        echo -e "${YELLOW}ℹ Este pendrive ya tiene Ventoy. Para actualizarlo sin borrar las ISO usa la opción 5.${NC}"
+        echo -e "${YELLOW}ℹ Este USB ya tiene Ventoy. Para actualizarlo sin borrar las ISO usa la opción 5.${NC}"
     fi
     echo -e "\n${CYAN}Tipo de partición:${NC}"
     echo -e "  ${CYAN}1)${NC} MBR (recomendado: arranca en PCs viejas y nuevas)"
@@ -1302,19 +1494,19 @@ ventoy_install() {
     else
         opts+=(-S)
     fi
-    echo -e "\n${RED}${BOLD}⚠ SE VA A BORRAR TODO ESTE PENDRIVE:${NC}"
+    echo -e "\n${RED}${BOLD}⚠ SE VA A BORRAR TODO ESTE USB:${NC}"
     echo -e "   ${BOLD}$USB_DEV${NC} — $USB_DEV_DESC"
     lsblk -no NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT "$USB_DEV" 2>/dev/null | sed 's/^/     /'
     [ "$USB_DEV_SIZE" -gt $((256 * 1024 * 1024 * 1024)) ] \
-        && echo -e "${YELLOW}   ⚠ Es muy grande para ser un pendrive: ¿no será un disco externo con tus archivos?${NC}"
+        && echo -e "${YELLOW}   ⚠ Es muy grande para ser un USB: ¿no será un disco externo con tus archivos?${NC}"
     read -r -p "✍ Para confirmar escribe BORRAR (cualquier otra cosa cancela): " answer
     [ "$answer" = BORRAR ] || { echo -e "${YELLOW}ℹ Cancelado: no se tocó nada${NC}"; return 0; }
     if ! usb_candidates | grep -q "^$USB_DEV|$USB_DEV_SIZE|"; then
-        log_error "El pendrive cambió o se desconectó: no se tocó nada"
+        log_error "El USB cambió o se desconectó: no se tocó nada"
         return 1
     fi
     usb_unmount_dev "$USB_DEV" || return 1
-    echo -e "\n${BLUE}🧰 Instalando Ventoy (no desconectes el pendrive)...${NC}"
+    echo -e "\n${BLUE}🧰 Instalando Ventoy (no desconectes el USB)...${NC}"
     # Ventoy pregunta dos veces "Continue? (y/n)": ya se confirmó arriba con BORRAR
     printf 'y\ny\n' | ventoy_run Ventoy2Disk.sh -I "${opts[@]}" "$USB_DEV" | grep -v '^$' | sed 's/^/   /'
     sleep 3
@@ -1330,12 +1522,12 @@ ventoy_install() {
         echo -e "   y reinicia. Se hace una sola vez por PC.${NC}"
     fi
     sleep 2
-    confirm "${CYAN}¿Agregar sistemas al pendrive ahora?${NC}" && ventoy_add
+    confirm "${CYAN}¿Agregar sistemas al USB ahora?${NC}" && ventoy_add
     return 0
 }
 #@@ ventoy_add
 
-# Ventoy → Agregar → 1: baja un sistema de la lista directo al pendrive, con su nombre en el menú
+# Ventoy → Agregar → 1: baja un sistema de la lista directo al USB, con su nombre en el menú
 ventoy_add_download() {
     local img
     usb_download_iso "$VENTOY_MNT/iso" || return
@@ -1352,8 +1544,9 @@ ventoy_add_copy() {
     USB_ISO=""
     usb_pick_local_iso || return
     src=$USB_ISO
+    [[ "$(basename "$src")" == [Tt]ails-* ]] && { tails_no_ventoy; return 1; }
     case $(realpath "$src") in
-        "$(realpath "$VENTOY_MNT")"/*) log_warning "Esa ISO ya está en el pendrive"; return 1 ;;
+        "$(realpath "$VENTOY_MNT")"/*) log_warning "Esa ISO ya está en el USB"; return 1 ;;
     esac
     usb_verify_local_iso "$src" || return
     dest="$VENTOY_MNT/iso/$(basename "$src")"
@@ -1363,11 +1556,11 @@ ventoy_add_copy() {
         log_error "No entra: la ISO ocupa $(numfmt --to=iec "$need") y quedan $(numfmt --to=iec "$free")"
         return 1
     fi
-    echo -e "${BLUE}📁 Copiando al pendrive...${NC}"
+    echo -e "${BLUE}📁 Copiando al USB...${NC}"
     if ! dd if="$src" of="$dest" bs=4M status=progress conv=fsync \
         || ! { echo -e "${BLUE}🔍 Comprobando la copia...${NC}"; cmp -s "$src" "$dest"; }; then
         rm -f -- "$dest"
-        log_error "La copia no salió bien (¿pendrive lleno o dañado?): se borró"
+        log_error "La copia no salió bien (¿USB lleno o dañado?): se borró"
         return 1
     fi
     usb_write_sum_file "$dest" "$USB_VERIFIED_SUM"
@@ -1377,14 +1570,14 @@ ventoy_add_copy() {
     log_success "Copiada y comprobada: $(basename "$dest")"
 }
 
-# 2. Agregar sistemas: descargarlos directo al pendrive o copiar ISOs que ya tienes
+# 2. Agregar sistemas: descargarlos directo al USB o copiar ISOs que ya tienes
 ventoy_add() {
     local option
     ventoy_pick_and_mount || return
     mkdir -p "$VENTOY_MNT/iso"
     while true; do
-        echo -e "\n${CYAN}➕ Agregar al pendrive Ventoy${NC} (libre: ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC})"
-        echo -e "  ${CYAN}1)${NC} ⬇ Descargar un sistema directo al pendrive (la misma lista de la opción $(menu_n descargar), verificada)"
+        echo -e "\n${CYAN}➕ Agregar al USB con Ventoy${NC} (libre: ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC})"
+        echo -e "  ${CYAN}1)${NC} ⬇ Descargar un sistema directo al USB (la misma lista de la opción $(menu_n descargar), verificada)"
         echo -e "  ${CYAN}2)${NC} 📁 Copiar una ISO que ya tengo (se comprueba antes y después de copiar)"
         echo -e "  ${CYAN}0)${NC} Terminar"
         read -r -p "🔢 Opción: " option
@@ -1396,7 +1589,7 @@ ventoy_add() {
         esac
     done
     sync
-    echo -e "${CYAN}💡 Al arrancar desde el pendrive, Ventoy muestra un menú con todos los sistemas.${NC}"
+    echo -e "${CYAN}💡 Al arrancar desde el USB, Ventoy muestra un menú con todos los sistemas.${NC}"
 }
 #@@ ventoy_guess_name
 
@@ -1417,10 +1610,10 @@ ventoy_guess_name() {
 }
 #@@ ventoy_manage
 
-# Quita una imagen del pendrive Ventoy, con su suma, su nombre en el menú y (si quieres) su persistencia
+# Quita una imagen del USB con Ventoy, con su suma, su nombre en el menú y (si quieres) su persistencia
 ventoy_remove_image() {
     local img="$1" f
-    confirm "${YELLOW}¿Quitar $img del pendrive?${NC}" || return 2
+    confirm "${YELLOW}¿Quitar $img del USB?${NC}" || return 2
     rm -f -- "$VENTOY_MNT$img"
     for f in "$VENTOY_MNT$img".sha256 "$VENTOY_MNT$img".sha512 "$VENTOY_MNT$img".md5; do
         rm -f -- "$f"
@@ -1436,13 +1629,13 @@ ventoy_remove_image() {
     log_success "Quitada: $img"
 }
 
-# 3. Ver, comprobar y quitar las imágenes del pendrive
+# 3. Ver, comprobar y quitar las imágenes del USB
 ventoy_manage() {
     local imgs=() i img choice expected got ok bad unknown f
     ventoy_pick_and_mount || return
     while true; do
         mapfile -t imgs < <(ventoy_list_images)
-        echo -e "\n${CYAN}💿 Sistemas en el pendrive:${NC}"
+        echo -e "\n${CYAN}💿 Sistemas en el USB:${NC}"
         if [ ${#imgs[@]} -eq 0 ]; then
             echo -e "   ${YELLOW}(ninguno todavía: agrégalos con la opción 2)${NC}"
         fi
@@ -1508,7 +1701,7 @@ ventoy_persistence() {
         [ -n "$(ventoy_persistence_kind "$img")" ] && cands+=("$img")
     done
     if [ ${#cands[@]} -eq 0 ]; then
-        log_warning "Ninguna ISO del pendrive admite persistencia con Ventoy de forma sencilla"
+        log_warning "Ninguna ISO del USB admite persistencia con Ventoy de forma sencilla"
         echo -e "   Funciona con Ubuntu y sus sabores, Linux Mint, Zorin, Pop!_OS, KDE neon, Debian live, LMDE y Kali live."
         return 1
     fi
@@ -1563,25 +1756,25 @@ ventoy_persistence() {
 }
 #@@ ventoy_update
 
-# 5. Actualizar Ventoy en el pendrive (no borra las ISO)
+# 5. Actualizar Ventoy en el USB (no borra las ISO)
 ventoy_update() {
     local info old new
     ventoy_get_tool || return 1
-    echo -e "\n${CYAN}Pendrive con Ventoy:${NC}"
+    echo -e "\n${CYAN}USB con Ventoy:${NC}"
     if [ -z "$(ventoy_candidates)" ] && [ -n "$(usb_candidates)" ]; then
-        log_error "Ningún pendrive conectado tiene Ventoy"
+        log_error "Ningún USB conectado tiene Ventoy"
         return 1
     fi
     usb_pick_device 0 ventoy_candidates || return
     info=$(ventoy_run Ventoy2Disk.sh -l "$USB_DEV" 2>/dev/null)
     old=$(grep 'Ventoy Version in Disk' <<< "$info" | cut -d: -f2 | tr -d ' ')
     new=$(cat "$VENTOY_TOOL/ventoy/version" 2>/dev/null)
-    echo -e "   En el pendrive: ${YELLOW}${old:-?}${NC} · última: ${GREEN}$new${NC}"
+    echo -e "   En el USB: ${YELLOW}${old:-?}${NC} · última: ${GREEN}$new${NC}"
     if [ -n "$old" ] && [ "$old" = "$new" ]; then
         log_success "Ya tiene la última versión de Ventoy"
         return 0
     fi
-    confirm "${CYAN}¿Actualizar Ventoy? Las ISO y tus archivos del pendrive no se tocan${NC}" || return 0
+    confirm "${CYAN}¿Actualizar Ventoy? Las ISO y tus archivos del USB no se tocan${NC}" || return 0
     usb_unmount_dev "$USB_DEV" || return 1
     printf 'y\n' | ventoy_run Ventoy2Disk.sh -u "$USB_DEV" | grep -v '^$' | sed 's/^/   /'
     sleep 2
@@ -1600,16 +1793,16 @@ ventoy_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        box_title "║        🧰 VENTOY: VARIOS SISTEMAS EN UN SOLO PENDRIVE            ║"
+        box_title "║        🧰 VENTOY: VARIOS SISTEMAS EN UN SOLO USB                 ║"
         echo -e "${NC}"
-        echo -e "Ventoy se instala una vez en el pendrive. Después los sistemas se copian como archivos y,"
+        echo -e "Ventoy se instala una vez en el USB. Después los sistemas se copian como archivos y,"
         echo -e "al arrancar, eliges cuál probar o instalar. Puede guardar los cambios del live (persistencia)."
         echo -e "${YELLOW}Ventoy es de longpanda (ventoy.net, GPL-3.0): se baja de su sitio oficial y se verifica.${NC}\n"
-        echo -e "  ${BLUE}1)${NC} 🧰 Instalar Ventoy en un pendrive (lo borra)"
-        echo -e "  ${BLUE}2)${NC} ➕ Agregar sistemas (descargarlos directo al pendrive o copiar ISOs)"
-        echo -e "  ${BLUE}3)${NC} 💿 Ver, comprobar y quitar los sistemas del pendrive"
+        echo -e "  ${BLUE}1)${NC} 🧰 Instalar Ventoy en un USB (lo borra)"
+        echo -e "  ${BLUE}2)${NC} ➕ Agregar sistemas (descargarlos directo al USB o copiar ISOs)"
+        echo -e "  ${BLUE}3)${NC} 💿 Ver, comprobar y quitar los sistemas del USB"
         echo -e "  ${BLUE}4)${NC} 💾 Guardar los cambios del live (persistencia)"
-        echo -e "  ${BLUE}5)${NC} 🔄 Actualizar Ventoy en el pendrive (no borra los sistemas)"
+        echo -e "  ${BLUE}5)${NC} 🔄 Actualizar Ventoy en el USB (no borra los sistemas)"
         echo -e "  ${BLUE}0)${NC} 🔙 Volver\n"
         read -r -p "📌 Opción (0-5): " option
         case $option in

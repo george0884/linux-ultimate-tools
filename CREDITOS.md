@@ -156,9 +156,9 @@ escribe el script desde cero.
 
 | Proyecto | Licencia | Uso |
 |---|---|---|
-| [GNU coreutils](https://www.gnu.org/software/coreutils/) (`dd`, `sha256sum`, `sha512sum`, `md5sum`) | GPL-3.0-or-later | Sistema: grabar el pendrive y verificar las descargas |
-| [util-linux](https://github.com/util-linux/util-linux) (`lsblk`, `findmnt`) | GPL-2.0-or-later | Sistema: detectar los pendrives y lo que tienen montado |
-| [udisks](https://github.com/storaged-project/udisks) (`udisksctl`) | GPL-2.0-or-later | Sistema: desmontar y expulsar el pendrive |
+| [GNU coreutils](https://www.gnu.org/software/coreutils/) (`dd`, `sha256sum`, `sha512sum`, `md5sum`) | GPL-3.0-or-later | Sistema: grabar el USB y verificar las descargas |
+| [util-linux](https://github.com/util-linux/util-linux) (`lsblk`, `findmnt`) | GPL-2.0-or-later | Sistema: detectar los USB y lo que tienen montado |
+| [udisks](https://github.com/storaged-project/udisks) (`udisksctl`) | GPL-2.0-or-later | Sistema: desmontar y expulsar el USB |
 | [curl](https://curl.se/) | Licencia curl | Sistema: descargar las ISO oficiales |
 | [GnuPG](https://gnupg.org/) (`gpg`) | GPL-3.0-or-later | Sistema (si está): comprobar la firma oficial de Slackware |
 
@@ -194,7 +194,7 @@ propias licencias y marcas; el script no las modifica:
 | Proyecto | Autor | Licencia | Uso |
 |---|---|---|---|
 | [Ventoy](https://www.ventoy.net) ([código](https://github.com/ventoy/Ventoy)) | longpanda | GPL-3.0-or-later | Externo: se baja el paquete oficial para Linux de su [proyecto en SourceForge](https://sourceforge.net/projects/ventoy/), se verifica con su `sha256.txt` y se usan sus herramientas (`Ventoy2Disk.sh`, `CreatePersistentImg.sh`) sin modificarlas. Queda en `/var/cache/linux-ultimate-tools/` |
-| [exfat-fuse](https://github.com/relan/exfat) | Andrew Nayenko | GPL-2.0-or-later | Sistema (si está): abrir el pendrive Ventoy cuando el kernel no trae exFAT |
+| [exfat-fuse](https://github.com/relan/exfat) | Andrew Nayenko | GPL-2.0-or-later | Sistema (si está): abrir el USB con Ventoy cuando el kernel no trae exFAT |
 | [dosfstools](https://github.com/dosfstools/dosfstools) (`mkfs.vfat`) | Varios | GPL-3.0-or-later | Instala (si falta): Ventoy lo usa para su partición de arranque |
 | [e2fsprogs](https://e2fsprogs.sourceforge.net/) (`mkfs.ext4`) | Theodore Ts'o y colaboradores | GPL-2.0 | Sistema: el archivo de persistencia |
 

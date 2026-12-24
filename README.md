@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.26.0-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.27.0-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -17,7 +17,7 @@
 
 Linux Ultimate Tools es un programa de terminal, con menús, para **limpiar, optimizar, personalizar y reparar**
 Linux. Quita las aplicaciones que no usas, cambia el kernel, repara el arranque, mejora el rendimiento de la GPU,
-la RAM y la red, instala software y temas, y crea pendrives de instalación. **Todo cambio se puede deshacer.**
+la RAM y la red, instala software y temas, y crea USB de instalación. **Todo cambio se puede deshacer.**
 
 Al abrirse detecta la distribución, el sabor y el escritorio, y muestra solo las opciones que aplican.
 
@@ -280,7 +280,7 @@ Las opciones de terminal son las mismas en todas: `--version`, `--help`, `--perf
 - ⚡ **Cambiar de kernel** (Liquorix, XanMod, oficial LTS/HWE, backports...) y **reparar o personalizar GRUB**
 - 🎮 **Optimizar** GPU, RAM, red, DNS y energía, o aplicar un **perfil automático** (gaming, productividad...)
 - 📦 **Instalar** software popular, la terminal Alacritty y el tema **Tokyo Night** para KDE Plasma y GNOME, o **un escritorio completo**
-- 💿 **Descargar sistemas y crear un USB de instalación**: descarga la imagen ISO oficial de más de 40 sistemas (Ubuntu, Mint, Zorin, Pop!_OS, Debian, MX, Kali, Arch, Manjaro, CachyOS, Fedora, AlmaLinux, Rocky, openSUSE, Slackware, Gentoo, NixOS... y también **Windows 11 y 10**), la verifica y la graba en un pendrive sin riesgo de borrar otro disco, o solo la descarga. Con **Ventoy**, varios sistemas en un mismo pendrive, con persistencia
+- 💿 **Descargar sistemas y crear un USB de instalación**: descarga la imagen ISO oficial de más de 40 sistemas (Ubuntu, Mint, Zorin, Pop!_OS, Debian, MX, Kali, Arch, Manjaro, CachyOS, Fedora, AlmaLinux, Rocky, openSUSE, Slackware, Gentoo, NixOS, **Tails**... y también **Windows 11 y 10**), la verifica y la graba en un USB sin riesgo de borrar otro disco, o solo la descarga. Con **Ventoy**, varios sistemas en un mismo USB, con persistencia. Para **Tails**, además, ve si tu USB está al día y te guía para actualizarlo sin perder tus datos
 - ↩️ **Deshacer** cualquier cambio o **revertir** a la distribución original
 - 🖥️ **Ver** toda la información del sistema y del hardware, con fastfetch e inxi sin instalar
 
@@ -609,7 +609,7 @@ Todo lo hace el propio script, sin instalar programas externos.
 | | **11** Limpiar el menú de arranque de la BIOS (F8, F11, F12... muestra la de tu placa) | Quita las **entradas UEFI** de sistemas que ya no están (cada sistema que instalas agrega la suya al menú F8 de la placa y al borrarlo queda). Marca las **viejas** (su partición o su archivo ya no existen) y las **repetidas**; eliges con casillas. Nunca toca la del sistema en uso, la de Windows ni las que agrega la placa (discos, USB). Guarda antes la lista completa y, si ninguna entrada la usa, ofrece borrar la carpeta vieja de la partición EFI (p. ej. `EFI/debian`) dejando una copia |
 | 🚑 | **12** Reparar desde Live USB | Reparación automática con chroot cuando el sistema no arranca |
 | | **13–15** Guías | Prompt `grub>`, `grub rescue>` y reparación manual desde Live USB. Las de `grub>` y `grub rescue>` muestran primero **los comandos exactos de tu PC** y luego cómo hacer que GRUB busque solo dónde está Ubuntu |
-| 🛟 | **16** Tarjeta de rescate | Los comandos exactos de **tu** PC para `grub>` y `grub rescue>`, para fotografiar y copiar al pendrive junto con el script |
+| 🛟 | **16** Tarjeta de rescate | Los comandos exactos de **tu** PC para `grub>` y `grub rescue>`, para fotografiar y copiar al USB junto con el script |
 | | **17** Arranque de respaldo UEFI | Que la PC arranque aunque la BIOS pierda la entrada de tu sistema (en Fedora y openSUSE ya viene: solo se comprueba) |
 | 🖥 | **18** Video: pantalla negra o trabada | Para cuando el arranque se queda en negro por el **driver de video** (lo típico: NVIDIA después de actualizar el kernel). **1) Modo seguro de video (`nomodeset`)**: arranca con video básico para poder entrar; se quita con la misma opción (en Ubuntu y Debian, con un archivo propio en `/etc/default/grub.d/`; en Fedora y openSUSE también en cada kernel con `grubby`). **2) Recompilar el driver de NVIDIA** para cada kernel instalado (`akmods` en Fedora, DKMS en las demás; avisa si faltan los headers o si el driver viene ya armado). **3) Quitar el driver de NVIDIA** y volver al libre (nouveau): quita sus paquetes, apaga los bloqueos de nouveau que quedaron en `/etc/modprobe.d` (los renombra, no los borra), saca sus parámetros del kernel y rearma el initramfs. **Desde un Live USB** entra al sistema del disco y lo hace ahí, sin que tenga que arrancar |
 
@@ -646,7 +646,7 @@ Con el sistema funcionando, usa la opción 22 → 16 y la 22 → 17. Son tres pa
    - Se guarda en `~/tarjeta-rescate-arranque.txt` y en la partición EFI, que se puede leer desde un
      Live USB o desde Windows.
    - Se actualiza sola cada vez que el script cambia GRUB.
-2. **Pendrive.** En esa misma opción, el script copia **la tarjeta y el propio script** al pendrive que
+2. **USB.** En esa misma opción, el script copia **la tarjeta y el propio script** al USB que
    elijas. Así lo tienes a mano aunque el Live USB no tenga internet.
 3. **Arranque de respaldo UEFI (22 → 17).** El firmware guarda una lista de sistemas para arrancar, y
    a veces la pierde: al actualizar la BIOS, por un reseteo o al cambiar el disco de PC. Entonces la PC
@@ -665,19 +665,19 @@ Ten a mano también un **USB de instalación de tu distribución** (el Live USB)
 
 1. Arranca desde el USB y elige **"Probar Ubuntu"** (o "Probar Kubuntu", "Live system" en Debian...).
    Debe arrancar en el mismo modo que el sistema instalado (UEFI o BIOS/Legacy).
-2. Conecta el pendrive con el script. Aparece en el gestor de archivos (Dolphin, Nautilus...);
+2. Conecta el USB con el script. Aparece en el gestor de archivos (Dolphin, Nautilus...);
    haz clic en él para montarlo.
-3. Abre una terminal y ejecuta (cambia `PENDRIVE` por el nombre de tu pendrive;
+3. Abre una terminal y ejecuta (cambia `MI-USB` por el nombre de tu USB;
    la tecla TAB lo autocompleta):
 
 ```bash
-cd /media/$USER/PENDRIVE
+cd /media/$USER/MI-USB
 bash ubuntu-ultimate-tools.sh      # opción 22 → 12 (o el script de tu distribución)
 ```
 
-- Se usa `bash …` y no `./…` porque los pendrives FAT32/exFAT no guardan el permiso de ejecución.
-- `ls /media/$USER/` muestra el nombre exacto del pendrive.
-- Si el Live USB tiene internet, no hace falta pendrive: descárgalo con `wget` (ver *Instalación*) y ejecútalo
+- Se usa `bash …` y no `./…` porque los USB FAT32/exFAT no guardan el permiso de ejecución.
+- `ls /media/$USER/` muestra el nombre exacto del USB.
+- Si el Live USB tiene internet, no hace falta otro USB: descárgalo con `wget` (ver *Instalación*) y ejecútalo
   con `bash`.
 
 ---
@@ -813,15 +813,16 @@ categoría y lo más urgente; con Enter se abre el detalle de cada hallazgo y c�
 
 ![Descargar sistemas y crear USB de instalación](screenshots/27-crear-usb.png)
 
-Descarga la imagen (ISO) oficial de un sistema y la graba en un pendrive con `dd`, pensado para que lo use cualquiera y
+Descarga la imagen (ISO) oficial de un sistema y la graba en un USB con `dd`, pensado para que lo use cualquiera y
 sin riesgo de borrar el disco equivocado. Funciona en todas las distribuciones (también en el modo arranque de Arch,
-Fedora, openSUSE...). Tiene cinco opciones:
+Fedora, openSUSE...). Tiene seis opciones:
 
-- **1) Descargar un sistema y grabarlo en un pendrive.**
+- **1) Descargar un sistema y grabarlo en un USB.**
 - **2) Solo descargar la imagen ISO**, para grabarla después o usarla en una máquina virtual.
-- **3) Grabar en un pendrive una ISO que ya tengo.**
-- **4) Ventoy**: varios sistemas en un solo pendrive, con persistencia (ver más abajo).
+- **3) Grabar en un USB una ISO que ya tengo.**
+- **4) Ventoy**: varios sistemas en un solo USB, con persistencia (ver más abajo).
 - **5) Probar que todas las descargas funcionen**: revisa los más de 40 sistemas (encuentra cada ISO y su suma oficial y comprueba que el archivo esté en el servidor) sin bajar nada. Si una distribución cambió de lugar sus descargas, aparece con ✗: avísanos en Issues.
+- **6) Tails**: ve qué versión tiene tu USB con Tails y, si hace falta, prepara lo necesario para actualizarlo (ver más abajo).
 
 1. **Elige la ISO:**
    - **Descargarla**: más de 40 sistemas. Primero eliges la familia y después el sistema. Siempre se baja **la
@@ -836,12 +837,13 @@ Fedora, openSUSE...). Tiene cinco opciones:
      | **Fedora y Red Hat** | **Fedora** (Workstation o KDE), **CentOS Stream**, **AlmaLinux** y **Rocky Linux** (compatibles con Red Hat, gratis). **Red Hat Enterprise Linux** pide iniciar sesión con una cuenta gratuita: el script explica cómo bajarla, abre la página y después la comprueba con la opción 4 |
      | **openSUSE** | **Tumbleweed** (siempre al día) y **Leap** (estable) |
      | **Independientes e históricas** | **Slackware** (la más antigua que sigue viva: se comprueba con MD5 y además con la **firma GPG oficial**), **Gentoo** (LiveGUI o mínima), **Void Linux** y **NixOS** |
+     | **Privacidad y anonimato** | **Tails** (todo pasa por Tor y al apagar no queda nada): la imagen para **USB** (`.img`) o la **ISO** para una máquina virtual o un DVD. Se baja de la API oficial de Tails y se comprueba con su SHA-256 y además con la **firma GPG de Tails** (huella fijada en `origenes.conf`) |
      | **Windows** | **Windows 11** y **Windows 10** en español latinoamericano, de la página oficial de Microsoft (enlace temporal que da la misma página) y verificadas con la **SHA-256 que publica Microsoft**. **Solo se descargan** (también si las eliges en **1)**): grabadas con `dd` no arrancan. Si Microsoft rechaza la descarga automática (pasa a veces, sobre todo con VPN), muestra la página y la suma para bajarla desde el navegador. Para activar Windows hace falta una licencia |
 
      ![Sistemas para descargar](screenshots/31-usb-distros.png)
 
      Se baja a tu carpeta de Descargas, se puede **retomar si se corta** y se **verifica con su SHA-256 o SHA-512
-     oficial** (MD5 y firma GPG en Slackware). Si está dañada, se borra y no se usa. Si ya la tenías descargada y entera, no se baja de nuevo.
+     oficial** (MD5 y firma GPG en Slackware; firma GPG también en Tails). Si está dañada, se borra y no se usa. Si ya la tenías descargada y entera, no se baja de nuevo.
    - **Una que ya tengas**: la busca sola en Descargas, tu carpeta personal, el Escritorio y discos conectados, o
      escribes la ruta. **También se comprueba su suma**: con un archivo de sumas que esté al lado (`SHA256SUMS`,
      `.sha256`, `.sha512sum`, `CHECKSUM`...), con la **lista oficial** si es de una distribución de la lista (también versiones anteriores de
@@ -849,30 +851,52 @@ Fedora, openSUSE...). Tiene cinco opciones:
      suma, puedes grabarla igual (avisa) o volver.
    - Revisa que sirva para `dd`: las ISO de **Windows** no arrancan así (no se graban) y las que no
      son "híbridas" piden confirmación.
-2. **Elige el pendrive:** solo aparecen **discos USB y tarjetas SD**. **Nunca** el disco del sistema, ni uno con algo
+2. **Elige el USB:** solo aparecen **discos USB y tarjetas SD**. **Nunca** el disco del sistema, ni uno con algo
    del sistema montado (raíz, `/boot`, `/home`, swap, el propio Live USB). Si no hay ninguno conectado, **espera a que
    lo enchufes y lo detecta solo**. Si es más chico que la ISO, no deja seguir; si es muy grande (más de 256 GB),
    avisa que puede ser un disco externo con tus archivos.
 3. **Confirma:** muestra el modelo, el tamaño y las particiones con su nombre, y hay que **escribir `BORRAR`**.
-   Justo antes de grabar comprueba que sigue siendo el mismo pendrive.
+   Justo antes de grabar comprueba que sigue siendo el mismo USB.
 4. **Graba y comprueba:** desmonta sus particiones, graba con `dd` mostrando el progreso, **compara la copia con la
    ISO** byte a byte y lo **expulsa**. Al final explica cómo arrancar desde el USB (F12, F11, F10, F8 o Esc según la
    marca, y Secure Boot) y ofrece borrar la ISO descargada.
 
-### 🧰 Ventoy: varios sistemas en un solo pendrive (23 → 4)
+### 🧅 Tails: grabarlo y mantenerlo al día (23 → 1 y 23 → 6)
+
+[Tails](https://tails.net/index.es.html) es un sistema para el anonimato: todo lo que sale a internet pasa por Tor
+y, al apagar, no queda nada en la PC. **No se instala en el disco** (tampoco en Windows ni en Mac): siempre va en
+un USB y se arranca desde ahí.
+
+- **Grabarlo** (23 → 1 → Privacidad y anonimato → Tails): baja la última versión, la comprueba con la suma y la
+  **firma oficial de Tails**, y la graba como cualquier otro sistema. Pide un USB de **8 GB o más** (en uno
+  más chico arranca, pero no entra el Almacenamiento Persistente). Si el USB ya tiene Tails con
+  **Almacenamiento Persistente** (tus archivos cifrados), avisa en rojo antes de borrarlo. Al terminar explica los
+  primeros pasos.
+- **Con Ventoy no**: Tails advierte que dentro de Ventoy no funciona bien, así que el script no lo agrega ahí.
+- **Actualizarlo** (23 → 6): Tails se actualiza automáticamente al conectarse a Tor. Esta opción detecta tu
+  USB con Tails, muestra **qué versión tiene** y si hay una nueva. Si Tails pide actualizar a mano (o la
+  automática falló), sigue el **camino oficial de Tails**, porque desde Linux no se puede actualizar directamente:
+  1. Graba un Tails «**intermedio**» con la última versión en **otro** USB. Tu USB de Tails no aparece
+     en la lista, así no se puede borrar por error.
+  2. Explica los pasos: arrancar desde el intermedio, abrir **Tails Cloner** y elegir **Actualizar** sobre tu
+     Tails de siempre. Así **se conserva el Almacenamiento Persistente**.
+
+  También ofrece reinstalarlo desde cero, avisando que eso borra el Almacenamiento Persistente.
+
+### 🧰 Ventoy: varios sistemas en un solo USB (23 → 4)
 
 ![Ventoy](screenshots/32-ventoy.png)
 
-[Ventoy](https://www.ventoy.net) se instala una vez en el pendrive. Después los sistemas se copian como archivos comunes y,
+[Ventoy](https://www.ventoy.net) se instala una vez en el USB. Después los sistemas se copian como archivos comunes y,
 al arrancar, aparece un menú para elegir cuál probar o instalar. El script baja **Ventoy oficial** (de su proyecto en
-SourceForge, verificado con su `sha256.txt`) y lo usa con las mismas protecciones de siempre: solo pendrives, nunca el
+SourceForge, verificado con su `sha256.txt`) y lo usa con las mismas protecciones de siempre: solo USB extraíbles, nunca el
 disco del sistema, y hay que escribir `BORRAR`.
 
 | Opción | Qué hace |
 |---|---|
-| **1** Instalar Ventoy | En un pendrive (lo borra): MBR (recomendado) o GPT, y compatibilidad con **Secure Boot** (explica cómo registrar la llave la primera vez). Si faltan `fdisk` o `mkfs.vfat`, ofrece instalarlos |
-| **2** Agregar sistemas | **Descarga cualquiera de los más de 40 sistemas directo al pendrive**, verificado con su suma oficial, o **copia una ISO que ya tienes** (comprobada antes y después de copiar). Deja la suma al lado de cada ISO y les pone un **nombre claro** en el menú de Ventoy ("Ubuntu 26.04.1") |
-| **3** Ver, comprobar y quitar | Lista los sistemas del pendrive con su tamaño y el espacio libre; **comprueba que estén enteros** (también sin internet, con la suma que quedó al lado) y quita los que no quieras, con su persistencia |
+| **1** Instalar Ventoy | En un USB (lo borra): MBR (recomendado) o GPT, y compatibilidad con **Secure Boot** (explica cómo registrar la llave la primera vez). Si faltan `fdisk` o `mkfs.vfat`, ofrece instalarlos |
+| **2** Agregar sistemas | **Descarga cualquiera de los más de 40 sistemas directo al USB**, verificado con su suma oficial, o **copia una ISO que ya tienes** (comprobada antes y después de copiar). Deja la suma al lado de cada ISO y les pone un **nombre claro** en el menú de Ventoy ("Ubuntu 26.04.1") |
+| **3** Ver, comprobar y quitar | Lista los sistemas del USB con su tamaño y el espacio libre; **comprueba que estén enteros** (también sin internet, con la suma que quedó al lado) y quita los que no quieras, con su persistencia |
 | **4** Persistencia | Que el live **guarde los cambios** (programas, archivos, ajustes) entre reinicios: 2, 4, 8 o 16 GB. Ubuntu y sus sabores, Mint, Zorin, Pop!_OS y KDE neon (`casper-rw`); Debian live, LMDE y Kali live (`persistence`) |
 | **5** Actualizar Ventoy | A la última versión, **sin borrar los sistemas** |
 
@@ -1357,7 +1381,7 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
 
 ## 🔖 Versiones
 
-Versión actual: **3.26.0** (2026-12-14). Todos los cambios, contados por versión, están en
+Versión actual: **3.27.0** (2026-12-24). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 
