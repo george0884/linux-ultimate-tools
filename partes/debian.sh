@@ -2984,22 +2984,22 @@ rescue_card_text() {
     echo " D) SI NADA DE ESTO FUNCIONA"
     echo "----------------------------------------------------------------"
     echo " Arranca con un USB de instalación de tu distribución (modo Live),"
-    echo " abre este script desde el pendrive y usa la opción $(menu_n arranque) -> 12."
-    echo "    bash /media/\$USER/<pendrive>/debian-ultimate-tools.sh"
+    echo " abre este script desde el USB y usa la opción $(menu_n arranque) -> 12."
+    echo "    bash /media/\$USER/<USB>/debian-ultimate-tools.sh"
     echo "================================================================"
 }
 #@parte arranque: rescue_card_write mounted_usb_drives
 
-# Copia la tarjeta y el script a un pendrive (para usarlos desde un Live USB)
+# Copia la tarjeta y el script a un USB (para usarlos desde un Live USB)
 rescue_copy_to_usb() {
     local drives=() i=0 d choice dir
     mapfile -t drives < <(mounted_usb_drives)
     if [ ${#drives[@]} -eq 0 ]; then
-        echo -e "${YELLOW}ℹ No hay ningún pendrive conectado. Conéctalo, ábrelo en el gestor de archivos${NC}"
+        echo -e "${YELLOW}ℹ No hay ningún USB conectado. Conéctalo, ábrelo en el gestor de archivos${NC}"
         echo -e "${YELLOW}  (así queda montado) y vuelve a esta opción.${NC}"
         return 0
     fi
-    echo -e "${PURPLE}💾 Pendrives conectados:${NC}"
+    echo -e "${PURPLE}💾 USB conectados:${NC}"
     for d in "${drives[@]}"; do
         i=$((i + 1))
         echo -e "  ${PURPLE}$i)${NC} ${d%%|*} (${d#*|})"
@@ -3016,7 +3016,7 @@ rescue_copy_to_usb() {
         log_success "Copiados en $dir: el script y la tarjeta de rescate"
         echo -e "${CYAN}ℹ Desde el Live USB: bash /media/\$USER/$(basename "$dir")/debian-ultimate-tools.sh → $(menu_n arranque) → 12${NC}"
     else
-        log_error "No se pudo copiar al pendrive (¿está lleno o protegido contra escritura?)"
+        log_error "No se pudo copiar al USB (¿está lleno o protegido contra escritura?)"
     fi
 }
 #@parte arranque: rescue_card_menu rescue_card_refresh
@@ -3657,7 +3657,7 @@ boot_only_menu() {
         echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
         echo -e "  ${CYAN} 1)${NC} 🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
         echo ""
-        echo -e "  ${CYAN} 2)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
+        echo -e "  ${CYAN} 2)${NC} 💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails"
         echo ""
         echo -e "  ${CYAN} 3)${NC} 🔌 Apagar / Reiniciar sistema"
         echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
@@ -3672,7 +3672,7 @@ boot_only_menu() {
         esac
     done
 }
-#@parte usb: datos_usb_distros usb_download_dir usb_norm_sums usb_pick_from_sums usb_first_hash usb_hash_of usb_hash_name usb_check_signature usb_get usb_index_names usb_sorted usb_windows_sum usb_resolve_download usb_choose_distro usb_download_iso usb_write_sum_file usb_pick_local_iso usb_entry_pattern usb_official_sum_for usb_sum_lookup usb_known_sum usb_verify_local_iso usb_check_iso usb_candidates usb_pick_device usb_unmount_dev create_usb_menu datos_ventoy_dir ventoy_get_tool ventoy_has ventoy_need_partitioner ventoy_part_label ventoy_find_part ventoy_run ventoy_candidates ventoy_pick_and_mount ventoy_list_images ventoy_write_json ventoy_conf_set ventoy_alias_for ventoy_install ventoy_add ventoy_guess_name ventoy_manage ventoy_persistence_kind ventoy_persistence ventoy_update ventoy_menu
+#@parte usb: datos_usb_distros usb_download_dir usb_norm_sums usb_pick_from_sums usb_first_hash usb_hash_of usb_hash_name usb_check_signature usb_get usb_index_names usb_sorted usb_windows_sum usb_resolve_download usb_choose_distro usb_download_iso usb_write_sum_file usb_pick_local_iso usb_entry_pattern usb_official_sum_for usb_sum_lookup usb_known_sum usb_verify_local_iso usb_check_iso usb_candidates usb_pick_device usb_unmount_dev create_usb_menu tails_update datos_ventoy_dir ventoy_get_tool ventoy_has ventoy_need_partitioner ventoy_part_label ventoy_find_part ventoy_run ventoy_candidates ventoy_pick_and_mount ventoy_list_images ventoy_write_json ventoy_conf_set ventoy_alias_for ventoy_install ventoy_add ventoy_guess_name ventoy_manage ventoy_persistence_kind ventoy_persistence ventoy_update ventoy_menu
 
 main_menu() {
     $BOOT_ONLY && boot_only_menu
@@ -3701,7 +3701,7 @@ main_menu() {
         echo -e "  ${CYAN}17)${NC} 🔋 Energía y rendimiento"
         echo -e "  ${CYAN}18)${NC} 🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
         echo ""
-        echo -e "  ${CYAN}19)${NC} 💿 DESCARGAR SISTEMAS (ISO) Y CREAR USB DE INSTALACIÓN"
+        echo -e "  ${CYAN}19)${NC} 💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails"
         echo ""
         echo -e "  ${CYAN}20)${NC} 🌐 Ir al repositorio (abrirlo en el navegador)"
         echo -e "  ${CYAN}21)${NC} 🔌 Apagar / Reiniciar sistema"

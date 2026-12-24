@@ -165,7 +165,7 @@ sabor y el escritorio detectados, y las listas muestran solo lo que está instal
 
 ## Crear USB de instalación (opción 20)
 
-![Crear USB de instalación: elige o descarga la ISO, elige el pendrive y confirma escribiendo BORRAR](27-crear-usb.png)
+![Crear USB de instalación: elige o descarga la ISO, elige el USB y confirma escribiendo BORRAR](27-crear-usb.png)
 
 ---
 
