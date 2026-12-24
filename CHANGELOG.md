@@ -105,7 +105,8 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 - **El control semanal de orígenes revisa también las llaves de las descargas firmadas** (por ahora, Tails), no
   solo las de los repositorios apt: que tengan la huella fijada y avise antes de que venzan.
 - **«USB» en vez de «pendrive»** en los tres scripts, el README y los créditos, una palabra que se entiende en
-  todos los países.
+  todos los países. Y la opción del menú principal ahora dice lo que incluye: **«Sistemas y USB: descargar ISOs,
+  crear USB de instalación, Ventoy y Tails»**.
 
 ## [3.26.0] — 2026-12-14
 
