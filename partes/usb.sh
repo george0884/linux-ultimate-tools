@@ -524,8 +524,15 @@ usb_choose_distro() {
         USB_CHOSEN=$USB_PRESET
         return 0
     fi
+    # Con USB_HIDE_TAILS (Ventoy) no se ofrece Tails, ni su familia si queda vacía
+    local pending=""
     for entry in "${USB_DISTROS[@]}"; do
-        [[ "$entry" == "#"* ]] && groups+=("${entry#\#}")
+        if [[ "$entry" == "#"* ]]; then
+            pending=${entry#\#}
+            continue
+        fi
+        [ "${USB_HIDE_TAILS:-false}" = true ] && [[ "$entry" == *"|tails|"* ]] && continue
+        [ -n "$pending" ] && { groups+=("$pending"); pending=""; }
     done
     local g
     while true; do
@@ -548,6 +555,7 @@ usb_choose_distro() {
                 continue
             fi
             $on || continue
+            [ "${USB_HIDE_TAILS:-false}" = true ] && [[ "$entry" == *"|tails|"* ]] && continue
             shown+=("$entry")
             IFS='|' read -r _ names _ <<< "$entry"
             printf "  ${CYAN}%2d)${NC} %s\n" "${#shown[@]}" "$names"
@@ -567,6 +575,8 @@ usb_choose_distro() {
 # archivo con la suma oficial, para poder comprobarla después sin internet
 usb_download_iso() {
     local entry dir size_mb free_mb target="${1:-}"
+    local USB_HIDE_TAILS=false
+    [ -n "$target" ] && USB_HIDE_TAILS=true
     usb_choose_distro || return
     entry=$USB_CHOSEN
     IFS='|' read -r _ USB_CHOSEN_NAME _ <<< "$entry"
@@ -685,7 +695,8 @@ usb_test_all() {
 usb_pick_local_iso() {
     local isos=() i choice f path
     mapfile -t isos < <(find "$(usb_download_dir)" "$HOME" "$HOME/Escritorio" "$HOME/Desktop" /media /run/media \
-        -maxdepth 3 -type f \( -iname '*.iso' -o -iname 'tails-*.img' \) -size +50M 2>/dev/null | sort -u)
+        -maxdepth 3 -type f \( -iname '*.iso' -o -iname 'tails-*.img' \) -size +50M 2>/dev/null | sort -u \
+        | { if [ "${USB_HIDE_TAILS:-false}" = true ]; then grep -iv '/tails-[^/]*$'; else cat; fi; })
     echo ""
     if [ ${#isos[@]} -gt 0 ]; then
         echo -e "${CYAN}💿 ISOs encontradas:${NC}"
@@ -971,7 +982,7 @@ create_usb_menu() {
         echo -e "  ${BLUE}3)${NC} 🔥 Grabar en un USB una ISO que ya tengo (la busco sola)"
         echo -e "  ${BLUE}4)${NC} 🧰 VENTOY: varios sistemas en un solo USB (live, con persistencia)"
         echo -e "  ${BLUE}5)${NC} 🧪 Probar que todas las descargas funcionen (no baja nada)"
-        echo -e "  ${BLUE}6)${NC} 🧅 TAILS: ver si tu USB con Tails está al día y actualizarlo"
+        echo -e "  ${BLUE}6)${NC} 🧅 TAILS: instalarlo en su propio USB y mantenerlo al día"
         echo -e "  ${BLUE}0)${NC} 🔙 Volver\n"
         read -r -p "📌 Opción (0-6): " option
         case $option in
@@ -979,7 +990,7 @@ create_usb_menu() {
             2) submenu_run usb_download_only ;;
             4) ventoy_menu; continue ;;
             5) submenu_run usb_test_all ;;
-            6) submenu_run tails_update ;;
+            6) tails_menu; continue ;;
             0|"") return 0 ;;
             *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
         esac
@@ -1036,7 +1047,7 @@ usb_burn() {
         && echo -e "${YELLOW}   ⚠ Es muy grande para ser un USB: ¿no será un disco externo con tus archivos?${NC}"
     if tails_has_persistent "$USB_DEV"; then
         echo -e "${RED}${BOLD}   ⚠ Tiene Tails con Almacenamiento Persistente: tus archivos cifrados de Tails se pierden.${NC}"
-        echo -e "${YELLOW}     Para actualizar Tails sin perderlos: opción $(menu_n descargar) → 6.${NC}"
+        echo -e "${YELLOW}     Para actualizar Tails sin perderlos: opción $(menu_n descargar) → 6 → 2.${NC}"
     fi
     if [[ "$(basename "$USB_ISO")" == tails-*.img ]] && [ "$USB_DEV_SIZE" -lt 7000000000 ]; then
         echo -e "${YELLOW}   ⚠ Tails pide un USB de 8 GB o más: en este arranca, pero no entra el Almacenamiento Persistente${NC}"
@@ -1088,8 +1099,9 @@ usb_burn() {
 
 # ============================================================
 # TAILS (https://tails.net): sistema para el anonimato que va solo en un USB
-# - Se graba como cualquier otro (opción 1), con la imagen .img verificada con su suma y la
-#   firma de Tails. Ventoy no: Tails advierte que dentro de Ventoy no funciona bien
+# - Tiene su propio menú (opción 6): se graba en su propio USB con la imagen .img verificada con
+#   su suma y la firma de Tails. Ventoy no: Tails no lo admite (no arranca bien, sin Almacenamiento
+#   Persistente ni actualizaciones), así que ni aparece en su lista
 # - Se actualiza solo (al conectarse a Tor). Cuando pide hacerlo a mano, Tails no se puede
 #   actualizar desde Linux directamente: hay que grabar un Tails «intermedio» en otro USB,
 #   arrancar desde ese y actualizar el de siempre con Tails Cloner, que conserva el
@@ -1099,18 +1111,31 @@ usb_burn() {
 # ============================================================
 
 tails_no_ventoy() {
-    log_error "Tails no funciona dentro de Ventoy: lo advierte el propio Tails"
-    echo -e "   Grábalo solo en un USB: opción $(menu_n descargar) → 1 → Privacidad y anonimato → Tails."
+    log_error "Tails no se puede usar con Ventoy"
+    echo -e "   Tails no lo admite: puede no arrancar, o arrancar sin Almacenamiento Persistente ni actualizaciones"
+    echo -e "   (https://tails.net/support/faq/index.es.html#unetbootin). Necesita su propio USB:"
+    echo -e "   opción ${BOLD}$(menu_n descargar) → 6 → 1) Instalar Tails en un USB${NC}."
+}
+
+# Particiones de un disco con su nombre GPT: "partición|nombre". El nombre sale de udev (lsblk) y,
+# si no lo tiene (sistemas sin udev o recién conectado), se lee del propio disco con blkid
+tails_part_labels() {
+    local part label
+    lsblk -lnpo NAME,TYPE "$1" 2>/dev/null | awk '$2 == "part" {print $1}' | while read -r part; do
+        label=$(lsblk -dno PARTLABEL "$part" 2>/dev/null)
+        [ -n "$label" ] || label=$(sudo blkid -p -o value -s PART_ENTRY_NAME "$part" 2>/dev/null)
+        echo "$part|$label"
+    done
 }
 
 # La partición del sistema Tails de un disco (vacío si no tiene Tails)
 tails_part() {
-    lsblk -lnpPo NAME,PARTLABEL "$1" 2>/dev/null | sed -n 's/^NAME="\([^"]*\)" PARTLABEL="Tails"$/\1/p' | head -1
+    tails_part_labels "$1" | awk -F'|' '$2 == "Tails" {print $1; exit}'
 }
 
 # ¿El disco tiene el Almacenamiento Persistente de Tails?
 tails_has_persistent() {
-    lsblk -lnpPo PARTLABEL "$1" 2>/dev/null | grep -qx 'PARTLABEL="TailsData"'
+    tails_part_labels "$1" | grep -q '|TailsData$'
 }
 
 # USB conectados que tienen Tails (mismo formato que usb_candidates)
@@ -1131,7 +1156,12 @@ tails_usb_version() {
         tmp=$(mktemp -d)
         if ! sudo mount -o ro "$part" "$tmp" 2>/dev/null; then
             rmdir "$tmp"
-            return 1
+            # Sin poder montar (FAT no disponible): mtools lee el menú de arranque sin montar
+            command -v mtype > /dev/null || return 1
+            v=$(sudo mtype -i "$part" ::/EFI/debian/grub/grub.cfg 2>/dev/null \
+                | grep -oE "menuentry 'Tails [0-9][0-9.~a-z]*" | grep -oE '[0-9][0-9.~a-z]*$' | sort -V | tail -1)
+            [ -n "$v" ] && echo "$v"
+            return 0
         fi
         mp=$tmp
     fi
@@ -1184,7 +1214,33 @@ tails_clone_steps() {
     echo -e "   Guía oficial: ${BOLD}https://tails.net/doc/upgrade/clone/index.es.html${NC}"
 }
 
-# 20 → 6: qué versión tiene un USB con Tails y cómo actualizarlo
+# 20 → 6: el menú de Tails, con su propio proceso de instalación
+tails_menu() {
+    local option entry
+    while true; do
+        clear
+        echo -e "${BLUE}${BOLD}"
+        box_title "║        🧅 TAILS: INSTALARLO EN UN USB Y MANTENERLO AL DÍA        ║"
+        echo -e "${NC}"
+        echo -e "Tails es un sistema para el anonimato: todo lo que sale a internet pasa por Tor y, al apagar,"
+        echo -e "no queda nada en la PC. ${BOLD}No se instala en el disco${NC}: va en su propio USB y se arranca desde ahí."
+        echo -e "${YELLOW}⚠ Necesita un USB solo para Tails, de 8 GB o más (se borra). No funciona con Ventoy.${NC}\n"
+        echo -e "  ${BLUE}1)${NC} 💿 Instalar Tails en un USB (descarga oficial, verificada con la firma de Tails)"
+        echo -e "  ${BLUE}2)${NC} 🔄 Ver si tu USB con Tails está al día y actualizarlo"
+        echo -e "  ${BLUE}3)${NC} ⬇  Descargar la ISO de Tails (para una máquina virtual o un DVD)"
+        echo -e "  ${BLUE}0)${NC} 🔙 Volver\n"
+        read -r -p "📌 Opción (0-3): " option
+        case $option in
+            1) entry=$(usb_entry_by_key tails) && USB_PRESET=$entry submenu_run usb_burn 1 ;;
+            2) submenu_run tails_update ;;
+            3) entry=$(usb_entry_by_key tails-iso) && USB_PRESET=$entry submenu_run usb_download_only ;;
+            *) return 0 ;;
+        esac
+        menu_pause
+    done
+}
+
+# 20 → 6 → 2: qué versión tiene un USB con Tails y cómo actualizarlo
 tails_update() {
     local latest inst entry choice primary primary_desc rc
     echo -e "\n${BLUE}${BOLD}🧅 Actualizar un USB con Tails${NC}\n"
@@ -1542,7 +1598,7 @@ ventoy_add_download() {
 ventoy_add_copy() {
     local src dest need free
     USB_ISO=""
-    usb_pick_local_iso || return
+    USB_HIDE_TAILS=true usb_pick_local_iso || return
     src=$USB_ISO
     [[ "$(basename "$src")" == [Tt]ails-* ]] && { tails_no_ventoy; return 1; }
     case $(realpath "$src") in

@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.27.0-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.28.0-7aa2f7.svg)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -822,7 +822,7 @@ Fedora, openSUSE...). Tiene seis opciones:
 - **3) Grabar en un USB una ISO que ya tengo.**
 - **4) Ventoy**: varios sistemas en un solo USB, con persistencia (ver más abajo).
 - **5) Probar que todas las descargas funcionen**: revisa los más de 40 sistemas (encuentra cada ISO y su suma oficial y comprueba que el archivo esté en el servidor) sin bajar nada. Si una distribución cambió de lugar sus descargas, aparece con ✗: avísanos en Issues.
-- **6) Tails**: ve qué versión tiene tu USB con Tails y, si hace falta, prepara lo necesario para actualizarlo (ver más abajo).
+- **6) Tails**: su propio menú para **instalarlo en un USB**, ver si está al día y actualizarlo, o bajar la ISO (ver más abajo).
 
 1. **Elige la ISO:**
    - **Descargarla**: más de 40 sistemas. Primero eliges la familia y después el sistema. Siempre se baja **la
@@ -861,19 +861,20 @@ Fedora, openSUSE...). Tiene seis opciones:
    ISO** byte a byte y lo **expulsa**. Al final explica cómo arrancar desde el USB (F12, F11, F10, F8 o Esc según la
    marca, y Secure Boot) y ofrece borrar la ISO descargada.
 
-### 🧅 Tails: grabarlo y mantenerlo al día (23 → 1 y 23 → 6)
+### 🧅 Tails: instalarlo en su propio USB y mantenerlo al día (23 → 6)
 
 [Tails](https://tails.net/index.es.html) es un sistema para el anonimato: todo lo que sale a internet pasa por Tor
 y, al apagar, no queda nada en la PC. **No se instala en el disco** (tampoco en Windows ni en Mac): siempre va en
 un USB y se arranca desde ahí.
 
-- **Grabarlo** (23 → 1 → Privacidad y anonimato → Tails): baja la última versión, la comprueba con la suma y la
+Tiene su propio menú, con tres opciones:
+
+- **1) Instalar Tails en un USB**: baja la última versión, la comprueba con la suma y la
   **firma oficial de Tails**, y la graba como cualquier otro sistema. Pide un USB de **8 GB o más** (en uno
   más chico arranca, pero no entra el Almacenamiento Persistente). Si el USB ya tiene Tails con
   **Almacenamiento Persistente** (tus archivos cifrados), avisa en rojo antes de borrarlo. Al terminar explica los
   primeros pasos.
-- **Con Ventoy no**: Tails advierte que dentro de Ventoy no funciona bien, así que el script no lo agrega ahí.
-- **Actualizarlo** (23 → 6): Tails se actualiza automáticamente al conectarse a Tor. Esta opción detecta tu
+- **2) Ver si está al día y actualizarlo**: Tails se actualiza automáticamente al conectarse a Tor. Esta opción detecta tu
   USB con Tails, muestra **qué versión tiene** y si hay una nueva. Si Tails pide actualizar a mano (o la
   automática falló), sigue el **camino oficial de Tails**, porque desde Linux no se puede actualizar directamente:
   1. Graba un Tails «**intermedio**» con la última versión en **otro** USB. Tu USB de Tails no aparece
@@ -882,6 +883,11 @@ un USB y se arranca desde ahí.
      Tails de siempre. Así **se conserva el Almacenamiento Persistente**.
 
   También ofrece reinstalarlo desde cero, avisando que eso borra el Almacenamiento Persistente.
+- **3) Descargar la ISO**: para una máquina virtual o un DVD, verificada igual.
+
+**Con Ventoy no.** Tails [no lo admite](https://tails.net/support/faq/index.es.html#unetbootin): puede no arrancar,
+o arrancar sin Almacenamiento Persistente ni actualizaciones. Por eso Tails no aparece en la lista de Ventoy, y si
+intentas copiar su imagen ahí, el script te manda a 23 → 6 → 1. También sigue en 23 → 1 → Privacidad y anonimato.
 
 ### 🧰 Ventoy: varios sistemas en un solo USB (23 → 4)
 
@@ -1381,7 +1387,7 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
 
 ## 🔖 Versiones
 
-Versión actual: **3.27.0** (2026-12-24). Todos los cambios, contados por versión, están en
+Versión actual: **3.28.0** (2026-12-25). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

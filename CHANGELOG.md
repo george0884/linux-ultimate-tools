@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.28.0](#3280--2026-12-25) | 2026-12-25 | Tails con su propio menú de instalación, y fuera de Ventoy | 3 | | |
 | [3.27.0](#3270--2026-12-24) | 2026-12-24 | Tails: grabarlo en un USB y mantenerlo al día; «USB» en vez de «pendrive» | 4 | | |
 | [3.26.0](#3260--2026-12-14) | 2026-12-14 | Tor, el servicio, y SeaMonkey verificado | 4 | | |
 | [3.25.0](#3250--2026-12-13) | 2026-12-13 | Pantalla negra al arrancar: modo seguro de video y rescate del driver de NVIDIA | 2 | | |
@@ -76,7 +77,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **242** | **59.153** | **3.784** |
+| **Total** | | | **245** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
@@ -84,6 +85,24 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 ## Sin publicar
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
+
+## [3.28.0] — 2026-12-25
+
+**Tails con su propio menú de instalación, y fuera de Ventoy.**
+
+3 cambios
+
+- **La opción 6 de Sistemas y USB ahora es el menú de Tails**, con su propio proceso: **1) Instalar Tails en un
+  USB** (descarga oficial verificada con la firma de Tails, grabación y primeros pasos), **2) ver si tu USB con
+  Tails está al día y actualizarlo**, y **3) descargar la ISO** para una máquina virtual o un DVD. Explica antes
+  qué es Tails y qué necesita: un USB solo para él, de 8 GB o más.
+- **Tails ya no aparece en la lista de Ventoy.** Tails no lo admite (puede no arrancar, o arrancar sin
+  Almacenamiento Persistente ni actualizaciones): si igual intentas copiar su imagen, el script lo explica con el
+  enlace a la guía oficial y te manda a 6 → 1.
+- **Arreglo: el USB con Tails no se detectaba** en sistemas con `util-linux` 2.39 o más nuevo (como Ubuntu
+  24.04): la consulta a `lsblk` usaba dos formatos de salida a la vez, que esas versiones rechazan. Ahora además,
+  si udev no tiene el nombre de la partición, lo lee del propio disco con `blkid`, y si no se puede montar la
+  partición de Tails, lee la versión con `mtools`. Probado con un USB grabado de verdad.
 
 ## [3.27.0] — 2026-12-24
 
