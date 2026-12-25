@@ -52,7 +52,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.28.0"
+UT_VERSION="3.28.1"
 UT_VERSION_DATE="2026-12-25"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
@@ -138,12 +138,21 @@ ut_in_argentina() {
     grep -qs '^America/Argentina/' /etc/timezone
 }
 
-# Fecha especial de hoy, para la cabecera (vacío si no hay ninguna). El 9 de julio, el 2 de abril, el
-# Día del Mate y el del Programador los ve todo el mundo; las demás fechas patrias, solo en Argentina.
+# Fecha especial de hoy, para la cabecera (vacío si no hay ninguna). Navidad, Año Nuevo, el 9 de julio,
+# el 2 de abril, el Día del Mate y el del Programador los ve todo el mundo; las demás fechas patrias, solo en Argentina.
 # Las de memoria (24 de marzo, 2 de abril) van sin "feliz" ni humor.
 ut_special_day() {
-    local today
+    local today year
     today=$(date +%m-%d)
+    year=$(date +%Y)
+    # Navidad y Año Nuevo, para todos: la fecha y el año salen de la hora local (la zona horaria del
+    # equipo), así el saludo cambia a medianoche donde esté cada uno, y el año se calcula solo
+    case $today in
+        12-24) echo "🎄 ¡Feliz Nochebuena! Que la pases lindo con los tuyos"; return ;;
+        12-25) echo "🎄 ¡Feliz Navidad!"; return ;;
+        12-31) echo "🥂 ¡Feliz fin de año! Que el $((year + 1)) venga con todo"; return ;;
+        01-01) echo "🎆 ¡Feliz Año Nuevo $year!"; return ;;
+    esac
     case $today in
         07-09) echo "🇦🇷 ¡Feliz 9 de Julio, Día de la Independencia Argentina!"; return ;;
         04-02) echo "🇦🇷 2 de Abril: homenaje a los veteranos y caídos en Malvinas · Las Malvinas son argentinas"; return ;;
@@ -172,6 +181,14 @@ ut_goodbye() {
         "¡Nos vemos! Que la PC vuele"
         "¡Abrazo grande! Volvé cuando quieras"
     )
+    # En las fiestas, la despedida es el saludo del día (con la hora local, como la cabecera)
+    local year
+    year=$(date +%Y)
+    case $(date +%m-%d) in
+        12-24|12-25) phrases=("¡Feliz Navidad! 🎄 Gracias por usar Linux Ultimate Tools") ;;
+        12-31) phrases=("¡Feliz $((year + 1))! 🥂 Nos vemos el año que viene") ;;
+        01-01) phrases=("¡Feliz Año Nuevo $year! 🎆 Que sea un gran año") ;;
+    esac
     echo -e "\n${GREEN}✅ ${phrases[RANDOM % ${#phrases[@]}]}${NC} 🧉"
     echo -e "  \033[2m¿Te sirvió? Dale una ⭐ en github.com/george0884/linux-ultimate-tools\033[0m"
     # Abierto desde el menú de aplicaciones, la ventana se cierra al salir: se espera para que se lea
