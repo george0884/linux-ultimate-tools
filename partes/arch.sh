@@ -12,6 +12,7 @@
 # Versión: la de UT_VERSION, más abajo (también: arch-ultimate-tools.sh --version) — beta
 # Autor: Oldtheone — Old The One Deluxe (@george0884), Argentina 🇦🇷 🧉
 # Repositorio: https://github.com/george0884/linux-ultimate-tools
+# Web: https://george0884.github.io/linux-ultimate-tools
 # Licencia: GNU AGPL v3 o posterior (ver archivo LICENSE)
 # Créditos del software que instala o usa: ver CREDITOS.md
 # SPDX-License-Identifier: AGPL-3.0-or-later
@@ -4211,7 +4212,7 @@ main_menu() {
         echo ""
         echo -e "  ${CYAN}19)${NC} 💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails"
         echo ""
-        echo -e "  ${CYAN}20)${NC} 🌐 Ir al repositorio (abrirlo en el navegador)"
+        echo -e "  ${CYAN}20)${NC} 🌐 Web del proyecto y repositorio (abre la web en el navegador)"
         echo -e "  ${CYAN}21)${NC} 🔌 Apagar / Reiniciar sistema"
         echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
         echo -e "\n${YELLOW}ℹ Versión beta: los perfiles automáticos llegan en una próxima versión.${NC}"
@@ -4315,7 +4316,8 @@ fi
 # La versión se puede ver siempre (también como root)
 case ${1:-} in
     -v|--version) echo "Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE}) · $(basename "$0") (beta)"
-        echo "Hecho en Argentina 🇦🇷 por Oldtheone · https://github.com/george0884/linux-ultimate-tools"; exit 0 ;;
+        echo "Hecho en Argentina 🇦🇷 por Oldtheone · https://github.com/george0884/linux-ultimate-tools"
+        echo "Web: https://george0884.github.io/linux-ultimate-tools"; exit 0 ;;
     # Prueba que se encuentren las ISOs de la opción de crear USB (sin bajarlas). La usa el control semanal
     --probar-descargas) usb_test_all; exit $? ;;
 esac
