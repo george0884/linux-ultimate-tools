@@ -14,11 +14,13 @@
 #   pool/main/l/linux-ultimate-tools/  el .deb
 #   dists/stable/InRelease, Release, Release.gpg
 #   dists/stable/main/binary-<arq>/Packages(.gz)
+#   index.html, estilo.css, icono.svg, capturas/   la web del proyecto (de web/, con la versión puesta)
 #
 # Necesita: sudo apt install build-essential debhelper apt-utils gnupg
 # ============================================================
 set -euo pipefail
 cd "$(dirname "$0")/.."
+RAIZ=$PWD
 
 SITIO=$(realpath -m "${1:-sitio}")
 URL="${REPO_URL:-https://george0884.github.io/linux-ultimate-tools}"
@@ -38,7 +40,7 @@ fecha=$(sed -n 's/^UT_VERSION_DATE="\(.*\)"$/\1/p' partes/comun.sh)
 trabajo=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/ut-repo.XXXXXX" 2>/dev/null || mktemp -d)
 trap 'rm -rf -- "$trabajo"' EXIT
 mkdir -p "$trabajo/src"
-git ls-files -co --exclude-standard -z | grep -zv '^screenshots/' | tar --null -T - -cf - | tar -xf - -C "$trabajo/src"
+git ls-files -co --exclude-standard -z | grep -zv '^\(screenshots\|web\)/' | tar --null -T - -cf - | tar -xf - -C "$trabajo/src"
 {
     echo "linux-ultimate-tools ($version) $SUITE; urgency=medium"
     echo ""
@@ -106,7 +108,31 @@ Components: main
 Signed-By: /etc/apt/keyrings/linux-ultimate-tools.gpg
 EOF
 
-# 4. Una página para quien entre desde el navegador
+# 4. La web del proyecto (web/): se le pone la versión, la fecha, la dirección y la huella, y se copian
+#    las capturas que usa. Nunca pisa un archivo de apt: si un nombre choca, no se arma
+if [ -f "$RAIZ/web/index.html" ]; then
+    for f in "$RAIZ"/web/* icono.svg capturas; do
+        n=$(basename "$f")
+        case $n in linux-ultimate-tools.gpg | linux-ultimate-tools.asc | linux-ultimate-tools.sources | dists | pool)
+            echo "❌ La web pisaría $n del repositorio apt"; exit 1 ;;
+        esac
+        [ -e "$n" ] && { echo "❌ La web pisaría $n del repositorio apt"; exit 1; }
+    done
+    cp -r "$RAIZ"/web/. .
+    cp "$RAIZ/empaquetado/linux-ultimate-tools.svg" icono.svg
+    sed -i -e "s|@VERSION@|$version|g" -e "s|@FECHA@|$fecha|g" -e "s|@URL@|$URL|g" index.html
+    if [ -n "$huella" ]; then sed -i "s|@HUELLA@|$huella|g" index.html; else sed -i '/@HUELLA@/d' index.html; fi
+    if grep -q '@[A-Z]*@' index.html; then
+        echo "❌ A la web le quedó un dato sin poner: $(grep -o '@[A-Z]*@' index.html | sort -u | tr '\n' ' ')"
+        exit 1
+    fi
+    mkdir capturas
+    for c in $(grep -o 'capturas/[A-Za-z0-9._-]*\.png' index.html | sort -u); do
+        cp "$RAIZ/screenshots/${c#capturas/}" "$c" || { echo "❌ Falta la captura ${c#capturas/} en screenshots/"; exit 1; }
+    done
+    echo "🌐 Web del proyecto: index.html y $(find capturas -type f | wc -l) capturas"
+else
+# Sin web/: una página simple para quien entre desde el navegador
 cat > index.html << EOF
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -130,5 +156,6 @@ ${huella:+<p>Huella de la clave: <code>$huella</code></p>}
 <p><a href="https://github.com/george0884/linux-ultimate-tools">Código, ayuda y cambios en GitHub</a></p>
 </body></html>
 EOF
+fi
 
 echo "✓ Repositorio en $SITIO: linux-ultimate-tools $version, $firmado"

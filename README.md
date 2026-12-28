@@ -4,7 +4,8 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.28.1-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.29.0-7aa2f7.svg)](CHANGELOG.md)
+[![Web](https://img.shields.io/badge/Web-george0884.github.io-bb9af7.svg)](https://george0884.github.io/linux-ultimate-tools)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
@@ -20,6 +21,8 @@ Linux. Quita las aplicaciones que no usas, cambia el kernel, repara el arranque,
 la RAM y la red, instala software y temas, y crea USB de instalación. **Todo cambio se puede deshacer.**
 
 Al abrirse detecta la distribución, el sabor y el escritorio, y muestra solo las opciones que aplican.
+
+🌐 **Web del proyecto:** [george0884.github.io/linux-ultimate-tools](https://george0884.github.io/linux-ultimate-tools)
 
 ---
 
@@ -56,7 +59,7 @@ linux-ultimate-tools
 Es el mismo repositorio de Debian. Cada versión llega **apenas sale**: GitHub la arma, la firma y la prueba en
 Ubuntu 22.04, 24.04 y 26.04 limpios antes de publicarla. Queda en el **menú de aplicaciones**, se actualiza con
 `sudo apt upgrade` y tiene ayuda con `man linux-ultimate-tools`
-([página del repositorio](https://george0884.github.io/linux-ultimate-tools)).
+([web del proyecto](https://george0884.github.io/linux-ultimate-tools)).
 
 **2️⃣ O con el PPA de Launchpad — puede estar atrasado algunas versiones:**
 
@@ -104,7 +107,7 @@ linux-ultimate-tools
 
 Igual que en Ubuntu: queda en el **menú de aplicaciones**, se actualiza con `sudo apt upgrade` y tiene ayuda con
 `man linux-ultimate-tools`. El repositorio está firmado y lo arma y prueba GitHub en Debian 12 y 13 limpios en cada
-versión ([página del repositorio](https://george0884.github.io/linux-ultimate-tools)).
+versión ([web del proyecto](https://george0884.github.io/linux-ultimate-tools)).
 
 **Sin instalar:**
 
@@ -1387,7 +1390,7 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
 
 ## 🔖 Versiones
 
-Versión actual: **3.28.1** (2026-12-25). Todos los cambios, contados por versión, están en
+Versión actual: **3.29.0** (2026-12-28). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

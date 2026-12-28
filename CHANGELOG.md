@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.29.0](#3290--2026-12-28) | 2026-12-28 | Web del proyecto | 1 | | |
 | [3.28.1](#3281--2026-12-25) | 2026-12-25 | Saludos de Navidad y Año Nuevo | 1 | | |
 | [3.28.0](#3280--2026-12-25) | 2026-12-25 | Tails con su propio menú de instalación, y fuera de Ventoy | 3 | | |
 | [3.27.0](#3270--2026-12-24) | 2026-12-24 | Tails: grabarlo en un USB y mantenerlo al día; «USB» en vez de «pendrive» | 4 | | |
@@ -78,7 +79,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **246** | **59.153** | **3.784** |
+| **Total** | | | **247** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
@@ -86,6 +87,20 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 ## Sin publicar
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
+
+## [3.29.0] — 2026-12-28
+
+**Web del proyecto.**
+
+1 cambio
+
+- **Linux Ultimate Tools tiene su web**: https://george0884.github.io/linux-ultimate-tools, con qué hace, capturas
+  reales y los comandos para instalarlo en Ubuntu, Debian y Arch (o probarlo sin instalar), listos para copiar. La
+  versión, la fecha y la huella de la clave se ponen solas en cada versión. Con transiciones suaves (quietas si el
+  sistema pide menos movimiento) y el mate escondido: al tocar el 🧉 del pie se calienta el agua como en el script, y
+  a veces se hierve. Vive en la misma dirección que el repositorio apt, que no cambia: la clave, el `.sources`, el
+  paquete y sus índices salen igual que antes, y GitHub sigue probando la instalación en Debian 12 y 13 y Ubuntu
+  22.04, 24.04 y 26.04 limpios antes de publicar.
 
 ## [3.28.1] — 2026-12-25
 
