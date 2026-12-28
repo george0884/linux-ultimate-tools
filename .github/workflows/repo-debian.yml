@@ -1,7 +1,8 @@
 name: Repositorio apt para Debian
 
 # Arma el paquete .deb y el repositorio apt firmado (empaquetado/armar-repo-debian.sh), lo prueba
-# instalándolo en Debian 12 y 13 limpios, y lo publica en GitHub Pages:
+# instalándolo en Debian y Ubuntu limpios, y lo publica en GitHub Pages junto con la web del proyecto
+# (web/), en la misma dirección:
 #   https://george0884.github.io/linux-ultimate-tools
 # Se publica solo a mano (Actions → Run workflow), cuando se cierra una versión: igual que la subida
 # al PPA. En los PR que tocan el paquete solo se arma y se prueba.
@@ -17,6 +18,7 @@ on:
       - Makefile
       - empaquetado/linux-ultimate-tools*
       - empaquetado/armar-repo-debian.sh
+      - web/**
       - .github/workflows/repo-debian.yml
   workflow_dispatch:
 

@@ -81,8 +81,14 @@ GitHub arma el .deb, el repositorio firmado y lo publica solo
 4. **Publicar**: *Actions → Repositorio apt para Debian → Run workflow*. Se hace a mano al cerrar cada versión,
    junto con la subida al PPA (ver «Cerrar una versión» abajo).
 
-Arma, prueba (lo instala en Debian 12, Debian 13 y Ubuntu 24.04 limpios, abre el comando y lo quita) y recién
-después publica. Para armarlo en tu PC: `bash empaquetado/armar-repo-debian.sh` (sin firmar, para probar).
+Arma, prueba (lo instala en Debian 12 y 13 y Ubuntu 22.04, 24.04 y 26.04 limpios, abre el comando y lo quita) y
+recién después publica. Para armarlo en tu PC: `bash empaquetado/armar-repo-debian.sh` (sin firmar, para probar).
+
+En la misma dirección va la **web del proyecto**, que sale de [`web/`](../web): `index.html` y `estilo.css`, con
+`@VERSION@`, `@FECHA@`, `@URL@` y `@HUELLA@` que el armado reemplaza, y las capturas de `screenshots/` que la página
+nombra como `capturas/…` (se copian solas). El armado se corta si un archivo de la web pisaría uno de apt, si falta
+una captura o si queda un dato sin poner. Para verla en tu PC: `bash empaquetado/armar-repo-debian.sh /tmp/sitio`
+y `python3 -m http.server -d /tmp/sitio`.
 
 Quien lo instala (sin `sudo`: ver el README):
 
