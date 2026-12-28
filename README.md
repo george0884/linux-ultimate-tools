@@ -1432,7 +1432,9 @@ para indicar compatibilidad.
 
 <div align="center">
 
-**👤 Autor:** Oldtheone – [george0884](https://github.com/george0884)
+**👤 Autor:** Oldtheone – [george0884](https://github.com/george0884) · ✈️ Telegram: [@The_One_Ultimate_X](https://t.me/The_One_Ultimate_X)
+
+**💬 Comunidad:** [grupo GNU/Linux en Telegram](https://t.me/GNULinuxGrupo), para preguntar, comentar o contar cómo te fue
 
 🧉 Hecho en Argentina 🇦🇷 · Probá escribir `mate` en el menú principal
 
