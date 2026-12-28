@@ -11,6 +11,7 @@
 # Versión: la de UT_VERSION, más abajo (también: ubuntu-ultimate-tools.sh --version)
 # Autor: Oldtheone — Old The One Deluxe (@george0884), Argentina 🇦🇷 🧉
 # Repositorio: https://github.com/george0884/linux-ultimate-tools
+# Web: https://george0884.github.io/linux-ultimate-tools
 # Licencia: GNU AGPL v3 o posterior (ver archivo LICENSE)
 # Créditos del software que instala o usa: ver CREDITOS.md
 # SPDX-License-Identifier: AGPL-3.0-or-later
@@ -5925,7 +5926,7 @@ main_menu_item() {
         perfiles) echo "🚀 PERFILES AUTOMÁTICOS (gaming, productividad...)" ;;
         arranque) echo "🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB" ;;
         descargar) echo "💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails" ;;
-        repositorio) echo "🌐 Ir al repositorio (abrirlo en el navegador)" ;;
+        repositorio) echo "🌐 Web del proyecto y repositorio (abre la web en el navegador)" ;;
         apagar) echo "🔌 Apagar / Reiniciar sistema" ;;
     esac
 }
@@ -6092,7 +6093,8 @@ while [ $# -gt 0 ]; do
         -l|--perfiles) list_profiles; exit 0 ;;
         -h|--ayuda) usage; exit 0 ;;
         -v|--version) echo "Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE}) · $(basename "$0")"
-        echo "Hecho en Argentina 🇦🇷 por Oldtheone · https://github.com/george0884/linux-ultimate-tools"; exit 0 ;;
+        echo "Hecho en Argentina 🇦🇷 por Oldtheone · https://github.com/george0884/linux-ultimate-tools"
+        echo "Web: https://george0884.github.io/linux-ultimate-tools"; exit 0 ;;
         --entiendo) NOTICE_OK=true ;;
         --probar-descargas) usb_test_all; exit $? ;;
         *) echo -e "${RED}❌ Opción desconocida: $1${NC}\n"; usage; exit 1 ;;

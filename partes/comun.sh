@@ -4,7 +4,7 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.29.0"
+UT_VERSION="3.29.1"
 UT_VERSION_DATE="2026-12-28"
 #@@ origen
 
@@ -115,19 +115,22 @@ ut_goodbye() {
 }
 #@@ open_repo
 
-# Opción del menú «Ir al repositorio»: lo abre en el navegador; sin escritorio (por SSH, en un servidor)
-# muestra el enlace, y si está qrencode, también un código QR para abrirlo desde el celular
+# Opción del menú «Web del proyecto y repositorio»: abre la web en el navegador y muestra también el
+# repositorio y el grupo de Telegram; sin escritorio (por SSH, en un servidor) muestra los enlaces, y si está
+# qrencode, también un código QR de la web para abrirla desde el celular
 open_repo() {
-    local url="https://github.com/george0884/linux-ultimate-tools"
-    echo -e "\n${CYAN}🌐 Repositorio de Linux Ultimate Tools:${NC} ${BOLD}$url${NC}"
+    local url="https://george0884.github.io/linux-ultimate-tools"
+    echo -e "\n${CYAN}🌐 Web del proyecto:${NC} ${BOLD}$url${NC}"
+    echo -e "${CYAN}📦 Repositorio (código, novedades y errores):${NC} https://github.com/george0884/linux-ultimate-tools"
+    echo -e "${CYAN}💬 Grupo de Telegram:${NC} https://t.me/GNULinuxGrupo"
     if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open > /dev/null; then
         setsid xdg-open "$url" > /dev/null 2>&1 < /dev/null &
         echo -e "${GREEN}✓ Abriendo en el navegador...${NC}"
     else
-        echo -e "${YELLOW}ℹ No hay un escritorio en esta sesión: abrí el enlace en tu navegador.${NC}"
+        echo -e "${YELLOW}ℹ No hay un escritorio en esta sesión: abrí los enlaces en tu navegador.${NC}"
         command -v qrencode > /dev/null && qrencode -t ANSIUTF8 "$url"
     fi
-    echo -e "  \033[2mAhí están las novedades, el manual y para avisar de errores (Issues). ¡Y dale una ⭐!\033[0m"
+    echo -e "  \033[2mEn la web, cómo instalarlo; en el repositorio, el manual y los avisos de errores (Issues). ¡Y dale una ⭐!\033[0m"
     pause
 }
 #@@ criollo_on

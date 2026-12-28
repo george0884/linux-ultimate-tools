@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.29.1](#3291--2026-12-28) | 2026-12-28 | La web del proyecto desde el script, y contacto por Telegram | 2 | | |
 | [3.29.0](#3290--2026-12-28) | 2026-12-28 | Web del proyecto | 1 | | |
 | [3.28.1](#3281--2026-12-25) | 2026-12-25 | Saludos de Navidad y Año Nuevo | 1 | | |
 | [3.28.0](#3280--2026-12-25) | 2026-12-25 | Tails con su propio menú de instalación, y fuera de Ventoy | 3 | | |
@@ -79,7 +80,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **247** | **59.153** | **3.784** |
+| **Total** | | | **249** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
@@ -88,6 +89,16 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
 
+## [3.29.1] — 2026-12-28
+
+**La web del proyecto desde el script, y contacto por Telegram.**
+
+2 cambios
+
+- **La web del proyecto, también desde el script**: la opción «Ir al repositorio» del menú principal ahora es
+  «🌐 Web del proyecto y repositorio»: abre la web en el navegador y muestra también el repositorio y el grupo de
+  Telegram (sin escritorio, los enlaces y un código QR de la web para el celular). La web aparece además en
+  `--version`, en `man linux-ultimate-tools` y como página del paquete (`apt show linux-ultimate-tools`).
 - **Contacto por Telegram** en la web y en el README: el perfil del autor
   ([@The_One_Ultimate_X](https://t.me/The_One_Ultimate_X)) y el [grupo GNU/Linux](https://t.me/GNULinuxGrupo) para
   preguntar, comentar o contar cómo te fue.

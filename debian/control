@@ -4,7 +4,7 @@ Priority: optional
 Maintainer: Old The One Deluxe <george0884@users.noreply.github.com>
 Build-Depends: debhelper-compat (= 13)
 Standards-Version: 4.6.2
-Homepage: https://github.com/george0884/linux-ultimate-tools
+Homepage: https://george0884.github.io/linux-ultimate-tools
 Vcs-Browser: https://github.com/george0884/linux-ultimate-tools
 Vcs-Git: https://github.com/george0884/linux-ultimate-tools.git
 Rules-Requires-Root: no
