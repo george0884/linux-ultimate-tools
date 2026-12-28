@@ -88,6 +88,10 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
 
+- **Contacto por Telegram** en la web y en el README: el perfil del autor
+  ([@The_One_Ultimate_X](https://t.me/The_One_Ultimate_X)) y el [grupo GNU/Linux](https://t.me/GNULinuxGrupo) para
+  preguntar, comentar o contar cómo te fue.
+
 ## [3.29.0] — 2026-12-28
 
 **Web del proyecto.**
