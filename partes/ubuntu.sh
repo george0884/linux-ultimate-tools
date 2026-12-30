@@ -80,7 +80,7 @@ print_header() {
 AUTO_MODE=false
 ASSUME_YES=false
 ACTIVE_PROFILE=""
-#@parte comun: clear pause confirm submenu_run menu_pause run show_command_errors progress_wanted progress_draw run_with_progress set_terminal_title run_visible flatpak_install system_update_menu release_upgrade_header release_upgrade_warnings menu_n boot_menu_key
+#@parte comun: clear pause confirm submenu_run menu_pause run size_human freed_report show_command_errors progress_wanted progress_draw run_with_progress set_terminal_title run_visible flatpak_install system_update_menu release_upgrade_header release_upgrade_warnings menu_n boot_menu_key
 
 # Las salidas que el script interpreta se piden en inglés: con el sistema en español,
 # apt-cache escribe "Candidato:" o "Depende:" en lugar de "Candidate:" o "Depends:",
@@ -91,7 +91,7 @@ apt-cache() { LC_ALL=C command apt-cache "$@"; }
 # Sin preguntas: ante un archivo de configuración modificado se conserva el del usuario
 APT_OPTS=(-y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 APT_LISTS_FRESH=false
-#@parte apt: apt_update apt_install apt_purge apt_install_recorded repo_key_install datos_keys_renew keys_renew_setup keys_renew_register keys_renew_now forget_installed record_installed install_origin installed_pkgs purge_and_record flavor_meta_pkgs pkg_sources app_leftovers datos_apt_red apt_update_failed apt_find_mirror apt_update_checked apt_update_cleanup
+#@parte apt: apt_update apt_autoremove_freed apt_autoclean_freed apt_install apt_purge apt_install_recorded repo_key_install datos_keys_renew keys_renew_setup keys_renew_register keys_renew_now forget_installed record_installed install_origin installed_pkgs purge_and_record flavor_meta_pkgs pkg_sources app_leftovers datos_apt_red apt_update_failed apt_find_mirror apt_update_checked apt_update_cleanup
 
 SYSCTL_FILE="/etc/sysctl.d/99-ubuntu-ultimate-tools.conf"
 BBR_MODULES_FILE="/etc/modules-load.d/ubuntu-ultimate-tools-bbr.conf"
@@ -1772,10 +1772,10 @@ do_system_update() {
     fi
 
     echo -e "${GREEN}[3/6] Eliminando paquetes huérfanos...${NC}"
-    run "Falló autoremove" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" autoremove --purge
+    apt_autoremove_freed
 
     echo -e "${GREEN}[4/6] Limpiando caché de paquetes...${NC}"
-    run "Falló autoclean" sudo apt-get autoclean -y
+    apt_autoclean_freed
 
     # Las apps de Flathub se actualizan desde Flathub, no con apt (como en Debian y Arch)
     echo -e "${GREEN}[5/6] Apps Flatpak...${NC}"

@@ -18,6 +18,41 @@ apt_update() {
     run "Falló 'apt update'" sudo apt-get update || return 1
     APT_LISTS_FRESH=true
 }
+#@@ apt_autoremove_freed
+
+# Paso «Eliminando paquetes huérfanos» de la actualización: apt-get autoremove --purge, y al final cuánto ocupaban
+# los paquetes que de verdad se quitaron (su tamaño instalado, que dpkg anota en KiB)
+apt_autoremove_freed() {
+    local pkgs=() p s kib=0 rc
+    local -A sizes=()
+    mapfile -t pkgs < <(LC_ALL=C apt-get -s autoremove --purge 2>/dev/null | awk '/^(Purg|Remv) / {print $2}')
+    for p in "${pkgs[@]}"; do
+        sizes[$p]=$(dpkg-query -W -f='${Installed-Size}' "$p" 2>/dev/null)
+    done
+    run "Falló autoremove" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" autoremove --purge
+    rc=$?
+    for p in "${pkgs[@]}"; do
+        dpkg-query -W -f='${db:Status-Abbrev}' "$p" 2>/dev/null | grep -q '^ii' && continue
+        s=${sizes[$p]}
+        [[ "$s" =~ ^[0-9]+$ ]] && kib=$((kib + s))
+    done
+    freed_report $((kib * 1024))
+    return $rc
+}
+#@@ apt_autoclean_freed
+
+# Paso «Limpiando caché de paquetes»: apt-get autoclean, y al final cuánto pesaban los .deb que borró de la caché
+apt_cache_bytes() {
+    find /var/cache/apt/archives -maxdepth 1 -type f -name '*.deb' -printf '%s\n' 2>/dev/null | awk '{s += $1} END {printf "%d\n", s}'
+}
+apt_autoclean_freed() {
+    local before rc
+    before=$(apt_cache_bytes)
+    run "Falló autoclean" sudo apt-get autoclean -y
+    rc=$?
+    freed_report $((before - $(apt_cache_bytes)))
+    return $rc
+}
 #@@ apt_install
 apt_install() { run "No se pudo instalar: $*" sudo env DEBIAN_FRONTEND=noninteractive apt-get install "${APT_OPTS[@]}" "$@"; }
 #@@ apt_purge

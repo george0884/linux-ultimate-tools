@@ -4,8 +4,8 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.29.1"
-UT_VERSION_DATE="2026-12-28"
+UT_VERSION="3.29.2"
+UT_VERSION_DATE="2026-12-30"
 #@@ origen
 
 # Un origen externo de la tabla ORIGEN (sale de origenes.conf), con sus "{nombre}" completados:
@@ -300,6 +300,24 @@ menu_pause() {
     fi
     MENU_RC=0
     pause
+}
+#@@ size_human
+
+# Bytes a texto, como los muestra el sistema: 512 B, 12,3 KiB, 4,5 MiB, 1,2 GiB
+size_human() {
+    awk -v b="${1:-0}" 'BEGIN {
+        split("B KiB MiB GiB TiB", u, " "); i = 1
+        while (b >= 1024 && i < 5) { b /= 1024; i++ }
+        s = (i == 1) ? sprintf("%d %s", b, u[i]) : sprintf("%.1f %s", b, u[i])
+        sub(/\./, ",", s); print s
+    }'
+}
+#@@ freed_report
+
+# Al final de un paso de limpieza: cuánto espacio se liberó, solo si se borró algo
+freed_report() {
+    [[ "${1:-0}" =~ ^[0-9]+$ ]] && [ "$1" -gt 0 ] && echo -e "  ${GREEN}✓ Se liberaron $(size_human "$1")${NC}"
+    return 0
 }
 #@@ run
 
