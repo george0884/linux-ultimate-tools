@@ -55,8 +55,8 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.29.1"
-UT_VERSION_DATE="2026-12-28"
+UT_VERSION="3.29.2"
+UT_VERSION_DATE="2026-12-30"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
 declare -A ORIGEN=(
@@ -478,6 +478,22 @@ run() {
     return $rc
 }
 
+# Bytes a texto, como los muestra el sistema: 512 B, 12,3 KiB, 4,5 MiB, 1,2 GiB
+size_human() {
+    awk -v b="${1:-0}" 'BEGIN {
+        split("B KiB MiB GiB TiB", u, " "); i = 1
+        while (b >= 1024 && i < 5) { b /= 1024; i++ }
+        s = (i == 1) ? sprintf("%d %s", b, u[i]) : sprintf("%.1f %s", b, u[i])
+        sub(/\./, ",", s); print s
+    }'
+}
+
+# Al final de un paso de limpieza: cuánto espacio se liberó, solo si se borró algo
+freed_report() {
+    [[ "${1:-0}" =~ ^[0-9]+$ ]] && [ "$1" -gt 0 ] && echo -e "  ${GREEN}✓ Se liberaron $(size_human "$1")${NC}"
+    return 0
+}
+
 # Muestra el motivo de una falla: las líneas de error que el comando dejó en el registro (desde la línea $1)
 show_command_errors() {
     local lines
@@ -754,6 +770,39 @@ apt_update() {
     fi
     run "Falló 'apt update'" sudo apt-get update || return 1
     APT_LISTS_FRESH=true
+}
+
+# Paso «Eliminando paquetes huérfanos» de la actualización: apt-get autoremove --purge, y al final cuánto ocupaban
+# los paquetes que de verdad se quitaron (su tamaño instalado, que dpkg anota en KiB)
+apt_autoremove_freed() {
+    local pkgs=() p s kib=0 rc
+    local -A sizes=()
+    mapfile -t pkgs < <(LC_ALL=C apt-get -s autoremove --purge 2>/dev/null | awk '/^(Purg|Remv) / {print $2}')
+    for p in "${pkgs[@]}"; do
+        sizes[$p]=$(dpkg-query -W -f='${Installed-Size}' "$p" 2>/dev/null)
+    done
+    run "Falló autoremove" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" autoremove --purge
+    rc=$?
+    for p in "${pkgs[@]}"; do
+        dpkg-query -W -f='${db:Status-Abbrev}' "$p" 2>/dev/null | grep -q '^ii' && continue
+        s=${sizes[$p]}
+        [[ "$s" =~ ^[0-9]+$ ]] && kib=$((kib + s))
+    done
+    freed_report $((kib * 1024))
+    return $rc
+}
+
+# Paso «Limpiando caché de paquetes»: apt-get autoclean, y al final cuánto pesaban los .deb que borró de la caché
+apt_cache_bytes() {
+    find /var/cache/apt/archives -maxdepth 1 -type f -name '*.deb' -printf '%s\n' 2>/dev/null | awk '{s += $1} END {printf "%d\n", s}'
+}
+apt_autoclean_freed() {
+    local before rc
+    before=$(apt_cache_bytes)
+    run "Falló autoclean" sudo apt-get autoclean -y
+    rc=$?
+    freed_report $((before - $(apt_cache_bytes)))
+    return $rc
 }
 apt_install() { run "No se pudo instalar: $*" sudo env DEBIAN_FRONTEND=noninteractive apt-get install "${APT_OPTS[@]}" "$@"; }
 apt_purge() { run "No se pudo eliminar: $*" sudo env DEBIAN_FRONTEND=noninteractive apt-get purge "${APT_OPTS[@]}" "$@"; }
@@ -3767,10 +3816,10 @@ do_system_update() {
     fi
 
     echo -e "${GREEN}[3/6] Eliminando paquetes huérfanos...${NC}"
-    run "Falló autoremove" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" autoremove --purge
+    apt_autoremove_freed
 
     echo -e "${GREEN}[4/6] Limpiando caché de paquetes...${NC}"
-    run "Falló autoclean" sudo apt-get autoclean -y
+    apt_autoclean_freed
 
     echo -e "${GREEN}[5/6] Apps Flatpak...${NC}"
     if command -v flatpak &> /dev/null; then

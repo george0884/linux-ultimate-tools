@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.29.2](#3292--2026-12-30) | 2026-12-30 | La actualización dice cuánto espacio liberó | 1 | | |
 | [3.29.1](#3291--2026-12-28) | 2026-12-28 | La web del proyecto desde el script, y contacto por Telegram | 2 | | |
 | [3.29.0](#3290--2026-12-28) | 2026-12-28 | Web del proyecto | 1 | | |
 | [3.28.1](#3281--2026-12-25) | 2026-12-25 | Saludos de Navidad y Año Nuevo | 1 | | |
@@ -80,7 +81,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 | [1.1.0](#110--2026-11-09) | 2026-11-09 | Menú de arranque | 8 | 1.146 | 133 |
 | [1.0.0](#100--2026-11-01) | 2026-11-01 | Primera versión completa (Kubuntu) | 8 | 3.065 | 590 |
 | [0.1.0](#010--2026-05-22) | 2026-05-22 | Kubuntu Transformer | 8 | 2.270 | 0 |
-| **Total** | | | **249** | **59.153** | **3.784** |
+| **Total** | | | **250** | **59.153** | **3.784** |
 
 Hoy: **3 scripts** (Ubuntu, Debian y Arch), **23 opciones** en el menú principal, más de **40 sistemas** para descargar y
 el código en **8 piezas** (`partes/`) que `armar.sh` une.
@@ -88,6 +89,18 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 ## Sin publicar
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
+
+## [3.29.2] — 2026-12-30
+
+**La actualización dice cuánto espacio liberó.**
+
+1 cambio
+
+- **Cuánto se liberó, en cada paso de limpieza de la actualización** (opción 1): al terminar «Eliminando paquetes
+  huérfanos» y «Limpiando caché de paquetes» aparece, por ejemplo, «✓ Se liberaron 245,3 MiB», en KiB, MiB o GiB
+  según lo que se borró. Si no se borró nada, no se muestra. Los huérfanos se cuentan por lo que ocupaban instalados
+  (solo los que de verdad se quitaron) y la caché por lo que pesaban los paquetes guardados. En Ubuntu, Debian y Arch
+  (en Arch también al quitar huérfanos desde otras opciones).
 
 ## [3.29.1] — 2026-12-28
 

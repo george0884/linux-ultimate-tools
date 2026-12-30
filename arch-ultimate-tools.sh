@@ -53,8 +53,8 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.29.1"
-UT_VERSION_DATE="2026-12-28"
+UT_VERSION="3.29.2"
+UT_VERSION_DATE="2026-12-30"
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
 declare -A ORIGEN=(
@@ -407,6 +407,22 @@ run() {
         show_command_errors "$RUN_LOG_START"
     fi
     return $rc
+}
+
+# Bytes a texto, como los muestra el sistema: 512 B, 12,3 KiB, 4,5 MiB, 1,2 GiB
+size_human() {
+    awk -v b="${1:-0}" 'BEGIN {
+        split("B KiB MiB GiB TiB", u, " "); i = 1
+        while (b >= 1024 && i < 5) { b /= 1024; i++ }
+        s = (i == 1) ? sprintf("%d %s", b, u[i]) : sprintf("%.1f %s", b, u[i])
+        sub(/\./, ",", s); print s
+    }'
+}
+
+# Al final de un paso de limpieza: cuánto espacio se liberó, solo si se borró algo
+freed_report() {
+    [[ "${1:-0}" =~ ^[0-9]+$ ]] && [ "$1" -gt 0 ] && echo -e "  ${GREEN}✓ Se liberaron $(size_human "$1")${NC}"
+    return 0
 }
 
 # Muestra el motivo de una falla: las líneas de error que el comando dejó en el registro (desde la línea $1)
@@ -792,15 +808,39 @@ pkg_description() { LC_ALL=C pacman -Qi "$1" 2>/dev/null | sed -n 's/^Descriptio
 # Paquetes huérfanos (dependencias que ya nadie usa)
 pkg_orphans() { pacman -Qdtq 2>/dev/null; }
 
+# Bytes que ocupan los paquetes instalados que se le pasan (pacman -Qi: «Installed Size : 1.23 MiB»)
+pkgs_installed_bytes() {
+    [ $# -gt 0 ] || { echo 0; return; }
+    LC_ALL=C pacman -Qi "$@" 2>/dev/null | awk -F': *' '/^Installed Size/ {
+        split($2, a, " "); m = 1
+        if (a[2] == "KiB") m = 1024; else if (a[2] == "MiB") m = 1048576; else if (a[2] == "GiB") m = 1073741824
+        s += a[1] * m
+    } END { printf "%d\n", s }'
+}
+
 remove_orphans() {
-    local orphans=()
+    local orphans=() left=() before rc
     mapfile -t orphans < <(pkg_orphans)
     if [ ${#orphans[@]} -eq 0 ]; then
         echo -e "  ${GREEN}✓ No hay paquetes huérfanos${NC}"
         return 0
     fi
+    before=$(pkgs_installed_bytes "${orphans[@]}")
     run "No se pudieron quitar los paquetes huérfanos" sudo pacman -Rns --noconfirm "${orphans[@]}" \
         && log_success "Quitados ${#orphans[@]} paquetes huérfanos"
+    rc=$?
+    # Lo liberado: lo que ocupaban, menos lo que haya quedado si pacman no pudo quitar alguno
+    mapfile -t left < <(pacman -Qq "${orphans[@]}" 2>/dev/null)
+    freed_report $((before - $(pkgs_installed_bytes "${left[@]}")))
+    return $rc
+}
+
+# Bytes de los paquetes guardados en la caché de pacman (CacheDir de pacman.conf; por defecto /var/cache/pacman/pkg)
+pacman_cache_bytes() {
+    local dirs=()
+    mapfile -t dirs < <(pacman-conf CacheDir 2>/dev/null)
+    [ ${#dirs[@]} -gt 0 ] || dirs=(/var/cache/pacman/pkg)
+    find "${dirs[@]}" -maxdepth 1 -type f -printf '%s\n' 2>/dev/null | awk '{s += $1} END {printf "%d\n", s}'
 }
 
 # Actualización completa, con las salidas para los fallos típicos de Arch
@@ -3131,7 +3171,10 @@ do_system_update() {
 
     echo -e "${GREEN}[3/5] Limpiando caché de paquetes (se guardan las 2 últimas versiones)...${NC}"
     if command -v paccache &> /dev/null; then
+        local cache_before
+        cache_before=$(pacman_cache_bytes)
         run "No se pudo limpiar la caché" sudo paccache -rk2
+        freed_report $((cache_before - $(pacman_cache_bytes)))
     else
         echo -e "  ${YELLOW}ℹ Sin pacman-contrib: se omite (actívalo en la opción $(menu_n configurar))${NC}"
     fi

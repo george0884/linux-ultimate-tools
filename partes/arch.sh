@@ -79,7 +79,7 @@ print_header() {
 AUTO_MODE=false
 ASSUME_YES=false
 ACTIVE_PROFILE=""
-#@parte comun: clear pause confirm submenu_run menu_pause run show_command_errors progress_wanted progress_draw run_with_progress set_terminal_title run_visible flatpak_install system_update_menu release_upgrade_header release_upgrade_warnings menu_n boot_menu_key
+#@parte comun: clear pause confirm submenu_run menu_pause run size_human freed_report show_command_errors progress_wanted progress_draw run_with_progress set_terminal_title run_visible flatpak_install system_update_menu release_upgrade_header release_upgrade_warnings menu_n boot_menu_key
 
 # Las salidas que el script interpreta se piden en inglés: con el sistema en español,
 # apt-cache escribe "Candidato:" o "Depende:" en lugar de "Candidate:" o "Depends:",
@@ -210,15 +210,39 @@ pkg_description() { LC_ALL=C pacman -Qi "$1" 2>/dev/null | sed -n 's/^Descriptio
 # Paquetes huérfanos (dependencias que ya nadie usa)
 pkg_orphans() { pacman -Qdtq 2>/dev/null; }
 
+# Bytes que ocupan los paquetes instalados que se le pasan (pacman -Qi: «Installed Size : 1.23 MiB»)
+pkgs_installed_bytes() {
+    [ $# -gt 0 ] || { echo 0; return; }
+    LC_ALL=C pacman -Qi "$@" 2>/dev/null | awk -F': *' '/^Installed Size/ {
+        split($2, a, " "); m = 1
+        if (a[2] == "KiB") m = 1024; else if (a[2] == "MiB") m = 1048576; else if (a[2] == "GiB") m = 1073741824
+        s += a[1] * m
+    } END { printf "%d\n", s }'
+}
+
 remove_orphans() {
-    local orphans=()
+    local orphans=() left=() before rc
     mapfile -t orphans < <(pkg_orphans)
     if [ ${#orphans[@]} -eq 0 ]; then
         echo -e "  ${GREEN}✓ No hay paquetes huérfanos${NC}"
         return 0
     fi
+    before=$(pkgs_installed_bytes "${orphans[@]}")
     run "No se pudieron quitar los paquetes huérfanos" sudo pacman -Rns --noconfirm "${orphans[@]}" \
         && log_success "Quitados ${#orphans[@]} paquetes huérfanos"
+    rc=$?
+    # Lo liberado: lo que ocupaban, menos lo que haya quedado si pacman no pudo quitar alguno
+    mapfile -t left < <(pacman -Qq "${orphans[@]}" 2>/dev/null)
+    freed_report $((before - $(pkgs_installed_bytes "${left[@]}")))
+    return $rc
+}
+
+# Bytes de los paquetes guardados en la caché de pacman (CacheDir de pacman.conf; por defecto /var/cache/pacman/pkg)
+pacman_cache_bytes() {
+    local dirs=()
+    mapfile -t dirs < <(pacman-conf CacheDir 2>/dev/null)
+    [ ${#dirs[@]} -gt 0 ] || dirs=(/var/cache/pacman/pkg)
+    find "${dirs[@]}" -maxdepth 1 -type f -printf '%s\n' 2>/dev/null | awk '{s += $1} END {printf "%d\n", s}'
 }
 
 # Actualización completa, con las salidas para los fallos típicos de Arch
@@ -1716,7 +1740,10 @@ do_system_update() {
 
     echo -e "${GREEN}[3/5] Limpiando caché de paquetes (se guardan las 2 últimas versiones)...${NC}"
     if command -v paccache &> /dev/null; then
+        local cache_before
+        cache_before=$(pacman_cache_bytes)
         run "No se pudo limpiar la caché" sudo paccache -rk2
+        freed_report $((cache_before - $(pacman_cache_bytes)))
     else
         echo -e "  ${YELLOW}ℹ Sin pacman-contrib: se omite (actívalo en la opción $(menu_n configurar))${NC}"
     fi
