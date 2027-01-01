@@ -37,6 +37,7 @@
 # La subcarpeta de "carpeta" puede seguir con una ruta fija: "[0-9]+/isos/x86_64"
 # Navegador de Linux: así la página de Microsoft ofrece la ISO (a Windows le ofrece la herramienta)
 USB_WIN_UA="Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0"
+#@textos 2
 USB_DISTROS=(
     "#Ubuntu y sus derivadas|Ubuntu y sus sabores, KDE neon, Linux Mint, Zorin OS, Pop!_OS"
     "ubuntu|Ubuntu (GNOME), última LTS|ubuntu|releases|ubuntu-[0-9.]+-desktop-amd64\\.iso"
@@ -539,7 +540,7 @@ usb_choose_distro() {
         echo -e "\n${CYAN}💿 $(t '¿De qué familia es el sistema?')${NC} ($(t 'descarga oficial, se verifica sola)')\n"
         i=1
         for g in "${groups[@]}"; do
-            printf "  ${CYAN}%d)${NC} ${BOLD}%s${NC}: %s\n" "$i" "${g%%|*}" "${g#*|}"
+            printf "  ${CYAN}%d)${NC} ${BOLD}%s${NC}: %s\n" "$i" "$(t_item "${g%%|*}")" "$(t_item "${g#*|}")"
             i=$((i + 1))
         done
         echo -e "  ${CYAN}0)${NC} $(t 'Volver')"
@@ -547,7 +548,7 @@ usb_choose_distro() {
         [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#groups[@]} ] || return 2
         group=${groups[$((choice - 1))]}
         shown=()
-        echo -e "\n${CYAN}💿 ${group%%|*}${NC}\n"
+        echo -e "\n${CYAN}💿 $(t_item "${group%%|*}")${NC}\n"
         local on=false
         for entry in "${USB_DISTROS[@]}"; do
             if [[ "$entry" == "#"* ]]; then
@@ -558,7 +559,7 @@ usb_choose_distro() {
             [ "${USB_HIDE_TAILS:-false}" = true ] && [[ "$entry" == *"|tails|"* ]] && continue
             shown+=("$entry")
             IFS='|' read -r _ names _ <<< "$entry"
-            printf "  ${CYAN}%2d)${NC} %s\n" "${#shown[@]}" "$names"
+            printf "  ${CYAN}%2d)${NC} %s\n" "${#shown[@]}" "$(t_item "$names")"
         done
         echo -e "  ${CYAN} 0)${NC} $(t 'Volver a las familias')"
         read -r -p "🔢 $(t 'Sistema:') " choice
@@ -618,7 +619,7 @@ usb_download_iso() {
         log_error "$(t 'No hay espacio en %s: la ISO ocupa ~%s MB y hay %s MB libres' "$dir" "${size_mb}" "${free_mb}")"
         return 1
     fi
-    confirm "${CYAN}¿Descargar ($([ "$size_mb" -gt 0 ] && echo "~${size_mb} MB" || echo "tamaño desconocido"))?${NC}" || return 2
+    confirm "${CYAN}$(t '¿Descargar (%s)?' "$([ "$size_mb" -gt 0 ] && echo "~${size_mb} MB" || t 'tamaño desconocido')")${NC}" || return 2
     echo -e "${BLUE}⬇ $(t 'Descargando (si se corta, vuelve a elegirla y sigue donde quedó)...')${NC}"
     if ! curl -fL -C - --progress-bar -o "$USB_ISO" "$USB_ISO_URL"; then
         log_error "$(t 'La descarga se cortó: vuelve a elegirla para continuar')"
@@ -658,7 +659,7 @@ usb_test_all() {
     for entry in "${USB_DISTROS[@]}"; do
         if [[ "$entry" == "#"* ]]; then
             group=${entry#\#}
-            echo -e "\n${YELLOW}${BOLD}${group%%|*}${NC}"
+            echo -e "\n${YELLOW}${BOLD}$(t_item "${group%%|*}")${NC}"
             continue
         fi
         IFS='|' read -r _ name _ <<< "$entry"
@@ -667,22 +668,22 @@ usb_test_all() {
         # Relleno a mano: printf cuenta bytes y los acentos ocupan dos
         name="$name$(printf '%*s' $((34 - ${#name})) '')"
         if [[ "$entry" == *"|enlace|"* ]]; then
-            printf "  ${CYAN}–${NC} %s se baja a mano (pide cuenta)\n" "$name"
+            echo -e "  ${CYAN}–${NC} $(t '%s se baja a mano (pide cuenta)' "$name")"
             continue
         fi
         if ! usb_resolve_download "$entry" > /dev/null 2>&1; then
-            printf "  ${RED}✗${NC} %s no se encontró la ISO o su suma oficial\n" "$name"
+            echo -e "  ${RED}✗${NC} $(t '%s no se encontró la ISO o su suma oficial' "$name")"
             bad=$((bad + 1))
             continue
         fi
         if ! head=$(curl -sSfLI -m 30 "$USB_ISO_URL" 2>&1); then
-            printf "  ${RED}✗${NC} %s %s: la ISO no está (%s)\n" "$name" "$USB_ISO_FILE" "${head##*: }"
+            echo -e "  ${RED}✗${NC} $(t '%s %s: la ISO no está (%s)' "$name" "$USB_ISO_FILE" "${head##*: }")"
             bad=$((bad + 1))
             continue
         fi
         size=$(awk 'tolower($1) == "content-length:" {n = $2} END {print n + 0}' <<< "$head")
-        printf "  ${GREEN}✓${NC} %s %s (%s, suma %s)\n" "$name" "$USB_ISO_FILE" \
-            "$([ "$size" -gt 0 ] && numfmt --to=iec "$size" || echo "$(t 'tamaño ?')")" "$(usb_hash_name ${#USB_ISO_SHA})"
+        printf "  ${GREEN}✓${NC} %s %s (%s, %s %s)\n" "$name" "$USB_ISO_FILE" \
+            "$([ "$size" -gt 0 ] && numfmt --to=iec "$size" || echo "$(t 'tamaño ?')")" "$(t 'suma')" "$(usb_hash_name ${#USB_ISO_SHA})"
         ok=$((ok + 1))
     done
     echo -e "\n   $(t 'Funcionan:') ${GREEN}$ok${NC} · $(t 'con problemas:') ${RED}$bad${NC}"
@@ -816,7 +817,7 @@ usb_known_sum() {
         # Los archivos de un solo archivo a veces traen solo el hash
         [ -z "$USB_KNOWN_SUM" ] && [[ "$f" == *"$name".* ]] && USB_KNOWN_SUM=$(usb_norm_sums < "$f" \
             | grep -oiE '^[0-9a-f]+' | awk 'length($0) == 32 || length($0) == 64 || length($0) == 128 {print; exit}')
-        [ -n "$USB_KNOWN_SUM" ] && { USB_SUM_SRC="$(basename "$f"), junto a la ISO"; return 0; }
+        [ -n "$USB_KNOWN_SUM" ] && { USB_SUM_SRC="$(t '%s, junto a la ISO' "$(basename "$f")")"; return 0; }
     done
     for entry in "${USB_DISTROS[@]}"; do
         [[ "$entry" == "#"* ]] && continue
@@ -826,7 +827,7 @@ usb_known_sum() {
             dname=${dname%%, última LTS}
             dname=${dname%% (*}
             echo -e "   $(t 'Es una ISO de') ${BOLD}$dname${NC}: $(t 'busco su suma oficial...')"
-            USB_KNOWN_SUM=$(usb_official_sum_for "$entry" "$name") && { USB_SUM_SRC="lista oficial de $dname"; return 0; }
+            USB_KNOWN_SUM=$(usb_official_sum_for "$entry" "$name") && { USB_SUM_SRC="$(t 'lista oficial de %s' "$dname")"; return 0; }
             USB_KNOWN_SUM=""
             break
         fi
@@ -859,7 +860,7 @@ usb_verify_local_iso() {
         expected=$(grep -oiE '[0-9a-f]+' <<< "$answer" | awk 'length($0) == 64 || length($0) == 128 {print; exit}')
         [ -n "$expected" ] || { log_error "$(t 'Eso no es una suma SHA-256 ni SHA-512 (64 o 128 caracteres hexadecimales)')"; return 1; }
         [ ${#expected} -eq 128 ] && got=$(usb_hash_of "$iso" 128)
-        src="la que pegaste"
+        src="$(t 'la que pegaste')"
     fi
     if [ "${got,,}" = "${expected,,}" ]; then
         log_success "$(t 'La ISO está entera: coincide con la suma oficial (%s)' "$src")"
@@ -877,8 +878,8 @@ usb_check_iso() {
     local iso="$1" label sig
     label=$(dd if="$iso" bs=1 skip=32808 count=32 2>/dev/null | tr -d '\0' | sed 's/ *$//')
     sig=$(dd if="$iso" bs=1 skip=510 count=2 2>/dev/null | od -An -tx1 | tr -d ' \n')
-    [ -z "$label" ] && [[ "$(basename "$iso")" == tails-*.img ]] && label="Tails (imagen para USB)"
-    echo -e "   Nombre del disco: ${CYAN}${label:-(sin nombre)}${NC}, tamaño ${CYAN}$(du -h "$iso" | cut -f1)${NC}"
+    [ -z "$label" ] && [[ "$(basename "$iso")" == tails-*.img ]] && label="$(t 'Tails (imagen para USB)')"
+    echo -e "   $(t 'Nombre del disco:') ${CYAN}${label:-$(t '(sin nombre)')}${NC}, $(t 'tamaño') ${CYAN}$(du -h "$iso" | cut -f1)${NC}"
     if [[ "$label" =~ ^(CCCOMA|CPBA|CCSA|CENA|ESD-ISO|J_CCSA|IR[0-9]) ]] || [[ "$(basename "$iso")" =~ [Ww]in(dows)?[0-9._-] ]]; then
         log_error "$(t 'Es una ISO de Windows: grabada con dd no arranca, por eso no se graba')"
         return 1
@@ -1113,7 +1114,7 @@ usb_burn() {
 tails_no_ventoy() {
     log_error "$(t 'Tails no se puede usar con Ventoy')"
     echo -e "   $(t 'Tails no lo admite: puede no arrancar, o arrancar sin Almacenamiento Persistente ni actualizaciones')"
-    echo -e "   (https://tails.net/support/faq/index.es.html#unetbootin). Necesita su propio USB:"
+    echo -e "   (https://tails.net/support/faq/index.$([ "$UT_LANG" = es ] && echo es || echo en).html#unetbootin). $(t 'Necesita su propio USB:')"
     echo -e "   $(t 'opción') ${BOLD}$(t '%s → 6 → 1) Instalar Tails en un USB' "$(menu_n descargar)")${NC}."
 }
 
@@ -1380,14 +1381,14 @@ ventoy_need_partitioner() {
     log_warning "$(t 'Ventoy necesita %s para preparar el USB y no está instalado' "${names[*]}")"
     confirm "${CYAN}$(t '¿Instalar %s?' "${pkgs[*]}")${NC}" || return 1
     if command -v apt-get &> /dev/null; then
-        run "No se pudo instalar ${pkgs[*]}" sudo apt-get install -y "${pkgs[@]}"
+        run "$(t 'No se pudo instalar %s' "${pkgs[*]}")" sudo apt-get install -y "${pkgs[@]}"
     elif command -v pacman &> /dev/null; then
         # En Arch fdisk viene en util-linux
-        run "No se pudo instalar ${pkgs[*]}" sudo pacman -S --needed --noconfirm "${pkgs[@]/#fdisk/util-linux}"
+        run "$(t 'No se pudo instalar %s' "${pkgs[*]}")" sudo pacman -S --needed --noconfirm "${pkgs[@]/#fdisk/util-linux}"
     elif command -v dnf &> /dev/null; then
-        run "No se pudo instalar ${pkgs[*]}" sudo dnf install -y "${pkgs[@]/#fdisk/util-linux}"
+        run "$(t 'No se pudo instalar %s' "${pkgs[*]}")" sudo dnf install -y "${pkgs[@]/#fdisk/util-linux}"
     elif command -v zypper &> /dev/null; then
-        run "No se pudo instalar ${pkgs[*]}" sudo zypper --non-interactive install "${pkgs[@]}"
+        run "$(t 'No se pudo instalar %s' "${pkgs[*]}")" sudo zypper --non-interactive install "${pkgs[@]}"
     else
         log_error "$(t 'Instala %s con el gestor de paquetes de tu sistema' "${pkgs[*]}")"
         return 1
@@ -1456,7 +1457,7 @@ ventoy_pick_and_mount() {
     fi
     [ -n "$VENTOY_MNT" ] || { log_error "$(t 'No se pudo abrir la partición de Ventoy (%s)' "$part")"; return 1; }
     [ -w "$VENTOY_MNT" ] || { log_error "$(t 'No se puede escribir en el USB (%s): ¿está protegido contra escritura?' "$VENTOY_MNT")"; return 1; }
-    echo -e "   Abierto en ${CYAN}$VENTOY_MNT${NC} · libre: ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC}"
+    echo -e "   $(t 'Abierto en') ${CYAN}$VENTOY_MNT${NC} · $(t 'libre:') ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC}"
 }
 #@@ ventoy_list_images
 
@@ -1571,7 +1572,7 @@ ventoy_install() {
         log_error "$(t 'Ventoy no quedó instalado (detalles en %s/log.txt)' "$VENTOY_TOOL")"
         return 1
     fi
-    log_success "Ventoy instalado: $(grep 'Ventoy Version in Disk' <<< "$info" | cut -d: -f2 | tr -d ' ')"
+    log_success "$(t 'Ventoy instalado: %s' "$(grep 'Ventoy Version in Disk' <<< "$info" | cut -d: -f2 | tr -d ' ')")"
     if [[ " ${opts[*]} " == *" -s "* ]]; then
         echo -e "${CYAN}💡 $(t 'Con Secure Boot, la primera vez que arranques aparece una pantalla azul (MokManager):')"
         echo -e "   $(t 'elige "Enroll key from disk" → VTOYEFI → ENROLL_THIS_KEY_IN_MOKMANAGER.cer → Continue → Yes,')"
@@ -1632,7 +1633,7 @@ ventoy_add() {
     ventoy_pick_and_mount || return
     mkdir -p "$VENTOY_MNT/iso"
     while true; do
-        echo -e "\n${CYAN}➕ Agregar al USB con Ventoy${NC} (libre: ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC})"
+        echo -e "\n${CYAN}➕ $(t 'Agregar al USB con Ventoy')${NC} ($(t 'libre:') ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC})"
         echo -e "  ${CYAN}1)${NC} ⬇ $(t 'Descargar un sistema directo al USB (la misma lista de la opción %s, verificada)' "$(menu_n descargar)")"
         echo -e "  ${CYAN}2)${NC} 📁 $(t 'Copiar una ISO que ya tengo (se comprueba antes y después de copiar)')"
         echo -e "  ${CYAN}0)${NC} $(t 'Terminar')"
@@ -1701,7 +1702,7 @@ ventoy_manage() {
                 "$(grep -q "^persist|$img|" "$VENTOY_MNT/ventoy/linux-ultimate-tools.conf" 2>/dev/null && echo "  💾 $(t 'con persistencia')")"
             i=$((i + 1))
         done
-        echo -e "   Libre: ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC}"
+        echo -e "   $(t 'Libre:') ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC}"
         echo -e "\n  ${CYAN}$(t 'c)')${NC} $(t 'Comprobar que todas estén enteras (con su suma oficial)')"
         echo -e "  ${CYAN}$(t 'q)')${NC} $(t 'Quitar una')"
         echo -e "  ${CYAN}0)${NC} $(t 'Volver')"

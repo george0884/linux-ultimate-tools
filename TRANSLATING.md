@@ -16,13 +16,15 @@ You don't need to know how to program:
 
 Three things to keep as they are:
 
-- `%s`: the script puts a name, a number or a size there. Keep as many as the original, in the same order.
+- `%s` (also `%-12s` or `%.0f`): the script puts a name, a number or a size there. Keep as many as the original,
+  in the same order.
 - The emoji at the start of menu options, so every language looks the same.
 - Names of programs, commands and files (GRUB, Ventoy, `ubuntu-ultimate-tools.sh`...).
 
 To try it: `bash armar.sh` puts the translations inside the three scripts, then
 `./ubuntu-ultimate-tools.sh --idioma xx` (or choose it with **L** in the main menu).
 
-The script is being translated in stages: today the main menu, the header, the goodbye, the first-run notice,
-the update option, the boot menu and the systems and USB menu are ready, and each new version adds more screens.
-`bash idiomas.sh` brings every language up to date with the new texts.
+English is complete: every option, submenu, program list and message (only the files the script writes to the
+system, like the saved report or the audit rules, stay in Spanish). `bash idiomas.sh` brings every language up to
+date with the new texts, including the descriptions in the lists of programs, desktops, profiles and DNS providers.
+
