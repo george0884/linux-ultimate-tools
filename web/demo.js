@@ -8,7 +8,7 @@
   var entrada = term.querySelector('input');
   var pregunta = term.querySelector('.demo-pregunta');
   var aviso = term.querySelector('.demo-aviso');
-  var idioma = 'es', donde = 'menu';
+  var idioma = document.documentElement.lang === 'en' ? 'en' : 'es', donde = 'menu';
   var TXT = {
     es: { opcion: 'Opción', invalida: '❌ Opción inválida', salir: 'Presiona Enter para volver a abrirlo',
           cerrada: 'Esta opción cambia tu sistema: en la demo no se abre. Instálalo para usarla.',
@@ -17,7 +17,7 @@
     en: { opcion: 'Option', invalida: '❌ Invalid option', salir: 'Press Enter to open it again',
           cerrada: 'This option changes your system: it does not open in the demo. Install it to use it.',
           web: '🌐 It would open this very website in the browser 😉', nada: 'ℹ Nothing runs in the demo: on your computer, the script would do this.',
-          volver: '🔙 Back', chau: ['Thanks for using Linux Ultimate Tools!', 'See you! May your PC run great', 'Bye, che! We\'re here if you need anything'] }
+          volver: '🔙 Back', espanol: 'ℹ This screen is still in Spanish: the script is being translated in stages.', chau: ['Thanks for using Linux Ultimate Tools!', 'See you! May your PC run great', 'Bye, che! We\'re here if you need anything'] }
   };
   function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
   // Cada línea con "N)" se puede tocar
@@ -40,7 +40,8 @@
     term.scrollTop = 0;
   }
   function menu() { donde = 'menu'; mostrar(idioma === 'en' ? DEMO.menu_en : DEMO.menu); }
-  function sub(n) { donde = n; mostrar(DEMO[n]); }
+  function pantallaDe(n) { return (idioma === 'en' && DEMO[n + '_en']) || DEMO[n]; }
+  function sub(n) { donde = n; mostrar(pantallaDe(n), idioma === 'en' && !DEMO[n + '_en'] ? TXT.en.espanol : '', 'd'); }
   function cerrada(n) {
     donde = 'cerrada';
     mostrar('<span class="y">🔒 ' + esc(TXT[idioma].cerrada) + '</span>\n\n  <span class="c"> 0)</span> ' + TXT[idioma].volver);
@@ -74,7 +75,7 @@
       if (op === '0' || op === '1' || op === '2') return menu();
     } else {
       if (op === '0') return menu();
-      if (donde !== 'cerrada' && /^\d+$/.test(op) && +op <= maximo(DEMO[donde])) return mostrar(DEMO[donde], TXT[idioma].nada, 'y');
+      if (donde !== 'cerrada' && /^\d+$/.test(op) && +op <= maximo(pantallaDe(donde))) return mostrar(pantallaDe(donde), TXT[idioma].nada, 'y');
     }
     aviso.textContent = TXT[idioma].invalida;
     aviso.className = 'demo-aviso r';

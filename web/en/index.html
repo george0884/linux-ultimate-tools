@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux Ultimate Tools · clean, optimize and repair Ubuntu, Debian and Arch</title>
+<meta name="description" content="A menu-driven terminal program to clean, optimize, customize and repair Ubuntu, Debian, Arch and their derivatives. Every change can be undone.">
+<meta property="og:title" content="Linux Ultimate Tools">
+<meta property="og:description" content="Clean, optimize and repair Ubuntu, Debian and Arch (and their derivatives) from a single menu.">
+<meta property="og:image" content="@URL@/capturas/01-menu-principal.png">
+<meta property="og:url" content="@URL@/en/">
+<meta name="theme-color" content="#1a1b26">
+<link rel="alternate" hreflang="es" href="@URL@/">
+<link rel="alternate" hreflang="en" href="@URL@/en/">
+<link rel="alternate" hreflang="x-default" href="@URL@/">
+<link rel="icon" href="../icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../estilo.css">
+</head>
+<body>
+
+<header class="barra">
+  <a class="marca" href="#inicio"><img src="../icono.svg" alt="" width="28" height="28"> Linux Ultimate Tools</a>
+  <nav>
+    <a href="#funciones">Features</a>
+    <a href="#demo">Demo</a>
+    <a href="#instalar">Install</a>
+    <a href="#capturas">Screenshots</a>
+    <a href="https://github.com/george0884/linux-ultimate-tools">GitHub</a>
+    <a class="idioma" href="../" lang="es" hreflang="es" aria-label="Versión en español">ES</a>
+  </nav>
+</header>
+
+<main>
+
+<section id="inicio" class="portada">
+  <div class="portada-texto">
+    <p class="version">Version <b>@VERSION@</b> · @FECHA@</p>
+    <h1>Clean, optimize and repair <span>Ubuntu, Debian and Arch</span> from a single menu</h1>
+    <p class="bajada">A menu-driven terminal program that removes what you don't use, changes the kernel, repairs
+    the boot loader, improves the GPU, RAM and network, installs software and themes, and makes install USBs.
+    <b>Every change can be undone.</b></p>
+    <div class="botones">
+      <a class="boton principal" href="#instalar">📥 Install</a>
+      <a class="boton" href="#demo">▶ Try it without installing</a>
+      <a class="boton" href="https://github.com/george0884/linux-ultimate-tools">See the code on GitHub</a>
+    </div>
+    <ul class="distros">
+      <li>Ubuntu 22.04, 24.04 and 26.04</li>
+      <li>Debian 12 and 13 <small>(beta)</small></li>
+      <li>Arch and derivatives <small>(beta)</small></li>
+      <li>Kubuntu, Mint, Pop!_OS, Zorin, LMDE, MX, Kali, Manjaro, CachyOS…</li>
+    </ul>
+  </div>
+  <a class="portada-imagen" href="../capturas/01-menu-principal.png">
+    <img src="../capturas/01-menu-principal.png" alt="Linux Ultimate Tools main menu in a terminal" width="938" height="874">
+  </a>
+</section>
+
+<section id="demo">
+  <h2>Try it without installing</h2>
+  <p class="intro">The real menu, right here: type a number and Enter, or tap an option. <b>L</b> changes the
+  language and <b>0</b> exits. These are the script's real screens; the computer details are examples and nothing
+  runs. The script is being translated in stages, so some screens are still in Spanish.</p>
+  <div class="demo">
+    <div class="demo-barra"><span></span><span></span><span></span> user@kubuntu: ~ — ./ubuntu-ultimate-tools.sh</div>
+    <div class="demo-terminal" id="demo-terminal" role="application" aria-label="Linux Ultimate Tools menu demo">
+      <pre class="demo-pantalla">The demo needs JavaScript. Meanwhile, see the screenshots below.</pre>
+      <label class="demo-linea" hidden><span class="demo-pregunta"></span><input type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Option"></label>
+      <div class="demo-aviso" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section id="funciones">
+  <h2>Features</h2>
+  <p class="intro">When it opens it detects the distribution, the flavor and the desktop, and shows only the options that apply.</p>
+  <div class="tarjetas">
+    <article><h3>🔄 Updates and sources</h3><p>Updates packages or upgrades the release, and manages the system repositories (backports included).</p></article>
+    <article><h3>🚮 Cleanup</h3><p>Removes preinstalled apps, shortcuts and, if you want, Snap entirely.</p></article>
+    <article><h3>📦 Software and themes</h3><p>More than 50 programs from their official sources, verified, and the full Tokyo Night theme for Plasma or GNOME.</p></article>
+    <article><h3>🐧 Kernels</h3><p>Liquorix, XanMod, the official one or the newest from kernel.org, with a way back if something won't boot.</p></article>
+    <article><h3>🎮 GPU, RAM, network and power</h3><p>NVIDIA, AMD and Intel drivers, ZRAM and swap, DNS, Bluetooth, printers and profiles for gaming or work.</p></article>
+    <article><h3>🔧 Boot and rescue</h3><p>Repairs GRUB and EFI, picks the default system, gives you a rescue card with your commands and fixes the black screen caused by the video driver.</p></article>
+    <article><h3>💿 Systems and USB</h3><p>The official ISO of more than 40 systems, verified; install USBs, Ventoy with persistence and Tails on its own USB.</p></article>
+    <article><h3>🛡️ Security audit</h3><p>Lynis and linaudit check the system and keep a log, without changing anything on their own.</p></article>
+    <article><h3>🩹 Everything can be undone</h3><p>Every change is recorded: you can remove programs, undo optimizations or go back to the original distribution.</p></article>
+  </div>
+</section>
+
+<section id="instalar">
+  <h2>Install</h2>
+  <p class="intro">Pick your distribution and copy the commands. There's no need to open it as root: it asks for the
+  <code>sudo</code> password when it needs it.</p>
+
+  <div class="pestanas">
+    <input type="radio" name="distro" id="p-ubuntu" checked>
+    <label for="p-ubuntu">Ubuntu</label>
+    <input type="radio" name="distro" id="p-debian">
+    <label for="p-debian">Debian</label>
+    <input type="radio" name="distro" id="p-arch">
+    <label for="p-arch">Arch</label>
+    <input type="radio" name="distro" id="p-script">
+    <label for="p-script">Without installing</label>
+
+    <div class="panel" id="panel-ubuntu">
+      <p>Ubuntu 22.04, 24.04 and 26.04 and everything based on them: Kubuntu, Xubuntu, Linux Mint, Pop!_OS, Zorin OS, KDE neon…</p>
+      <h3>With the GitHub apt repository <small>recommended, always the latest version</small></h3>
+<pre><code>sudo apt update &amp;&amp; sudo apt install -y curl
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL @URL@/linux-ultimate-tools.gpg | sudo tee /etc/apt/keyrings/linux-ultimate-tools.gpg &gt; /dev/null
+curl -fsSL @URL@/linux-ultimate-tools.sources | sudo tee /etc/apt/sources.list.d/linux-ultimate-tools.sources &gt; /dev/null
+sudo apt update &amp;&amp; sudo apt install linux-ultimate-tools
+linux-ultimate-tools</code></pre>
+      <h3>Or with the Launchpad PPA <small>may be a few versions behind</small></h3>
+<pre><code>sudo add-apt-repository ppa:theonex/linux-ultimate-tools
+sudo apt install linux-ultimate-tools
+linux-ultimate-tools</code></pre>
+      <p class="nota">Use one or the other, not both. It shows up in the applications menu and updates with <code>sudo apt upgrade</code>.</p>
+    </div>
+
+    <div class="panel" id="panel-debian">
+      <p>Debian 12 and 13 and their derivatives: LMDE, MX Linux, Kali, GoldenDog…</p>
+      <h3>With the apt repository <small>recommended</small></h3>
+<pre><code>sudo apt update &amp;&amp; sudo apt install -y curl
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL @URL@/linux-ultimate-tools.gpg | sudo tee /etc/apt/keyrings/linux-ultimate-tools.gpg &gt; /dev/null
+curl -fsSL @URL@/linux-ultimate-tools.sources | sudo tee /etc/apt/sources.list.d/linux-ultimate-tools.sources &gt; /dev/null
+sudo apt update &amp;&amp; sudo apt install linux-ultimate-tools
+linux-ultimate-tools</code></pre>
+      <p class="nota">Your user has no <code>sudo</code> (you set a root password when installing Debian)? Add it
+      once, log out and log back in:</p>
+<pre><code>su - -c "apt install -y sudo &amp;&amp; usermod -aG sudo $USER"</code></pre>
+    </div>
+
+    <div class="panel" id="panel-arch">
+      <p>Arch, Manjaro, EndeavourOS, CachyOS, Garuda…</p>
+      <h3>As a pacman package <small>recommended</small></h3>
+<pre><code>v=$(curl -fsSL https://api.github.com/repos/george0884/linux-ultimate-tools/releases/latest | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p')
+curl -LO "https://github.com/george0884/linux-ultimate-tools/releases/download/v$v/linux-ultimate-tools-$v-1-any.pkg.tar.zst"
+sudo pacman -U "linux-ultimate-tools-$v-1-any.pkg.tar.zst"
+linux-ultimate-tools</code></pre>
+      <h3>Or build it with the PKGBUILD <small>like with the AUR</small></h3>
+<pre><code>curl -LO https://github.com/george0884/linux-ultimate-tools/releases/latest/download/PKGBUILD
+makepkg -si</code></pre>
+      <p class="nota">It doesn't come from a repository: when it opens it tells you if there's a new version and shows how to install it.</p>
+    </div>
+
+    <div class="panel" id="panel-script">
+      <p>To try it without installing anything: download the script for your distribution and open it.</p>
+<pre><code># Ubuntu and derivatives
+wget https://raw.githubusercontent.com/george0884/linux-ultimate-tools/main/ubuntu-ultimate-tools.sh
+bash ubuntu-ultimate-tools.sh --idioma en
+
+# Debian and derivatives
+wget https://raw.githubusercontent.com/george0884/linux-ultimate-tools/main/debian-ultimate-tools.sh
+bash debian-ultimate-tools.sh --idioma en
+
+# Arch and derivatives
+wget https://raw.githubusercontent.com/george0884/linux-ultimate-tools/main/arch-ultimate-tools.sh
+bash arch-ultimate-tools.sh --idioma en</code></pre>
+      <p class="nota">Every version publishes its sums in <code>SHA256SUMS</code>, in the
+      <a href="https://github.com/george0884/linux-ultimate-tools/releases/latest">latest GitHub release</a>.
+      It opens in your system's language; <code>--idioma en</code> forces English.</p>
+    </div>
+  </div>
+</section>
+
+<section id="capturas">
+  <h2>Screenshots</h2>
+  <div class="galeria">
+    <a href="../capturas/31-usb-distros.png"><img src="../capturas/31-usb-distros.png" alt="Download systems: more than 40, by family" loading="lazy"><span>Systems to download</span></a>
+    <a href="../capturas/30-ram-y-swap.png"><img src="../capturas/30-ram-y-swap.png" alt="RAM, swap and ZRAM" loading="lazy"><span>RAM, swap and ZRAM</span></a>
+    <a href="../capturas/05-arranque-grub.png"><img src="../capturas/05-arranque-grub.png" alt="Repair the boot loader: GRUB and EFI" loading="lazy"><span>Boot: GRUB and EFI</span></a>
+    <a href="../capturas/37-perifericos.png"><img src="../capturas/37-perifericos.png" alt="Peripherals: detect and install printers, cameras, gamepads and more" loading="lazy"><span>Peripherals</span></a>
+    <a href="../capturas/04-kernel.png"><img src="../capturas/04-kernel.png" alt="Choose a kernel" loading="lazy"><span>Kernels</span></a>
+    <a href="../capturas/03-gpu.png"><img src="../capturas/03-gpu.png" alt="Optimize the GPU" loading="lazy"><span>GPU</span></a>
+    <a href="../capturas/35-tema-escritorio.png"><img src="../capturas/35-tema-escritorio.png" alt="Tokyo Night theme for the desktop" loading="lazy"><span>Tokyo Night theme</span></a>
+    <a href="../capturas/25-auditoria-lynis.png"><img src="../capturas/25-auditoria-lynis.png" alt="Security audit with Lynis" loading="lazy"><span>Security audit</span></a>
+    <a href="../capturas/13-deshacer.png"><img src="../capturas/13-deshacer.png" alt="Undo optimizations and remove programs" loading="lazy"><span>Undo</span></a>
+    <a href="../capturas/22-arch-menu-principal.png"><img src="../capturas/22-arch-menu-principal.png" alt="Main menu on Arch" loading="lazy"><span>On Arch</span></a>
+    <a href="../capturas/21-debian-menu-principal.png"><img src="../capturas/21-debian-menu-principal.png" alt="Main menu on Debian" loading="lazy"><span>On Debian</span></a>
+    <a href="../capturas/23-ubuntu-server-menu.png"><img src="../capturas/23-ubuntu-server-menu.png" alt="Ubuntu Server menu" loading="lazy"><span>On Ubuntu Server</span></a>
+  </div>
+</section>
+
+<section id="confianza">
+  <h2>Built to be trusted</h2>
+  <div class="tarjetas">
+    <article><h3>🔓 Open source</h3><p>GNU AGPL v3 license. All the code is on GitHub: you can read what each option does before using it.</p></article>
+    <article><h3>🔏 Signed and verified</h3><p>The apt repository is signed; programs and ISOs are downloaded from their official sources and checked against their sum or signature.</p></article>
+    <article><h3>🧪 Tested in every version</h3><p>GitHub installs it on clean Debian 12 and 13 and Ubuntu 22.04, 24.04 and 26.04 before publishing it.</p></article>
+  </div>
+  <p class="huella">apt repository key fingerprint: <code>@HUELLA@</code></p>
+</section>
+
+</main>
+
+<footer>
+  <p><button class="mate" type="button" id="mate" title="Brew a mate" aria-label="Brew a mate" aria-controls="mate-terminal" aria-expanded="false">🧉</button>
+     Made in Argentina by <a href="https://github.com/george0884">Oldtheone</a> ·
+     <span class="junto">✈️ <a href="https://t.me/The_One_Ultimate_X">@The_One_Ultimate_X</a></span> ·
+     <span class="junto">💬 <a href="https://t.me/GNULinuxGrupo">Telegram group</a> <small>(in Spanish)</small></span></p>
+  <p class="copyright">© 2026 Oldtheone. Free software under the <a href="https://github.com/george0884/linux-ultimate-tools/blob/main/LICENSE">GNU AGPL v3</a> license. <a href="https://github.com/george0884/linux-ultimate-tools/blob/main/CREDITOS.md">Credits and licenses</a> of what it installs.</p>
+  <div class="mate-terminal" id="mate-terminal" hidden>
+    <div class="mate-titulo"><span></span><span></span><span></span> linux-ultimate-tools — mate</div>
+    <div class="mate-pantalla" id="mate-pantalla" role="status" aria-live="polite"></div>
+  </div>
+  <p><a href="https://github.com/george0884/linux-ultimate-tools">GitHub</a> ·
+     <a href="https://github.com/george0884/linux-ultimate-tools/blob/main/CHANGELOG.md">Changes</a> ·
+     <a href="https://github.com/george0884/linux-ultimate-tools/issues">Report a bug</a> ·
+     <a href="https://github.com/george0884/linux-ultimate-tools/blob/main/SECURITY.md">Security</a> ·
+     <a href="https://github.com/george0884/linux-ultimate-tools/blob/main/LICENSE">AGPL v3 license</a></p>
+</footer>
+
+<script src="../demo-pantallas.js"></script>
+<script src="../demo.js"></script>
+<script>
+// «Copy» button on every command block (sin él, la página funciona igual)
+document.querySelectorAll('pre:not(.demo-pantalla)').forEach(function (pre) {
+  var code = pre.querySelector('code');
+  if (!navigator.clipboard || !code) return;
+  var b = document.createElement('button');
+  b.className = 'copiar'; b.type = 'button'; b.textContent = 'Copy';
+  b.addEventListener('click', function () {
+    navigator.clipboard.writeText(code.innerText).then(function () {
+      b.textContent = '✓ Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500);
+    });
+  });
+  pre.appendChild(b);
+});
+
+// El mate escondido, como en el script (opción «mate» del menú principal): calienta el agua hasta 80°
+// y, una de cada seis veces, se pasa de largo y se hierve
+(function () {
+  var boton = document.getElementById('mate');
+  var caja = document.getElementById('mate-terminal');
+  var pantalla = document.getElementById('mate-pantalla');
+  var frases = ['Careful, don\'t let the water boil!', 'Done and dusted', 'Pass me the yerba, che',
+    'Whoever brews it can\'t complain', 'At 80° and no stems, as it should be'];
+  var dibujo = '        ( (\n         ) )\n      .______.\n      |      |]    Heating the water...\n' +
+    '      \\      /\n       `----´';
+  var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reloj = null;
+
+  function linea(texto, clase) {
+    var d = document.createElement('div');
+    if (clase) d.className = clase;
+    d.textContent = texto;
+    pantalla.appendChild(d);
+    return d;
+  }
+  function barra(t) {
+    var b = '';
+    for (var i = 20; i < 100; i += 6) b += i < t ? '█' : '░';
+    return '      [' + b + '] ' + ('  ' + t).slice(-3) + '°';
+  }
+  function final(hirvio) {
+    linea('');
+    if (hirvio) {
+      linea('  💨 Oops, the water boiled! Your mate got washed out.', 'rojo');
+      linea('  Throw out the yerba and start again 🧉');
+    } else {
+      linea('  🧉 ' + frases[Math.floor(Math.random() * frases.length)], 'verde');
+      linea('  Your mate is served.');
+    }
+    boton.disabled = false;
+  }
+
+  boton.addEventListener('click', function () {
+    clearInterval(reloj);
+    var hirvio = Math.floor(Math.random() * 6) === 0, tope = hirvio ? 100 : 80, t = 20;
+    pantalla.textContent = '';
+    caja.hidden = false;
+    boton.setAttribute('aria-expanded', 'true');
+    boton.disabled = true;
+    linea(dibujo, 'verde');
+    linea('');
+    var b = linea(barra(t));
+    if (quieto) { b.textContent = barra(tope); final(hirvio); return; }
+    caja.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    reloj = setInterval(function () {
+      t += 5;
+      b.textContent = barra(t);
+      if (t >= tope) { clearInterval(reloj); final(hirvio); }
+    }, 80);
+  });
+})();
+</script>
+</body>
+</html>

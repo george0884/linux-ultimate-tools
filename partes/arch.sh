@@ -226,12 +226,12 @@ remove_orphans() {
     local orphans=() left=() before rc
     mapfile -t orphans < <(pkg_orphans)
     if [ ${#orphans[@]} -eq 0 ]; then
-        echo -e "  ${GREEN}✓ No hay paquetes huérfanos${NC}"
+        echo -e "  ${GREEN}✓ $(t 'No hay paquetes huérfanos')${NC}"
         return 0
     fi
     before=$(pkgs_installed_bytes "${orphans[@]}")
     run "No se pudieron quitar los paquetes huérfanos" sudo pacman -Rns --noconfirm "${orphans[@]}" \
-        && log_success "Quitados ${#orphans[@]} paquetes huérfanos"
+        && log_success "$(t 'Quitados %s paquetes huérfanos' "${#orphans[@]}")"
     rc=$?
     # Lo liberado: lo que ocupaban, menos lo que haya quedado si pacman no pudo quitar alguno
     mapfile -t left < <(pacman -Qq "${orphans[@]}" 2>/dev/null)
@@ -257,7 +257,7 @@ pacman_full_upgrade() {
     fi
     # Firmas inválidas: el llavero de la distribución está viejo
     if log_since "$mark" | grep -qE 'invalid or corrupted package|signature from .* is unknown trust|PGP signature'; then
-        log_warning "Las llaves de firma están viejas: se actualiza el llavero y se reintenta"
+        log_warning "$(t 'Las llaves de firma están viejas: se actualiza el llavero y se reintenta')"
         local keyrings=(archlinux-keyring)
         [ -n "$(pkg_installed manjaro-keyring)" ] && keyrings+=(manjaro-keyring)
         [ -n "$(pkg_installed endeavouros-keyring)" ] && keyrings+=(endeavouros-keyring)
@@ -266,9 +266,9 @@ pacman_full_upgrade() {
     fi
     # Archivos que existen en el disco pero no son de ningún paquete
     if log_since "$mark" | grep -q 'exists in filesystem'; then
-        log_error "Hay archivos que chocan con un paquete (\"exists in filesystem\")"
-        echo -e "${YELLOW}  Revisa el log ($LOG_FILE): suele ser un programa instalado a mano en /usr.${NC}"
-        echo -e "${YELLOW}  No se fuerza la instalación porque podría pisar archivos tuyos.${NC}"
+        log_error "$(t 'Hay archivos que chocan con un paquete ("exists in filesystem")')"
+        echo -e "${YELLOW}  $(t 'Revisa el log (%s): suele ser un programa instalado a mano en /usr.' "$LOG_FILE")${NC}"
+        echo -e "${YELLOW}  $(t 'No se fuerza la instalación porque podría pisar archivos tuyos.')${NC}"
     fi
     return 1
 }
@@ -397,7 +397,7 @@ detect_flavor() {
     if [ -n "$found" ]; then
         IFS='|' read -r FLAVOR FLAVOR_NAME FLAVOR_META DESKTOP DESKTOP_NAME _ <<< "$found"
     else
-        FLAVOR=server FLAVOR_NAME="Arch Linux" FLAVOR_META="" DESKTOP=none DESKTOP_NAME="sin escritorio"
+        FLAVOR=server FLAVOR_NAME="Arch Linux" FLAVOR_META="" DESKTOP=none DESKTOP_NAME="$(t 'sin escritorio')"
     fi
     # Manjaro, EndeavourOS...: se muestra su nombre
     FLAVOR_NAME=$(os_release_value NAME)
@@ -1733,67 +1733,67 @@ remove_installed_programs() {
 #@parte comun: update_external_programs
 
 do_system_update() {
-    echo -e "${GREEN}[1/5] Actualizando todo el sistema (pacman -Syu)...${NC}"
+    echo -e "${GREEN}[1/5] $(t 'Actualizando todo el sistema (pacman -Syu)...')${NC}"
     criollo_tip
     pacman_full_upgrade || return 1
 
-    echo -e "${GREEN}[2/5] Paquetes huérfanos...${NC}"
+    echo -e "${GREEN}[2/5] $(t 'Paquetes huérfanos...')${NC}"
     remove_orphans
 
-    echo -e "${GREEN}[3/5] Limpiando caché de paquetes (se guardan las 2 últimas versiones)...${NC}"
+    echo -e "${GREEN}[3/5] $(t 'Limpiando caché de paquetes (se guardan las 2 últimas versiones)...')${NC}"
     if command -v paccache &> /dev/null; then
         local cache_before
         cache_before=$(pacman_cache_bytes)
         run "No se pudo limpiar la caché" sudo paccache -rk2
         freed_report $((cache_before - $(pacman_cache_bytes)))
     else
-        echo -e "  ${YELLOW}ℹ Sin pacman-contrib: se omite (actívalo en la opción $(menu_n configurar))${NC}"
+        echo -e "  ${YELLOW}ℹ $(t 'Sin pacman-contrib: se omite (actívalo en la opción %s)' "$(menu_n configurar)")${NC}"
     fi
 
-    echo -e "${GREEN}[4/5] Apps Flatpak...${NC}"
+    echo -e "${GREEN}[4/5] $(t 'Apps Flatpak...')${NC}"
     if command -v flatpak &> /dev/null; then
         run_visible "No se pudieron actualizar las apps Flatpak" flatpak update -y --noninteractive
     else
-        echo -e "  ${GREEN}✓ Flatpak no está instalado${NC}"
+        echo -e "  ${GREEN}✓ $(t 'Flatpak no está instalado')${NC}"
     fi
 
-    echo -e "${GREEN}[5/5] Programas instalados por fuera de los repositorios...${NC}"
+    echo -e "${GREEN}[5/5] $(t 'Programas instalados por fuera de los repositorios...')${NC}"
     update_external_programs
-    log_success "Sistema actualizado"
+    log_success "$(t 'Sistema actualizado')"
     # Si se actualizó el kernel en uso, sus módulos ya no están: conviene reiniciar
-    [ -d "/usr/lib/modules/$(uname -r)" ] || echo -e "${YELLOW}⚠ Se actualizó el kernel: reinicia antes de instalar drivers o conectar USB${NC}"
+    [ -d "/usr/lib/modules/$(uname -r)" ] || echo -e "${YELLOW}⚠ $(t 'Se actualizó el kernel: reinicia antes de instalar drivers o conectar USB')${NC}"
     return 0
 }
 
 # Subir de versión (opción 1 → 2): Arch y Manjaro son de actualización continua (rolling)
 release_upgrade() {
     release_upgrade_header
-    echo -e "${GREEN}✓ $(os_release_value NAME) no tiene versiones para subir: se actualiza de forma continua (rolling).${NC}"
-    echo -e "${GREEN}  Con la opción 1 → 1 (Actualizar paquetes) siempre quedas en la última versión.${NC}"
+    echo -e "${GREEN}✓ $(t '%s no tiene versiones para subir: se actualiza de forma continua (rolling).' "$(os_release_value NAME)")${NC}"
+    echo -e "${GREEN}  $(t 'Con la opción 1 → 1 (Actualizar paquetes) siempre quedas en la última versión.')${NC}"
     if is_manjaro; then
-        echo -e "${CYAN}ℹ Manjaro publica \"versiones\" que son solo una actualización grande: antes de hacerla conviene${NC}"
-        echo -e "${CYAN}  leer su anuncio en forum.manjaro.org (categoría Announcements → Stable Updates).${NC}"
+        echo -e "${CYAN}ℹ $(t 'Manjaro publica "versiones" que son solo una actualización grande: antes de hacerla conviene')${NC}"
+        echo -e "${CYAN}  $(t 'leer su anuncio en forum.manjaro.org (categoría Announcements → Stable Updates).')${NC}"
     fi
 }
 
 system_update() {
     clear
     echo -e "${GREEN}${BOLD}"
-    box_title "║                    🔄 ACTUALIZAR SISTEMA                         ║"
+    box_title "$(box_line "🔄 $(t 'ACTUALIZAR SISTEMA')")"
     echo -e "${NC}"
-    echo -e "\n${GREEN}📋 Se ejecutará:${NC}"
+    echo -e "\n${GREEN}📋 $(t 'Se ejecutará:')${NC}"
     echo -e "  • sudo pacman -Syu (si fallan las firmas, se actualiza el llavero y se reintenta)"
-    echo -e "  • Quitar paquetes huérfanos"
-    echo -e "  • paccache -rk2 (limpia la caché, si está pacman-contrib)"
-    echo -e "  • Actualizar las apps Flatpak, si está instalado"
-    echo -e "  • Proton-GE y SysMonitorPro nuevos, y SeaMonkey, Android Studio y el tema GTK, si están"
+    echo -e "  • $(t 'Quitar paquetes huérfanos')"
+    echo -e "  • $(t 'paccache -rk2 (limpia la caché, si está pacman-contrib)')"
+    echo -e "  • $(t 'Actualizar las apps Flatpak, si está instalado')"
+    echo -e "  • $(t 'Proton-GE y SysMonitorPro nuevos, y SeaMonkey, Android Studio y el tema GTK, si están')"
     if is_manjaro; then
-        echo -e "\n${YELLOW}ℹ Manjaro: antes de actualizar conviene leer el anuncio de la versión en forum.manjaro.org${NC}"
+        echo -e "\n${YELLOW}ℹ $(t 'Manjaro: antes de actualizar conviene leer el anuncio de la versión en forum.manjaro.org')${NC}"
     else
-        echo -e "\n${YELLOW}ℹ Arch: si una actualización necesita un paso manual, se anuncia en archlinux.org/news${NC}"
+        echo -e "\n${YELLOW}ℹ $(t 'Arch: si una actualización necesita un paso manual, se anuncia en archlinux.org/news')${NC}"
     fi
     echo ""
-    confirm "${GREEN}¿Actualizar el sistema?${NC}" || return 0
+    confirm "${GREEN}$(t '¿Actualizar el sistema?')${NC}" || return 0
     do_system_update
     echo ""
     pause
@@ -4292,29 +4292,29 @@ main_menu() {
 first_run_notice() {
     [ "$(sed -n 's/^version=//p' "$NOTICE_FILE" 2>/dev/null)" = "$NOTICE_VERSION" ] && return 0
     $NOTICE_OK && { notice_save; return 0; }
-    echo -e "${CYAN}${BOLD}📜 AVISO ANTES DEL PRIMER USO${NC}\n"
-    echo -e "${BOLD}Linux Ultimate Tools · Arch (beta)${NC} es software libre bajo la licencia ${BOLD}GNU AGPL-3.0${NC} (archivo LICENSE)."
-    echo -e "  • Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si distribuyes una versión modificada,"
-    echo -e "    o la ofreces como servicio en red, debes publicar su código con la misma licencia."
-    echo -e "  • Se ofrece ${BOLD}SIN GARANTÍA${NC} de ningún tipo (secciones 15 y 16 de la licencia)."
-    echo -e "  • ${YELLOW}⚠ Este script MODIFICA TU SISTEMA:${NC} quita programas, cambia el arranque (GRUB),"
-    echo -e "    instala kernels y drivers... Casi todo se puede deshacer (opciones $(menu_n deshacer) y $(menu_n revertir) del menú),"
-    echo -e "    pero conviene tener una copia de seguridad de tus archivos."
-    echo -e "  • Créditos y licencias de todo el software que usa: CREDITOS.md"
-    echo -e "\n${CYAN}No necesitas aceptar la licencia para usar el script: esto solo confirma que entiendes lo que hace.${NC}"
-    echo -e "${CYAN}Este aviso aparece una sola vez.${NC}\n"
+    echo -e "${CYAN}${BOLD}📜 $(t 'AVISO ANTES DEL PRIMER USO')${NC}\n"
+    echo -e "${BOLD}$(t 'Linux Ultimate Tools · Arch (beta)')${NC} $(t 'es software libre bajo la licencia') ${BOLD}$(t 'GNU AGPL-3.0')${NC} ($(t 'archivo LICENSE).')"
+    echo -e "  • $(t 'Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si distribuyes una versión modificada,')"
+    echo -e "    $(t 'o la ofreces como servicio en red, debes publicar su código con la misma licencia.')"
+    echo -e "  • $(t 'Se ofrece') ${BOLD}$(t 'SIN GARANTÍA')${NC} $(t 'de ningún tipo (secciones 15 y 16 de la licencia).')"
+    echo -e "  • ${YELLOW}⚠ $(t 'Este script MODIFICA TU SISTEMA:')${NC} $(t 'quita programas, cambia el arranque (GRUB),')"
+    echo -e "    $(t 'instala kernels y drivers... Casi todo se puede deshacer (opciones %s y %s del menú),' "$(menu_n deshacer)" "$(menu_n revertir)")"
+    echo -e "    $(t 'pero conviene tener una copia de seguridad de tus archivos.')"
+    echo -e "  • $(t 'Créditos y licencias de todo el software que usa: CREDITOS.md')"
+    echo -e "\n${CYAN}$(t 'No necesitas aceptar la licencia para usar el script: esto solo confirma que entiendes lo que hace.')${NC}"
+    echo -e "${CYAN}$(t 'Este aviso aparece una sola vez.')${NC}\n"
     if [ ! -t 0 ]; then
-        echo -e "${YELLOW}ℹ Para usarlo sin terminal interactiva (por ejemplo en servidores o tareas programadas),${NC}"
-        echo -e "${YELLOW}  agrega --entiendo después de leer este aviso.${NC}"
+        echo -e "${YELLOW}ℹ $(t 'Para usarlo sin terminal interactiva (por ejemplo en servidores o tareas programadas),')${NC}"
+        echo -e "${YELLOW}  $(t 'agrega --entiendo después de leer este aviso.')${NC}"
         exit 1
     fi
     local answer
-    read -r -p "¿Entiendes y quieres continuar? (s/n): " answer
+    read -r -p "$(t '¿Entiendes y quieres continuar? (s/n):') " answer
     if [[ "$answer" =~ ^([sSyY]|[sS][iIíÍ])$ ]]; then
         notice_save
         echo ""
     else
-        echo -e "\n${YELLOW}De acuerdo: no se cambió nada. Puedes volver cuando quieras.${NC}"
+        echo -e "\n${YELLOW}$(t 'De acuerdo: no se cambió nada. Puedes volver cuando quieras.')${NC}"
         exit 0
     fi
 }
@@ -4399,7 +4399,7 @@ fi
 echo "=== Linux Ultimate Tools · Arch (beta) ${UT_VERSION} - $(date) ===" > "$LOG_FILE"
 
 # Pide la contraseña una sola vez y la mantiene activa mientras corre el script
-echo -e "${YELLOW}🔑 Se necesitan permisos de administrador${NC}"
+echo -e "${YELLOW}🔑 $(t 'Se necesitan permisos de administrador')${NC}"
 # En un Live USB el usuario no tiene contraseña: si la pide igual, se sigue con Enter
 if is_live_session && [ "$EUID" -ne 0 ]; then
     echo -e "${CYAN}   💿 Estás en un Live USB: no hay contraseña. Si te la pide, presiona Enter (vacía)${NC}"
@@ -4433,7 +4433,7 @@ if arch_based; then
     esac
 else
     BOOT_ONLY=true
-    FLAVOR_NAME="$BOOT_DISTRO" DESKTOP_NAME="modo arranque"
+    FLAVOR_NAME="$BOOT_DISTRO" DESKTOP_NAME="$(t 'modo arranque')"
 fi
 
 main_menu

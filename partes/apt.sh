@@ -2096,19 +2096,19 @@ apt_update_checked() {
     failed=$(apt_update_failed "$start")
     [ -z "$failed" ] && return 0
 
-    echo -e "${YELLOW}⚠ No respondieron: ${failed}→ se reintenta por IPv4${NC}"
+    echo -e "${YELLOW}⚠ $(t 'No respondieron: %s→ se reintenta por IPv4' "${failed}")${NC}"
     APT_NET_OPTS=(-o Acquire::ForceIPv4=true)
     start=$(wc -l < "$LOG_FILE" 2>/dev/null || echo 0)
     run_visible "Falló 'apt update'" sudo apt-get "${APT_NET_OPTS[@]}" -o Acquire::http::Timeout=20 -o Acquire::Retries=1 update
     failed=$(apt_update_failed "$start")
     if [ -z "$failed" ]; then
-        echo -e "${GREEN}✓ Por IPv4 respondieron todos${NC}"
+        echo -e "${GREEN}✓ $(t 'Por IPv4 respondieron todos')${NC}"
         return 0
     fi
 
     if grep -qE 'ubuntu\.com' <<< "$failed"; then
-        echo -e "${CYAN}🔎 Los servidores de Ubuntu no responden: buscando un espejo que funcione...${NC}"
-        if mirror=$(apt_find_mirror) && confirm "${GREEN}¿Usar el espejo $mirror solo para esta actualización? (tus fuentes no se cambian)${NC}"; then
+        echo -e "${CYAN}🔎 $(t 'Los servidores de Ubuntu no responden: buscando un espejo que funcione...')${NC}"
+        if mirror=$(apt_find_mirror) && confirm "${GREEN}$(t '¿Usar el espejo %s solo para esta actualización? (tus fuentes no se cambian)' "$mirror")${NC}"; then
             APT_SRC_TMP=$(mktemp -d)
             mkdir -p "$APT_SRC_TMP/sources.list.d"
             [ -f /etc/apt/sources.list ] && cp /etc/apt/sources.list "$APT_SRC_TMP/sources.list"
@@ -2127,7 +2127,7 @@ apt_update_checked() {
                 -o Acquire::http::Timeout=20 -o Acquire::Retries=1 update
             failed=$(apt_update_failed "$start")
             if [ -z "$failed" ]; then
-                echo -e "${GREEN}✓ Con el espejo respondieron todos (tus fuentes siguen siendo las oficiales)${NC}"
+                echo -e "${GREEN}✓ $(t 'Con el espejo respondieron todos (tus fuentes siguen siendo las oficiales)')${NC}"
                 return 0
             fi
             # El espejo tampoco sirvió: se vuelve a las fuentes oficiales
@@ -2135,11 +2135,11 @@ apt_update_checked() {
             rmdir -- "${APT_SRC_TMP:?}/sources.list.d" "${APT_SRC_TMP:?}" 2>/dev/null
             APT_SRC_TMP="" APT_SRC_OPTS=()
         elif [ -z "${mirror:-}" ]; then
-            echo -e "${YELLOW}  No se encontró un espejo que responda${NC}"
+            echo -e "${YELLOW}  $(t 'No se encontró un espejo que responda')${NC}"
         fi
     fi
     UPDATE_PARTIAL=true
-    log_warning "No se pudo leer: ${failed}— lo de esos repositorios NO se actualiza ahora (prueba más tarde)"
+    log_warning "$(t 'No se pudo leer: %s— lo de esos repositorios NO se actualiza ahora (prueba más tarde)' "${failed}")"
     return 2
 }
 #@@ apt_update_cleanup

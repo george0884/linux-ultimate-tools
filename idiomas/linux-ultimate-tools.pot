@@ -16,6 +16,34 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: partes/apt.sh
+msgid "No respondieron: %s→ se reintenta por IPv4"
+msgstr ""
+
+#: partes/apt.sh
+msgid "Por IPv4 respondieron todos"
+msgstr ""
+
+#: partes/apt.sh
+msgid "Los servidores de Ubuntu no responden: buscando un espejo que funcione..."
+msgstr ""
+
+#: partes/apt.sh
+msgid "¿Usar el espejo %s solo para esta actualización? (tus fuentes no se cambian)"
+msgstr ""
+
+#: partes/apt.sh
+msgid "Con el espejo respondieron todos (tus fuentes siguen siendo las oficiales)"
+msgstr ""
+
+#: partes/apt.sh
+msgid "No se encontró un espejo que responda"
+msgstr ""
+
+#: partes/apt.sh
+msgid "No se pudo leer: %s— lo de esos repositorios NO se actualiza ahora (prueba más tarde)"
+msgstr ""
+
 #: partes/arch.sh partes/debian.sh partes/ubuntu.sh
 msgid "Transformación y Optimización Extrema"
 msgstr ""
@@ -26,6 +54,123 @@ msgstr ""
 
 #: partes/arch.sh partes/debian.sh partes/ubuntu.sh
 msgid "Log activo:"
+msgstr ""
+
+#: partes/arch.sh
+msgid "No hay paquetes huérfanos"
+msgstr ""
+
+#: partes/arch.sh
+msgid "Quitados %s paquetes huérfanos"
+msgstr ""
+
+#: partes/arch.sh
+msgid "Las llaves de firma están viejas: se actualiza el llavero y se reintenta"
+msgstr ""
+
+#: partes/arch.sh
+msgid "Hay archivos que chocan con un paquete (\"exists in filesystem\")"
+msgstr ""
+
+#: partes/arch.sh
+msgid "Revisa el log (%s): suele ser un programa instalado a mano en /usr."
+msgstr ""
+
+#: partes/arch.sh
+msgid "No se fuerza la instalación porque podría pisar archivos tuyos."
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "sin escritorio"
+msgstr ""
+
+#: partes/arch.sh
+msgid "Actualizando todo el sistema (pacman -Syu)..."
+msgstr ""
+
+#: partes/arch.sh
+msgid "Paquetes huérfanos..."
+msgstr ""
+
+#: partes/arch.sh
+msgid "Limpiando caché de paquetes (se guardan las 2 últimas versiones)..."
+msgstr ""
+
+#: partes/arch.sh
+msgid "Sin pacman-contrib: se omite (actívalo en la opción %s)"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Apps Flatpak..."
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Flatpak no está instalado"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Programas instalados por fuera de los repositorios..."
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Sistema actualizado"
+msgstr ""
+
+#: partes/arch.sh
+msgid "Se actualizó el kernel: reinicia antes de instalar drivers o conectar USB"
+msgstr ""
+
+#: partes/arch.sh
+msgid "%s no tiene versiones para subir: se actualiza de forma continua (rolling)."
+msgstr ""
+
+#: partes/arch.sh
+msgid "Con la opción 1 → 1 (Actualizar paquetes) siempre quedas en la última versión."
+msgstr ""
+
+#: partes/arch.sh
+msgid "Manjaro publica \"versiones\" que son solo una actualización grande: antes de hacerla conviene"
+msgstr ""
+
+#: partes/arch.sh
+msgid "leer su anuncio en forum.manjaro.org (categoría Announcements → Stable Updates)."
+msgstr ""
+
+#: partes/arch.sh partes/comun.sh partes/debian.sh
+#: partes/ubuntu.sh
+msgid "ACTUALIZAR SISTEMA"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Se ejecutará:"
+msgstr ""
+
+#: partes/arch.sh
+msgid "Quitar paquetes huérfanos"
+msgstr ""
+
+#: partes/arch.sh
+msgid "paccache -rk2 (limpia la caché, si está pacman-contrib)"
+msgstr ""
+
+#: partes/arch.sh
+msgid "Actualizar las apps Flatpak, si está instalado"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh
+msgid "Proton-GE y SysMonitorPro nuevos, y SeaMonkey, Android Studio y el tema GTK, si están"
+msgstr ""
+
+#: partes/arch.sh
+msgid "Manjaro: antes de actualizar conviene leer el anuncio de la versión en forum.manjaro.org"
+msgstr ""
+
+#: partes/arch.sh
+msgid "Arch: si una actualización necesita un paso manual, se anuncia en archlinux.org/news"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "¿Actualizar el sistema?"
 msgstr ""
 
 #: partes/arch.sh partes/debian.sh
@@ -75,8 +220,9 @@ msgstr ""
 msgid "Opción (0-%s): "
 msgstr ""
 
-#: partes/arch.sh partes/arch.sh partes/debian.sh
-#: partes/debian.sh partes/ubuntu.sh partes/ubuntu.sh
+#: partes/arch.sh partes/arch.sh partes/comun.sh
+#: partes/debian.sh partes/debian.sh partes/ubuntu.sh
+#: partes/ubuntu.sh
 msgid "Opción inválida"
 msgstr ""
 
@@ -157,7 +303,99 @@ msgid "Versión beta: los perfiles automáticos llegan en una próxima versión.
 msgstr ""
 
 #: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "AVISO ANTES DEL PRIMER USO"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "GNU AGPL-3.0"
+msgstr ""
+
+#: partes/arch.sh
+msgid "Linux Ultimate Tools · Arch (beta)"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "archivo LICENSE)."
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "es software libre bajo la licencia"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si distribuyes una versión modificada,"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "o la ofreces como servicio en red, debes publicar su código con la misma licencia."
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "SIN GARANTÍA"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Se ofrece"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "de ningún tipo (secciones 15 y 16 de la licencia)."
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Este script MODIFICA TU SISTEMA:"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "quita programas, cambia el arranque (GRUB),"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "instala kernels y drivers... Casi todo se puede deshacer (opciones %s y %s del menú),"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "pero conviene tener una copia de seguridad de tus archivos."
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Créditos y licencias de todo el software que usa: CREDITOS.md"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "No necesitas aceptar la licencia para usar el script: esto solo confirma que entiendes lo que hace."
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Este aviso aparece una sola vez."
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Para usarlo sin terminal interactiva (por ejemplo en servidores o tareas programadas),"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "agrega --entiendo después de leer este aviso."
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "¿Entiendes y quieres continuar? (s/n):"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "De acuerdo: no se cambió nada. Puedes volver cuando quieras."
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
 msgid "Software libre con licencia GNU AGPL v3 o posterior, sin ninguna garantía."
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Se necesitan permisos de administrador"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "modo arranque"
 msgstr ""
 
 #: partes/comun.sh
@@ -268,6 +506,430 @@ msgstr ""
 msgid "La ventana se cierra sola en unos segundos (Enter para cerrarla ya)"
 msgstr ""
 
+#: partes/comun.sh
+msgid "Presiona Enter para continuar..."
+msgstr ""
+
+#: partes/comun.sh
+msgid "sí (ya confirmado)"
+msgstr ""
+
+#: partes/comun.sh
+msgid "no (modo automático)"
+msgstr ""
+
+#: partes/comun.sh
+msgid "%s (s/n, 0 = volver al menú):"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Volviendo al menú (lo que ya se hizo queda hecho)"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Se liberaron %s"
+msgstr ""
+
+#: partes/comun.sh partes/comun.sh partes/comun.sh
+msgid "%s (código %s). Detalles en: %s"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Motivo:"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Listo en %s"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Flathub: primero sale qué se descarga y cuánto pesa, después el avance."
+msgstr ""
+
+#: partes/comun.sh
+msgid "La primera vez también baja la base que usa la app (puede pesar varios cientos de MB)."
+msgstr ""
+
+#: partes/comun.sh
+msgid "Proton-GE:"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Proton-GE quedó como estaba"
+msgstr ""
+
+#: partes/comun.sh
+msgid "%s: ahora se actualiza solo (%s)"
+msgstr ""
+
+#: partes/comun.sh
+msgid "%s: se actualiza solo desde su menú (%s)"
+msgstr ""
+
+#: partes/comun.sh
+msgid "SysMonitorPro: no se pudo consultar su repositorio"
+msgstr ""
+
+#: partes/comun.sh
+msgid "SysMonitorPro al día"
+msgstr ""
+
+#: partes/comun.sh
+msgid "SysMonitorPro actualizado"
+msgstr ""
+
+#: partes/comun.sh
+msgid "No se pudo actualizar SysMonitorPro"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Tema Tokyo Night GTK: no se pudo consultar su repositorio"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Tema Tokyo Night GTK: desde ahora se avisa cuando salga una versión nueva"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Tema Tokyo Night GTK: hay una versión nueva. Se arma de nuevo en la opción %s"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Tema Tokyo Night GTK al día"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Kernel de kernel.org %s: no se pudo consultar si hay uno nuevo"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Kernel de kernel.org: salió el %s (tienes %s) y no se instala solo"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Opción %s → kernel.org para instalarlo"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Kernel de kernel.org %s al día en su serie (%s)"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Nada instalado por fuera de los repositorios"
+msgstr ""
+
+#: partes/comun.sh partes/comun.sh
+msgid "Hay una versión nueva: %s"
+msgstr ""
+
+#: partes/comun.sh partes/comun.sh
+msgid "tienes %s)"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Para actualizar:"
+msgstr ""
+
+#: partes/comun.sh
+msgid "o con Discover / el Centro de software)"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Lo instalaste con el PPA de Launchpad, que está atrasado: todavía no publicó la %s."
+msgstr ""
+
+#: partes/comun.sh
+msgid "El repositorio apt de GitHub tiene siempre la última. Para pasarte (quita el PPA y agrega el de GitHub):"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Lo instalaste como paquete de Arch: baja el nuevo e instálalo con pacman"
+msgstr ""
+
+#: partes/comun.sh
+msgid "o con el PKGBUILD:"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Lo instalaste con"
+msgstr ""
+
+#: partes/comun.sh
+msgid "en la carpeta donde hiciste git clone, corre"
+msgstr ""
+
+#: partes/comun.sh
+msgid "make install"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Buscando actualizaciones..."
+msgstr ""
+
+#: partes/comun.sh
+msgid "Live USB: hay cambios nuevos del script en el repositorio"
+msgstr ""
+
+#: partes/comun.sh
+msgid "se usa siempre lo último)"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Para actualizar, abre el script sin opciones"
+msgstr ""
+
+#: partes/comun.sh
+msgid "¿Actualizar ahora? (s/n):"
+msgstr ""
+
+#: partes/comun.sh partes/comun.sh
+msgid "Sigues con la %s; se vuelve a ofrecer la próxima vez"
+msgstr ""
+
+#: partes/comun.sh
+msgid "No se pudo comprobar la descarga (la suma SHA-256 no coincide): no se cambió nada."
+msgstr ""
+
+#: partes/comun.sh
+msgid "Prueba de nuevo en unos minutos."
+msgstr ""
+
+#: partes/comun.sh
+msgid "La descarga está dañada: no se cambió nada"
+msgstr ""
+
+#: partes/comun.sh
+msgid "El script está en %s: se necesita sudo para reemplazarlo"
+msgstr ""
+
+#: partes/comun.sh
+msgid "No se pudo reemplazar %s: sigues con la %s"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Actualizado a %s (la anterior quedó en %s/respaldos)"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Este script está en una copia de git (%s): se actualiza con git pull"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Tienes cambios propios en la copia: guárdalos y corre  git -C \"%s\" pull"
+msgstr ""
+
+#: partes/comun.sh
+msgid "¿Actualizar ahora con git pull? (s/n):"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Revisa con  git -C \"%s\" status  y sigue con lo que tienes"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Copia al día con git pull (%s)"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Cambios que trajo:"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Revisa con  git -C \"%s\" status  y sigue con la %s"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Actualizado a %s con git pull"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Sistema:"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Volver"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Opción (0-2):"
+msgstr ""
+
+#: partes/comun.sh
+msgid "SUBIR DE VERSIÓN"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Versión actual:"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Hay una actualización esperando un reinicio: reinicia primero y vuelve a esta opción"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Antes de subir de versión:"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Haz una copia de tus archivos (o una instantánea con Timeshift)."
+msgstr ""
+
+#: partes/comun.sh
+msgid "Tarda entre 30 minutos y un par de horas: deja la PC enchufada y con internet."
+msgstr ""
+
+#: partes/comun.sh
+msgid "No cierres esta ventana ni apagues la PC hasta que termine."
+msgstr ""
+
+#: partes/comun.sh
+msgid "Los repositorios de terceros (PPA, Chrome, Docker...) pueden quedar desactivados:"
+msgstr ""
+
+#: partes/comun.sh
+msgid "se vuelven a activar cuando tengan versión para el sistema nuevo."
+msgstr ""
+
+#: partes/comun.sh
+msgid "Estás por SSH: si se corta, la subida se interrumpe. Mejor usar tmux o screen."
+msgstr ""
+
+#: partes/debian.sh partes/ubuntu.sh
+msgid "Actualizando lista de paquetes..."
+msgstr ""
+
+#: partes/debian.sh
+msgid "Revisa tu conexión. Si el error menciona un repositorio externo, quítalo o"
+msgstr ""
+
+#: partes/debian.sh
+msgid "corrígelo en /etc/apt/sources.list.d/ y vuelve a intentar."
+msgstr ""
+
+#: partes/debian.sh partes/ubuntu.sh
+msgid "Actualizando paquetes del sistema..."
+msgstr ""
+
+#: partes/debian.sh
+msgid "Intentando reparar paquetes a medio instalar..."
+msgstr ""
+
+#: partes/debian.sh partes/ubuntu.sh
+msgid "Eliminando paquetes huérfanos..."
+msgstr ""
+
+#: partes/debian.sh partes/ubuntu.sh
+msgid "Limpiando caché de paquetes..."
+msgstr ""
+
+#: partes/debian.sh
+msgid "Actualización a medias: los repositorios que no respondieron quedaron sin actualizar (prueba más tarde)"
+msgstr ""
+
+#: partes/debian.sh partes/ubuntu.sh
+msgid "Hay que reiniciar para terminar la actualización"
+msgstr ""
+
+#: partes/debian.sh
+msgid "Usas Debian testing/sid: se actualiza siempre con la opción 1 (Actualizar paquetes)"
+msgstr ""
+
+#: partes/debian.sh
+msgid "Buscando cuál es la versión estable actual de Debian..."
+msgstr ""
+
+#: partes/debian.sh
+msgid "No se pudo consultar deb.debian.org (¿sin internet?)"
+msgstr ""
+
+#: partes/debian.sh
+msgid "Ya tienes la versión estable más nueva de Debian (%s)"
+msgstr ""
+
+#: partes/debian.sh
+msgid "No sé cuál es la versión siguiente a %s"
+msgstr ""
+
+#: partes/debian.sh
+msgid "Se puede subir de"
+msgstr ""
+
+#: partes/debian.sh
+msgid "la estable es %s; se sube de a una versión)"
+msgstr ""
+
+#: partes/debian.sh
+msgid "Repositorios de terceros que no se cambian (actualízalos cuando tengan versión para %s): %s"
+msgstr ""
+
+#: partes/debian.sh
+msgid "¿Subir a Debian %s?"
+msgstr ""
+
+#: partes/debian.sh
+msgid "Poniendo el sistema al día..."
+msgstr ""
+
+#: partes/debian.sh
+msgid "Primero tiene que terminar la actualización normal"
+msgstr ""
+
+#: partes/debian.sh
+msgid "Cambiando las fuentes oficiales a %s (respaldo de las actuales)..."
+msgstr ""
+
+#: partes/debian.sh partes/debian.sh
+msgid "Se vuelven las fuentes a %s (no se cambió nada más)"
+msgstr ""
+
+#: partes/debian.sh
+msgid "Revisando qué cambia..."
+msgstr ""
+
+#: partes/debian.sh
+msgid "Se quitan (reemplazados u obsoletos en %s): %s"
+msgstr ""
+
+#: partes/debian.sh
+msgid "¿Seguir con la subida?"
+msgstr ""
+
+#: partes/debian.sh
+msgid "Subiendo de versión (primero sin paquetes nuevos, como indica Debian)..."
+msgstr ""
+
+#: partes/debian.sh
+msgid "Completando la subida (full-upgrade)..."
+msgstr ""
+
+#: partes/debian.sh
+msgid "La subida quedó a medias: complétala con la opción 1 → 1 (las fuentes ya apuntan a %s)"
+msgstr ""
+
+#: partes/debian.sh
+msgid "Fuentes anteriores en %s"
+msgstr ""
+
+#: partes/debian.sh
+msgid "Subida a Debian %s terminada. Reinicia para usarla (fuentes anteriores en %s)"
+msgstr ""
+
+#: partes/debian.sh partes/ubuntu.sh
+msgid "renovar las claves de los repositorios externos (Spotify, Brave, Edge...)"
+msgstr ""
+
+#: partes/debian.sh partes/ubuntu.sh
+msgid "(si está instalado)"
+msgstr ""
+
 #: partes/debian.sh
 msgid "Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE. El resto del script es para Debian."
 msgstr ""
@@ -278,6 +940,198 @@ msgstr ""
 
 #: partes/debian.sh
 msgid "🐧 Kernel (oficial, backports, Liquorix, XanMod)"
+msgstr ""
+
+#: partes/debian.sh
+msgid "Linux Ultimate Tools · Debian (beta)"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Para completar la actualización se QUITAN: %s"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Vuelven a la versión de KDE neon (neon las fija a propósito): %s"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "¿Seguir con la actualización?"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "KDE neon: apt update y apt full-upgrade (como indica su documentación)..."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Actualización a medias: los repositorios que no respondieron quedaron sin actualizar"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Esto es un Live USB: se sube de versión el sistema instalado"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Poniendo el sistema al día (la herramienta de subida lo exige)..."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Primero tiene que terminar la actualización normal: lee el error de arriba"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "La actualización pide reiniciar: reinicia y vuelve a esta opción para subir de versión"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Buscando la versión nueva..."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Se abre la herramienta oficial de Linux Mint: ella revisa si hay versión nueva y guía cada paso"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "¿Abrir mintupgrade?"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Subiendo de versión con mintupgrade..."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "¿Subir de versión ahora?"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Subiendo de versión con pop-upgrade..."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Listo: reinicia para entrar a la versión nueva"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Tu sistema está configurado para no ofrecer versiones nuevas (Prompt=never)"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "¿Permitir subir a la próxima versión LTS (la de soporte largo)?"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "El servidor de versiones de Ubuntu no responde (%s): no se puede saber ahora"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "si hay una versión nueva ni bajarla. Prueba de nuevo más tarde."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "KDE neon tiene la versión nueva solo como VISTA PREVIA (todavía no la publicó para todos):"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Puede tener fallos. Lo seguro es esperar a que neon la publique (entonces aparece sola aquí)."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "¿Subir igual a la vista previa?"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "No hay una versión nueva publicada para tu sistema todavía"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "El aviso de versión nueva venía de una lista vieja guardada en tu usuario: ya se renovó."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Cuando la versión nueva se publique de verdad, esta opción la va a encontrar."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Como administrador no se logra bajar la lista de versiones: la subida fallaría (también desde el aviso)"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "El diagnóstico quedó en el registro: %s"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Pásame ese registro para ver por qué; mientras tanto no subas de versión."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "No hay una versión nueva para subir: ya tienes la última que corresponde"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Tu sistema sigue solo las versiones LTS (soporte de 5 años). La próxima LTS se ofrece cuando"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "sale su primera corrección (.1). Las versiones intermedias tienen 9 meses de soporte."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "¿Ofrecer también las versiones intermedias (no LTS)?"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Tampoco hay una intermedia nueva"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "¿Subir de versión ahora? (tarda, y al final pide reiniciar)"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Subiendo de versión con do-release-upgrade..."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "La herramienta oficial va a hacer preguntas: lee cada una (Enter acepta lo recomendado)"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Subida de versión terminada: reinicia para usar la versión nueva"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "do-release-upgrade no terminó. Sus registros están en /var/log/dist-upgrade/"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Si quedó a medias, al abrir de nuevo este script se reparan los paquetes pendientes."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "lo que indica KDE neon; antes muestra qué se quita o vuelve atrás)"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Proton-GE y SysMonitorPro nuevos; SeaMonkey, Android Studio, tema GTK y kernels de kernel.org, si están"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "los Snap se actualizan solos: snapd los revisa varias veces por día)"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Se actualizó lo que se pudo: algunos repositorios no respondieron. Prueba de nuevo más tarde."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "¡SISTEMA ACTUALIZADO COMPLETAMENTE!"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "La actualización NO terminó: el sistema quedó sin actualizar (o a medias)."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Lee el error de arriba; el detalle completo está en %s"
 msgstr ""
 
 #: partes/ubuntu.sh
@@ -334,5 +1188,9 @@ msgstr ""
 
 #: partes/ubuntu.sh
 msgid "(no aplica en %s)"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Linux Ultimate Tools"
 msgstr ""
 

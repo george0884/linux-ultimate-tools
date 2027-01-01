@@ -16,6 +16,34 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: partes/apt.sh
+msgid "No respondieron: %s→ se reintenta por IPv4"
+msgstr "No response from: %s→ retrying over IPv4"
+
+#: partes/apt.sh
+msgid "Por IPv4 respondieron todos"
+msgstr "Over IPv4 they all responded"
+
+#: partes/apt.sh
+msgid "Los servidores de Ubuntu no responden: buscando un espejo que funcione..."
+msgstr "Ubuntu's servers are not responding: looking for a mirror that works..."
+
+#: partes/apt.sh
+msgid "¿Usar el espejo %s solo para esta actualización? (tus fuentes no se cambian)"
+msgstr "Use the mirror %s just for this update? (your sources are not changed)"
+
+#: partes/apt.sh
+msgid "Con el espejo respondieron todos (tus fuentes siguen siendo las oficiales)"
+msgstr "With the mirror they all responded (your sources are still the official ones)"
+
+#: partes/apt.sh
+msgid "No se encontró un espejo que responda"
+msgstr "No responding mirror was found"
+
+#: partes/apt.sh
+msgid "No se pudo leer: %s— lo de esos repositorios NO se actualiza ahora (prueba más tarde)"
+msgstr "Could not read: %s— those repositories are NOT updated now (try again later)"
+
 #: partes/arch.sh partes/debian.sh partes/ubuntu.sh
 msgid "Transformación y Optimización Extrema"
 msgstr "Extreme Transformation and Optimization"
@@ -27,6 +55,122 @@ msgstr "Detected:"
 #: partes/arch.sh partes/debian.sh partes/ubuntu.sh
 msgid "Log activo:"
 msgstr "Active log:"
+
+#: partes/arch.sh
+msgid "No hay paquetes huérfanos"
+msgstr "No orphan packages"
+
+#: partes/arch.sh
+msgid "Quitados %s paquetes huérfanos"
+msgstr "Removed %s orphan packages"
+
+#: partes/arch.sh
+msgid "Las llaves de firma están viejas: se actualiza el llavero y se reintenta"
+msgstr "The signing keys are old: updating the keyring and retrying"
+
+#: partes/arch.sh
+msgid "Hay archivos que chocan con un paquete (\"exists in filesystem\")"
+msgstr "Some files clash with a package (\"exists in filesystem\")"
+
+#: partes/arch.sh
+msgid "Revisa el log (%s): suele ser un programa instalado a mano en /usr."
+msgstr "Check the log (%s): it is usually a program installed by hand in /usr."
+
+#: partes/arch.sh
+msgid "No se fuerza la instalación porque podría pisar archivos tuyos."
+msgstr "The install is not forced because it could overwrite your files."
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "sin escritorio"
+msgstr "no desktop"
+
+#: partes/arch.sh
+msgid "Actualizando todo el sistema (pacman -Syu)..."
+msgstr "Updating the whole system (pacman -Syu)..."
+
+#: partes/arch.sh
+msgid "Paquetes huérfanos..."
+msgstr "Orphan packages..."
+
+#: partes/arch.sh
+msgid "Limpiando caché de paquetes (se guardan las 2 últimas versiones)..."
+msgstr "Cleaning the package cache (the last 2 versions are kept)..."
+
+#: partes/arch.sh
+msgid "Sin pacman-contrib: se omite (actívalo en la opción %s)"
+msgstr "No pacman-contrib: skipped (turn it on in option %s)"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Apps Flatpak..."
+msgstr "Flatpak apps..."
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Flatpak no está instalado"
+msgstr "Flatpak is not installed"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Programas instalados por fuera de los repositorios..."
+msgstr "Programs installed outside the repositories..."
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Sistema actualizado"
+msgstr "System updated"
+
+#: partes/arch.sh
+msgid "Se actualizó el kernel: reinicia antes de instalar drivers o conectar USB"
+msgstr "The kernel was updated: restart before installing drivers or plugging in USB devices"
+
+#: partes/arch.sh
+msgid "%s no tiene versiones para subir: se actualiza de forma continua (rolling)."
+msgstr "%s has no releases to upgrade to: it is updated continuously (rolling)."
+
+#: partes/arch.sh
+msgid "Con la opción 1 → 1 (Actualizar paquetes) siempre quedas en la última versión."
+msgstr "With option 1 → 1 (Update packages) you always stay on the latest version."
+
+#: partes/arch.sh
+msgid "Manjaro publica \"versiones\" que son solo una actualización grande: antes de hacerla conviene"
+msgstr "Manjaro publishes \"releases\" that are just a big update: before doing it, it's best to"
+
+#: partes/arch.sh
+msgid "leer su anuncio en forum.manjaro.org (categoría Announcements → Stable Updates)."
+msgstr "read its announcement on forum.manjaro.org (Announcements → Stable Updates)."
+
+#: partes/arch.sh partes/comun.sh partes/debian.sh partes/ubuntu.sh
+msgid "ACTUALIZAR SISTEMA"
+msgstr "UPDATE SYSTEM"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Se ejecutará:"
+msgstr "This will run:"
+
+#: partes/arch.sh
+msgid "Quitar paquetes huérfanos"
+msgstr "Remove orphan packages"
+
+#: partes/arch.sh
+msgid "paccache -rk2 (limpia la caché, si está pacman-contrib)"
+msgstr "paccache -rk2 (cleans the cache, if pacman-contrib is there)"
+
+#: partes/arch.sh
+msgid "Actualizar las apps Flatpak, si está instalado"
+msgstr "Update Flatpak apps, if it is installed"
+
+#: partes/arch.sh partes/debian.sh
+msgid "Proton-GE y SysMonitorPro nuevos, y SeaMonkey, Android Studio y el tema GTK, si están"
+msgstr "New Proton-GE and SysMonitorPro, plus SeaMonkey, Android Studio and the GTK theme, if present"
+
+#: partes/arch.sh
+msgid "Manjaro: antes de actualizar conviene leer el anuncio de la versión en forum.manjaro.org"
+msgstr "Manjaro: before updating, it's best to read the release announcement on forum.manjaro.org"
+
+#: partes/arch.sh
+msgid "Arch: si una actualización necesita un paso manual, se anuncia en archlinux.org/news"
+msgstr "Arch: if an update needs a manual step, it is announced at archlinux.org/news"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "¿Actualizar el sistema?"
+msgstr "Update the system?"
 
 #: partes/arch.sh partes/debian.sh
 msgid "%s está basado en Ubuntu: usa ubuntu-ultimate-tools.sh, que tiene todo."
@@ -68,7 +212,7 @@ msgstr "❌ Exit"
 msgid "Opción (0-%s): "
 msgstr "Option (0-%s): "
 
-#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+#: partes/arch.sh partes/comun.sh partes/debian.sh partes/ubuntu.sh
 msgid "Opción inválida"
 msgstr "Invalid option"
 
@@ -149,8 +293,100 @@ msgid "Versión beta: los perfiles automáticos llegan en una próxima versión.
 msgstr "Beta version: automatic profiles are coming in a future release."
 
 #: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "AVISO ANTES DEL PRIMER USO"
+msgstr "NOTICE BEFORE FIRST USE"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "GNU AGPL-3.0"
+msgstr "GNU AGPL-3.0"
+
+#: partes/arch.sh
+msgid "Linux Ultimate Tools · Arch (beta)"
+msgstr "Linux Ultimate Tools · Arch (beta)"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "archivo LICENSE)."
+msgstr "LICENSE file)."
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "es software libre bajo la licencia"
+msgstr "is free software under the"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si distribuyes una versión modificada,"
+msgstr "You can use it, study it, change it and share it. If you distribute a modified version,"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "o la ofreces como servicio en red, debes publicar su código con la misma licencia."
+msgstr "or offer it as a network service, you must publish its code under the same license."
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "SIN GARANTÍA"
+msgstr "WITHOUT WARRANTY"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Se ofrece"
+msgstr "It is provided"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "de ningún tipo (secciones 15 y 16 de la licencia)."
+msgstr "of any kind (sections 15 and 16 of the license)."
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Este script MODIFICA TU SISTEMA:"
+msgstr "This script CHANGES YOUR SYSTEM:"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "quita programas, cambia el arranque (GRUB),"
+msgstr "it removes programs, changes the boot loader (GRUB),"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "instala kernels y drivers... Casi todo se puede deshacer (opciones %s y %s del menú),"
+msgstr "installs kernels and drivers... Almost everything can be undone (menu options %s and %s),"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "pero conviene tener una copia de seguridad de tus archivos."
+msgstr "but it's wise to have a backup of your files."
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Créditos y licencias de todo el software que usa: CREDITOS.md"
+msgstr "Credits and licenses of all the software it uses: CREDITOS.md"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "No necesitas aceptar la licencia para usar el script: esto solo confirma que entiendes lo que hace."
+msgstr "You don't need to accept the license to use the script: this only confirms you understand what it does."
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Este aviso aparece una sola vez."
+msgstr "This notice appears only once."
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Para usarlo sin terminal interactiva (por ejemplo en servidores o tareas programadas),"
+msgstr "To use it without an interactive terminal (for example on servers or scheduled tasks),"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "agrega --entiendo después de leer este aviso."
+msgstr "add --entiendo after reading this notice."
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "¿Entiendes y quieres continuar? (s/n):"
+msgstr "Do you understand and want to continue? (y/n):"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "De acuerdo: no se cambió nada. Puedes volver cuando quieras."
+msgstr "OK: nothing was changed. Come back whenever you want."
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
 msgid "Software libre con licencia GNU AGPL v3 o posterior, sin ninguna garantía."
 msgstr "Free software under the GNU AGPL v3 or later, with no warranty."
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Se necesitan permisos de administrador"
+msgstr "Administrator permissions are needed"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "modo arranque"
+msgstr "boot mode"
 
 #: partes/comun.sh
 msgid "↩️ Volver"
@@ -260,6 +496,430 @@ msgstr "Found it useful? Give it a ⭐ at %s"
 msgid "La ventana se cierra sola en unos segundos (Enter para cerrarla ya)"
 msgstr "This window closes by itself in a few seconds (Enter to close it now)"
 
+#: partes/comun.sh
+msgid "Presiona Enter para continuar..."
+msgstr "Press Enter to continue..."
+
+#: partes/comun.sh
+msgid "sí (ya confirmado)"
+msgstr "yes (already confirmed)"
+
+#: partes/comun.sh
+msgid "no (modo automático)"
+msgstr "no (automatic mode)"
+
+#: partes/comun.sh
+msgid "%s (s/n, 0 = volver al menú):"
+msgstr "%s (y/n, 0 = back to the menu):"
+
+#: partes/comun.sh
+msgid "Volviendo al menú (lo que ya se hizo queda hecho)"
+msgstr "Back to the menu (what was already done stays done)"
+
+#: partes/comun.sh
+msgid "Se liberaron %s"
+msgstr "Freed %s"
+
+#: partes/comun.sh
+msgid "%s (código %s). Detalles en: %s"
+msgstr "%s (code %s). Details in: %s"
+
+#: partes/comun.sh
+msgid "Motivo:"
+msgstr "Reason:"
+
+#: partes/comun.sh
+msgid "Listo en %s"
+msgstr "Done in %s"
+
+#: partes/comun.sh
+msgid "Flathub: primero sale qué se descarga y cuánto pesa, después el avance."
+msgstr "Flathub: first it shows what is downloaded and how big it is, then the progress."
+
+#: partes/comun.sh
+msgid "La primera vez también baja la base que usa la app (puede pesar varios cientos de MB)."
+msgstr "The first time it also downloads the runtime the app uses (it can be several hundred MB)."
+
+#: partes/comun.sh
+msgid "Proton-GE:"
+msgstr "Proton-GE:"
+
+#: partes/comun.sh
+msgid "Proton-GE quedó como estaba"
+msgstr "Proton-GE was left as it was"
+
+#: partes/comun.sh
+msgid "%s: ahora se actualiza solo (%s)"
+msgstr "%s: now updates by itself (%s)"
+
+#: partes/comun.sh
+msgid "%s: se actualiza solo desde su menú (%s)"
+msgstr "%s: updates by itself from its menu (%s)"
+
+#: partes/comun.sh
+msgid "SysMonitorPro: no se pudo consultar su repositorio"
+msgstr "SysMonitorPro: its repository could not be checked"
+
+#: partes/comun.sh
+msgid "SysMonitorPro al día"
+msgstr "SysMonitorPro is up to date"
+
+#: partes/comun.sh
+msgid "SysMonitorPro actualizado"
+msgstr "SysMonitorPro updated"
+
+#: partes/comun.sh
+msgid "No se pudo actualizar SysMonitorPro"
+msgstr "SysMonitorPro could not be updated"
+
+#: partes/comun.sh
+msgid "Tema Tokyo Night GTK: no se pudo consultar su repositorio"
+msgstr "Tokyo Night GTK theme: its repository could not be checked"
+
+#: partes/comun.sh
+msgid "Tema Tokyo Night GTK: desde ahora se avisa cuando salga una versión nueva"
+msgstr "Tokyo Night GTK theme: from now on you'll be told when a new version comes out"
+
+#: partes/comun.sh
+msgid "Tema Tokyo Night GTK: hay una versión nueva. Se arma de nuevo en la opción %s"
+msgstr "Tokyo Night GTK theme: there is a new version. It is rebuilt in option %s"
+
+#: partes/comun.sh
+msgid "Tema Tokyo Night GTK al día"
+msgstr "Tokyo Night GTK theme is up to date"
+
+#: partes/comun.sh
+msgid "Kernel de kernel.org %s: no se pudo consultar si hay uno nuevo"
+msgstr "kernel.org kernel %s: could not check for a newer one"
+
+#: partes/comun.sh
+msgid "Kernel de kernel.org: salió el %s (tienes %s) y no se instala solo"
+msgstr "kernel.org kernel: %s is out (you have %s) and it is not installed automatically"
+
+#: partes/comun.sh
+msgid "Opción %s → kernel.org para instalarlo"
+msgstr "Option %s → kernel.org to install it"
+
+#: partes/comun.sh
+msgid "Kernel de kernel.org %s al día en su serie (%s)"
+msgstr "kernel.org kernel %s is up to date in its series (%s)"
+
+#: partes/comun.sh
+msgid "Nada instalado por fuera de los repositorios"
+msgstr "Nothing installed outside the repositories"
+
+#: partes/comun.sh
+msgid "Hay una versión nueva: %s"
+msgstr "There is a new version: %s"
+
+#: partes/comun.sh
+msgid "tienes %s)"
+msgstr "you have %s)"
+
+#: partes/comun.sh
+msgid "Para actualizar:"
+msgstr "To update:"
+
+#: partes/comun.sh
+msgid "o con Discover / el Centro de software)"
+msgstr "or with Discover / the Software Center)"
+
+#: partes/comun.sh
+msgid "Lo instalaste con el PPA de Launchpad, que está atrasado: todavía no publicó la %s."
+msgstr "You installed it from the Launchpad PPA, which is behind: it has not published %s yet."
+
+#: partes/comun.sh
+msgid "El repositorio apt de GitHub tiene siempre la última. Para pasarte (quita el PPA y agrega el de GitHub):"
+msgstr "The GitHub apt repository always has the latest. To switch (removes the PPA and adds GitHub's):"
+
+#: partes/comun.sh
+msgid "Lo instalaste como paquete de Arch: baja el nuevo e instálalo con pacman"
+msgstr "You installed it as an Arch package: download the new one and install it with pacman"
+
+#: partes/comun.sh
+msgid "o con el PKGBUILD:"
+msgstr "or with the PKGBUILD:"
+
+#: partes/comun.sh
+msgid "Lo instalaste con"
+msgstr "You installed it with"
+
+#: partes/comun.sh
+msgid "en la carpeta donde hiciste git clone, corre"
+msgstr "in the folder where you did git clone, run"
+
+#: partes/comun.sh
+msgid "make install"
+msgstr "make install"
+
+#: partes/comun.sh
+msgid "Buscando actualizaciones..."
+msgstr "Checking for updates..."
+
+#: partes/comun.sh
+msgid "Live USB: hay cambios nuevos del script en el repositorio"
+msgstr "Live USB: there are new changes to the script in the repository"
+
+#: partes/comun.sh
+msgid "se usa siempre lo último)"
+msgstr "the latest is always used)"
+
+#: partes/comun.sh
+msgid "Para actualizar, abre el script sin opciones"
+msgstr "To update, open the script without options"
+
+#: partes/comun.sh
+msgid "¿Actualizar ahora? (s/n):"
+msgstr "Update now? (y/n):"
+
+#: partes/comun.sh
+msgid "Sigues con la %s; se vuelve a ofrecer la próxima vez"
+msgstr "You stay on %s; it will be offered again next time"
+
+#: partes/comun.sh
+msgid "No se pudo comprobar la descarga (la suma SHA-256 no coincide): no se cambió nada."
+msgstr "The download could not be verified (the SHA-256 sum does not match): nothing was changed."
+
+#: partes/comun.sh
+msgid "Prueba de nuevo en unos minutos."
+msgstr "Try again in a few minutes."
+
+#: partes/comun.sh
+msgid "La descarga está dañada: no se cambió nada"
+msgstr "The download is damaged: nothing was changed"
+
+#: partes/comun.sh
+msgid "El script está en %s: se necesita sudo para reemplazarlo"
+msgstr "The script is in %s: sudo is needed to replace it"
+
+#: partes/comun.sh
+msgid "No se pudo reemplazar %s: sigues con la %s"
+msgstr "%s could not be replaced: you stay on %s"
+
+#: partes/comun.sh
+msgid "Actualizado a %s (la anterior quedó en %s/respaldos)"
+msgstr "Updated to %s (the previous one was kept in %s/respaldos)"
+
+#: partes/comun.sh
+msgid "Este script está en una copia de git (%s): se actualiza con git pull"
+msgstr "This script is in a git copy (%s): it is updated with git pull"
+
+#: partes/comun.sh
+msgid "Tienes cambios propios en la copia: guárdalos y corre  git -C \"%s\" pull"
+msgstr "You have your own changes in the copy: save them and run  git -C \"%s\" pull"
+
+#: partes/comun.sh
+msgid "¿Actualizar ahora con git pull? (s/n):"
+msgstr "Update now with git pull? (y/n):"
+
+#: partes/comun.sh
+msgid "Revisa con  git -C \"%s\" status  y sigue con lo que tienes"
+msgstr "Check with  git -C \"%s\" status  and carry on with what you have"
+
+#: partes/comun.sh
+msgid "Copia al día con git pull (%s)"
+msgstr "Copy updated with git pull (%s)"
+
+#: partes/comun.sh
+msgid "Cambios que trajo:"
+msgstr "What it brought:"
+
+#: partes/comun.sh
+msgid "Revisa con  git -C \"%s\" status  y sigue con la %s"
+msgstr "Check with  git -C \"%s\" status  and carry on with %s"
+
+#: partes/comun.sh
+msgid "Actualizado a %s con git pull"
+msgstr "Updated to %s with git pull"
+
+#: partes/comun.sh
+msgid "Sistema:"
+msgstr "System:"
+
+#: partes/comun.sh
+msgid "Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)"
+msgstr "Update packages (the everyday one: security fixes and programs)"
+
+#: partes/comun.sh
+msgid "Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
+msgstr "Upgrade the release (dist-upgrade: e.g. from one release to the next)"
+
+#: partes/comun.sh
+msgid "Volver"
+msgstr "Back"
+
+#: partes/comun.sh
+msgid "Opción (0-2):"
+msgstr "Option (0-2):"
+
+#: partes/comun.sh
+msgid "SUBIR DE VERSIÓN"
+msgstr "UPGRADE THE RELEASE"
+
+#: partes/comun.sh
+msgid "Versión actual:"
+msgstr "Current version:"
+
+#: partes/comun.sh
+msgid "Hay una actualización esperando un reinicio: reinicia primero y vuelve a esta opción"
+msgstr "An update is waiting for a restart: restart first and come back to this option"
+
+#: partes/comun.sh
+msgid "Antes de subir de versión:"
+msgstr "Before upgrading:"
+
+#: partes/comun.sh
+msgid "Haz una copia de tus archivos (o una instantánea con Timeshift)."
+msgstr "Back up your files (or take a Timeshift snapshot)."
+
+#: partes/comun.sh
+msgid "Tarda entre 30 minutos y un par de horas: deja la PC enchufada y con internet."
+msgstr "It takes between 30 minutes and a couple of hours: keep the PC plugged in and online."
+
+#: partes/comun.sh
+msgid "No cierres esta ventana ni apagues la PC hasta que termine."
+msgstr "Don't close this window or turn off the PC until it finishes."
+
+#: partes/comun.sh
+msgid "Los repositorios de terceros (PPA, Chrome, Docker...) pueden quedar desactivados:"
+msgstr "Third-party repositories (PPA, Chrome, Docker...) may be disabled:"
+
+#: partes/comun.sh
+msgid "se vuelven a activar cuando tengan versión para el sistema nuevo."
+msgstr "they are turned back on when they have a version for the new system."
+
+#: partes/comun.sh
+msgid "Estás por SSH: si se corta, la subida se interrumpe. Mejor usar tmux o screen."
+msgstr "You're on SSH: if it drops, the upgrade is interrupted. Better use tmux or screen."
+
+#: partes/debian.sh partes/ubuntu.sh
+msgid "Actualizando lista de paquetes..."
+msgstr "Updating the package list..."
+
+#: partes/debian.sh
+msgid "Revisa tu conexión. Si el error menciona un repositorio externo, quítalo o"
+msgstr "Check your connection. If the error mentions an external repository, remove it or"
+
+#: partes/debian.sh
+msgid "corrígelo en /etc/apt/sources.list.d/ y vuelve a intentar."
+msgstr "fix it in /etc/apt/sources.list.d/ and try again."
+
+#: partes/debian.sh partes/ubuntu.sh
+msgid "Actualizando paquetes del sistema..."
+msgstr "Updating system packages..."
+
+#: partes/debian.sh
+msgid "Intentando reparar paquetes a medio instalar..."
+msgstr "Trying to repair half-installed packages..."
+
+#: partes/debian.sh partes/ubuntu.sh
+msgid "Eliminando paquetes huérfanos..."
+msgstr "Removing orphan packages..."
+
+#: partes/debian.sh partes/ubuntu.sh
+msgid "Limpiando caché de paquetes..."
+msgstr "Cleaning the package cache..."
+
+#: partes/debian.sh
+msgid "Actualización a medias: los repositorios que no respondieron quedaron sin actualizar (prueba más tarde)"
+msgstr "Partial update: the repositories that did not respond were not updated (try again later)"
+
+#: partes/debian.sh partes/ubuntu.sh
+msgid "Hay que reiniciar para terminar la actualización"
+msgstr "A restart is needed to finish the update"
+
+#: partes/debian.sh
+msgid "Usas Debian testing/sid: se actualiza siempre con la opción 1 (Actualizar paquetes)"
+msgstr "You use Debian testing/sid: it is always updated with option 1 (Update packages)"
+
+#: partes/debian.sh
+msgid "Buscando cuál es la versión estable actual de Debian..."
+msgstr "Finding out the current stable Debian release..."
+
+#: partes/debian.sh
+msgid "No se pudo consultar deb.debian.org (¿sin internet?)"
+msgstr "Could not reach deb.debian.org (no internet?)"
+
+#: partes/debian.sh
+msgid "Ya tienes la versión estable más nueva de Debian (%s)"
+msgstr "You already have the newest stable Debian release (%s)"
+
+#: partes/debian.sh
+msgid "No sé cuál es la versión siguiente a %s"
+msgstr "I don't know which release comes after %s"
+
+#: partes/debian.sh
+msgid "Se puede subir de"
+msgstr "You can upgrade from"
+
+#: partes/debian.sh
+msgid "la estable es %s; se sube de a una versión)"
+msgstr "the stable one is %s; you upgrade one release at a time)"
+
+#: partes/debian.sh
+msgid "Repositorios de terceros que no se cambian (actualízalos cuando tengan versión para %s): %s"
+msgstr "Third-party repositories that are not changed (update them when they have a version for %s): %s"
+
+#: partes/debian.sh
+msgid "¿Subir a Debian %s?"
+msgstr "Upgrade to Debian %s?"
+
+#: partes/debian.sh
+msgid "Poniendo el sistema al día..."
+msgstr "Bringing the system up to date..."
+
+#: partes/debian.sh
+msgid "Primero tiene que terminar la actualización normal"
+msgstr "The normal update has to finish first"
+
+#: partes/debian.sh
+msgid "Cambiando las fuentes oficiales a %s (respaldo de las actuales)..."
+msgstr "Switching the official sources to %s (backing up the current ones)..."
+
+#: partes/debian.sh
+msgid "Se vuelven las fuentes a %s (no se cambió nada más)"
+msgstr "Sources are put back to %s (nothing else was changed)"
+
+#: partes/debian.sh
+msgid "Revisando qué cambia..."
+msgstr "Checking what changes..."
+
+#: partes/debian.sh
+msgid "Se quitan (reemplazados u obsoletos en %s): %s"
+msgstr "Being removed (replaced or obsolete in %s): %s"
+
+#: partes/debian.sh
+msgid "¿Seguir con la subida?"
+msgstr "Go on with the upgrade?"
+
+#: partes/debian.sh
+msgid "Subiendo de versión (primero sin paquetes nuevos, como indica Debian)..."
+msgstr "Upgrading (first without new packages, as Debian advises)..."
+
+#: partes/debian.sh
+msgid "Completando la subida (full-upgrade)..."
+msgstr "Completing the upgrade (full-upgrade)..."
+
+#: partes/debian.sh
+msgid "La subida quedó a medias: complétala con la opción 1 → 1 (las fuentes ya apuntan a %s)"
+msgstr "The upgrade is half done: complete it with option 1 → 1 (the sources already point to %s)"
+
+#: partes/debian.sh
+msgid "Fuentes anteriores en %s"
+msgstr "Previous sources in %s"
+
+#: partes/debian.sh
+msgid "Subida a Debian %s terminada. Reinicia para usarla (fuentes anteriores en %s)"
+msgstr "Upgrade to Debian %s finished. Restart to use it (previous sources in %s)"
+
+#: partes/debian.sh partes/ubuntu.sh
+msgid "renovar las claves de los repositorios externos (Spotify, Brave, Edge...)"
+msgstr "renew the keys of external repositories (Spotify, Brave, Edge...)"
+
+#: partes/debian.sh partes/ubuntu.sh
+msgid "(si está instalado)"
+msgstr "(if installed)"
+
 #: partes/debian.sh
 msgid "Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE. El resto del script es para Debian."
 msgstr "Ubuntu, Debian, Arch, Manjaro, Fedora and openSUSE. The rest of the script is for Debian."
@@ -271,6 +931,198 @@ msgstr "🔩 Configure system (contrib/non-free, backports, manuals)"
 #: partes/debian.sh
 msgid "🐧 Kernel (oficial, backports, Liquorix, XanMod)"
 msgstr "🐧 Kernel (official, backports, Liquorix, XanMod)"
+
+#: partes/debian.sh
+msgid "Linux Ultimate Tools · Debian (beta)"
+msgstr "Linux Ultimate Tools · Debian (beta)"
+
+#: partes/ubuntu.sh
+msgid "Para completar la actualización se QUITAN: %s"
+msgstr "To complete the update these are REMOVED: %s"
+
+#: partes/ubuntu.sh
+msgid "Vuelven a la versión de KDE neon (neon las fija a propósito): %s"
+msgstr "Going back to the KDE neon version (neon pins them on purpose): %s"
+
+#: partes/ubuntu.sh
+msgid "¿Seguir con la actualización?"
+msgstr "Go on with the update?"
+
+#: partes/ubuntu.sh
+msgid "KDE neon: apt update y apt full-upgrade (como indica su documentación)..."
+msgstr "KDE neon: apt update and apt full-upgrade (as its documentation says)..."
+
+#: partes/ubuntu.sh
+msgid "Actualización a medias: los repositorios que no respondieron quedaron sin actualizar"
+msgstr "Partial update: the repositories that did not respond were not updated"
+
+#: partes/ubuntu.sh
+msgid "Esto es un Live USB: se sube de versión el sistema instalado"
+msgstr "This is a Live USB: the installed system is upgraded"
+
+#: partes/ubuntu.sh
+msgid "Poniendo el sistema al día (la herramienta de subida lo exige)..."
+msgstr "Bringing the system up to date (the upgrade tool requires it)..."
+
+#: partes/ubuntu.sh
+msgid "Primero tiene que terminar la actualización normal: lee el error de arriba"
+msgstr "The normal update has to finish first: read the error above"
+
+#: partes/ubuntu.sh
+msgid "La actualización pide reiniciar: reinicia y vuelve a esta opción para subir de versión"
+msgstr "The update asks for a restart: restart and come back to this option to upgrade"
+
+#: partes/ubuntu.sh
+msgid "Buscando la versión nueva..."
+msgstr "Looking for the new release..."
+
+#: partes/ubuntu.sh
+msgid "Se abre la herramienta oficial de Linux Mint: ella revisa si hay versión nueva y guía cada paso"
+msgstr "Linux Mint's official tool opens: it checks for a new release and guides every step"
+
+#: partes/ubuntu.sh
+msgid "¿Abrir mintupgrade?"
+msgstr "Open mintupgrade?"
+
+#: partes/ubuntu.sh
+msgid "Subiendo de versión con mintupgrade..."
+msgstr "Upgrading with mintupgrade..."
+
+#: partes/ubuntu.sh
+msgid "¿Subir de versión ahora?"
+msgstr "Upgrade now?"
+
+#: partes/ubuntu.sh
+msgid "Subiendo de versión con pop-upgrade..."
+msgstr "Upgrading with pop-upgrade..."
+
+#: partes/ubuntu.sh
+msgid "Listo: reinicia para entrar a la versión nueva"
+msgstr "Done: restart to get into the new release"
+
+#: partes/ubuntu.sh
+msgid "Tu sistema está configurado para no ofrecer versiones nuevas (Prompt=never)"
+msgstr "Your system is set not to offer new releases (Prompt=never)"
+
+#: partes/ubuntu.sh
+msgid "¿Permitir subir a la próxima versión LTS (la de soporte largo)?"
+msgstr "Allow upgrading to the next LTS release (the long-term support one)?"
+
+#: partes/ubuntu.sh
+msgid "El servidor de versiones de Ubuntu no responde (%s): no se puede saber ahora"
+msgstr "Ubuntu's release server is not responding (%s): there's no way to know now"
+
+#: partes/ubuntu.sh
+msgid "si hay una versión nueva ni bajarla. Prueba de nuevo más tarde."
+msgstr "whether there is a new release, or to download it. Try again later."
+
+#: partes/ubuntu.sh
+msgid "KDE neon tiene la versión nueva solo como VISTA PREVIA (todavía no la publicó para todos):"
+msgstr "KDE neon has the new release only as a PREVIEW (it has not released it to everyone yet):"
+
+#: partes/ubuntu.sh
+msgid "Puede tener fallos. Lo seguro es esperar a que neon la publique (entonces aparece sola aquí)."
+msgstr "It may have bugs. The safe thing is to wait until neon releases it (then it shows up here by itself)."
+
+#: partes/ubuntu.sh
+msgid "¿Subir igual a la vista previa?"
+msgstr "Upgrade to the preview anyway?"
+
+#: partes/ubuntu.sh
+msgid "No hay una versión nueva publicada para tu sistema todavía"
+msgstr "No new release has been published for your system yet"
+
+#: partes/ubuntu.sh
+msgid "El aviso de versión nueva venía de una lista vieja guardada en tu usuario: ya se renovó."
+msgstr "The new-release notice came from an old list saved in your user: it has been renewed."
+
+#: partes/ubuntu.sh
+msgid "Cuando la versión nueva se publique de verdad, esta opción la va a encontrar."
+msgstr "When the new release is really published, this option will find it."
+
+#: partes/ubuntu.sh
+msgid "Como administrador no se logra bajar la lista de versiones: la subida fallaría (también desde el aviso)"
+msgstr "As administrator the release list can't be downloaded: the upgrade would fail (also from the notice)"
+
+#: partes/ubuntu.sh
+msgid "El diagnóstico quedó en el registro: %s"
+msgstr "The diagnosis was saved in the log: %s"
+
+#: partes/ubuntu.sh
+msgid "Pásame ese registro para ver por qué; mientras tanto no subas de versión."
+msgstr "Send me that log to see why; meanwhile, don't upgrade."
+
+#: partes/ubuntu.sh
+msgid "No hay una versión nueva para subir: ya tienes la última que corresponde"
+msgstr "There is no new release to upgrade to: you already have the latest one for you"
+
+#: partes/ubuntu.sh
+msgid "Tu sistema sigue solo las versiones LTS (soporte de 5 años). La próxima LTS se ofrece cuando"
+msgstr "Your system follows only LTS releases (5 years of support). The next LTS is offered when"
+
+#: partes/ubuntu.sh
+msgid "sale su primera corrección (.1). Las versiones intermedias tienen 9 meses de soporte."
+msgstr "its first point release (.1) is out. Interim releases get 9 months of support."
+
+#: partes/ubuntu.sh
+msgid "¿Ofrecer también las versiones intermedias (no LTS)?"
+msgstr "Also offer interim (non-LTS) releases?"
+
+#: partes/ubuntu.sh
+msgid "Tampoco hay una intermedia nueva"
+msgstr "There's no new interim release either"
+
+#: partes/ubuntu.sh
+msgid "¿Subir de versión ahora? (tarda, y al final pide reiniciar)"
+msgstr "Upgrade now? (it takes a while, and asks for a restart at the end)"
+
+#: partes/ubuntu.sh
+msgid "Subiendo de versión con do-release-upgrade..."
+msgstr "Upgrading with do-release-upgrade..."
+
+#: partes/ubuntu.sh
+msgid "La herramienta oficial va a hacer preguntas: lee cada una (Enter acepta lo recomendado)"
+msgstr "The official tool will ask questions: read each one (Enter accepts the recommended answer)"
+
+#: partes/ubuntu.sh
+msgid "Subida de versión terminada: reinicia para usar la versión nueva"
+msgstr "Upgrade finished: restart to use the new release"
+
+#: partes/ubuntu.sh
+msgid "do-release-upgrade no terminó. Sus registros están en /var/log/dist-upgrade/"
+msgstr "do-release-upgrade did not finish. Its logs are in /var/log/dist-upgrade/"
+
+#: partes/ubuntu.sh
+msgid "Si quedó a medias, al abrir de nuevo este script se reparan los paquetes pendientes."
+msgstr "If it was left half done, opening this script again repairs the pending packages."
+
+#: partes/ubuntu.sh
+msgid "lo que indica KDE neon; antes muestra qué se quita o vuelve atrás)"
+msgstr "as KDE neon says; first it shows what is removed or rolled back)"
+
+#: partes/ubuntu.sh
+msgid "Proton-GE y SysMonitorPro nuevos; SeaMonkey, Android Studio, tema GTK y kernels de kernel.org, si están"
+msgstr "New Proton-GE and SysMonitorPro; SeaMonkey, Android Studio, GTK theme and kernel.org kernels, if present"
+
+#: partes/ubuntu.sh
+msgid "los Snap se actualizan solos: snapd los revisa varias veces por día)"
+msgstr "Snaps update by themselves: snapd checks them several times a day)"
+
+#: partes/ubuntu.sh
+msgid "Se actualizó lo que se pudo: algunos repositorios no respondieron. Prueba de nuevo más tarde."
+msgstr "What could be updated was updated: some repositories did not respond. Try again later."
+
+#: partes/ubuntu.sh
+msgid "¡SISTEMA ACTUALIZADO COMPLETAMENTE!"
+msgstr "SYSTEM FULLY UPDATED!"
+
+#: partes/ubuntu.sh
+msgid "La actualización NO terminó: el sistema quedó sin actualizar (o a medias)."
+msgstr "The update did NOT finish: the system was left not updated (or half updated)."
+
+#: partes/ubuntu.sh
+msgid "Lee el error de arriba; el detalle completo está en %s"
+msgstr "Read the error above; the full detail is in %s"
 
 #: partes/ubuntu.sh
 msgid "Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE, y descargar sistemas y crear un USB."
@@ -327,3 +1179,7 @@ msgstr "🚀 AUTOMATIC PROFILES (gaming, productivity...)"
 #: partes/ubuntu.sh
 msgid "(no aplica en %s)"
 msgstr "(not available on %s)"
+
+#: partes/ubuntu.sh
+msgid "Linux Ultimate Tools"
+msgstr "Linux Ultimate Tools"

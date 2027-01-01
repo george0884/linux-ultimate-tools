@@ -145,7 +145,7 @@ detect_flavor() {
     if [ -n "$found" ]; then
         IFS='|' read -r FLAVOR FLAVOR_NAME FLAVOR_META DESKTOP DESKTOP_NAME _ <<< "$found"
     else
-        FLAVOR=server FLAVOR_NAME="Debian" FLAVOR_META="" DESKTOP=none DESKTOP_NAME="sin escritorio"
+        FLAVOR=server FLAVOR_NAME="Debian" FLAVOR_META="" DESKTOP=none DESKTOP_NAME="$(t 'sin escritorio')"
     fi
     # En las derivadas (MX Linux, LMDE...) se muestra su nombre
     [ "$(os_release_value ID)" = debian ] || FLAVOR_NAME=$(os_release_value NAME)
@@ -1403,49 +1403,49 @@ do_system_update() {
     # Antes de apt update: una clave vencida de un repositorio externo hace fallar la actualización
     keys_renew_now
 
-    echo -e "${GREEN}[1/6] Actualizando lista de paquetes...${NC}"
+    echo -e "${GREEN}[1/6] $(t 'Actualizando lista de paquetes...')${NC}"
     apt_update_checked
     if [ $? -eq 1 ]; then
-        echo -e "${YELLOW}  Revisa tu conexión. Si el error menciona un repositorio externo, quítalo o${NC}"
-        echo -e "${YELLOW}  corrígelo en /etc/apt/sources.list.d/ y vuelve a intentar.${NC}"
+        echo -e "${YELLOW}  $(t 'Revisa tu conexión. Si el error menciona un repositorio externo, quítalo o')${NC}"
+        echo -e "${YELLOW}  $(t 'corrígelo en /etc/apt/sources.list.d/ y vuelve a intentar.')${NC}"
         return 1
     fi
     APT_LISTS_FRESH=true
 
-    echo -e "${GREEN}[2/6] Actualizando paquetes del sistema...${NC}"
+    echo -e "${GREEN}[2/6] $(t 'Actualizando paquetes del sistema...')${NC}"
     criollo_tip
     if ! run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive \
         apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" full-upgrade; then
         # Una instalación cortada a la mitad deja dpkg a medias: se intenta terminarla
-        log_warning "Intentando reparar paquetes a medio instalar..."
+        log_warning "$(t 'Intentando reparar paquetes a medio instalar...')"
         run_visible "dpkg no pudo terminar la configuración" sudo env DEBIAN_FRONTEND=noninteractive dpkg --configure -a \
             && run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" -f install \
             && run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" full-upgrade \
             || { apt_update_cleanup; return 1; }
     fi
 
-    echo -e "${GREEN}[3/6] Eliminando paquetes huérfanos...${NC}"
+    echo -e "${GREEN}[3/6] $(t 'Eliminando paquetes huérfanos...')${NC}"
     apt_autoremove_freed
 
-    echo -e "${GREEN}[4/6] Limpiando caché de paquetes...${NC}"
+    echo -e "${GREEN}[4/6] $(t 'Limpiando caché de paquetes...')${NC}"
     apt_autoclean_freed
 
-    echo -e "${GREEN}[5/6] Apps Flatpak...${NC}"
+    echo -e "${GREEN}[5/6] $(t 'Apps Flatpak...')${NC}"
     if command -v flatpak &> /dev/null; then
         run_visible "No se pudieron actualizar las apps Flatpak" flatpak update -y --noninteractive
     else
-        echo -e "  ${GREEN}✓ Flatpak no está instalado${NC}"
+        echo -e "  ${GREEN}✓ $(t 'Flatpak no está instalado')${NC}"
     fi
 
-    echo -e "${GREEN}[6/6] Programas instalados por fuera de los repositorios...${NC}"
+    echo -e "${GREEN}[6/6] $(t 'Programas instalados por fuera de los repositorios...')${NC}"
     update_external_programs
     apt_update_cleanup
     if $UPDATE_PARTIAL; then
-        log_warning "Actualización a medias: los repositorios que no respondieron quedaron sin actualizar (prueba más tarde)"
+        log_warning "$(t 'Actualización a medias: los repositorios que no respondieron quedaron sin actualizar (prueba más tarde)')"
         return 2
     fi
-    log_success "Sistema actualizado"
-    [ -f /var/run/reboot-required ] && echo -e "${YELLOW}⚠ Hay que reiniciar para terminar la actualización${NC}"
+    log_success "$(t 'Sistema actualizado')"
+    [ -f /var/run/reboot-required ] && echo -e "${YELLOW}⚠ $(t 'Hay que reiniciar para terminar la actualización')${NC}"
     return 0
 }
 
@@ -1496,94 +1496,94 @@ release_upgrade() {
     local cur stable next backup sim rm_pkgs=() third
     cur=$(debian_codename)
     if ! debian_is_stable; then
-        echo -e "${CYAN}ℹ Usas Debian testing/sid: se actualiza siempre con la opción 1 (Actualizar paquetes)${NC}"
+        echo -e "${CYAN}ℹ $(t 'Usas Debian testing/sid: se actualiza siempre con la opción 1 (Actualizar paquetes)')${NC}"
         return 0
     fi
-    echo -e "${GREEN}🔎 Buscando cuál es la versión estable actual de Debian...${NC}"
+    echo -e "${GREEN}🔎 $(t 'Buscando cuál es la versión estable actual de Debian...')${NC}"
     stable=$(curl -fsSL --connect-timeout 5 -m 20 "$(origen debian_estable.url)" 2>/dev/null \
         | sed -n 's/^Codename: //p' | head -n1)
     if [ -z "$stable" ]; then
-        log_error "No se pudo consultar deb.debian.org (¿sin internet?)"
+        log_error "$(t 'No se pudo consultar deb.debian.org (¿sin internet?)')"
         return 1
     fi
     if [ "$cur" = "$stable" ]; then
-        echo -e "${GREEN}✓ Ya tienes la versión estable más nueva de Debian ($cur)${NC}"
+        echo -e "${GREEN}✓ $(t 'Ya tienes la versión estable más nueva de Debian (%s)' "$cur")${NC}"
         return 0
     fi
     next=$(debian_next_codename "$cur")
     if [ -z "$next" ]; then
-        log_error "No sé cuál es la versión siguiente a $cur"
+        log_error "$(t 'No sé cuál es la versión siguiente a %s' "$cur")"
         return 1
     fi
-    echo -e "${GREEN}⬆ Se puede subir de ${BOLD}$cur${NC}${GREEN} a ${BOLD}$next${NC}${GREEN} (la estable es $stable; se sube de a una versión)${NC}\n"
+    echo -e "${GREEN}⬆ $(t 'Se puede subir de') ${BOLD}$cur${NC}${GREEN} a ${BOLD}$next${NC}${GREEN} ($(t 'la estable es %s; se sube de a una versión)' "$stable")${NC}\n"
     release_upgrade_warnings || return 1
     third=$(debian_third_party_sources | tr '\n' ' ')
-    [ -n "$third" ] && echo -e "${YELLOW}ℹ Repositorios de terceros que no se cambian (actualízalos cuando tengan versión para $next): $third${NC}\n"
-    confirm "${GREEN}¿Subir a Debian $next?${NC}" || return 2
+    [ -n "$third" ] && echo -e "${YELLOW}ℹ $(t 'Repositorios de terceros que no se cambian (actualízalos cuando tengan versión para %s): %s' "$next" "$third")${NC}\n"
+    confirm "${GREEN}$(t '¿Subir a Debian %s?' "$next")${NC}" || return 2
 
-    echo -e "${GREEN}[1/5] Poniendo el sistema al día...${NC}"
-    do_system_update || { log_error "Primero tiene que terminar la actualización normal"; return 1; }
+    echo -e "${GREEN}[1/5] $(t 'Poniendo el sistema al día...')${NC}"
+    do_system_update || { log_error "$(t 'Primero tiene que terminar la actualización normal')"; return 1; }
 
-    echo -e "${GREEN}[2/5] Cambiando las fuentes oficiales a $next (respaldo de las actuales)...${NC}"
+    echo -e "${GREEN}[2/5] $(t 'Cambiando las fuentes oficiales a %s (respaldo de las actuales)...' "$next")${NC}"
     mkdir -p "$STATE_DIR"
     backup="$STATE_DIR/fuentes-apt-$cur-$(date '+%Y%m%d-%H%M%S').tar.gz"
     sudo tar -czf "$backup" -C /etc/apt sources.list sources.list.d 2>> "$LOG_FILE"
     sudo chown "$(id -u):$(id -g)" "$backup" 2>/dev/null
     debian_sources_switch "$cur" "$next"
     if ! run_visible "No se pudo leer el repositorio de $next" sudo apt-get update; then
-        log_warning "Se vuelven las fuentes a $cur (no se cambió nada más)"
+        log_warning "$(t 'Se vuelven las fuentes a %s (no se cambió nada más)' "$cur")"
         # shellcheck disable=SC2024  # el registro es del usuario: se escribe sin sudo
         sudo tar -xzf "$backup" -C /etc/apt && sudo apt-get update >> "$LOG_FILE" 2>&1
         return 1
     fi
 
-    echo -e "${GREEN}[3/5] Revisando qué cambia...${NC}"
+    echo -e "${GREEN}[3/5] $(t 'Revisando qué cambia...')${NC}"
     sim=$(LC_ALL=C apt-get -s full-upgrade 2>&1)
     mapfile -t rm_pkgs < <(awk '/^Remv / {print $2}' <<< "$sim")
     echo -e "   $(grep -E '^[0-9]+ upgraded' <<< "$sim")"
     if [ ${#rm_pkgs[@]} -gt 0 ]; then
-        echo -e "${YELLOW}⚠ Se quitan (reemplazados u obsoletos en $next): ${rm_pkgs[*]}${NC}"
+        echo -e "${YELLOW}⚠ $(t 'Se quitan (reemplazados u obsoletos en %s): %s' "$next" "${rm_pkgs[*]}")${NC}"
     fi
-    if ! confirm "${GREEN}¿Seguir con la subida?${NC}"; then
-        log_warning "Se vuelven las fuentes a $cur (no se cambió nada más)"
+    if ! confirm "${GREEN}$(t '¿Seguir con la subida?')${NC}"; then
+        log_warning "$(t 'Se vuelven las fuentes a %s (no se cambió nada más)' "$cur")"
         # shellcheck disable=SC2024  # el registro es del usuario: se escribe sin sudo
         sudo tar -xzf "$backup" -C /etc/apt && sudo apt-get update >> "$LOG_FILE" 2>&1
         return 2
     fi
 
-    echo -e "${GREEN}[4/5] Subiendo de versión (primero sin paquetes nuevos, como indica Debian)...${NC}"
+    echo -e "${GREEN}[4/5] $(t 'Subiendo de versión (primero sin paquetes nuevos, como indica Debian)...')${NC}"
     run_visible "Falló la primera etapa" sudo env DEBIAN_FRONTEND=noninteractive \
         apt-get "${APT_OPTS[@]}" upgrade --without-new-pkgs || repair_broken_packages
-    echo -e "${GREEN}[5/5] Completando la subida (full-upgrade)...${NC}"
+    echo -e "${GREEN}[5/5] $(t 'Completando la subida (full-upgrade)...')${NC}"
     if ! run_visible "Falló la subida de versión" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" full-upgrade; then
         repair_broken_packages
         if ! run_visible "Falló la subida de versión" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" full-upgrade; then
-            log_error "La subida quedó a medias: complétala con la opción 1 → 1 (las fuentes ya apuntan a $next)"
-            echo -e "${YELLOW}  Fuentes anteriores en $backup${NC}"
+            log_error "$(t 'La subida quedó a medias: complétala con la opción 1 → 1 (las fuentes ya apuntan a %s)' "$next")"
+            echo -e "${YELLOW}  $(t 'Fuentes anteriores en %s' "$backup")${NC}"
             return 1
         fi
     fi
     run "Falló autoremove" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" autoremove --purge
-    log_success "Subida a Debian $next terminada. Reinicia para usarla (fuentes anteriores en $backup)"
+    log_success "$(t 'Subida a Debian %s terminada. Reinicia para usarla (fuentes anteriores en %s)' "$next" "$backup")"
 }
 
 system_update() {
     clear
     echo -e "${GREEN}${BOLD}"
-    box_title "║                    🔄 ACTUALIZAR SISTEMA                         ║"
+    box_title "$(box_line "🔄 $(t 'ACTUALIZAR SISTEMA')")"
     echo -e "${NC}"
 
-    echo -e "\n${GREEN}📋 Se ejecutará:${NC}"
-    [ -f "$KEYS_RENEW_LIST" ] && echo -e "  • renovar las claves de los repositorios externos (Spotify, Brave, Edge...)"
+    echo -e "\n${GREEN}📋 $(t 'Se ejecutará:')${NC}"
+    [ -f "$KEYS_RENEW_LIST" ] && echo -e "  • $(t 'renovar las claves de los repositorios externos (Spotify, Brave, Edge...)')"
     echo -e "  • sudo apt update"
     echo -e "  • sudo apt full-upgrade -y"
     echo -e "  • sudo apt autoremove --purge -y (también los kernels viejos)"
     echo -e "  • sudo apt autoclean -y"
-    echo -e "  • flatpak update (si está instalado)"
-    echo -e "  • Proton-GE y SysMonitorPro nuevos, y SeaMonkey, Android Studio y el tema GTK, si están"
+    echo -e "  • flatpak update $(t '(si está instalado)')"
+    echo -e "  • $(t 'Proton-GE y SysMonitorPro nuevos, y SeaMonkey, Android Studio y el tema GTK, si están')"
     echo ""
 
-    if ! confirm "${GREEN}¿Actualizar el sistema?${NC}"; then
+    if ! confirm "${GREEN}$(t '¿Actualizar el sistema?')${NC}"; then
         return 0
     fi
 
@@ -3757,29 +3757,29 @@ main_menu() {
 first_run_notice() {
     [ "$(sed -n 's/^version=//p' "$NOTICE_FILE" 2>/dev/null)" = "$NOTICE_VERSION" ] && return 0
     $NOTICE_OK && { notice_save; return 0; }
-    echo -e "${CYAN}${BOLD}📜 AVISO ANTES DEL PRIMER USO${NC}\n"
-    echo -e "${BOLD}Linux Ultimate Tools · Debian (beta)${NC} es software libre bajo la licencia ${BOLD}GNU AGPL-3.0${NC} (archivo LICENSE)."
-    echo -e "  • Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si distribuyes una versión modificada,"
-    echo -e "    o la ofreces como servicio en red, debes publicar su código con la misma licencia."
-    echo -e "  • Se ofrece ${BOLD}SIN GARANTÍA${NC} de ningún tipo (secciones 15 y 16 de la licencia)."
-    echo -e "  • ${YELLOW}⚠ Este script MODIFICA TU SISTEMA:${NC} quita programas, cambia el arranque (GRUB),"
-    echo -e "    instala kernels y drivers... Casi todo se puede deshacer (opciones $(menu_n deshacer) y $(menu_n revertir) del menú),"
-    echo -e "    pero conviene tener una copia de seguridad de tus archivos."
-    echo -e "  • Créditos y licencias de todo el software que usa: CREDITOS.md"
-    echo -e "\n${CYAN}No necesitas aceptar la licencia para usar el script: esto solo confirma que entiendes lo que hace.${NC}"
-    echo -e "${CYAN}Este aviso aparece una sola vez.${NC}\n"
+    echo -e "${CYAN}${BOLD}📜 $(t 'AVISO ANTES DEL PRIMER USO')${NC}\n"
+    echo -e "${BOLD}$(t 'Linux Ultimate Tools · Debian (beta)')${NC} $(t 'es software libre bajo la licencia') ${BOLD}$(t 'GNU AGPL-3.0')${NC} ($(t 'archivo LICENSE).')"
+    echo -e "  • $(t 'Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si distribuyes una versión modificada,')"
+    echo -e "    $(t 'o la ofreces como servicio en red, debes publicar su código con la misma licencia.')"
+    echo -e "  • $(t 'Se ofrece') ${BOLD}$(t 'SIN GARANTÍA')${NC} $(t 'de ningún tipo (secciones 15 y 16 de la licencia).')"
+    echo -e "  • ${YELLOW}⚠ $(t 'Este script MODIFICA TU SISTEMA:')${NC} $(t 'quita programas, cambia el arranque (GRUB),')"
+    echo -e "    $(t 'instala kernels y drivers... Casi todo se puede deshacer (opciones %s y %s del menú),' "$(menu_n deshacer)" "$(menu_n revertir)")"
+    echo -e "    $(t 'pero conviene tener una copia de seguridad de tus archivos.')"
+    echo -e "  • $(t 'Créditos y licencias de todo el software que usa: CREDITOS.md')"
+    echo -e "\n${CYAN}$(t 'No necesitas aceptar la licencia para usar el script: esto solo confirma que entiendes lo que hace.')${NC}"
+    echo -e "${CYAN}$(t 'Este aviso aparece una sola vez.')${NC}\n"
     if [ ! -t 0 ]; then
-        echo -e "${YELLOW}ℹ Para usarlo sin terminal interactiva (por ejemplo en servidores o tareas programadas),${NC}"
-        echo -e "${YELLOW}  agrega --entiendo después de leer este aviso.${NC}"
+        echo -e "${YELLOW}ℹ $(t 'Para usarlo sin terminal interactiva (por ejemplo en servidores o tareas programadas),')${NC}"
+        echo -e "${YELLOW}  $(t 'agrega --entiendo después de leer este aviso.')${NC}"
         exit 1
     fi
     local answer
-    read -r -p "¿Entiendes y quieres continuar? (s/n): " answer
+    read -r -p "$(t '¿Entiendes y quieres continuar? (s/n):') " answer
     if [[ "$answer" =~ ^([sSyY]|[sS][iIíÍ])$ ]]; then
         notice_save
         echo ""
     else
-        echo -e "\n${YELLOW}De acuerdo: no se cambió nada. Puedes volver cuando quieras.${NC}"
+        echo -e "\n${YELLOW}$(t 'De acuerdo: no se cambió nada. Puedes volver cuando quieras.')${NC}"
         exit 0
     fi
 }
@@ -3864,7 +3864,7 @@ fi
 echo "=== Linux Ultimate Tools · Debian (beta) ${UT_VERSION} - $(date) ===" > "$LOG_FILE"
 
 # Pide la contraseña una sola vez y la mantiene activa mientras corre el script
-echo -e "${YELLOW}🔑 Se necesitan permisos de administrador${NC}"
+echo -e "${YELLOW}🔑 $(t 'Se necesitan permisos de administrador')${NC}"
 # En un Live USB el usuario no tiene contraseña: si la pide igual, se sigue con Enter
 if is_live_session && [ "$EUID" -ne 0 ]; then
     echo -e "${CYAN}   💿 Estás en un Live USB: no hay contraseña. Si te la pide, presiona Enter (vacía)${NC}"
@@ -3895,7 +3895,7 @@ if debian_based; then
     fi
 else
     BOOT_ONLY=true
-    FLAVOR_NAME="$BOOT_DISTRO" DESKTOP_NAME="modo arranque"
+    FLAVOR_NAME="$BOOT_DISTRO" DESKTOP_NAME="$(t 'modo arranque')"
 fi
 
 main_menu
