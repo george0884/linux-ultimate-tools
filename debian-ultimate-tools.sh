@@ -56,7 +56,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.30.0"
+UT_VERSION="3.31.0"
 UT_VERSION_DATE="2027-01-01"
 
 # Idiomas. El script está escrito en español y cada idioma es un archivo en idiomas/ (en.po es el inglés); armar.sh
@@ -114,21 +114,60 @@ language_menu() {
         mkdir -p "$STATE_DIR" && echo "$UT_LANG" > "$STATE_DIR/idioma"
     fi
 }
-# Una línea del recuadro del título, con el texto centrado (para que una traducción más larga o más corta no lo rompa)
+# Una línea del recuadro del título, con el texto centrado (para que una traducción más larga o más corta no lo rompa).
+# El ancho es el que se ve: un emoji ocupa dos lugares (wc -L), también los que llevan el selector U+FE0F (🗂️, ⬆️)
 box_line() {
-    # Se cuentan letras, no bytes, aunque el idioma del sistema no esté instalado («ó» ocupa un lugar)
-    local LC_ALL=C.UTF-8 text=$1 width=66 left
-    left=$(( (width - ${#text}) / 2 ))
+    local LC_ALL=C.UTF-8 text=$1 width=66 w left vs fe0f=$'\xef\xb8\x8f'
+    w=$(printf '%s' "$text" | LC_ALL=C.UTF-8 wc -L)
+    vs=${text//[!$fe0f]/}
+    w=$((w + ${#vs}))
+    left=$(( (width - w) / 2 ))
     [ "$left" -lt 0 ] && left=0
-    printf '║%*s%s%*s║' "$left" '' "$text" "$((width - left - ${#text} > 0 ? width - left - ${#text} : 0))" ''
+    printf '║%*s%s%*s║' "$left" '' "$text" "$((width - left - w > 0 ? width - left - w : 0))" ''
 }
 
 # Traducciones: salen de idiomas/*.po (se cambian ahí y se corre "bash armar.sh"; guía en TRANSLATING.md)
 UT_IDIOMAS=(en)
 declare -A UT_TEXTOS=(
+    ['en|No respondieron: %s→ se reintenta por IPv4']='No response from: %s→ retrying over IPv4'
+    ['en|Por IPv4 respondieron todos']='Over IPv4 they all responded'
+    ['en|Los servidores de Ubuntu no responden: buscando un espejo que funcione...']='Ubuntu'\''s servers are not responding: looking for a mirror that works...'
+    ['en|¿Usar el espejo %s solo para esta actualización? (tus fuentes no se cambian)']='Use the mirror %s just for this update? (your sources are not changed)'
+    ['en|Con el espejo respondieron todos (tus fuentes siguen siendo las oficiales)']='With the mirror they all responded (your sources are still the official ones)'
+    ['en|No se encontró un espejo que responda']='No responding mirror was found'
+    ['en|No se pudo leer: %s— lo de esos repositorios NO se actualiza ahora (prueba más tarde)']='Could not read: %s— those repositories are NOT updated now (try again later)'
     ['en|Transformación y Optimización Extrema']='Extreme Transformation and Optimization'
     ['en|Detectado:']='Detected:'
     ['en|Log activo:']='Active log:'
+    ['en|No hay paquetes huérfanos']='No orphan packages'
+    ['en|Quitados %s paquetes huérfanos']='Removed %s orphan packages'
+    ['en|Las llaves de firma están viejas: se actualiza el llavero y se reintenta']='The signing keys are old: updating the keyring and retrying'
+    ['en|Hay archivos que chocan con un paquete ("exists in filesystem")']='Some files clash with a package ("exists in filesystem")'
+    ['en|Revisa el log (%s): suele ser un programa instalado a mano en /usr.']='Check the log (%s): it is usually a program installed by hand in /usr.'
+    ['en|No se fuerza la instalación porque podría pisar archivos tuyos.']='The install is not forced because it could overwrite your files.'
+    ['en|sin escritorio']='no desktop'
+    ['en|Actualizando todo el sistema (pacman -Syu)...']='Updating the whole system (pacman -Syu)...'
+    ['en|Paquetes huérfanos...']='Orphan packages...'
+    ['en|Limpiando caché de paquetes (se guardan las 2 últimas versiones)...']='Cleaning the package cache (the last 2 versions are kept)...'
+    ['en|Sin pacman-contrib: se omite (actívalo en la opción %s)']='No pacman-contrib: skipped (turn it on in option %s)'
+    ['en|Apps Flatpak...']='Flatpak apps...'
+    ['en|Flatpak no está instalado']='Flatpak is not installed'
+    ['en|Programas instalados por fuera de los repositorios...']='Programs installed outside the repositories...'
+    ['en|Sistema actualizado']='System updated'
+    ['en|Se actualizó el kernel: reinicia antes de instalar drivers o conectar USB']='The kernel was updated: restart before installing drivers or plugging in USB devices'
+    ['en|%s no tiene versiones para subir: se actualiza de forma continua (rolling).']='%s has no releases to upgrade to: it is updated continuously (rolling).'
+    ['en|Con la opción 1 → 1 (Actualizar paquetes) siempre quedas en la última versión.']='With option 1 → 1 (Update packages) you always stay on the latest version.'
+    ['en|Manjaro publica "versiones" que son solo una actualización grande: antes de hacerla conviene']='Manjaro publishes "releases" that are just a big update: before doing it, it'\''s best to'
+    ['en|leer su anuncio en forum.manjaro.org (categoría Announcements → Stable Updates).']='read its announcement on forum.manjaro.org (Announcements → Stable Updates).'
+    ['en|ACTUALIZAR SISTEMA']='UPDATE SYSTEM'
+    ['en|Se ejecutará:']='This will run:'
+    ['en|Quitar paquetes huérfanos']='Remove orphan packages'
+    ['en|paccache -rk2 (limpia la caché, si está pacman-contrib)']='paccache -rk2 (cleans the cache, if pacman-contrib is there)'
+    ['en|Actualizar las apps Flatpak, si está instalado']='Update Flatpak apps, if it is installed'
+    ['en|Proton-GE y SysMonitorPro nuevos, y SeaMonkey, Android Studio y el tema GTK, si están']='New Proton-GE and SysMonitorPro, plus SeaMonkey, Android Studio and the GTK theme, if present'
+    ['en|Manjaro: antes de actualizar conviene leer el anuncio de la versión en forum.manjaro.org']='Manjaro: before updating, it'\''s best to read the release announcement on forum.manjaro.org'
+    ['en|Arch: si una actualización necesita un paso manual, se anuncia en archlinux.org/news']='Arch: if an update needs a manual step, it is announced at archlinux.org/news'
+    ['en|¿Actualizar el sistema?']='Update the system?'
     ['en|%s está basado en Ubuntu: usa ubuntu-ultimate-tools.sh, que tiene todo.']='%s is based on Ubuntu: use ubuntu-ultimate-tools.sh, which has everything.'
     ['en|Aquí está disponible el menú de arranque (GRUB y EFI), que sirve en cualquier Linux.']='Here you get the boot menu (GRUB and EFI), which works on any Linux.'
     ['en|En %s está disponible el menú de arranque (GRUB y EFI), que sirve en']='On %s you get the boot menu (GRUB and EFI), which works on'
@@ -159,7 +198,30 @@ declare -A UT_TEXTOS=(
     ['en|🔋 Energía y rendimiento']='🔋 Power and performance'
     ['en|🌐 Web del proyecto y repositorio (abre la web en el navegador)']='🌐 Project website and repository (opens the site in the browser)'
     ['en|Versión beta: los perfiles automáticos llegan en una próxima versión.']='Beta version: automatic profiles are coming in a future release.'
+    ['en|AVISO ANTES DEL PRIMER USO']='NOTICE BEFORE FIRST USE'
+    ['en|GNU AGPL-3.0']='GNU AGPL-3.0'
+    ['en|Linux Ultimate Tools · Arch (beta)']='Linux Ultimate Tools · Arch (beta)'
+    ['en|archivo LICENSE).']='LICENSE file).'
+    ['en|es software libre bajo la licencia']='is free software under the'
+    ['en|Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si distribuyes una versión modificada,']='You can use it, study it, change it and share it. If you distribute a modified version,'
+    ['en|o la ofreces como servicio en red, debes publicar su código con la misma licencia.']='or offer it as a network service, you must publish its code under the same license.'
+    ['en|SIN GARANTÍA']='WITHOUT WARRANTY'
+    ['en|Se ofrece']='It is provided'
+    ['en|de ningún tipo (secciones 15 y 16 de la licencia).']='of any kind (sections 15 and 16 of the license).'
+    ['en|Este script MODIFICA TU SISTEMA:']='This script CHANGES YOUR SYSTEM:'
+    ['en|quita programas, cambia el arranque (GRUB),']='it removes programs, changes the boot loader (GRUB),'
+    ['en|instala kernels y drivers... Casi todo se puede deshacer (opciones %s y %s del menú),']='installs kernels and drivers... Almost everything can be undone (menu options %s and %s),'
+    ['en|pero conviene tener una copia de seguridad de tus archivos.']='but it'\''s wise to have a backup of your files.'
+    ['en|Créditos y licencias de todo el software que usa: CREDITOS.md']='Credits and licenses of all the software it uses: CREDITOS.md'
+    ['en|No necesitas aceptar la licencia para usar el script: esto solo confirma que entiendes lo que hace.']='You don'\''t need to accept the license to use the script: this only confirms you understand what it does.'
+    ['en|Este aviso aparece una sola vez.']='This notice appears only once.'
+    ['en|Para usarlo sin terminal interactiva (por ejemplo en servidores o tareas programadas),']='To use it without an interactive terminal (for example on servers or scheduled tasks),'
+    ['en|agrega --entiendo después de leer este aviso.']='add --entiendo after reading this notice.'
+    ['en|¿Entiendes y quieres continuar? (s/n):']='Do you understand and want to continue? (y/n):'
+    ['en|De acuerdo: no se cambió nada. Puedes volver cuando quieras.']='OK: nothing was changed. Come back whenever you want.'
     ['en|Software libre con licencia GNU AGPL v3 o posterior, sin ninguna garantía.']='Free software under the GNU AGPL v3 or later, with no warranty.'
+    ['en|Se necesitan permisos de administrador']='Administrator permissions are needed'
+    ['en|modo arranque']='boot mode'
     ['en|↩️ Volver']='↩️ Back'
     ['en|Hecho en Argentina por Oldtheone']='Made in Argentina by Oldtheone'
     ['en|🎄 ¡Feliz Nochebuena! Que la pases lindo con los tuyos']='🎄 Merry Christmas Eve! Enjoy it with your loved ones'
@@ -187,9 +249,163 @@ declare -A UT_TEXTOS=(
     ['en|¡Feliz Año Nuevo %s! 🎆 Que sea un gran año']='Happy New Year %s! 🎆 Make it a great one'
     ['en|¿Te sirvió? Dale una ⭐ en %s']='Found it useful? Give it a ⭐ at %s'
     ['en|La ventana se cierra sola en unos segundos (Enter para cerrarla ya)']='This window closes by itself in a few seconds (Enter to close it now)'
+    ['en|Presiona Enter para continuar...']='Press Enter to continue...'
+    ['en|sí (ya confirmado)']='yes (already confirmed)'
+    ['en|no (modo automático)']='no (automatic mode)'
+    ['en|%s (s/n, 0 = volver al menú):']='%s (y/n, 0 = back to the menu):'
+    ['en|Volviendo al menú (lo que ya se hizo queda hecho)']='Back to the menu (what was already done stays done)'
+    ['en|Se liberaron %s']='Freed %s'
+    ['en|%s (código %s). Detalles en: %s']='%s (code %s). Details in: %s'
+    ['en|Motivo:']='Reason:'
+    ['en|Listo en %s']='Done in %s'
+    ['en|Flathub: primero sale qué se descarga y cuánto pesa, después el avance.']='Flathub: first it shows what is downloaded and how big it is, then the progress.'
+    ['en|La primera vez también baja la base que usa la app (puede pesar varios cientos de MB).']='The first time it also downloads the runtime the app uses (it can be several hundred MB).'
+    ['en|Proton-GE:']='Proton-GE:'
+    ['en|Proton-GE quedó como estaba']='Proton-GE was left as it was'
+    ['en|%s: ahora se actualiza solo (%s)']='%s: now updates by itself (%s)'
+    ['en|%s: se actualiza solo desde su menú (%s)']='%s: updates by itself from its menu (%s)'
+    ['en|SysMonitorPro: no se pudo consultar su repositorio']='SysMonitorPro: its repository could not be checked'
+    ['en|SysMonitorPro al día']='SysMonitorPro is up to date'
+    ['en|SysMonitorPro actualizado']='SysMonitorPro updated'
+    ['en|No se pudo actualizar SysMonitorPro']='SysMonitorPro could not be updated'
+    ['en|Tema Tokyo Night GTK: no se pudo consultar su repositorio']='Tokyo Night GTK theme: its repository could not be checked'
+    ['en|Tema Tokyo Night GTK: desde ahora se avisa cuando salga una versión nueva']='Tokyo Night GTK theme: from now on you'\''ll be told when a new version comes out'
+    ['en|Tema Tokyo Night GTK: hay una versión nueva. Se arma de nuevo en la opción %s']='Tokyo Night GTK theme: there is a new version. It is rebuilt in option %s'
+    ['en|Tema Tokyo Night GTK al día']='Tokyo Night GTK theme is up to date'
+    ['en|Kernel de kernel.org %s: no se pudo consultar si hay uno nuevo']='kernel.org kernel %s: could not check for a newer one'
+    ['en|Kernel de kernel.org: salió el %s (tienes %s) y no se instala solo']='kernel.org kernel: %s is out (you have %s) and it is not installed automatically'
+    ['en|Opción %s → kernel.org para instalarlo']='Option %s → kernel.org to install it'
+    ['en|Kernel de kernel.org %s al día en su serie (%s)']='kernel.org kernel %s is up to date in its series (%s)'
+    ['en|Nada instalado por fuera de los repositorios']='Nothing installed outside the repositories'
+    ['en|Hay una versión nueva: %s']='There is a new version: %s'
+    ['en|tienes %s)']='you have %s)'
+    ['en|Para actualizar:']='To update:'
+    ['en|o con Discover / el Centro de software)']='or with Discover / the Software Center)'
+    ['en|Lo instalaste con el PPA de Launchpad, que está atrasado: todavía no publicó la %s.']='You installed it from the Launchpad PPA, which is behind: it has not published %s yet.'
+    ['en|El repositorio apt de GitHub tiene siempre la última. Para pasarte (quita el PPA y agrega el de GitHub):']='The GitHub apt repository always has the latest. To switch (removes the PPA and adds GitHub'\''s):'
+    ['en|Lo instalaste como paquete de Arch: baja el nuevo e instálalo con pacman']='You installed it as an Arch package: download the new one and install it with pacman'
+    ['en|o con el PKGBUILD:']='or with the PKGBUILD:'
+    ['en|Lo instalaste con']='You installed it with'
+    ['en|en la carpeta donde hiciste git clone, corre']='in the folder where you did git clone, run'
+    ['en|make install']='make install'
+    ['en|Buscando actualizaciones...']='Checking for updates...'
+    ['en|Live USB: hay cambios nuevos del script en el repositorio']='Live USB: there are new changes to the script in the repository'
+    ['en|se usa siempre lo último)']='the latest is always used)'
+    ['en|Para actualizar, abre el script sin opciones']='To update, open the script without options'
+    ['en|¿Actualizar ahora? (s/n):']='Update now? (y/n):'
+    ['en|Sigues con la %s; se vuelve a ofrecer la próxima vez']='You stay on %s; it will be offered again next time'
+    ['en|No se pudo comprobar la descarga (la suma SHA-256 no coincide): no se cambió nada.']='The download could not be verified (the SHA-256 sum does not match): nothing was changed.'
+    ['en|Prueba de nuevo en unos minutos.']='Try again in a few minutes.'
+    ['en|La descarga está dañada: no se cambió nada']='The download is damaged: nothing was changed'
+    ['en|El script está en %s: se necesita sudo para reemplazarlo']='The script is in %s: sudo is needed to replace it'
+    ['en|No se pudo reemplazar %s: sigues con la %s']='%s could not be replaced: you stay on %s'
+    ['en|Actualizado a %s (la anterior quedó en %s/respaldos)']='Updated to %s (the previous one was kept in %s/respaldos)'
+    ['en|Este script está en una copia de git (%s): se actualiza con git pull']='This script is in a git copy (%s): it is updated with git pull'
+    ['en|Tienes cambios propios en la copia: guárdalos y corre  git -C "%s" pull']='You have your own changes in the copy: save them and run  git -C "%s" pull'
+    ['en|¿Actualizar ahora con git pull? (s/n):']='Update now with git pull? (y/n):'
+    ['en|Revisa con  git -C "%s" status  y sigue con lo que tienes']='Check with  git -C "%s" status  and carry on with what you have'
+    ['en|Copia al día con git pull (%s)']='Copy updated with git pull (%s)'
+    ['en|Cambios que trajo:']='What it brought:'
+    ['en|Revisa con  git -C "%s" status  y sigue con la %s']='Check with  git -C "%s" status  and carry on with %s'
+    ['en|Actualizado a %s con git pull']='Updated to %s with git pull'
+    ['en|Sistema:']='System:'
+    ['en|Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)']='Update packages (the everyday one: security fixes and programs)'
+    ['en|Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)']='Upgrade the release (dist-upgrade: e.g. from one release to the next)'
+    ['en|Volver']='Back'
+    ['en|Opción (0-2):']='Option (0-2):'
+    ['en|SUBIR DE VERSIÓN']='UPGRADE THE RELEASE'
+    ['en|Versión actual:']='Current version:'
+    ['en|Hay una actualización esperando un reinicio: reinicia primero y vuelve a esta opción']='An update is waiting for a restart: restart first and come back to this option'
+    ['en|Antes de subir de versión:']='Before upgrading:'
+    ['en|Haz una copia de tus archivos (o una instantánea con Timeshift).']='Back up your files (or take a Timeshift snapshot).'
+    ['en|Tarda entre 30 minutos y un par de horas: deja la PC enchufada y con internet.']='It takes between 30 minutes and a couple of hours: keep the PC plugged in and online.'
+    ['en|No cierres esta ventana ni apagues la PC hasta que termine.']='Don'\''t close this window or turn off the PC until it finishes.'
+    ['en|Los repositorios de terceros (PPA, Chrome, Docker...) pueden quedar desactivados:']='Third-party repositories (PPA, Chrome, Docker...) may be disabled:'
+    ['en|se vuelven a activar cuando tengan versión para el sistema nuevo.']='they are turned back on when they have a version for the new system.'
+    ['en|Estás por SSH: si se corta, la subida se interrumpe. Mejor usar tmux o screen.']='You'\''re on SSH: if it drops, the upgrade is interrupted. Better use tmux or screen.'
+    ['en|Actualizando lista de paquetes...']='Updating the package list...'
+    ['en|Revisa tu conexión. Si el error menciona un repositorio externo, quítalo o']='Check your connection. If the error mentions an external repository, remove it or'
+    ['en|corrígelo en /etc/apt/sources.list.d/ y vuelve a intentar.']='fix it in /etc/apt/sources.list.d/ and try again.'
+    ['en|Actualizando paquetes del sistema...']='Updating system packages...'
+    ['en|Intentando reparar paquetes a medio instalar...']='Trying to repair half-installed packages...'
+    ['en|Eliminando paquetes huérfanos...']='Removing orphan packages...'
+    ['en|Limpiando caché de paquetes...']='Cleaning the package cache...'
+    ['en|Actualización a medias: los repositorios que no respondieron quedaron sin actualizar (prueba más tarde)']='Partial update: the repositories that did not respond were not updated (try again later)'
+    ['en|Hay que reiniciar para terminar la actualización']='A restart is needed to finish the update'
+    ['en|Usas Debian testing/sid: se actualiza siempre con la opción 1 (Actualizar paquetes)']='You use Debian testing/sid: it is always updated with option 1 (Update packages)'
+    ['en|Buscando cuál es la versión estable actual de Debian...']='Finding out the current stable Debian release...'
+    ['en|No se pudo consultar deb.debian.org (¿sin internet?)']='Could not reach deb.debian.org (no internet?)'
+    ['en|Ya tienes la versión estable más nueva de Debian (%s)']='You already have the newest stable Debian release (%s)'
+    ['en|No sé cuál es la versión siguiente a %s']='I don'\''t know which release comes after %s'
+    ['en|Se puede subir de']='You can upgrade from'
+    ['en|la estable es %s; se sube de a una versión)']='the stable one is %s; you upgrade one release at a time)'
+    ['en|Repositorios de terceros que no se cambian (actualízalos cuando tengan versión para %s): %s']='Third-party repositories that are not changed (update them when they have a version for %s): %s'
+    ['en|¿Subir a Debian %s?']='Upgrade to Debian %s?'
+    ['en|Poniendo el sistema al día...']='Bringing the system up to date...'
+    ['en|Primero tiene que terminar la actualización normal']='The normal update has to finish first'
+    ['en|Cambiando las fuentes oficiales a %s (respaldo de las actuales)...']='Switching the official sources to %s (backing up the current ones)...'
+    ['en|Se vuelven las fuentes a %s (no se cambió nada más)']='Sources are put back to %s (nothing else was changed)'
+    ['en|Revisando qué cambia...']='Checking what changes...'
+    ['en|Se quitan (reemplazados u obsoletos en %s): %s']='Being removed (replaced or obsolete in %s): %s'
+    ['en|¿Seguir con la subida?']='Go on with the upgrade?'
+    ['en|Subiendo de versión (primero sin paquetes nuevos, como indica Debian)...']='Upgrading (first without new packages, as Debian advises)...'
+    ['en|Completando la subida (full-upgrade)...']='Completing the upgrade (full-upgrade)...'
+    ['en|La subida quedó a medias: complétala con la opción 1 → 1 (las fuentes ya apuntan a %s)']='The upgrade is half done: complete it with option 1 → 1 (the sources already point to %s)'
+    ['en|Fuentes anteriores en %s']='Previous sources in %s'
+    ['en|Subida a Debian %s terminada. Reinicia para usarla (fuentes anteriores en %s)']='Upgrade to Debian %s finished. Restart to use it (previous sources in %s)'
+    ['en|renovar las claves de los repositorios externos (Spotify, Brave, Edge...)']='renew the keys of external repositories (Spotify, Brave, Edge...)'
+    ['en|(si está instalado)']='(if installed)'
     ['en|Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE. El resto del script es para Debian.']='Ubuntu, Debian, Arch, Manjaro, Fedora and openSUSE. The rest of the script is for Debian.'
     ['en|🔩 Configurar sistema (contrib/non-free, backports, manuales)']='🔩 Configure system (contrib/non-free, backports, manuals)'
     ['en|🐧 Kernel (oficial, backports, Liquorix, XanMod)']='🐧 Kernel (official, backports, Liquorix, XanMod)'
+    ['en|Linux Ultimate Tools · Debian (beta)']='Linux Ultimate Tools · Debian (beta)'
+    ['en|Para completar la actualización se QUITAN: %s']='To complete the update these are REMOVED: %s'
+    ['en|Vuelven a la versión de KDE neon (neon las fija a propósito): %s']='Going back to the KDE neon version (neon pins them on purpose): %s'
+    ['en|¿Seguir con la actualización?']='Go on with the update?'
+    ['en|KDE neon: apt update y apt full-upgrade (como indica su documentación)...']='KDE neon: apt update and apt full-upgrade (as its documentation says)...'
+    ['en|Actualización a medias: los repositorios que no respondieron quedaron sin actualizar']='Partial update: the repositories that did not respond were not updated'
+    ['en|Esto es un Live USB: se sube de versión el sistema instalado']='This is a Live USB: the installed system is upgraded'
+    ['en|Poniendo el sistema al día (la herramienta de subida lo exige)...']='Bringing the system up to date (the upgrade tool requires it)...'
+    ['en|Primero tiene que terminar la actualización normal: lee el error de arriba']='The normal update has to finish first: read the error above'
+    ['en|La actualización pide reiniciar: reinicia y vuelve a esta opción para subir de versión']='The update asks for a restart: restart and come back to this option to upgrade'
+    ['en|Buscando la versión nueva...']='Looking for the new release...'
+    ['en|Se abre la herramienta oficial de Linux Mint: ella revisa si hay versión nueva y guía cada paso']='Linux Mint'\''s official tool opens: it checks for a new release and guides every step'
+    ['en|¿Abrir mintupgrade?']='Open mintupgrade?'
+    ['en|Subiendo de versión con mintupgrade...']='Upgrading with mintupgrade...'
+    ['en|¿Subir de versión ahora?']='Upgrade now?'
+    ['en|Subiendo de versión con pop-upgrade...']='Upgrading with pop-upgrade...'
+    ['en|Listo: reinicia para entrar a la versión nueva']='Done: restart to get into the new release'
+    ['en|Tu sistema está configurado para no ofrecer versiones nuevas (Prompt=never)']='Your system is set not to offer new releases (Prompt=never)'
+    ['en|¿Permitir subir a la próxima versión LTS (la de soporte largo)?']='Allow upgrading to the next LTS release (the long-term support one)?'
+    ['en|El servidor de versiones de Ubuntu no responde (%s): no se puede saber ahora']='Ubuntu'\''s release server is not responding (%s): there'\''s no way to know now'
+    ['en|si hay una versión nueva ni bajarla. Prueba de nuevo más tarde.']='whether there is a new release, or to download it. Try again later.'
+    ['en|KDE neon tiene la versión nueva solo como VISTA PREVIA (todavía no la publicó para todos):']='KDE neon has the new release only as a PREVIEW (it has not released it to everyone yet):'
+    ['en|Puede tener fallos. Lo seguro es esperar a que neon la publique (entonces aparece sola aquí).']='It may have bugs. The safe thing is to wait until neon releases it (then it shows up here by itself).'
+    ['en|¿Subir igual a la vista previa?']='Upgrade to the preview anyway?'
+    ['en|No hay una versión nueva publicada para tu sistema todavía']='No new release has been published for your system yet'
+    ['en|El aviso de versión nueva venía de una lista vieja guardada en tu usuario: ya se renovó.']='The new-release notice came from an old list saved in your user: it has been renewed.'
+    ['en|Cuando la versión nueva se publique de verdad, esta opción la va a encontrar.']='When the new release is really published, this option will find it.'
+    ['en|Como administrador no se logra bajar la lista de versiones: la subida fallaría (también desde el aviso)']='As administrator the release list can'\''t be downloaded: the upgrade would fail (also from the notice)'
+    ['en|El diagnóstico quedó en el registro: %s']='The diagnosis was saved in the log: %s'
+    ['en|Pásame ese registro para ver por qué; mientras tanto no subas de versión.']='Send me that log to see why; meanwhile, don'\''t upgrade.'
+    ['en|No hay una versión nueva para subir: ya tienes la última que corresponde']='There is no new release to upgrade to: you already have the latest one for you'
+    ['en|Tu sistema sigue solo las versiones LTS (soporte de 5 años). La próxima LTS se ofrece cuando']='Your system follows only LTS releases (5 years of support). The next LTS is offered when'
+    ['en|sale su primera corrección (.1). Las versiones intermedias tienen 9 meses de soporte.']='its first point release (.1) is out. Interim releases get 9 months of support.'
+    ['en|¿Ofrecer también las versiones intermedias (no LTS)?']='Also offer interim (non-LTS) releases?'
+    ['en|Tampoco hay una intermedia nueva']='There'\''s no new interim release either'
+    ['en|¿Subir de versión ahora? (tarda, y al final pide reiniciar)']='Upgrade now? (it takes a while, and asks for a restart at the end)'
+    ['en|Subiendo de versión con do-release-upgrade...']='Upgrading with do-release-upgrade...'
+    ['en|La herramienta oficial va a hacer preguntas: lee cada una (Enter acepta lo recomendado)']='The official tool will ask questions: read each one (Enter accepts the recommended answer)'
+    ['en|Subida de versión terminada: reinicia para usar la versión nueva']='Upgrade finished: restart to use the new release'
+    ['en|do-release-upgrade no terminó. Sus registros están en /var/log/dist-upgrade/']='do-release-upgrade did not finish. Its logs are in /var/log/dist-upgrade/'
+    ['en|Si quedó a medias, al abrir de nuevo este script se reparan los paquetes pendientes.']='If it was left half done, opening this script again repairs the pending packages.'
+    ['en|lo que indica KDE neon; antes muestra qué se quita o vuelve atrás)']='as KDE neon says; first it shows what is removed or rolled back)'
+    ['en|Proton-GE y SysMonitorPro nuevos; SeaMonkey, Android Studio, tema GTK y kernels de kernel.org, si están']='New Proton-GE and SysMonitorPro; SeaMonkey, Android Studio, GTK theme and kernel.org kernels, if present'
+    ['en|los Snap se actualizan solos: snapd los revisa varias veces por día)']='Snaps update by themselves: snapd checks them several times a day)'
+    ['en|Se actualizó lo que se pudo: algunos repositorios no respondieron. Prueba de nuevo más tarde.']='What could be updated was updated: some repositories did not respond. Try again later.'
+    ['en|¡SISTEMA ACTUALIZADO COMPLETAMENTE!']='SYSTEM FULLY UPDATED!'
+    ['en|La actualización NO terminó: el sistema quedó sin actualizar (o a medias).']='The update did NOT finish: the system was left not updated (or half updated).'
+    ['en|Lee el error de arriba; el detalle completo está en %s']='Read the error above; the full detail is in %s'
     ['en|Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE, y descargar sistemas y crear un USB.']='Ubuntu, Debian, Arch, Manjaro, Fedora and openSUSE, plus downloading systems and making a USB.'
     ['en|El resto del script es para Ubuntu.']='The rest of the script is for Ubuntu.'
     ['en|🗂️ Orígenes del software: repositorios de Ubuntu (main, universe...) y servidor']='🗂️ Software sources: Ubuntu repositories (main, universe...) and mirror'
@@ -204,6 +420,7 @@ declare -A UT_TEXTOS=(
     ['en|🌐 Red, DNS y drivers']='🌐 Network, DNS and drivers'
     ['en|🚀 PERFILES AUTOMÁTICOS (gaming, productividad...)']='🚀 AUTOMATIC PROFILES (gaming, productivity...)'
     ['en|(no aplica en %s)']='(not available on %s)'
+    ['en|Linux Ultimate Tools']='Linux Ultimate Tools'
 )
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
@@ -553,7 +770,7 @@ clear() {
 pause() {
     $AUTO_MODE && return 0
     echo -e "\n${YELLOW}─────────────────────────────────────────────────────────${NC}"
-    echo -e "${YELLOW}📌 Presiona Enter para continuar...${NC}"
+    echo -e "${YELLOW}📌 $(t 'Presiona Enter para continuar...')${NC}"
     read -r
 }
 
@@ -561,22 +778,22 @@ confirm() {
     local prompt="$1"
     local response
     if [ "${FORCE_YES:-false}" = true ]; then
-        echo -e "$prompt ${YELLOW}→ sí (ya confirmado)${NC}"
+        echo -e "$prompt ${YELLOW}→ $(t 'sí (ya confirmado)')${NC}"
         return 0
     fi
     if $AUTO_MODE; then
-        echo -e "$prompt ${YELLOW}→ no (modo automático)${NC}"
+        echo -e "$prompt ${YELLOW}→ $(t 'no (modo automático)')${NC}"
         return 1
     fi
     # Dentro de una opción de un menú, 0 vuelve a ese menú en cualquier pregunta s/n
     if [ -n "${MENU_SUBSHELL:-}" ]; then
-        echo -e -n "$prompt (s/n, 0 = volver al menú): "
+        echo -e -n "$(t '%s (s/n, 0 = volver al menú):' "$prompt") "
     else
-        echo -e -n "$prompt (s/n): "
+        echo -e -n "$(t '%s (s/n):' "$prompt") "
     fi
     read -r response
     if [ "$response" = 0 ] && [ -n "${MENU_SUBSHELL:-}" ]; then
-        echo -e "${YELLOW}↩ Volviendo al menú (lo que ya se hizo queda hecho)${NC}"
+        echo -e "${YELLOW}↩ $(t 'Volviendo al menú (lo que ya se hizo queda hecho)')${NC}"
         sleep 1
         exit 2
     fi
@@ -620,7 +837,7 @@ run() {
     "$@" >> "$LOG_FILE" 2>&1
     local rc=$?
     if [ $rc -ne 0 ]; then
-        log_error "$desc (código $rc). Detalles en: $LOG_FILE"
+        log_error "$(t '%s (código %s). Detalles en: %s' "$desc" "$rc" "$LOG_FILE")"
         show_command_errors "$RUN_LOG_START"
     fi
     return $rc
@@ -638,7 +855,7 @@ size_human() {
 
 # Al final de un paso de limpieza: cuánto espacio se liberó, solo si se borró algo
 freed_report() {
-    [[ "${1:-0}" =~ ^[0-9]+$ ]] && [ "$1" -gt 0 ] && echo -e "  ${GREEN}✓ Se liberaron $(size_human "$1")${NC}"
+    [[ "${1:-0}" =~ ^[0-9]+$ ]] && [ "$1" -gt 0 ] && echo -e "  ${GREEN}✓ $(t 'Se liberaron %s' "$(size_human "$1")")${NC}"
     return 0
 }
 
@@ -649,7 +866,7 @@ show_command_errors() {
         | grep -a -E '^(E|W): |^Error|^dpkg: |[Ee]rror!|unmet dependencies|Depends: |exited with return code|failed for|not installable|Sub-process|errors were encountered|Errors were encountered' \
         | grep -av 'unsandboxed' | tail -n 8)
     [ -n "$lines" ] || return 0
-    echo -e "${YELLOW}   Motivo:${NC}"
+    echo -e "${YELLOW}   $(t 'Motivo:')${NC}"
     sed 's/^/     /' <<< "$lines"
 }
 
@@ -749,10 +966,10 @@ run_with_progress() {
     printf '\r\033[K'
     [ -n "$status" ] && rm -f "$status" && rmdir "${status%/avance}" 2>/dev/null
     if [ $rc -ne 0 ]; then
-        log_error "$desc (código $rc). Detalles en: $LOG_FILE"
+        log_error "$(t '%s (código %s). Detalles en: %s' "$desc" "$rc" "$LOG_FILE")"
         show_command_errors "${RUN_LOG_START:-0}"
     elif [ $((SECONDS - start)) -ge 3 ]; then
-        echo -e "  ${GREEN}✓ Listo en $(printf '%02d:%02d' $(((SECONDS - start) / 60)) $(((SECONDS - start) % 60)))${NC}"
+        echo -e "  ${GREEN}✓ $(t 'Listo en %s' "$(printf '%02d:%02d' $(((SECONDS - start) / 60)) $(((SECONDS - start) % 60)))")${NC}"
     fi
     return $rc
 }
@@ -784,8 +1001,8 @@ run_visible() {
 flatpak_install() {
     local desc="$1" cmd tmp rc
     shift
-    echo -e "${CYAN}  ⬇ Flathub: primero sale qué se descarga y cuánto pesa, después el avance.${NC}"
-    echo -e "${CYAN}    La primera vez también baja la base que usa la app (puede pesar varios cientos de MB).${NC}"
+    echo -e "${CYAN}  ⬇ $(t 'Flathub: primero sale qué se descarga y cuánto pesa, después el avance.')${NC}"
+    echo -e "${CYAN}    $(t 'La primera vez también baja la base que usa la app (puede pesar varios cientos de MB).')${NC}"
     echo "[$(date '+%H:%M:%S')] \$ sudo flatpak install -y $*" >> "$LOG_FILE"
     if [ -t 0 ] && [ -t 1 ] && command -v script &> /dev/null && tmp=$(mktemp 2>/dev/null); then
         printf -v cmd '%q ' sudo flatpak install -y "$@"
@@ -798,7 +1015,7 @@ flatpak_install() {
         sudo flatpak install -y --noninteractive "$@" 2>&1 | tee -a "$LOG_FILE"
         rc=${PIPESTATUS[0]}
     fi
-    [ "$rc" -ne 0 ] && log_error "$desc (código $rc). Detalles en: $LOG_FILE"
+    [ "$rc" -ne 0 ] && log_error "$(t '%s (código %s). Detalles en: %s' "$desc" "$rc" "$LOG_FILE")"
     return "$rc"
 }
 
@@ -808,19 +1025,19 @@ system_update_menu() {
     while true; do
         clear
         echo -e "${GREEN}${BOLD}"
-        box_title "║                    🔄 ACTUALIZAR SISTEMA                         ║"
+        box_title "$(box_line "🔄 $(t 'ACTUALIZAR SISTEMA')")"
         echo -e "${NC}"
-        echo -e "${GREEN}🐧 Sistema: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
-        echo -e "  ${GREEN}1)${NC} 🔄 Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)"
-        echo -e "  ${GREEN}2)${NC} ⬆️ Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
-        echo -e "\n  ${GREEN}0)${NC} 🔙 Volver"
+        echo -e "${GREEN}🐧 $(t 'Sistema:') ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
+        echo -e "  ${GREEN}1)${NC} 🔄 $(t 'Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)')"
+        echo -e "  ${GREEN}2)${NC} ⬆️ $(t 'Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)')"
+        echo -e "\n  ${GREEN}0)${NC} 🔙 $(t 'Volver')"
         echo ""
-        read -r -p "📌 Opción (0-2): " option
+        read -r -p "📌 $(t 'Opción (0-2):') " option
         case $option in
             1) submenu_run system_update ;;
             2) submenu_run release_upgrade; menu_pause ;;
             0|"") return 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1 ;;
         esac
     done
 }
@@ -828,25 +1045,25 @@ system_update_menu() {
 release_upgrade_header() {
     clear
     echo -e "${GREEN}${BOLD}"
-    box_title "║                    ⬆️  SUBIR DE VERSIÓN                           ║"
+    box_title "$(box_line "⬆️  $(t 'SUBIR DE VERSIÓN')")"
     echo -e "${NC}"
-    echo -e "${GREEN}🐧 Versión actual: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
+    echo -e "${GREEN}🐧 $(t 'Versión actual:') ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
 }
 
 # Lo que conviene saber antes de subir de versión. Devuelve 1 si no se puede seguir
 release_upgrade_warnings() {
     if [ -f /var/run/reboot-required ]; then
-        log_warning "Hay una actualización esperando un reinicio: reinicia primero y vuelve a esta opción"
+        log_warning "$(t 'Hay una actualización esperando un reinicio: reinicia primero y vuelve a esta opción')"
         return 1
     fi
-    echo -e "${YELLOW}⚠ Antes de subir de versión:${NC}"
-    echo -e "${YELLOW}  • Haz una copia de tus archivos (o una instantánea con Timeshift).${NC}"
-    echo -e "${YELLOW}  • Tarda entre 30 minutos y un par de horas: deja la PC enchufada y con internet.${NC}"
-    echo -e "${YELLOW}  • No cierres esta ventana ni apagues la PC hasta que termine.${NC}"
-    echo -e "${YELLOW}  • Los repositorios de terceros (PPA, Chrome, Docker...) pueden quedar desactivados:${NC}"
-    echo -e "${YELLOW}    se vuelven a activar cuando tengan versión para el sistema nuevo.${NC}\n"
+    echo -e "${YELLOW}⚠ $(t 'Antes de subir de versión:')${NC}"
+    echo -e "${YELLOW}  • $(t 'Haz una copia de tus archivos (o una instantánea con Timeshift).')${NC}"
+    echo -e "${YELLOW}  • $(t 'Tarda entre 30 minutos y un par de horas: deja la PC enchufada y con internet.')${NC}"
+    echo -e "${YELLOW}  • $(t 'No cierres esta ventana ni apagues la PC hasta que termine.')${NC}"
+    echo -e "${YELLOW}  • $(t 'Los repositorios de terceros (PPA, Chrome, Docker...) pueden quedar desactivados:')${NC}"
+    echo -e "${YELLOW}    $(t 'se vuelven a activar cuando tengan versión para el sistema nuevo.')${NC}\n"
     if [ -n "$SSH_CONNECTION" ]; then
-        echo -e "${YELLOW}ℹ Estás por SSH: si se corta, la subida se interrumpe. Mejor usar tmux o screen.${NC}\n"
+        echo -e "${YELLOW}ℹ $(t 'Estás por SSH: si se corta, la subida se interrumpe. Mejor usar tmux o screen.')${NC}\n"
     fi
     return 0
 }
@@ -1292,19 +1509,19 @@ apt_update_checked() {
     failed=$(apt_update_failed "$start")
     [ -z "$failed" ] && return 0
 
-    echo -e "${YELLOW}⚠ No respondieron: ${failed}→ se reintenta por IPv4${NC}"
+    echo -e "${YELLOW}⚠ $(t 'No respondieron: %s→ se reintenta por IPv4' "${failed}")${NC}"
     APT_NET_OPTS=(-o Acquire::ForceIPv4=true)
     start=$(wc -l < "$LOG_FILE" 2>/dev/null || echo 0)
     run_visible "Falló 'apt update'" sudo apt-get "${APT_NET_OPTS[@]}" -o Acquire::http::Timeout=20 -o Acquire::Retries=1 update
     failed=$(apt_update_failed "$start")
     if [ -z "$failed" ]; then
-        echo -e "${GREEN}✓ Por IPv4 respondieron todos${NC}"
+        echo -e "${GREEN}✓ $(t 'Por IPv4 respondieron todos')${NC}"
         return 0
     fi
 
     if grep -qE 'ubuntu\.com' <<< "$failed"; then
-        echo -e "${CYAN}🔎 Los servidores de Ubuntu no responden: buscando un espejo que funcione...${NC}"
-        if mirror=$(apt_find_mirror) && confirm "${GREEN}¿Usar el espejo $mirror solo para esta actualización? (tus fuentes no se cambian)${NC}"; then
+        echo -e "${CYAN}🔎 $(t 'Los servidores de Ubuntu no responden: buscando un espejo que funcione...')${NC}"
+        if mirror=$(apt_find_mirror) && confirm "${GREEN}$(t '¿Usar el espejo %s solo para esta actualización? (tus fuentes no se cambian)' "$mirror")${NC}"; then
             APT_SRC_TMP=$(mktemp -d)
             mkdir -p "$APT_SRC_TMP/sources.list.d"
             [ -f /etc/apt/sources.list ] && cp /etc/apt/sources.list "$APT_SRC_TMP/sources.list"
@@ -1323,7 +1540,7 @@ apt_update_checked() {
                 -o Acquire::http::Timeout=20 -o Acquire::Retries=1 update
             failed=$(apt_update_failed "$start")
             if [ -z "$failed" ]; then
-                echo -e "${GREEN}✓ Con el espejo respondieron todos (tus fuentes siguen siendo las oficiales)${NC}"
+                echo -e "${GREEN}✓ $(t 'Con el espejo respondieron todos (tus fuentes siguen siendo las oficiales)')${NC}"
                 return 0
             fi
             # El espejo tampoco sirvió: se vuelve a las fuentes oficiales
@@ -1331,11 +1548,11 @@ apt_update_checked() {
             rmdir -- "${APT_SRC_TMP:?}/sources.list.d" "${APT_SRC_TMP:?}" 2>/dev/null
             APT_SRC_TMP="" APT_SRC_OPTS=()
         elif [ -z "${mirror:-}" ]; then
-            echo -e "${YELLOW}  No se encontró un espejo que responda${NC}"
+            echo -e "${YELLOW}  $(t 'No se encontró un espejo que responda')${NC}"
         fi
     fi
     UPDATE_PARTIAL=true
-    log_warning "No se pudo leer: ${failed}— lo de esos repositorios NO se actualiza ahora (prueba más tarde)"
+    log_warning "$(t 'No se pudo leer: %s— lo de esos repositorios NO se actualiza ahora (prueba más tarde)' "${failed}")"
     return 2
 }
 
@@ -1599,7 +1816,7 @@ detect_flavor() {
     if [ -n "$found" ]; then
         IFS='|' read -r FLAVOR FLAVOR_NAME FLAVOR_META DESKTOP DESKTOP_NAME _ <<< "$found"
     else
-        FLAVOR=server FLAVOR_NAME="Debian" FLAVOR_META="" DESKTOP=none DESKTOP_NAME="sin escritorio"
+        FLAVOR=server FLAVOR_NAME="Debian" FLAVOR_META="" DESKTOP=none DESKTOP_NAME="$(t 'sin escritorio')"
     fi
     # En las derivadas (MX Linux, LMDE...) se muestra su nombre
     [ "$(os_release_value ID)" = debian ] || FLAVOR_NAME=$(os_release_value NAME)
@@ -3855,8 +4072,8 @@ update_external_programs() {
     me="$(id -un):$(id -gn)"
     if [ -n "$(ls -d "$(steam_dir)"/compatibilitytools.d/GE-Proton* 2>/dev/null)" ]; then
         any=true
-        echo -e "  ${BLUE}Proton-GE:${NC}"
-        install_proton_ge || log_warning "Proton-GE quedó como estaba"
+        echo -e "  ${BLUE}$(t 'Proton-GE:')${NC}"
+        install_proton_ge || log_warning "$(t 'Proton-GE quedó como estaba')"
     fi
     for d in "$SEAMONKEY_DIR" "$ANDROID_STUDIO_DIR"; do
         [ -d "$d" ] || continue
@@ -3868,9 +4085,9 @@ update_external_programs() {
         # Instalado como root: su actualizador no podía escribir. Se pasa a tu usuario (una sola vez)
         if [ "$(stat -c %U "$d")" != "$(id -un)" ] || [ -n "$(find "$d" ! -user "$(id -un)" -print -quit 2>/dev/null)" ]; then
             run "No se pudo pasar $d a tu usuario" sudo chown -R "$me" "$d" \
-                && echo -e "  ${GREEN}✓ $name: ahora se actualiza solo ($how)${NC}"
+                && echo -e "  ${GREEN}✓ $(t '%s: ahora se actualiza solo (%s)' "$name" "$how")${NC}"
         else
-            echo -e "  ${GREEN}✓ $name: se actualiza solo desde su menú ($how)${NC}"
+            echo -e "  ${GREEN}✓ $(t '%s: se actualiza solo desde su menú (%s)' "$name" "$how")${NC}"
         fi
     done
     # SysMonitorPro: se baja de su repositorio y se reemplaza si cambió
@@ -3878,14 +4095,14 @@ update_external_programs() {
         any=true
         tmp=$(mktemp -d)
         if ! sysmon_download "$tmp/sysmonitorpro.py"; then
-            echo -e "  ${YELLOW}ℹ SysMonitorPro: no se pudo consultar su repositorio${NC}"
+            echo -e "  ${YELLOW}ℹ $(t 'SysMonitorPro: no se pudo consultar su repositorio')${NC}"
         elif cmp -s "$tmp/sysmonitorpro.py" "$SYSMON_DIR/sysmonitorpro.py"; then
-            echo -e "  ${GREEN}✓ SysMonitorPro al día${NC}"
+            echo -e "  ${GREEN}✓ $(t 'SysMonitorPro al día')${NC}"
         elif sudo install -Dm644 "$tmp/sysmonitorpro.py" "$SYSMON_DIR/sysmonitorpro.py"; then
             date '+%Y-%m-%d %H:%M' > "$STATE_DIR/sysmonitorpro.txt"
-            echo -e "  ${GREEN}✓ SysMonitorPro actualizado${NC}"
+            echo -e "  ${GREEN}✓ $(t 'SysMonitorPro actualizado')${NC}"
         else
-            log_warning "No se pudo actualizar SysMonitorPro"
+            log_warning "$(t 'No se pudo actualizar SysMonitorPro')"
         fi
         rm -rf -- "$tmp"
     fi
@@ -3895,15 +4112,15 @@ update_external_programs() {
         remote=$(timeout 20 git ls-remote "$TOKYO_GTK_GIT" HEAD 2>/dev/null | cut -f1)
         known=$(cat "$STATE_DIR/tokyo-gtk.txt" 2>/dev/null)
         if [[ ! "$remote" =~ ^[0-9a-f]{40}$ ]]; then
-            echo -e "  ${YELLOW}ℹ Tema Tokyo Night GTK: no se pudo consultar su repositorio${NC}"
+            echo -e "  ${YELLOW}ℹ $(t 'Tema Tokyo Night GTK: no se pudo consultar su repositorio')${NC}"
         elif [ -z "$known" ]; then
             # Instalado antes de que se anotara la versión: se toma la actual como punto de partida
             mkdir -p "$STATE_DIR"; echo "$remote" > "$STATE_DIR/tokyo-gtk.txt"
-            echo -e "  ${GREEN}✓ Tema Tokyo Night GTK: desde ahora se avisa cuando salga una versión nueva${NC}"
+            echo -e "  ${GREEN}✓ $(t 'Tema Tokyo Night GTK: desde ahora se avisa cuando salga una versión nueva')${NC}"
         elif [ "$remote" != "$known" ]; then
-            echo -e "  ${YELLOW}⬆ Tema Tokyo Night GTK: hay una versión nueva. Se arma de nuevo en la opción $(menu_n tema)${NC}"
+            echo -e "  ${YELLOW}⬆ $(t 'Tema Tokyo Night GTK: hay una versión nueva. Se arma de nuevo en la opción %s' "$(menu_n tema)")${NC}"
         else
-            echo -e "  ${GREEN}✓ Tema Tokyo Night GTK al día${NC}"
+            echo -e "  ${GREEN}✓ $(t 'Tema Tokyo Night GTK al día')${NC}"
         fi
     fi
     # Kernels de kernel.org (Ubuntu): no reciben actualizaciones, se avisa si salió uno nuevo de la misma serie
@@ -3919,16 +4136,16 @@ update_external_programs() {
             best=$(mainline_build_for "$series.999")
             [ -n "$best" ] && [[ "$best" != *.*.* ]] && best="$best.0"
             if [ -z "$best" ]; then
-                echo -e "  ${YELLOW}ℹ Kernel de kernel.org $ver: no se pudo consultar si hay uno nuevo${NC}"
+                echo -e "  ${YELLOW}ℹ $(t 'Kernel de kernel.org %s: no se pudo consultar si hay uno nuevo' "$ver")${NC}"
             elif update_version_newer "$best" "$ver"; then
-                echo -e "  ${YELLOW}⬆ Kernel de kernel.org: salió el $best (tienes $ver) y no se instala solo${NC}"
-                echo -e "  ${YELLOW}  Opción $(menu_n kernel) → kernel.org para instalarlo${NC}"
+                echo -e "  ${YELLOW}⬆ $(t 'Kernel de kernel.org: salió el %s (tienes %s) y no se instala solo' "$best" "$ver")${NC}"
+                echo -e "  ${YELLOW}  $(t 'Opción %s → kernel.org para instalarlo' "$(menu_n kernel)")${NC}"
             else
-                echo -e "  ${GREEN}✓ Kernel de kernel.org $ver al día en su serie ($series)${NC}"
+                echo -e "  ${GREEN}✓ $(t 'Kernel de kernel.org %s al día en su serie (%s)' "$ver" "$series")${NC}"
             fi
         fi
     fi
-    $any || echo -e "  ${GREEN}✓ Nada instalado por fuera de los repositorios${NC}"
+    $any || echo -e "  ${GREEN}✓ $(t 'Nada instalado por fuera de los repositorios')${NC}"
     return 0
 }
 
@@ -3942,49 +4159,49 @@ do_system_update() {
     # Antes de apt update: una clave vencida de un repositorio externo hace fallar la actualización
     keys_renew_now
 
-    echo -e "${GREEN}[1/6] Actualizando lista de paquetes...${NC}"
+    echo -e "${GREEN}[1/6] $(t 'Actualizando lista de paquetes...')${NC}"
     apt_update_checked
     if [ $? -eq 1 ]; then
-        echo -e "${YELLOW}  Revisa tu conexión. Si el error menciona un repositorio externo, quítalo o${NC}"
-        echo -e "${YELLOW}  corrígelo en /etc/apt/sources.list.d/ y vuelve a intentar.${NC}"
+        echo -e "${YELLOW}  $(t 'Revisa tu conexión. Si el error menciona un repositorio externo, quítalo o')${NC}"
+        echo -e "${YELLOW}  $(t 'corrígelo en /etc/apt/sources.list.d/ y vuelve a intentar.')${NC}"
         return 1
     fi
     APT_LISTS_FRESH=true
 
-    echo -e "${GREEN}[2/6] Actualizando paquetes del sistema...${NC}"
+    echo -e "${GREEN}[2/6] $(t 'Actualizando paquetes del sistema...')${NC}"
     criollo_tip
     if ! run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive \
         apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" full-upgrade; then
         # Una instalación cortada a la mitad deja dpkg a medias: se intenta terminarla
-        log_warning "Intentando reparar paquetes a medio instalar..."
+        log_warning "$(t 'Intentando reparar paquetes a medio instalar...')"
         run_visible "dpkg no pudo terminar la configuración" sudo env DEBIAN_FRONTEND=noninteractive dpkg --configure -a \
             && run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" -f install \
             && run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" full-upgrade \
             || { apt_update_cleanup; return 1; }
     fi
 
-    echo -e "${GREEN}[3/6] Eliminando paquetes huérfanos...${NC}"
+    echo -e "${GREEN}[3/6] $(t 'Eliminando paquetes huérfanos...')${NC}"
     apt_autoremove_freed
 
-    echo -e "${GREEN}[4/6] Limpiando caché de paquetes...${NC}"
+    echo -e "${GREEN}[4/6] $(t 'Limpiando caché de paquetes...')${NC}"
     apt_autoclean_freed
 
-    echo -e "${GREEN}[5/6] Apps Flatpak...${NC}"
+    echo -e "${GREEN}[5/6] $(t 'Apps Flatpak...')${NC}"
     if command -v flatpak &> /dev/null; then
         run_visible "No se pudieron actualizar las apps Flatpak" flatpak update -y --noninteractive
     else
-        echo -e "  ${GREEN}✓ Flatpak no está instalado${NC}"
+        echo -e "  ${GREEN}✓ $(t 'Flatpak no está instalado')${NC}"
     fi
 
-    echo -e "${GREEN}[6/6] Programas instalados por fuera de los repositorios...${NC}"
+    echo -e "${GREEN}[6/6] $(t 'Programas instalados por fuera de los repositorios...')${NC}"
     update_external_programs
     apt_update_cleanup
     if $UPDATE_PARTIAL; then
-        log_warning "Actualización a medias: los repositorios que no respondieron quedaron sin actualizar (prueba más tarde)"
+        log_warning "$(t 'Actualización a medias: los repositorios que no respondieron quedaron sin actualizar (prueba más tarde)')"
         return 2
     fi
-    log_success "Sistema actualizado"
-    [ -f /var/run/reboot-required ] && echo -e "${YELLOW}⚠ Hay que reiniciar para terminar la actualización${NC}"
+    log_success "$(t 'Sistema actualizado')"
+    [ -f /var/run/reboot-required ] && echo -e "${YELLOW}⚠ $(t 'Hay que reiniciar para terminar la actualización')${NC}"
     return 0
 }
 
@@ -4035,94 +4252,94 @@ release_upgrade() {
     local cur stable next backup sim rm_pkgs=() third
     cur=$(debian_codename)
     if ! debian_is_stable; then
-        echo -e "${CYAN}ℹ Usas Debian testing/sid: se actualiza siempre con la opción 1 (Actualizar paquetes)${NC}"
+        echo -e "${CYAN}ℹ $(t 'Usas Debian testing/sid: se actualiza siempre con la opción 1 (Actualizar paquetes)')${NC}"
         return 0
     fi
-    echo -e "${GREEN}🔎 Buscando cuál es la versión estable actual de Debian...${NC}"
+    echo -e "${GREEN}🔎 $(t 'Buscando cuál es la versión estable actual de Debian...')${NC}"
     stable=$(curl -fsSL --connect-timeout 5 -m 20 "$(origen debian_estable.url)" 2>/dev/null \
         | sed -n 's/^Codename: //p' | head -n1)
     if [ -z "$stable" ]; then
-        log_error "No se pudo consultar deb.debian.org (¿sin internet?)"
+        log_error "$(t 'No se pudo consultar deb.debian.org (¿sin internet?)')"
         return 1
     fi
     if [ "$cur" = "$stable" ]; then
-        echo -e "${GREEN}✓ Ya tienes la versión estable más nueva de Debian ($cur)${NC}"
+        echo -e "${GREEN}✓ $(t 'Ya tienes la versión estable más nueva de Debian (%s)' "$cur")${NC}"
         return 0
     fi
     next=$(debian_next_codename "$cur")
     if [ -z "$next" ]; then
-        log_error "No sé cuál es la versión siguiente a $cur"
+        log_error "$(t 'No sé cuál es la versión siguiente a %s' "$cur")"
         return 1
     fi
-    echo -e "${GREEN}⬆ Se puede subir de ${BOLD}$cur${NC}${GREEN} a ${BOLD}$next${NC}${GREEN} (la estable es $stable; se sube de a una versión)${NC}\n"
+    echo -e "${GREEN}⬆ $(t 'Se puede subir de') ${BOLD}$cur${NC}${GREEN} a ${BOLD}$next${NC}${GREEN} ($(t 'la estable es %s; se sube de a una versión)' "$stable")${NC}\n"
     release_upgrade_warnings || return 1
     third=$(debian_third_party_sources | tr '\n' ' ')
-    [ -n "$third" ] && echo -e "${YELLOW}ℹ Repositorios de terceros que no se cambian (actualízalos cuando tengan versión para $next): $third${NC}\n"
-    confirm "${GREEN}¿Subir a Debian $next?${NC}" || return 2
+    [ -n "$third" ] && echo -e "${YELLOW}ℹ $(t 'Repositorios de terceros que no se cambian (actualízalos cuando tengan versión para %s): %s' "$next" "$third")${NC}\n"
+    confirm "${GREEN}$(t '¿Subir a Debian %s?' "$next")${NC}" || return 2
 
-    echo -e "${GREEN}[1/5] Poniendo el sistema al día...${NC}"
-    do_system_update || { log_error "Primero tiene que terminar la actualización normal"; return 1; }
+    echo -e "${GREEN}[1/5] $(t 'Poniendo el sistema al día...')${NC}"
+    do_system_update || { log_error "$(t 'Primero tiene que terminar la actualización normal')"; return 1; }
 
-    echo -e "${GREEN}[2/5] Cambiando las fuentes oficiales a $next (respaldo de las actuales)...${NC}"
+    echo -e "${GREEN}[2/5] $(t 'Cambiando las fuentes oficiales a %s (respaldo de las actuales)...' "$next")${NC}"
     mkdir -p "$STATE_DIR"
     backup="$STATE_DIR/fuentes-apt-$cur-$(date '+%Y%m%d-%H%M%S').tar.gz"
     sudo tar -czf "$backup" -C /etc/apt sources.list sources.list.d 2>> "$LOG_FILE"
     sudo chown "$(id -u):$(id -g)" "$backup" 2>/dev/null
     debian_sources_switch "$cur" "$next"
     if ! run_visible "No se pudo leer el repositorio de $next" sudo apt-get update; then
-        log_warning "Se vuelven las fuentes a $cur (no se cambió nada más)"
+        log_warning "$(t 'Se vuelven las fuentes a %s (no se cambió nada más)' "$cur")"
         # shellcheck disable=SC2024  # el registro es del usuario: se escribe sin sudo
         sudo tar -xzf "$backup" -C /etc/apt && sudo apt-get update >> "$LOG_FILE" 2>&1
         return 1
     fi
 
-    echo -e "${GREEN}[3/5] Revisando qué cambia...${NC}"
+    echo -e "${GREEN}[3/5] $(t 'Revisando qué cambia...')${NC}"
     sim=$(LC_ALL=C apt-get -s full-upgrade 2>&1)
     mapfile -t rm_pkgs < <(awk '/^Remv / {print $2}' <<< "$sim")
     echo -e "   $(grep -E '^[0-9]+ upgraded' <<< "$sim")"
     if [ ${#rm_pkgs[@]} -gt 0 ]; then
-        echo -e "${YELLOW}⚠ Se quitan (reemplazados u obsoletos en $next): ${rm_pkgs[*]}${NC}"
+        echo -e "${YELLOW}⚠ $(t 'Se quitan (reemplazados u obsoletos en %s): %s' "$next" "${rm_pkgs[*]}")${NC}"
     fi
-    if ! confirm "${GREEN}¿Seguir con la subida?${NC}"; then
-        log_warning "Se vuelven las fuentes a $cur (no se cambió nada más)"
+    if ! confirm "${GREEN}$(t '¿Seguir con la subida?')${NC}"; then
+        log_warning "$(t 'Se vuelven las fuentes a %s (no se cambió nada más)' "$cur")"
         # shellcheck disable=SC2024  # el registro es del usuario: se escribe sin sudo
         sudo tar -xzf "$backup" -C /etc/apt && sudo apt-get update >> "$LOG_FILE" 2>&1
         return 2
     fi
 
-    echo -e "${GREEN}[4/5] Subiendo de versión (primero sin paquetes nuevos, como indica Debian)...${NC}"
+    echo -e "${GREEN}[4/5] $(t 'Subiendo de versión (primero sin paquetes nuevos, como indica Debian)...')${NC}"
     run_visible "Falló la primera etapa" sudo env DEBIAN_FRONTEND=noninteractive \
         apt-get "${APT_OPTS[@]}" upgrade --without-new-pkgs || repair_broken_packages
-    echo -e "${GREEN}[5/5] Completando la subida (full-upgrade)...${NC}"
+    echo -e "${GREEN}[5/5] $(t 'Completando la subida (full-upgrade)...')${NC}"
     if ! run_visible "Falló la subida de versión" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" full-upgrade; then
         repair_broken_packages
         if ! run_visible "Falló la subida de versión" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" full-upgrade; then
-            log_error "La subida quedó a medias: complétala con la opción 1 → 1 (las fuentes ya apuntan a $next)"
-            echo -e "${YELLOW}  Fuentes anteriores en $backup${NC}"
+            log_error "$(t 'La subida quedó a medias: complétala con la opción 1 → 1 (las fuentes ya apuntan a %s)' "$next")"
+            echo -e "${YELLOW}  $(t 'Fuentes anteriores en %s' "$backup")${NC}"
             return 1
         fi
     fi
     run "Falló autoremove" sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" autoremove --purge
-    log_success "Subida a Debian $next terminada. Reinicia para usarla (fuentes anteriores en $backup)"
+    log_success "$(t 'Subida a Debian %s terminada. Reinicia para usarla (fuentes anteriores en %s)' "$next" "$backup")"
 }
 
 system_update() {
     clear
     echo -e "${GREEN}${BOLD}"
-    box_title "║                    🔄 ACTUALIZAR SISTEMA                         ║"
+    box_title "$(box_line "🔄 $(t 'ACTUALIZAR SISTEMA')")"
     echo -e "${NC}"
 
-    echo -e "\n${GREEN}📋 Se ejecutará:${NC}"
-    [ -f "$KEYS_RENEW_LIST" ] && echo -e "  • renovar las claves de los repositorios externos (Spotify, Brave, Edge...)"
+    echo -e "\n${GREEN}📋 $(t 'Se ejecutará:')${NC}"
+    [ -f "$KEYS_RENEW_LIST" ] && echo -e "  • $(t 'renovar las claves de los repositorios externos (Spotify, Brave, Edge...)')"
     echo -e "  • sudo apt update"
     echo -e "  • sudo apt full-upgrade -y"
     echo -e "  • sudo apt autoremove --purge -y (también los kernels viejos)"
     echo -e "  • sudo apt autoclean -y"
-    echo -e "  • flatpak update (si está instalado)"
-    echo -e "  • Proton-GE y SysMonitorPro nuevos, y SeaMonkey, Android Studio y el tema GTK, si están"
+    echo -e "  • flatpak update $(t '(si está instalado)')"
+    echo -e "  • $(t 'Proton-GE y SysMonitorPro nuevos, y SeaMonkey, Android Studio y el tema GTK, si están')"
     echo ""
 
-    if ! confirm "${GREEN}¿Actualizar el sistema?${NC}"; then
+    if ! confirm "${GREEN}$(t '¿Actualizar el sistema?')${NC}"; then
         return 0
     fi
 
@@ -14285,29 +14502,29 @@ NOTICE_FILE="$STATE_DIR/aviso-primer-uso.txt"
 first_run_notice() {
     [ "$(sed -n 's/^version=//p' "$NOTICE_FILE" 2>/dev/null)" = "$NOTICE_VERSION" ] && return 0
     $NOTICE_OK && { notice_save; return 0; }
-    echo -e "${CYAN}${BOLD}📜 AVISO ANTES DEL PRIMER USO${NC}\n"
-    echo -e "${BOLD}Linux Ultimate Tools · Debian (beta)${NC} es software libre bajo la licencia ${BOLD}GNU AGPL-3.0${NC} (archivo LICENSE)."
-    echo -e "  • Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si distribuyes una versión modificada,"
-    echo -e "    o la ofreces como servicio en red, debes publicar su código con la misma licencia."
-    echo -e "  • Se ofrece ${BOLD}SIN GARANTÍA${NC} de ningún tipo (secciones 15 y 16 de la licencia)."
-    echo -e "  • ${YELLOW}⚠ Este script MODIFICA TU SISTEMA:${NC} quita programas, cambia el arranque (GRUB),"
-    echo -e "    instala kernels y drivers... Casi todo se puede deshacer (opciones $(menu_n deshacer) y $(menu_n revertir) del menú),"
-    echo -e "    pero conviene tener una copia de seguridad de tus archivos."
-    echo -e "  • Créditos y licencias de todo el software que usa: CREDITOS.md"
-    echo -e "\n${CYAN}No necesitas aceptar la licencia para usar el script: esto solo confirma que entiendes lo que hace.${NC}"
-    echo -e "${CYAN}Este aviso aparece una sola vez.${NC}\n"
+    echo -e "${CYAN}${BOLD}📜 $(t 'AVISO ANTES DEL PRIMER USO')${NC}\n"
+    echo -e "${BOLD}$(t 'Linux Ultimate Tools · Debian (beta)')${NC} $(t 'es software libre bajo la licencia') ${BOLD}$(t 'GNU AGPL-3.0')${NC} ($(t 'archivo LICENSE).')"
+    echo -e "  • $(t 'Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si distribuyes una versión modificada,')"
+    echo -e "    $(t 'o la ofreces como servicio en red, debes publicar su código con la misma licencia.')"
+    echo -e "  • $(t 'Se ofrece') ${BOLD}$(t 'SIN GARANTÍA')${NC} $(t 'de ningún tipo (secciones 15 y 16 de la licencia).')"
+    echo -e "  • ${YELLOW}⚠ $(t 'Este script MODIFICA TU SISTEMA:')${NC} $(t 'quita programas, cambia el arranque (GRUB),')"
+    echo -e "    $(t 'instala kernels y drivers... Casi todo se puede deshacer (opciones %s y %s del menú),' "$(menu_n deshacer)" "$(menu_n revertir)")"
+    echo -e "    $(t 'pero conviene tener una copia de seguridad de tus archivos.')"
+    echo -e "  • $(t 'Créditos y licencias de todo el software que usa: CREDITOS.md')"
+    echo -e "\n${CYAN}$(t 'No necesitas aceptar la licencia para usar el script: esto solo confirma que entiendes lo que hace.')${NC}"
+    echo -e "${CYAN}$(t 'Este aviso aparece una sola vez.')${NC}\n"
     if [ ! -t 0 ]; then
-        echo -e "${YELLOW}ℹ Para usarlo sin terminal interactiva (por ejemplo en servidores o tareas programadas),${NC}"
-        echo -e "${YELLOW}  agrega --entiendo después de leer este aviso.${NC}"
+        echo -e "${YELLOW}ℹ $(t 'Para usarlo sin terminal interactiva (por ejemplo en servidores o tareas programadas),')${NC}"
+        echo -e "${YELLOW}  $(t 'agrega --entiendo después de leer este aviso.')${NC}"
         exit 1
     fi
     local answer
-    read -r -p "¿Entiendes y quieres continuar? (s/n): " answer
+    read -r -p "$(t '¿Entiendes y quieres continuar? (s/n):') " answer
     if [[ "$answer" =~ ^([sSyY]|[sS][iIíÍ])$ ]]; then
         notice_save
         echo ""
     else
-        echo -e "\n${YELLOW}De acuerdo: no se cambió nada. Puedes volver cuando quieras.${NC}"
+        echo -e "\n${YELLOW}$(t 'De acuerdo: no se cambió nada. Puedes volver cuando quieras.')${NC}"
         exit 0
     fi
 }
@@ -14366,14 +14583,14 @@ update_notice_packaged() {
     elif command -v pacman &> /dev/null && pacman -Qq linux-ultimate-tools &> /dev/null; then
         how=pacman
     fi
-    echo -e "${GREEN}${BOLD}⬆ Hay una versión nueva: ${latest}${NC} ${GREEN}(tienes ${UT_VERSION})${NC}"
+    echo -e "${GREEN}${BOLD}⬆ $(t 'Hay una versión nueva: %s' "${latest}")${NC} ${GREEN}($(t 'tienes %s)' "${UT_VERSION}")${NC}"
     case $how in
         github|apt)
-            echo -e "  Para actualizar: ${CYAN}sudo apt update && sudo apt install --only-upgrade linux-ultimate-tools${NC}"
-            echo -e "  (o con Discover / el Centro de software)" ;;
+            echo -e "  $(t 'Para actualizar:') ${CYAN}sudo apt update && sudo apt install --only-upgrade linux-ultimate-tools${NC}"
+            echo -e "  ($(t 'o con Discover / el Centro de software)')" ;;
         ppa)
-            echo -e "${YELLOW}  Lo instalaste con el PPA de Launchpad, que está atrasado: todavía no publicó la ${latest}.${NC}"
-            echo -e "  El repositorio apt de GitHub tiene siempre la última. Para pasarte (quita el PPA y agrega el de GitHub):"
+            echo -e "${YELLOW}  $(t 'Lo instalaste con el PPA de Launchpad, que está atrasado: todavía no publicó la %s.' "${latest}")${NC}"
+            echo -e "  $(t 'El repositorio apt de GitHub tiene siempre la última. Para pasarte (quita el PPA y agrega el de GitHub):')"
             echo -e "  ${CYAN}sudo add-apt-repository -y --remove ppa:theonex/linux-ultimate-tools${NC}"
             echo -e "  ${CYAN}sudo install -d -m 0755 /etc/apt/keyrings${NC}"
             echo -e "  ${CYAN}curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.gpg | sudo tee /etc/apt/keyrings/linux-ultimate-tools.gpg > /dev/null${NC}"
@@ -14381,12 +14598,12 @@ update_notice_packaged() {
             echo -e "  ${CYAN}sudo apt update && sudo apt install linux-ultimate-tools${NC}" ;;
         pacman)
             local pkg="linux-ultimate-tools-${latest}-1-any.pkg.tar.zst"
-            echo -e "  Lo instalaste como paquete de Arch: baja el nuevo e instálalo con pacman"
+            echo -e "  $(t 'Lo instalaste como paquete de Arch: baja el nuevo e instálalo con pacman')"
             echo -e "  ${CYAN}curl -LO https://github.com/$UT_REPO/releases/download/v${latest}/${pkg}${NC}"
             echo -e "  ${CYAN}sudo pacman -U ${pkg}${NC}"
-            echo -e "  (o con el PKGBUILD: ${CYAN}curl -LO https://github.com/$UT_REPO/releases/latest/download/PKGBUILD && makepkg -si${NC})" ;;
+            echo -e "  ($(t 'o con el PKGBUILD:') ${CYAN}curl -LO https://github.com/$UT_REPO/releases/latest/download/PKGBUILD && makepkg -si${NC})" ;;
         make)
-            echo -e "  Lo instalaste con ${BOLD}make install${NC}: en la carpeta donde hiciste git clone, corre"
+            echo -e "  $(t 'Lo instalaste con') ${BOLD}$(t 'make install')${NC}: $(t 'en la carpeta donde hiciste git clone, corre')"
             echo -e "  ${CYAN}git pull && sudo make install${NC}" ;;
     esac
     echo ""
@@ -14410,7 +14627,7 @@ update_check() {
     self=$(readlink -f "$0")
     here=$(dirname "$self")
     tmp=$(mktemp -d) || return 0
-    echo -ne "${CYAN}🔎 Buscando actualizaciones...${NC}\r"
+    echo -ne "${CYAN}🔎 $(t 'Buscando actualizaciones...')${NC}\r"
     # Copia de git: se pregunta al mismo remoto que usa git pull (no depende de la API de GitHub,
     # que puede no responder o limitar las consultas). Si eso falla, se sigue como una copia suelta.
     local up_sha
@@ -14448,9 +14665,9 @@ update_check() {
         return 0
     fi
     if $live_new; then
-        echo -e "${GREEN}${BOLD}⬆ Live USB: hay cambios nuevos del script en el repositorio${NC} ${GREEN}(se usa siempre lo último)${NC}"
+        echo -e "${GREEN}${BOLD}⬆ $(t 'Live USB: hay cambios nuevos del script en el repositorio')${NC} ${GREEN}($(t 'se usa siempre lo último)')${NC}"
     else
-        echo -e "${GREEN}${BOLD}⬆ Hay una versión nueva: ${remote}${NC} ${GREEN}(tienes ${UT_VERSION})${NC}"
+        echo -e "${GREEN}${BOLD}⬆ $(t 'Hay una versión nueva: %s' "${remote}")${NC} ${GREEN}($(t 'tienes %s)' "${UT_VERSION}")${NC}"
     fi
     # Qué cambió: los títulos y cambios de las versiones nuevas, del registro de cambios
     curl -fsSL --connect-timeout 4 -m 15 "$base/CHANGELOG.md" 2>/dev/null | awk -v old="$UT_VERSION" '
@@ -14458,7 +14675,7 @@ update_check() {
         f && /^- / && n < 12 { print "    " $0; n++ }' | sed 's/^  ## /  /'
     # Con un perfil automático o sin terminal no se pregunta: solo se avisa
     if [ -n "${PROFILE:-}" ] || ! [ -t 0 ]; then
-        echo -e "${YELLOW}ℹ Para actualizar, abre el script sin opciones${NC}\n"
+        echo -e "${YELLOW}ℹ $(t 'Para actualizar, abre el script sin opciones')${NC}\n"
         rm -f "$tmp/$name"; rmdir "$tmp"
         return 0
     fi
@@ -14468,9 +14685,9 @@ update_check() {
         update_with_git "$here" "$self" "$remote"
         return 0
     fi
-    read -r -p "¿Actualizar ahora? (s/n): " answer
+    read -r -p "$(t '¿Actualizar ahora? (s/n):') " answer
     if ! [[ "$answer" =~ ^([sSyY]|[sS][iIíÍ])$ ]]; then
-        echo -e "${YELLOW}ℹ Sigues con la ${UT_VERSION}; se vuelve a ofrecer la próxima vez${NC}\n"
+        echo -e "${YELLOW}ℹ $(t 'Sigues con la %s; se vuelve a ofrecer la próxima vez' "${UT_VERSION}")${NC}\n"
         rm -f "$tmp/$name"; rmdir "$tmp"
         return 0
     fi
@@ -14478,13 +14695,13 @@ update_check() {
     want=$(curl -fsSL --connect-timeout 4 -m 15 "$base/SHA256SUMS" 2>/dev/null | awk -v n="$name" '$2 == n || $2 == "*" n { print $1 }')
     sum=$(sha256sum "$tmp/$name" | cut -d' ' -f1)
     if [ -z "$want" ] || [ "$want" != "$sum" ]; then
-        echo -e "${RED}❌ No se pudo comprobar la descarga (la suma SHA-256 no coincide): no se cambió nada.${NC}"
-        echo -e "${YELLOW}   Prueba de nuevo en unos minutos.${NC}\n"
+        echo -e "${RED}❌ $(t 'No se pudo comprobar la descarga (la suma SHA-256 no coincide): no se cambió nada.')${NC}"
+        echo -e "${YELLOW}   $(t 'Prueba de nuevo en unos minutos.')${NC}\n"
         rm -f "$tmp/$name"; rmdir "$tmp"
         return 0
     fi
     if ! bash -n "$tmp/$name" 2>/dev/null; then
-        echo -e "${RED}❌ La descarga está dañada: no se cambió nada${NC}\n"
+        echo -e "${RED}❌ $(t 'La descarga está dañada: no se cambió nada')${NC}\n"
         rm -f "$tmp/$name"; rmdir "$tmp"
         return 0
     fi
@@ -14496,17 +14713,17 @@ update_check() {
     if [ -w "$here" ]; then
         line=$(mktemp -p "$here" ".actualizacion.XXXXXX") && cp -f "$tmp/$name" "$line" && chmod 755 "$line" && mv -f "$line" "$self"
     else
-        echo -e "${YELLOW}🔑 El script está en $here: se necesita sudo para reemplazarlo${NC}"
+        echo -e "${YELLOW}🔑 $(t 'El script está en %s: se necesita sudo para reemplazarlo' "$here")${NC}"
         sudo install -m 755 "$tmp/$name" "$self.nuevo" && sudo mv -f "$self.nuevo" "$self"
     fi
     local rc=$?
     rm -f "$tmp/$name"; rmdir "$tmp"
     if [ $rc -ne 0 ]; then
         rm -f "$line" 2>/dev/null
-        echo -e "${RED}❌ No se pudo reemplazar $self: sigues con la ${UT_VERSION}${NC}\n"
+        echo -e "${RED}❌ $(t 'No se pudo reemplazar %s: sigues con la %s' "$self" "${UT_VERSION}")${NC}\n"
         return 0
     fi
-    echo -e "${GREEN}✅ Actualizado a ${remote} (la anterior quedó en $STATE_DIR/respaldos)${NC}\n"
+    echo -e "${GREEN}✅ $(t 'Actualizado a %s (la anterior quedó en %s/respaldos)' "${remote}" "$STATE_DIR")${NC}\n"
     sleep 1
     UT_SIN_ACTUALIZAR=1 exec bash "$self" "${UT_ARGS[@]}"
 }
@@ -14553,18 +14770,18 @@ update_unreleased_titles() {
 # $3: versión nueva, o vacío si son cambios sin versión nueva ($4: el commit de main que se espera)
 update_with_git() {
     local here="$1" self="$2" remote="$3" want_sha="${4:-}" answer now before
-    echo -e "${CYAN}ℹ Este script está en una copia de git ($here): se actualiza con git pull${NC}"
+    echo -e "${CYAN}ℹ $(t 'Este script está en una copia de git (%s): se actualiza con git pull' "$here")${NC}"
     if ! command -v git &> /dev/null; then
         echo -e "${YELLOW}  git no está instalado: instálalo o baja el script de nuevo${NC}\n"
         return 0
     fi
     if [ -n "$(git -C "$here" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
-        echo -e "${YELLOW}  Tienes cambios propios en la copia: guárdalos y corre  git -C \"$here\" pull${NC}\n"
+        echo -e "${YELLOW}  $(t 'Tienes cambios propios en la copia: guárdalos y corre  git -C "%s" pull' "$here")${NC}\n"
         return 0
     fi
-    read -r -p "¿Actualizar ahora con git pull? (s/n): " answer
+    read -r -p "$(t '¿Actualizar ahora con git pull? (s/n):') " answer
     if ! [[ "$answer" =~ ^([sSyY]|[sS][iIíÍ])$ ]]; then
-        echo -e "${YELLOW}ℹ Sigues con la ${UT_VERSION}; se vuelve a ofrecer la próxima vez${NC}\n"
+        echo -e "${YELLOW}ℹ $(t 'Sigues con la %s; se vuelve a ofrecer la próxima vez' "${UT_VERSION}")${NC}\n"
         return 0
     fi
     before=$(git -C "$here" rev-parse HEAD 2>/dev/null)
@@ -14574,12 +14791,12 @@ update_with_git() {
         # Sin versión nueva: alcanza con que la copia haya avanzado
         if [ "$(git -C "$here" rev-parse HEAD 2>/dev/null)" = "$before" ] || ! bash -n "$self" 2>/dev/null; then
             echo -e "${RED}❌ git pull no trajo los cambios (¿la copia está en otra rama?).${NC}"
-            echo -e "${YELLOW}   Revisa con  git -C \"$here\" status  y sigue con lo que tienes${NC}\n"
+            echo -e "${YELLOW}   $(t 'Revisa con  git -C "%s" status  y sigue con lo que tienes' "$here")${NC}\n"
             return 0
         fi
-        echo -e "${GREEN}✅ Copia al día con git pull (${now:-$UT_VERSION})${NC}"
+        echo -e "${GREEN}✅ $(t 'Copia al día con git pull (%s)' "${now:-$UT_VERSION}")${NC}"
         # Los cambios que trajo (los títulos de los commits nuevos)
-        echo -e "${CYAN}  Cambios que trajo:${NC}"
+        echo -e "${CYAN}  $(t 'Cambios que trajo:')${NC}"
         git -C "$here" log --no-merges --format='    - %s' "$before..HEAD" 2>/dev/null | head -n 15
         echo
         sleep 1
@@ -14587,10 +14804,10 @@ update_with_git() {
     fi
     if [ "$now" = "$UT_VERSION" ] || ! bash -n "$self" 2>/dev/null; then
         echo -e "${RED}❌ git pull no trajo la versión nueva (¿la copia apunta a otra rama o hay cambios sin subir?).${NC}"
-        echo -e "${YELLOW}   Revisa con  git -C \"$here\" status  y sigue con la ${UT_VERSION}${NC}\n"
+        echo -e "${YELLOW}   $(t 'Revisa con  git -C "%s" status  y sigue con la %s' "$here" "${UT_VERSION}")${NC}\n"
         return 0
     fi
-    echo -e "${GREEN}✅ Actualizado a ${now:-$remote} con git pull${NC}\n"
+    echo -e "${GREEN}✅ $(t 'Actualizado a %s con git pull' "${now:-$remote}")${NC}\n"
     sleep 1
     UT_SIN_ACTUALIZAR=1 exec bash "$self" "${UT_ARGS[@]}"
 }
@@ -14704,7 +14921,7 @@ fi
 echo "=== Linux Ultimate Tools · Debian (beta) ${UT_VERSION} - $(date) ===" > "$LOG_FILE"
 
 # Pide la contraseña una sola vez y la mantiene activa mientras corre el script
-echo -e "${YELLOW}🔑 Se necesitan permisos de administrador${NC}"
+echo -e "${YELLOW}🔑 $(t 'Se necesitan permisos de administrador')${NC}"
 # En un Live USB el usuario no tiene contraseña: si la pide igual, se sigue con Enter
 if is_live_session && [ "$EUID" -ne 0 ]; then
     echo -e "${CYAN}   💿 Estás en un Live USB: no hay contraseña. Si te la pide, presiona Enter (vacía)${NC}"
@@ -14735,7 +14952,7 @@ if debian_based; then
     fi
 else
     BOOT_ONLY=true
-    FLAVOR_NAME="$BOOT_DISTRO" DESKTOP_NAME="modo arranque"
+    FLAVOR_NAME="$BOOT_DISTRO" DESKTOP_NAME="$(t 'modo arranque')"
 fi
 
 main_menu

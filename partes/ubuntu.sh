@@ -149,7 +149,7 @@ detect_flavor() {
     if [ -n "$found" ]; then
         IFS='|' read -r FLAVOR FLAVOR_NAME FLAVOR_META DESKTOP DESKTOP_NAME _ <<< "$found"
     else
-        FLAVOR=server FLAVOR_NAME="Ubuntu Server" FLAVOR_META="" DESKTOP=none DESKTOP_NAME="sin escritorio"
+        FLAVOR=server FLAVOR_NAME="Ubuntu Server" FLAVOR_META="" DESKTOP=none DESKTOP_NAME="$(t 'sin escritorio')"
     fi
     # KDE neon tiene Plasma como Kubuntu, pero no es Kubuntu: sus propios repositorios (sin el PPA
     # de Kubuntu), su meta-paquete (neon-desktop) y se actualiza con apt full-upgrade (su documentación)
@@ -1742,14 +1742,14 @@ neon_apt_upgrade() {
     mapfile -t removed < <(awk '/^The following packages will be REMOVED:/ {f=1; next} /^[^ ]/ {f=0} f' <<< "$sim" | tr ' ' '\n' | sed '/^$/d; s/\*$//')
     mapfile -t downgraded < <(awk '/^The following packages will be DOWNGRADED:/ {f=1; next} /^[^ ]/ {f=0} f' <<< "$sim" | tr ' ' '\n' | sed '/^$/d')
     if [ ${#removed[@]} -gt 0 ]; then
-        echo -e "${YELLOW}⚠ Para completar la actualización se QUITAN: ${removed[*]}${NC}"
+        echo -e "${YELLOW}⚠ $(t 'Para completar la actualización se QUITAN: %s' "${removed[*]}")${NC}"
     fi
     if [ ${#downgraded[@]} -gt 0 ]; then
-        echo -e "${YELLOW}ℹ Vuelven a la versión de KDE neon (neon las fija a propósito): ${downgraded[*]}${NC}"
+        echo -e "${YELLOW}ℹ $(t 'Vuelven a la versión de KDE neon (neon las fija a propósito): %s' "${downgraded[*]}")${NC}"
         opts=(--allow-downgrades)
     fi
     if [ ${#removed[@]} -gt 0 ] || [ ${#downgraded[@]} -gt 0 ]; then
-        confirm "${GREEN}¿Seguir con la actualización?${NC}" || return 1
+        confirm "${GREEN}$(t '¿Seguir con la actualización?')${NC}" || return 1
     fi
     run_visible "Falló la actualización (apt full-upgrade)" \
         sudo env DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" "${opts[@]}" full-upgrade
@@ -1760,41 +1760,41 @@ do_system_update() {
     # Antes de apt update: una clave vencida de un repositorio externo hace fallar la actualización
     keys_renew_now
     if is_kde_neon; then
-        echo -e "${GREEN}[1-2/6] KDE neon: apt update y apt full-upgrade (como indica su documentación)...${NC}"
+        echo -e "${GREEN}[1-2/6] $(t 'KDE neon: apt update y apt full-upgrade (como indica su documentación)...')${NC}"
         neon_apt_upgrade || { apt_update_cleanup; return 1; }
     else
-        echo -e "${GREEN}[1/6] Actualizando lista de paquetes...${NC}"
+        echo -e "${GREEN}[1/6] $(t 'Actualizando lista de paquetes...')${NC}"
         apt_update_checked; [ $? -eq 1 ] && return 1
         APT_LISTS_FRESH=true
 
-        echo -e "${GREEN}[2/6] Actualizando paquetes del sistema...${NC}"
+        echo -e "${GREEN}[2/6] $(t 'Actualizando paquetes del sistema...')${NC}"
         criollo_tip
         run_visible "Falló la actualización" sudo env DEBIAN_FRONTEND=noninteractive \
             apt-get "${APT_OPTS[@]}" "${APT_NET_OPTS[@]}" "${APT_SRC_OPTS[@]}" full-upgrade || { apt_update_cleanup; return 1; }
     fi
 
-    echo -e "${GREEN}[3/6] Eliminando paquetes huérfanos...${NC}"
+    echo -e "${GREEN}[3/6] $(t 'Eliminando paquetes huérfanos...')${NC}"
     apt_autoremove_freed
 
-    echo -e "${GREEN}[4/6] Limpiando caché de paquetes...${NC}"
+    echo -e "${GREEN}[4/6] $(t 'Limpiando caché de paquetes...')${NC}"
     apt_autoclean_freed
 
     # Las apps de Flathub se actualizan desde Flathub, no con apt (como en Debian y Arch)
-    echo -e "${GREEN}[5/6] Apps Flatpak...${NC}"
+    echo -e "${GREEN}[5/6] $(t 'Apps Flatpak...')${NC}"
     if command -v flatpak &> /dev/null; then
         run_visible "No se pudieron actualizar las apps Flatpak" flatpak update -y --noninteractive
     else
-        echo -e "  ${GREEN}✓ Flatpak no está instalado${NC}"
+        echo -e "  ${GREEN}✓ $(t 'Flatpak no está instalado')${NC}"
     fi
 
-    echo -e "${GREEN}[6/6] Programas instalados por fuera de los repositorios...${NC}"
+    echo -e "${GREEN}[6/6] $(t 'Programas instalados por fuera de los repositorios...')${NC}"
     update_external_programs
     apt_update_cleanup
     if $UPDATE_PARTIAL; then
-        log_warning "Actualización a medias: los repositorios que no respondieron quedaron sin actualizar"
+        log_warning "$(t 'Actualización a medias: los repositorios que no respondieron quedaron sin actualizar')"
         return 2
     fi
-    log_success "Sistema actualizado"
+    log_success "$(t 'Sistema actualizado')"
 }
 
 # ------------------------------------------------------------
@@ -1882,30 +1882,30 @@ release_upgrade() {
         *) tool=do-release-upgrade ;;
     esac
     if is_live_session; then
-        log_warning "Esto es un Live USB: se sube de versión el sistema instalado"
+        log_warning "$(t 'Esto es un Live USB: se sube de versión el sistema instalado')"
         return 0
     fi
     release_upgrade_warnings || return 1
 
     # 1. El sistema tiene que estar al día y sano antes de subir
-    echo -e "${GREEN}[1/3] Poniendo el sistema al día (la herramienta de subida lo exige)...${NC}"
+    echo -e "${GREEN}[1/3] $(t 'Poniendo el sistema al día (la herramienta de subida lo exige)...')${NC}"
     if ! do_system_update; then
-        log_error "Primero tiene que terminar la actualización normal: lee el error de arriba"
+        log_error "$(t 'Primero tiene que terminar la actualización normal: lee el error de arriba')"
         return 1
     fi
     if [ -f /var/run/reboot-required ]; then
-        log_warning "La actualización pide reiniciar: reinicia y vuelve a esta opción para subir de versión"
+        log_warning "$(t 'La actualización pide reiniciar: reinicia y vuelve a esta opción para subir de versión')"
         return 0
     fi
 
-    echo -e "${GREEN}[2/3] Buscando la versión nueva...${NC}"
+    echo -e "${GREEN}[2/3] $(t 'Buscando la versión nueva...')${NC}"
     case $tool in
         mintupgrade)
             # Linux Mint: su herramienta oficial (gráfica) guía todo el proceso
             [ -n "$(installed_pkgs mintupgrade)" ] || apt_install mintupgrade || return 1
-            echo -e "${CYAN}ℹ Se abre la herramienta oficial de Linux Mint: ella revisa si hay versión nueva y guía cada paso${NC}"
-            confirm "${GREEN}¿Abrir mintupgrade?${NC}" || return 2
-            echo -e "${GREEN}[3/3] Subiendo de versión con mintupgrade...${NC}"
+            echo -e "${CYAN}ℹ $(t 'Se abre la herramienta oficial de Linux Mint: ella revisa si hay versión nueva y guía cada paso')${NC}"
+            confirm "${GREEN}$(t '¿Abrir mintupgrade?')${NC}" || return 2
+            echo -e "${GREEN}[3/3] $(t 'Subiendo de versión con mintupgrade...')${NC}"
             mintupgrade
             return
             ;;
@@ -1914,10 +1914,10 @@ release_upgrade() {
             if ! run_visible "No se pudo buscar la versión nueva" pop-upgrade release check; then
                 return 1
             fi
-            confirm "${GREEN}¿Subir de versión ahora?${NC}" || return 2
-            echo -e "${GREEN}[3/3] Subiendo de versión con pop-upgrade...${NC}"
+            confirm "${GREEN}$(t '¿Subir de versión ahora?')${NC}" || return 2
+            echo -e "${GREEN}[3/3] $(t 'Subiendo de versión con pop-upgrade...')${NC}"
             run_visible "pop-upgrade no pudo subir de versión" pop-upgrade release upgrade || return 1
-            log_success "Listo: reinicia para entrar a la versión nueva"
+            log_success "$(t 'Listo: reinicia para entrar a la versión nueva')"
             return 0
             ;;
     esac
@@ -1927,15 +1927,15 @@ release_upgrade() {
     local prompt check
     prompt=$(sed -n 's/^Prompt=//p' "$RELEASE_UPGRADES_CONF" 2>/dev/null)
     if [ "$prompt" = never ]; then
-        echo -e "${YELLOW}ℹ Tu sistema está configurado para no ofrecer versiones nuevas (Prompt=never)${NC}"
-        confirm "${GREEN}¿Permitir subir a la próxima versión LTS (la de soporte largo)?${NC}" || return 2
+        echo -e "${YELLOW}ℹ $(t 'Tu sistema está configurado para no ofrecer versiones nuevas (Prompt=never)')${NC}"
+        confirm "${GREEN}$(t '¿Permitir subir a la próxima versión LTS (la de soporte largo)?')${NC}" || return 2
         sudo sed -i 's/^Prompt=.*/Prompt=lts/' "$RELEASE_UPGRADES_CONF"
         prompt=lts
     fi
     check=$(release_upgrade_check)
     if grep -q '^SERVIDOR-CAIDO' <<< "$check"; then
-        log_warning "El servidor de versiones de Ubuntu no responde ($(cut -d' ' -f2 <<< "$check")): no se puede saber ahora"
-        echo -e "${YELLOW}  si hay una versión nueva ni bajarla. Prueba de nuevo más tarde.${NC}"
+        log_warning "$(t 'El servidor de versiones de Ubuntu no responde (%s): no se puede saber ahora' "$(cut -d' ' -f2 <<< "$check")")"
+        echo -e "${YELLOW}  $(t 'si hay una versión nueva ni bajarla. Prueba de nuevo más tarde.')${NC}"
         return 1
     fi
     # KDE neon publica primero su versión nueva como vista previa (la que ofrece su aviso con UseDevel, en la
@@ -1946,10 +1946,10 @@ release_upgrade() {
         devel_check=$(LC_ALL=C sudo do-release-upgrade -c -d 2>&1)
         echo "$devel_check" >> "$LOG_FILE"
         if grep -q "^New release '" <<< "$devel_check"; then
-            echo -e "${YELLOW}⚠ KDE neon tiene la versión nueva solo como VISTA PREVIA (todavía no la publicó para todos):${NC}"
+            echo -e "${YELLOW}⚠ $(t 'KDE neon tiene la versión nueva solo como VISTA PREVIA (todavía no la publicó para todos):')${NC}"
             echo -e "${YELLOW}  $(grep "^New release '" <<< "$devel_check" | sed "s/New release '\(.*\)' available\./\1/")${NC}"
-            echo -e "${YELLOW}  Puede tener fallos. Lo seguro es esperar a que neon la publique (entonces aparece sola aquí).${NC}"
-            if confirm "${YELLOW}¿Subir igual a la vista previa?${NC}"; then
+            echo -e "${YELLOW}  $(t 'Puede tener fallos. Lo seguro es esperar a que neon la publique (entonces aparece sola aquí).')${NC}"
+            if confirm "${YELLOW}$(t '¿Subir igual a la vista previa?')${NC}"; then
                 check=$devel_check
                 devel_opt=(-d)
             else
@@ -1959,30 +1959,30 @@ release_upgrade() {
     fi
     if [ ${#devel_opt[@]} -eq 0 ] && grep -q '^AVISO-VIEJO' <<< "$check"; then
         # El aviso salía de una copia vieja de la lista guardada por tu usuario; renovada, ya no hay versión nueva
-        echo -e "${GREEN}✓ No hay una versión nueva publicada para tu sistema todavía${NC}"
-        echo -e "${CYAN}ℹ El aviso de versión nueva venía de una lista vieja guardada en tu usuario: ya se renovó.${NC}"
-        echo -e "${CYAN}  Cuando la versión nueva se publique de verdad, esta opción la va a encontrar.${NC}"
+        echo -e "${GREEN}✓ $(t 'No hay una versión nueva publicada para tu sistema todavía')${NC}"
+        echo -e "${CYAN}ℹ $(t 'El aviso de versión nueva venía de una lista vieja guardada en tu usuario: ya se renovó.')${NC}"
+        echo -e "${CYAN}  $(t 'Cuando la versión nueva se publique de verdad, esta opción la va a encontrar.')${NC}"
         return 0
     fi
     if [ ${#devel_opt[@]} -eq 0 ] && grep -q '^SOLO-USUARIO' <<< "$check"; then
         # Ni con la lista renovada y copiada la ve root: la herramienta de subida (también la del aviso de neon,
         # que pasa a administrador con pkexec) fallaría con "No hay una versión de desarrollo de una LTS"
         echo -e "${GREEN}⬆ $(sed "s/^SOLO-USUARIO New release '\(.*\)' available\./Versión nueva vista por tu usuario: \1/" <<< "$check")${NC}"
-        log_warning "Como administrador no se logra bajar la lista de versiones: la subida fallaría (también desde el aviso)"
-        echo -e "${YELLOW}  El diagnóstico quedó en el registro: $LOG_FILE${NC}"
-        echo -e "${YELLOW}  Pásame ese registro para ver por qué; mientras tanto no subas de versión.${NC}"
+        log_warning "$(t 'Como administrador no se logra bajar la lista de versiones: la subida fallaría (también desde el aviso)')"
+        echo -e "${YELLOW}  $(t 'El diagnóstico quedó en el registro: %s' "$LOG_FILE")${NC}"
+        echo -e "${YELLOW}  $(t 'Pásame ese registro para ver por qué; mientras tanto no subas de versión.')${NC}"
         return 1
     fi
     if ! grep -q "^New release '" <<< "$check"; then
-        echo -e "${GREEN}✓ No hay una versión nueva para subir: ya tienes la última que corresponde${NC}"
+        echo -e "${GREEN}✓ $(t 'No hay una versión nueva para subir: ya tienes la última que corresponde')${NC}"
         # KDE neon solo sale sobre versiones LTS de Ubuntu: las intermedias no existen para neon
         if [ "$prompt" = lts ] && ! is_kde_neon; then
-            echo -e "${CYAN}ℹ Tu sistema sigue solo las versiones LTS (soporte de 5 años). La próxima LTS se ofrece cuando${NC}"
-            echo -e "${CYAN}  sale su primera corrección (.1). Las versiones intermedias tienen 9 meses de soporte.${NC}"
-            if confirm "${GREEN}¿Ofrecer también las versiones intermedias (no LTS)?${NC}"; then
+            echo -e "${CYAN}ℹ $(t 'Tu sistema sigue solo las versiones LTS (soporte de 5 años). La próxima LTS se ofrece cuando')${NC}"
+            echo -e "${CYAN}  $(t 'sale su primera corrección (.1). Las versiones intermedias tienen 9 meses de soporte.')${NC}"
+            if confirm "${GREEN}$(t '¿Ofrecer también las versiones intermedias (no LTS)?')${NC}"; then
                 sudo sed -i 's/^Prompt=.*/Prompt=normal/' "$RELEASE_UPGRADES_CONF"
                 check=$(release_upgrade_check)
-                grep -q "^New release '" <<< "$check" || { echo -e "${GREEN}✓ Tampoco hay una intermedia nueva${NC}"; return 0; }
+                grep -q "^New release '" <<< "$check" || { echo -e "${GREEN}✓ $(t 'Tampoco hay una intermedia nueva')${NC}"; return 0; }
             else
                 return 0
             fi
@@ -1991,19 +1991,19 @@ release_upgrade() {
         fi
     fi
     echo -e "${GREEN}⬆ $(grep "^New release '" <<< "$check" | head -n1 | sed "s/New release '\(.*\)' available\./Hay una versión nueva: \1/")${NC}"
-    confirm "${GREEN}¿Subir de versión ahora? (tarda, y al final pide reiniciar)${NC}" || return 2
+    confirm "${GREEN}$(t '¿Subir de versión ahora? (tarda, y al final pide reiniciar)')${NC}" || return 2
 
-    echo -e "${GREEN}[3/3] Subiendo de versión con do-release-upgrade...${NC}"
-    echo -e "${CYAN}ℹ La herramienta oficial va a hacer preguntas: lee cada una (Enter acepta lo recomendado)${NC}\n"
+    echo -e "${GREEN}[3/3] $(t 'Subiendo de versión con do-release-upgrade...')${NC}"
+    echo -e "${CYAN}ℹ $(t 'La herramienta oficial va a hacer preguntas: lee cada una (Enter acepta lo recomendado)')${NC}\n"
     # Modo escritorio (como el aviso de actualización de KDE neon); sin -m usa el modo servidor
     local mode=desktop
     has_desktop || mode=server
     echo "[$(date '+%H:%M:%S')] \$ sudo do-release-upgrade -m $mode ${devel_opt[*]}" >> "$LOG_FILE"
     if sudo do-release-upgrade -m "$mode" "${devel_opt[@]}"; then
-        log_success "Subida de versión terminada: reinicia para usar la versión nueva"
+        log_success "$(t 'Subida de versión terminada: reinicia para usar la versión nueva')"
     else
-        log_error "do-release-upgrade no terminó. Sus registros están en /var/log/dist-upgrade/"
-        echo -e "${YELLOW}  Si quedó a medias, al abrir de nuevo este script se reparan los paquetes pendientes.${NC}"
+        log_error "$(t 'do-release-upgrade no terminó. Sus registros están en /var/log/dist-upgrade/')"
+        echo -e "${YELLOW}  $(t 'Si quedó a medias, al abrir de nuevo este script se reparan los paquetes pendientes.')${NC}"
         return 1
     fi
 }
@@ -2011,26 +2011,26 @@ release_upgrade() {
 system_update() {
     clear
     echo -e "${GREEN}${BOLD}"
-    box_title "║                    🔄 ACTUALIZAR SISTEMA                         ║"
+    box_title "$(box_line "🔄 $(t 'ACTUALIZAR SISTEMA')")"
     echo -e "${NC}"
 
-    echo -e "\n${GREEN}📋 Se ejecutará:${NC}"
-    [ -f "$KEYS_RENEW_LIST" ] && echo -e "  • renovar las claves de los repositorios externos (Spotify, Brave, Edge...)"
+    echo -e "\n${GREEN}📋 $(t 'Se ejecutará:')${NC}"
+    [ -f "$KEYS_RENEW_LIST" ] && echo -e "  • $(t 'renovar las claves de los repositorios externos (Spotify, Brave, Edge...)')"
     if is_kde_neon; then
         echo -e "  • sudo apt update"
-        echo -e "  • sudo apt full-upgrade  ${CYAN}(lo que indica KDE neon; antes muestra qué se quita o vuelve atrás)${NC}"
+        echo -e "  • sudo apt full-upgrade  ${CYAN}($(t 'lo que indica KDE neon; antes muestra qué se quita o vuelve atrás)')${NC}"
     else
         echo -e "  • sudo apt update"
         echo -e "  • sudo apt full-upgrade -y"
     fi
     echo -e "  • sudo apt autoremove -y"
     echo -e "  • sudo apt autoclean -y"
-    echo -e "  • flatpak update (si está instalado)"
-    echo -e "  • Proton-GE y SysMonitorPro nuevos; SeaMonkey, Android Studio, tema GTK y kernels de kernel.org, si están"
-    echo -e "  ${CYAN}(los Snap se actualizan solos: snapd los revisa varias veces por día)${NC}"
+    echo -e "  • flatpak update $(t '(si está instalado)')"
+    echo -e "  • $(t 'Proton-GE y SysMonitorPro nuevos; SeaMonkey, Android Studio, tema GTK y kernels de kernel.org, si están')"
+    echo -e "  ${CYAN}($(t 'los Snap se actualizan solos: snapd los revisa varias veces por día)')${NC}"
     echo ""
 
-    if ! confirm "${GREEN}¿Actualizar el sistema?${NC}"; then
+    if ! confirm "${GREEN}$(t '¿Actualizar el sistema?')${NC}"; then
         return 0
     fi
 
@@ -2040,15 +2040,15 @@ system_update() {
     urc=$?
     if [ $urc -eq 2 ]; then
         echo ""
-        echo -e "${YELLOW}⚠ Se actualizó lo que se pudo: algunos repositorios no respondieron. Prueba de nuevo más tarde.${NC}"
+        echo -e "${YELLOW}⚠ $(t 'Se actualizó lo que se pudo: algunos repositorios no respondieron. Prueba de nuevo más tarde.')${NC}"
     elif [ $urc -eq 0 ]; then
         echo ""
-        echo -e "${GREEN}✓ ¡SISTEMA ACTUALIZADO COMPLETAMENTE!${NC}"
-        [ -f /var/run/reboot-required ] && echo -e "${YELLOW}⚠ Hay que reiniciar para terminar la actualización${NC}"
+        echo -e "${GREEN}✓ $(t '¡SISTEMA ACTUALIZADO COMPLETAMENTE!')${NC}"
+        [ -f /var/run/reboot-required ] && echo -e "${YELLOW}⚠ $(t 'Hay que reiniciar para terminar la actualización')${NC}"
     else
         echo ""
-        echo -e "${RED}✗ La actualización NO terminó: el sistema quedó sin actualizar (o a medias).${NC}"
-        echo -e "${YELLOW}  Lee el error de arriba; el detalle completo está en $LOG_FILE${NC}"
+        echo -e "${RED}✗ $(t 'La actualización NO terminó: el sistema quedó sin actualizar (o a medias).')${NC}"
+        echo -e "${YELLOW}  $(t 'Lee el error de arriba; el detalle completo está en %s' "$LOG_FILE")${NC}"
     fi
     pause
 }
@@ -6010,29 +6010,29 @@ main_menu() {
 first_run_notice() {
     [ "$(sed -n 's/^version=//p' "$NOTICE_FILE" 2>/dev/null)" = "$NOTICE_VERSION" ] && return 0
     $NOTICE_OK && { notice_save; return 0; }
-    echo -e "${CYAN}${BOLD}📜 AVISO ANTES DEL PRIMER USO${NC}\n"
-    echo -e "${BOLD}Linux Ultimate Tools${NC} es software libre bajo la licencia ${BOLD}GNU AGPL-3.0${NC} (archivo LICENSE)."
-    echo -e "  • Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si distribuyes una versión modificada,"
-    echo -e "    o la ofreces como servicio en red, debes publicar su código con la misma licencia."
-    echo -e "  • Se ofrece ${BOLD}SIN GARANTÍA${NC} de ningún tipo (secciones 15 y 16 de la licencia)."
-    echo -e "  • ${YELLOW}⚠ Este script MODIFICA TU SISTEMA:${NC} quita programas, cambia el arranque (GRUB),"
-    echo -e "    instala kernels y drivers... Casi todo se puede deshacer (opciones $(menu_n deshacer) y $(menu_n revertir) del menú),"
-    echo -e "    pero conviene tener una copia de seguridad de tus archivos."
-    echo -e "  • Créditos y licencias de todo el software que usa: CREDITOS.md"
-    echo -e "\n${CYAN}No necesitas aceptar la licencia para usar el script: esto solo confirma que entiendes lo que hace.${NC}"
-    echo -e "${CYAN}Este aviso aparece una sola vez.${NC}\n"
+    echo -e "${CYAN}${BOLD}📜 $(t 'AVISO ANTES DEL PRIMER USO')${NC}\n"
+    echo -e "${BOLD}$(t 'Linux Ultimate Tools')${NC} $(t 'es software libre bajo la licencia') ${BOLD}$(t 'GNU AGPL-3.0')${NC} ($(t 'archivo LICENSE).')"
+    echo -e "  • $(t 'Puedes usarlo, estudiarlo, modificarlo y compartirlo. Si distribuyes una versión modificada,')"
+    echo -e "    $(t 'o la ofreces como servicio en red, debes publicar su código con la misma licencia.')"
+    echo -e "  • $(t 'Se ofrece') ${BOLD}$(t 'SIN GARANTÍA')${NC} $(t 'de ningún tipo (secciones 15 y 16 de la licencia).')"
+    echo -e "  • ${YELLOW}⚠ $(t 'Este script MODIFICA TU SISTEMA:')${NC} $(t 'quita programas, cambia el arranque (GRUB),')"
+    echo -e "    $(t 'instala kernels y drivers... Casi todo se puede deshacer (opciones %s y %s del menú),' "$(menu_n deshacer)" "$(menu_n revertir)")"
+    echo -e "    $(t 'pero conviene tener una copia de seguridad de tus archivos.')"
+    echo -e "  • $(t 'Créditos y licencias de todo el software que usa: CREDITOS.md')"
+    echo -e "\n${CYAN}$(t 'No necesitas aceptar la licencia para usar el script: esto solo confirma que entiendes lo que hace.')${NC}"
+    echo -e "${CYAN}$(t 'Este aviso aparece una sola vez.')${NC}\n"
     if [ ! -t 0 ]; then
-        echo -e "${YELLOW}ℹ Para usarlo sin terminal interactiva (por ejemplo en servidores o tareas programadas),${NC}"
-        echo -e "${YELLOW}  agrega --entiendo después de leer este aviso.${NC}"
+        echo -e "${YELLOW}ℹ $(t 'Para usarlo sin terminal interactiva (por ejemplo en servidores o tareas programadas),')${NC}"
+        echo -e "${YELLOW}  $(t 'agrega --entiendo después de leer este aviso.')${NC}"
         exit 1
     fi
     local answer
-    read -r -p "¿Entiendes y quieres continuar? (s/n): " answer
+    read -r -p "$(t '¿Entiendes y quieres continuar? (s/n):') " answer
     if [[ "$answer" =~ ^([sSyY]|[sS][iIíÍ])$ ]]; then
         notice_save
         echo ""
     else
-        echo -e "\n${YELLOW}De acuerdo: no se cambió nada. Puedes volver cuando quieras.${NC}"
+        echo -e "\n${YELLOW}$(t 'De acuerdo: no se cambió nada. Puedes volver cuando quieras.')${NC}"
         exit 0
     fi
 }
@@ -6145,7 +6145,7 @@ if [ "$EUID" -eq 0 ] && ! command -v sudo &> /dev/null; then
 fi
 
 # Pide la contraseña una sola vez y la mantiene activa mientras corre el script
-echo -e "${YELLOW}🔑 Se necesitan permisos de administrador${NC}"
+echo -e "${YELLOW}🔑 $(t 'Se necesitan permisos de administrador')${NC}"
 # En un Live USB el usuario no tiene contraseña: si la pide igual, se sigue con Enter
 if is_live_session && [ "$EUID" -ne 0 ]; then
     echo -e "${CYAN}   💿 Estás en un Live USB: no hay contraseña. Si te la pide, presiona Enter (vacía)${NC}"
@@ -6172,7 +6172,7 @@ if ubuntu_based; then
     cleanup_pending_kernels
 else
     BOOT_ONLY=true
-    FLAVOR_NAME="$BOOT_DISTRO" DESKTOP_NAME="modo arranque"
+    FLAVOR_NAME="$BOOT_DISTRO" DESKTOP_NAME="$(t 'modo arranque')"
     if [ -n "$PROFILE" ]; then
         echo -e "${RED}❌ Los perfiles son solo para Ubuntu y sus sabores (este sistema es $BOOT_DISTRO)${NC}"
         exit 1

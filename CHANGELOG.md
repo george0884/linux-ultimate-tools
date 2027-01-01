@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.31.0](#3310--2027-01-01) | 2027-01-01 | Actualizar y el aviso del primer uso en inglés; la web en inglés | 4 | | |
 | [3.30.0](#3300--2027-01-01) | 2027-01-01 | En inglés y preparado para más idiomas; demo en la web | 5 | | |
 | [3.29.2](#3292--2026-12-30) | 2026-12-30 | La actualización dice cuánto espacio liberó | 1 | | |
 | [3.29.1](#3291--2026-12-28) | 2026-12-28 | La web del proyecto desde el script, y contacto por Telegram | 2 | | |
@@ -90,6 +91,23 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 ## Sin publicar
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
+
+## [3.31.0] — 2027-01-01
+
+**Actualizar y el aviso del primer uso en inglés; la web en inglés.**
+
+4 cambios
+
+- **Segunda parte de la traducción al inglés** (Ubuntu, Debian y Arch): el aviso del primer uso, la búsqueda de
+  versiones nuevas al abrirse, toda la opción 1 (actualizar paquetes, subir de versión y la limpieza) y lo que se ve
+  en todos los menús: «Presiona Enter para continuar», las preguntas sí/no, los errores y la barra de progreso.
+  También «sin escritorio» y «modo arranque» en la cabecera. Son 292 textos; las preguntas aceptan «y» además de «s».
+- **La web en inglés** (george0884.github.io/linux-ultimate-tools/en/): toda la página traducida, con **ES / EN**
+  arriba para pasar de una a otra, como en Plaython. La demo arranca en inglés y el menú de actualizar ya sale en
+  inglés.
+- **Los títulos en recuadro quedan centrados** aunque el texto cambie de largo con el idioma, y el borde no se
+  corre con los emoji ni cuando el idioma del sistema no está instalado.
+- **En el menú de actualizar, «⬆️ Subir de versión» alineado** con la otra opción.
 
 ## [3.30.0] — 2027-01-01
 

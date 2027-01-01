@@ -14,7 +14,7 @@
 #   pool/main/l/linux-ultimate-tools/  el .deb
 #   dists/stable/InRelease, Release, Release.gpg
 #   dists/stable/main/binary-<arq>/Packages(.gz)
-#   index.html, estilo.css, icono.svg, capturas/   la web del proyecto (de web/, con la versión puesta)
+#   index.html, en/, estilo.css, icono.svg, capturas/   la web del proyecto, en español y en inglés (de web/, con la versión puesta)
 #
 # Necesita: sudo apt install build-essential debhelper apt-utils gnupg
 # ============================================================
@@ -120,17 +120,20 @@ if [ -f "$RAIZ/web/index.html" ]; then
     done
     cp -r "$RAIZ"/web/. .
     cp "$RAIZ/empaquetado/linux-ultimate-tools.svg" icono.svg
-    sed -i -e "s|@VERSION@|$version|g" -e "s|@FECHA@|$fecha|g" -e "s|@URL@|$URL|g" index.html
-    if [ -n "$huella" ]; then sed -i "s|@HUELLA@|$huella|g" index.html; else sed -i '/@HUELLA@/d' index.html; fi
-    if grep -q '@[A-Z]*@' index.html; then
-        echo "❌ A la web le quedó un dato sin poner: $(grep -o '@[A-Z]*@' index.html | sort -u | tr '\n' ' ')"
+    # La página en español (index.html) y la que está en inglés (en/index.html)
+    paginas=(index.html)
+    [ -f en/index.html ] && paginas+=(en/index.html)
+    sed -i -e "s|@VERSION@|$version|g" -e "s|@FECHA@|$fecha|g" -e "s|@URL@|$URL|g" "${paginas[@]}"
+    if [ -n "$huella" ]; then sed -i "s|@HUELLA@|$huella|g" "${paginas[@]}"; else sed -i '/@HUELLA@/d' "${paginas[@]}"; fi
+    if grep -q '@[A-Z]*@' "${paginas[@]}"; then
+        echo "❌ A la web le quedó un dato sin poner: $(grep -oh '@[A-Z]*@' "${paginas[@]}" | sort -u | tr '\n' ' ')"
         exit 1
     fi
     mkdir capturas
-    for c in $(grep -o 'capturas/[A-Za-z0-9._-]*\.png' index.html | sort -u); do
+    for c in $(grep -oh 'capturas/[A-Za-z0-9._-]*\.png' "${paginas[@]}" | sort -u); do
         cp "$RAIZ/screenshots/${c#capturas/}" "$c" || { echo "❌ Falta la captura ${c#capturas/} en screenshots/"; exit 1; }
     done
-    echo "🌐 Web del proyecto: index.html y $(find capturas -type f | wc -l) capturas"
+    echo "🌐 Web del proyecto: ${paginas[*]} y $(find capturas -type f | wc -l) capturas"
 else
 # Sin web/: una página simple para quien entre desde el navegador
 cat > index.html << EOF

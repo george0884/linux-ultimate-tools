@@ -4,7 +4,7 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.30.0"
+UT_VERSION="3.31.0"
 UT_VERSION_DATE="2027-01-01"
 #@@ idioma
 
@@ -63,13 +63,16 @@ language_menu() {
         mkdir -p "$STATE_DIR" && echo "$UT_LANG" > "$STATE_DIR/idioma"
     fi
 }
-# Una línea del recuadro del título, con el texto centrado (para que una traducción más larga o más corta no lo rompa)
+# Una línea del recuadro del título, con el texto centrado (para que una traducción más larga o más corta no lo rompa).
+# El ancho es el que se ve: un emoji ocupa dos lugares (wc -L), también los que llevan el selector U+FE0F (🗂️, ⬆️)
 box_line() {
-    # Se cuentan letras, no bytes, aunque el idioma del sistema no esté instalado («ó» ocupa un lugar)
-    local LC_ALL=C.UTF-8 text=$1 width=66 left
-    left=$(( (width - ${#text}) / 2 ))
+    local LC_ALL=C.UTF-8 text=$1 width=66 w left vs fe0f=$'\xef\xb8\x8f'
+    w=$(printf '%s' "$text" | LC_ALL=C.UTF-8 wc -L)
+    vs=${text//[!$fe0f]/}
+    w=$((w + ${#vs}))
+    left=$(( (width - w) / 2 ))
     [ "$left" -lt 0 ] && left=0
-    printf '║%*s%s%*s║' "$left" '' "$text" "$((width - left - ${#text} > 0 ? width - left - ${#text} : 0))" ''
+    printf '║%*s%s%*s║' "$left" '' "$text" "$((width - left - w > 0 ? width - left - w : 0))" ''
 }
 #@@ origen
 
@@ -316,7 +319,7 @@ clear() {
 pause() {
     $AUTO_MODE && return 0
     echo -e "\n${YELLOW}─────────────────────────────────────────────────────────${NC}"
-    echo -e "${YELLOW}📌 Presiona Enter para continuar...${NC}"
+    echo -e "${YELLOW}📌 $(t 'Presiona Enter para continuar...')${NC}"
     read -r
 }
 #@@ confirm
@@ -325,22 +328,22 @@ confirm() {
     local prompt="$1"
     local response
     if [ "${FORCE_YES:-false}" = true ]; then
-        echo -e "$prompt ${YELLOW}→ sí (ya confirmado)${NC}"
+        echo -e "$prompt ${YELLOW}→ $(t 'sí (ya confirmado)')${NC}"
         return 0
     fi
     if $AUTO_MODE; then
-        echo -e "$prompt ${YELLOW}→ no (modo automático)${NC}"
+        echo -e "$prompt ${YELLOW}→ $(t 'no (modo automático)')${NC}"
         return 1
     fi
     # Dentro de una opción de un menú, 0 vuelve a ese menú en cualquier pregunta s/n
     if [ -n "${MENU_SUBSHELL:-}" ]; then
-        echo -e -n "$prompt (s/n, 0 = volver al menú): "
+        echo -e -n "$(t '%s (s/n, 0 = volver al menú):' "$prompt") "
     else
-        echo -e -n "$prompt (s/n): "
+        echo -e -n "$(t '%s (s/n):' "$prompt") "
     fi
     read -r response
     if [ "$response" = 0 ] && [ -n "${MENU_SUBSHELL:-}" ]; then
-        echo -e "${YELLOW}↩ Volviendo al menú (lo que ya se hizo queda hecho)${NC}"
+        echo -e "${YELLOW}↩ $(t 'Volviendo al menú (lo que ya se hizo queda hecho)')${NC}"
         sleep 1
         exit 2
     fi
@@ -381,7 +384,7 @@ size_human() {
 
 # Al final de un paso de limpieza: cuánto espacio se liberó, solo si se borró algo
 freed_report() {
-    [[ "${1:-0}" =~ ^[0-9]+$ ]] && [ "$1" -gt 0 ] && echo -e "  ${GREEN}✓ Se liberaron $(size_human "$1")${NC}"
+    [[ "${1:-0}" =~ ^[0-9]+$ ]] && [ "$1" -gt 0 ] && echo -e "  ${GREEN}✓ $(t 'Se liberaron %s' "$(size_human "$1")")${NC}"
     return 0
 }
 #@@ run
@@ -405,7 +408,7 @@ run() {
     "$@" >> "$LOG_FILE" 2>&1
     local rc=$?
     if [ $rc -ne 0 ]; then
-        log_error "$desc (código $rc). Detalles en: $LOG_FILE"
+        log_error "$(t '%s (código %s). Detalles en: %s' "$desc" "$rc" "$LOG_FILE")"
         show_command_errors "$RUN_LOG_START"
     fi
     return $rc
@@ -419,7 +422,7 @@ show_command_errors() {
         | grep -a -E '^(E|W): |^Error|^dpkg: |[Ee]rror!|unmet dependencies|Depends: |exited with return code|failed for|not installable|Sub-process|errors were encountered|Errors were encountered' \
         | grep -av 'unsandboxed' | tail -n 8)
     [ -n "$lines" ] || return 0
-    echo -e "${YELLOW}   Motivo:${NC}"
+    echo -e "${YELLOW}   $(t 'Motivo:')${NC}"
     sed 's/^/     /' <<< "$lines"
 }
 #@@ progress_wanted
@@ -522,10 +525,10 @@ run_with_progress() {
     printf '\r\033[K'
     [ -n "$status" ] && rm -f "$status" && rmdir "${status%/avance}" 2>/dev/null
     if [ $rc -ne 0 ]; then
-        log_error "$desc (código $rc). Detalles en: $LOG_FILE"
+        log_error "$(t '%s (código %s). Detalles en: %s' "$desc" "$rc" "$LOG_FILE")"
         show_command_errors "${RUN_LOG_START:-0}"
     elif [ $((SECONDS - start)) -ge 3 ]; then
-        echo -e "  ${GREEN}✓ Listo en $(printf '%02d:%02d' $(((SECONDS - start) / 60)) $(((SECONDS - start) % 60)))${NC}"
+        echo -e "  ${GREEN}✓ $(t 'Listo en %s' "$(printf '%02d:%02d' $(((SECONDS - start) / 60)) $(((SECONDS - start) % 60)))")${NC}"
     fi
     return $rc
 }
@@ -560,8 +563,8 @@ run_visible() {
 flatpak_install() {
     local desc="$1" cmd tmp rc
     shift
-    echo -e "${CYAN}  ⬇ Flathub: primero sale qué se descarga y cuánto pesa, después el avance.${NC}"
-    echo -e "${CYAN}    La primera vez también baja la base que usa la app (puede pesar varios cientos de MB).${NC}"
+    echo -e "${CYAN}  ⬇ $(t 'Flathub: primero sale qué se descarga y cuánto pesa, después el avance.')${NC}"
+    echo -e "${CYAN}    $(t 'La primera vez también baja la base que usa la app (puede pesar varios cientos de MB).')${NC}"
     echo "[$(date '+%H:%M:%S')] \$ sudo flatpak install -y $*" >> "$LOG_FILE"
     if [ -t 0 ] && [ -t 1 ] && command -v script &> /dev/null && tmp=$(mktemp 2>/dev/null); then
         printf -v cmd '%q ' sudo flatpak install -y "$@"
@@ -574,7 +577,7 @@ flatpak_install() {
         sudo flatpak install -y --noninteractive "$@" 2>&1 | tee -a "$LOG_FILE"
         rc=${PIPESTATUS[0]}
     fi
-    [ "$rc" -ne 0 ] && log_error "$desc (código $rc). Detalles en: $LOG_FILE"
+    [ "$rc" -ne 0 ] && log_error "$(t '%s (código %s). Detalles en: %s' "$desc" "$rc" "$LOG_FILE")"
     return "$rc"
 }
 #@@ set_sysctl
@@ -1865,8 +1868,8 @@ update_external_programs() {
     me="$(id -un):$(id -gn)"
     if [ -n "$(ls -d "$(steam_dir)"/compatibilitytools.d/GE-Proton* 2>/dev/null)" ]; then
         any=true
-        echo -e "  ${BLUE}Proton-GE:${NC}"
-        install_proton_ge || log_warning "Proton-GE quedó como estaba"
+        echo -e "  ${BLUE}$(t 'Proton-GE:')${NC}"
+        install_proton_ge || log_warning "$(t 'Proton-GE quedó como estaba')"
     fi
     for d in "$SEAMONKEY_DIR" "$ANDROID_STUDIO_DIR"; do
         [ -d "$d" ] || continue
@@ -1878,9 +1881,9 @@ update_external_programs() {
         # Instalado como root: su actualizador no podía escribir. Se pasa a tu usuario (una sola vez)
         if [ "$(stat -c %U "$d")" != "$(id -un)" ] || [ -n "$(find "$d" ! -user "$(id -un)" -print -quit 2>/dev/null)" ]; then
             run "No se pudo pasar $d a tu usuario" sudo chown -R "$me" "$d" \
-                && echo -e "  ${GREEN}✓ $name: ahora se actualiza solo ($how)${NC}"
+                && echo -e "  ${GREEN}✓ $(t '%s: ahora se actualiza solo (%s)' "$name" "$how")${NC}"
         else
-            echo -e "  ${GREEN}✓ $name: se actualiza solo desde su menú ($how)${NC}"
+            echo -e "  ${GREEN}✓ $(t '%s: se actualiza solo desde su menú (%s)' "$name" "$how")${NC}"
         fi
     done
     # SysMonitorPro: se baja de su repositorio y se reemplaza si cambió
@@ -1888,14 +1891,14 @@ update_external_programs() {
         any=true
         tmp=$(mktemp -d)
         if ! sysmon_download "$tmp/sysmonitorpro.py"; then
-            echo -e "  ${YELLOW}ℹ SysMonitorPro: no se pudo consultar su repositorio${NC}"
+            echo -e "  ${YELLOW}ℹ $(t 'SysMonitorPro: no se pudo consultar su repositorio')${NC}"
         elif cmp -s "$tmp/sysmonitorpro.py" "$SYSMON_DIR/sysmonitorpro.py"; then
-            echo -e "  ${GREEN}✓ SysMonitorPro al día${NC}"
+            echo -e "  ${GREEN}✓ $(t 'SysMonitorPro al día')${NC}"
         elif sudo install -Dm644 "$tmp/sysmonitorpro.py" "$SYSMON_DIR/sysmonitorpro.py"; then
             date '+%Y-%m-%d %H:%M' > "$STATE_DIR/sysmonitorpro.txt"
-            echo -e "  ${GREEN}✓ SysMonitorPro actualizado${NC}"
+            echo -e "  ${GREEN}✓ $(t 'SysMonitorPro actualizado')${NC}"
         else
-            log_warning "No se pudo actualizar SysMonitorPro"
+            log_warning "$(t 'No se pudo actualizar SysMonitorPro')"
         fi
         rm -rf -- "$tmp"
     fi
@@ -1905,15 +1908,15 @@ update_external_programs() {
         remote=$(timeout 20 git ls-remote "$TOKYO_GTK_GIT" HEAD 2>/dev/null | cut -f1)
         known=$(cat "$STATE_DIR/tokyo-gtk.txt" 2>/dev/null)
         if [[ ! "$remote" =~ ^[0-9a-f]{40}$ ]]; then
-            echo -e "  ${YELLOW}ℹ Tema Tokyo Night GTK: no se pudo consultar su repositorio${NC}"
+            echo -e "  ${YELLOW}ℹ $(t 'Tema Tokyo Night GTK: no se pudo consultar su repositorio')${NC}"
         elif [ -z "$known" ]; then
             # Instalado antes de que se anotara la versión: se toma la actual como punto de partida
             mkdir -p "$STATE_DIR"; echo "$remote" > "$STATE_DIR/tokyo-gtk.txt"
-            echo -e "  ${GREEN}✓ Tema Tokyo Night GTK: desde ahora se avisa cuando salga una versión nueva${NC}"
+            echo -e "  ${GREEN}✓ $(t 'Tema Tokyo Night GTK: desde ahora se avisa cuando salga una versión nueva')${NC}"
         elif [ "$remote" != "$known" ]; then
-            echo -e "  ${YELLOW}⬆ Tema Tokyo Night GTK: hay una versión nueva. Se arma de nuevo en la opción $(menu_n tema)${NC}"
+            echo -e "  ${YELLOW}⬆ $(t 'Tema Tokyo Night GTK: hay una versión nueva. Se arma de nuevo en la opción %s' "$(menu_n tema)")${NC}"
         else
-            echo -e "  ${GREEN}✓ Tema Tokyo Night GTK al día${NC}"
+            echo -e "  ${GREEN}✓ $(t 'Tema Tokyo Night GTK al día')${NC}"
         fi
     fi
     # Kernels de kernel.org (Ubuntu): no reciben actualizaciones, se avisa si salió uno nuevo de la misma serie
@@ -1929,16 +1932,16 @@ update_external_programs() {
             best=$(mainline_build_for "$series.999")
             [ -n "$best" ] && [[ "$best" != *.*.* ]] && best="$best.0"
             if [ -z "$best" ]; then
-                echo -e "  ${YELLOW}ℹ Kernel de kernel.org $ver: no se pudo consultar si hay uno nuevo${NC}"
+                echo -e "  ${YELLOW}ℹ $(t 'Kernel de kernel.org %s: no se pudo consultar si hay uno nuevo' "$ver")${NC}"
             elif update_version_newer "$best" "$ver"; then
-                echo -e "  ${YELLOW}⬆ Kernel de kernel.org: salió el $best (tienes $ver) y no se instala solo${NC}"
-                echo -e "  ${YELLOW}  Opción $(menu_n kernel) → kernel.org para instalarlo${NC}"
+                echo -e "  ${YELLOW}⬆ $(t 'Kernel de kernel.org: salió el %s (tienes %s) y no se instala solo' "$best" "$ver")${NC}"
+                echo -e "  ${YELLOW}  $(t 'Opción %s → kernel.org para instalarlo' "$(menu_n kernel)")${NC}"
             else
-                echo -e "  ${GREEN}✓ Kernel de kernel.org $ver al día en su serie ($series)${NC}"
+                echo -e "  ${GREEN}✓ $(t 'Kernel de kernel.org %s al día en su serie (%s)' "$ver" "$series")${NC}"
             fi
         fi
     fi
-    $any || echo -e "  ${GREEN}✓ Nada instalado por fuera de los repositorios${NC}"
+    $any || echo -e "  ${GREEN}✓ $(t 'Nada instalado por fuera de los repositorios')${NC}"
     return 0
 }
 #@@ seamonkey_installed
@@ -3355,14 +3358,14 @@ update_notice_packaged() {
     elif command -v pacman &> /dev/null && pacman -Qq linux-ultimate-tools &> /dev/null; then
         how=pacman
     fi
-    echo -e "${GREEN}${BOLD}⬆ Hay una versión nueva: ${latest}${NC} ${GREEN}(tienes ${UT_VERSION})${NC}"
+    echo -e "${GREEN}${BOLD}⬆ $(t 'Hay una versión nueva: %s' "${latest}")${NC} ${GREEN}($(t 'tienes %s)' "${UT_VERSION}")${NC}"
     case $how in
         github|apt)
-            echo -e "  Para actualizar: ${CYAN}sudo apt update && sudo apt install --only-upgrade linux-ultimate-tools${NC}"
-            echo -e "  (o con Discover / el Centro de software)" ;;
+            echo -e "  $(t 'Para actualizar:') ${CYAN}sudo apt update && sudo apt install --only-upgrade linux-ultimate-tools${NC}"
+            echo -e "  ($(t 'o con Discover / el Centro de software)')" ;;
         ppa)
-            echo -e "${YELLOW}  Lo instalaste con el PPA de Launchpad, que está atrasado: todavía no publicó la ${latest}.${NC}"
-            echo -e "  El repositorio apt de GitHub tiene siempre la última. Para pasarte (quita el PPA y agrega el de GitHub):"
+            echo -e "${YELLOW}  $(t 'Lo instalaste con el PPA de Launchpad, que está atrasado: todavía no publicó la %s.' "${latest}")${NC}"
+            echo -e "  $(t 'El repositorio apt de GitHub tiene siempre la última. Para pasarte (quita el PPA y agrega el de GitHub):')"
             echo -e "  ${CYAN}sudo add-apt-repository -y --remove ppa:theonex/linux-ultimate-tools${NC}"
             echo -e "  ${CYAN}sudo install -d -m 0755 /etc/apt/keyrings${NC}"
             echo -e "  ${CYAN}curl -fsSL https://george0884.github.io/linux-ultimate-tools/linux-ultimate-tools.gpg | sudo tee /etc/apt/keyrings/linux-ultimate-tools.gpg > /dev/null${NC}"
@@ -3370,12 +3373,12 @@ update_notice_packaged() {
             echo -e "  ${CYAN}sudo apt update && sudo apt install linux-ultimate-tools${NC}" ;;
         pacman)
             local pkg="linux-ultimate-tools-${latest}-1-any.pkg.tar.zst"
-            echo -e "  Lo instalaste como paquete de Arch: baja el nuevo e instálalo con pacman"
+            echo -e "  $(t 'Lo instalaste como paquete de Arch: baja el nuevo e instálalo con pacman')"
             echo -e "  ${CYAN}curl -LO https://github.com/$UT_REPO/releases/download/v${latest}/${pkg}${NC}"
             echo -e "  ${CYAN}sudo pacman -U ${pkg}${NC}"
-            echo -e "  (o con el PKGBUILD: ${CYAN}curl -LO https://github.com/$UT_REPO/releases/latest/download/PKGBUILD && makepkg -si${NC})" ;;
+            echo -e "  ($(t 'o con el PKGBUILD:') ${CYAN}curl -LO https://github.com/$UT_REPO/releases/latest/download/PKGBUILD && makepkg -si${NC})" ;;
         make)
-            echo -e "  Lo instalaste con ${BOLD}make install${NC}: en la carpeta donde hiciste git clone, corre"
+            echo -e "  $(t 'Lo instalaste con') ${BOLD}$(t 'make install')${NC}: $(t 'en la carpeta donde hiciste git clone, corre')"
             echo -e "  ${CYAN}git pull && sudo make install${NC}" ;;
     esac
     echo ""
@@ -3400,7 +3403,7 @@ update_check() {
     self=$(readlink -f "$0")
     here=$(dirname "$self")
     tmp=$(mktemp -d) || return 0
-    echo -ne "${CYAN}🔎 Buscando actualizaciones...${NC}\r"
+    echo -ne "${CYAN}🔎 $(t 'Buscando actualizaciones...')${NC}\r"
     # Copia de git: se pregunta al mismo remoto que usa git pull (no depende de la API de GitHub,
     # que puede no responder o limitar las consultas). Si eso falla, se sigue como una copia suelta.
     local up_sha
@@ -3438,9 +3441,9 @@ update_check() {
         return 0
     fi
     if $live_new; then
-        echo -e "${GREEN}${BOLD}⬆ Live USB: hay cambios nuevos del script en el repositorio${NC} ${GREEN}(se usa siempre lo último)${NC}"
+        echo -e "${GREEN}${BOLD}⬆ $(t 'Live USB: hay cambios nuevos del script en el repositorio')${NC} ${GREEN}($(t 'se usa siempre lo último)')${NC}"
     else
-        echo -e "${GREEN}${BOLD}⬆ Hay una versión nueva: ${remote}${NC} ${GREEN}(tienes ${UT_VERSION})${NC}"
+        echo -e "${GREEN}${BOLD}⬆ $(t 'Hay una versión nueva: %s' "${remote}")${NC} ${GREEN}($(t 'tienes %s)' "${UT_VERSION}")${NC}"
     fi
     # Qué cambió: los títulos y cambios de las versiones nuevas, del registro de cambios
     curl -fsSL --connect-timeout 4 -m 15 "$base/CHANGELOG.md" 2>/dev/null | awk -v old="$UT_VERSION" '
@@ -3448,7 +3451,7 @@ update_check() {
         f && /^- / && n < 12 { print "    " $0; n++ }' | sed 's/^  ## /  /'
     # Con un perfil automático o sin terminal no se pregunta: solo se avisa
     if [ -n "${PROFILE:-}" ] || ! [ -t 0 ]; then
-        echo -e "${YELLOW}ℹ Para actualizar, abre el script sin opciones${NC}\n"
+        echo -e "${YELLOW}ℹ $(t 'Para actualizar, abre el script sin opciones')${NC}\n"
         rm -f "$tmp/$name"; rmdir "$tmp"
         return 0
     fi
@@ -3458,9 +3461,9 @@ update_check() {
         update_with_git "$here" "$self" "$remote"
         return 0
     fi
-    read -r -p "¿Actualizar ahora? (s/n): " answer
+    read -r -p "$(t '¿Actualizar ahora? (s/n):') " answer
     if ! [[ "$answer" =~ ^([sSyY]|[sS][iIíÍ])$ ]]; then
-        echo -e "${YELLOW}ℹ Sigues con la ${UT_VERSION}; se vuelve a ofrecer la próxima vez${NC}\n"
+        echo -e "${YELLOW}ℹ $(t 'Sigues con la %s; se vuelve a ofrecer la próxima vez' "${UT_VERSION}")${NC}\n"
         rm -f "$tmp/$name"; rmdir "$tmp"
         return 0
     fi
@@ -3468,13 +3471,13 @@ update_check() {
     want=$(curl -fsSL --connect-timeout 4 -m 15 "$base/SHA256SUMS" 2>/dev/null | awk -v n="$name" '$2 == n || $2 == "*" n { print $1 }')
     sum=$(sha256sum "$tmp/$name" | cut -d' ' -f1)
     if [ -z "$want" ] || [ "$want" != "$sum" ]; then
-        echo -e "${RED}❌ No se pudo comprobar la descarga (la suma SHA-256 no coincide): no se cambió nada.${NC}"
-        echo -e "${YELLOW}   Prueba de nuevo en unos minutos.${NC}\n"
+        echo -e "${RED}❌ $(t 'No se pudo comprobar la descarga (la suma SHA-256 no coincide): no se cambió nada.')${NC}"
+        echo -e "${YELLOW}   $(t 'Prueba de nuevo en unos minutos.')${NC}\n"
         rm -f "$tmp/$name"; rmdir "$tmp"
         return 0
     fi
     if ! bash -n "$tmp/$name" 2>/dev/null; then
-        echo -e "${RED}❌ La descarga está dañada: no se cambió nada${NC}\n"
+        echo -e "${RED}❌ $(t 'La descarga está dañada: no se cambió nada')${NC}\n"
         rm -f "$tmp/$name"; rmdir "$tmp"
         return 0
     fi
@@ -3486,17 +3489,17 @@ update_check() {
     if [ -w "$here" ]; then
         line=$(mktemp -p "$here" ".actualizacion.XXXXXX") && cp -f "$tmp/$name" "$line" && chmod 755 "$line" && mv -f "$line" "$self"
     else
-        echo -e "${YELLOW}🔑 El script está en $here: se necesita sudo para reemplazarlo${NC}"
+        echo -e "${YELLOW}🔑 $(t 'El script está en %s: se necesita sudo para reemplazarlo' "$here")${NC}"
         sudo install -m 755 "$tmp/$name" "$self.nuevo" && sudo mv -f "$self.nuevo" "$self"
     fi
     local rc=$?
     rm -f "$tmp/$name"; rmdir "$tmp"
     if [ $rc -ne 0 ]; then
         rm -f "$line" 2>/dev/null
-        echo -e "${RED}❌ No se pudo reemplazar $self: sigues con la ${UT_VERSION}${NC}\n"
+        echo -e "${RED}❌ $(t 'No se pudo reemplazar %s: sigues con la %s' "$self" "${UT_VERSION}")${NC}\n"
         return 0
     fi
-    echo -e "${GREEN}✅ Actualizado a ${remote} (la anterior quedó en $STATE_DIR/respaldos)${NC}\n"
+    echo -e "${GREEN}✅ $(t 'Actualizado a %s (la anterior quedó en %s/respaldos)' "${remote}" "$STATE_DIR")${NC}\n"
     sleep 1
     UT_SIN_ACTUALIZAR=1 exec bash "$self" "${UT_ARGS[@]}"
 }
@@ -3544,18 +3547,18 @@ update_unreleased_titles() {
 # $3: versión nueva, o vacío si son cambios sin versión nueva ($4: el commit de main que se espera)
 update_with_git() {
     local here="$1" self="$2" remote="$3" want_sha="${4:-}" answer now before
-    echo -e "${CYAN}ℹ Este script está en una copia de git ($here): se actualiza con git pull${NC}"
+    echo -e "${CYAN}ℹ $(t 'Este script está en una copia de git (%s): se actualiza con git pull' "$here")${NC}"
     if ! command -v git &> /dev/null; then
         echo -e "${YELLOW}  git no está instalado: instálalo o baja el script de nuevo${NC}\n"
         return 0
     fi
     if [ -n "$(git -C "$here" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
-        echo -e "${YELLOW}  Tienes cambios propios en la copia: guárdalos y corre  git -C \"$here\" pull${NC}\n"
+        echo -e "${YELLOW}  $(t 'Tienes cambios propios en la copia: guárdalos y corre  git -C "%s" pull' "$here")${NC}\n"
         return 0
     fi
-    read -r -p "¿Actualizar ahora con git pull? (s/n): " answer
+    read -r -p "$(t '¿Actualizar ahora con git pull? (s/n):') " answer
     if ! [[ "$answer" =~ ^([sSyY]|[sS][iIíÍ])$ ]]; then
-        echo -e "${YELLOW}ℹ Sigues con la ${UT_VERSION}; se vuelve a ofrecer la próxima vez${NC}\n"
+        echo -e "${YELLOW}ℹ $(t 'Sigues con la %s; se vuelve a ofrecer la próxima vez' "${UT_VERSION}")${NC}\n"
         return 0
     fi
     before=$(git -C "$here" rev-parse HEAD 2>/dev/null)
@@ -3565,12 +3568,12 @@ update_with_git() {
         # Sin versión nueva: alcanza con que la copia haya avanzado
         if [ "$(git -C "$here" rev-parse HEAD 2>/dev/null)" = "$before" ] || ! bash -n "$self" 2>/dev/null; then
             echo -e "${RED}❌ git pull no trajo los cambios (¿la copia está en otra rama?).${NC}"
-            echo -e "${YELLOW}   Revisa con  git -C \"$here\" status  y sigue con lo que tienes${NC}\n"
+            echo -e "${YELLOW}   $(t 'Revisa con  git -C "%s" status  y sigue con lo que tienes' "$here")${NC}\n"
             return 0
         fi
-        echo -e "${GREEN}✅ Copia al día con git pull (${now:-$UT_VERSION})${NC}"
+        echo -e "${GREEN}✅ $(t 'Copia al día con git pull (%s)' "${now:-$UT_VERSION}")${NC}"
         # Los cambios que trajo (los títulos de los commits nuevos)
-        echo -e "${CYAN}  Cambios que trajo:${NC}"
+        echo -e "${CYAN}  $(t 'Cambios que trajo:')${NC}"
         git -C "$here" log --no-merges --format='    - %s' "$before..HEAD" 2>/dev/null | head -n 15
         echo
         sleep 1
@@ -3578,10 +3581,10 @@ update_with_git() {
     fi
     if [ "$now" = "$UT_VERSION" ] || ! bash -n "$self" 2>/dev/null; then
         echo -e "${RED}❌ git pull no trajo la versión nueva (¿la copia apunta a otra rama o hay cambios sin subir?).${NC}"
-        echo -e "${YELLOW}   Revisa con  git -C \"$here\" status  y sigue con la ${UT_VERSION}${NC}\n"
+        echo -e "${YELLOW}   $(t 'Revisa con  git -C "%s" status  y sigue con la %s' "$here" "${UT_VERSION}")${NC}\n"
         return 0
     fi
-    echo -e "${GREEN}✅ Actualizado a ${now:-$remote} con git pull${NC}\n"
+    echo -e "${GREEN}✅ $(t 'Actualizado a %s con git pull' "${now:-$remote}")${NC}\n"
     sleep 1
     UT_SIN_ACTUALIZAR=1 exec bash "$self" "${UT_ARGS[@]}"
 }
@@ -4436,19 +4439,19 @@ system_update_menu() {
     while true; do
         clear
         echo -e "${GREEN}${BOLD}"
-        box_title "║                    🔄 ACTUALIZAR SISTEMA                         ║"
+        box_title "$(box_line "🔄 $(t 'ACTUALIZAR SISTEMA')")"
         echo -e "${NC}"
-        echo -e "${GREEN}🐧 Sistema: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
-        echo -e "  ${GREEN}1)${NC} 🔄 Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)"
-        echo -e "  ${GREEN}2)${NC} ⬆️ Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
-        echo -e "\n  ${GREEN}0)${NC} 🔙 Volver"
+        echo -e "${GREEN}🐧 $(t 'Sistema:') ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
+        echo -e "  ${GREEN}1)${NC} 🔄 $(t 'Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)')"
+        echo -e "  ${GREEN}2)${NC} ⬆️ $(t 'Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)')"
+        echo -e "\n  ${GREEN}0)${NC} 🔙 $(t 'Volver')"
         echo ""
-        read -r -p "📌 Opción (0-2): " option
+        read -r -p "📌 $(t 'Opción (0-2):') " option
         case $option in
             1) submenu_run system_update ;;
             2) submenu_run release_upgrade; menu_pause ;;
             0|"") return 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1 ;;
         esac
     done
 }
@@ -4457,26 +4460,26 @@ system_update_menu() {
 release_upgrade_header() {
     clear
     echo -e "${GREEN}${BOLD}"
-    box_title "║                    ⬆️  SUBIR DE VERSIÓN                           ║"
+    box_title "$(box_line "⬆️  $(t 'SUBIR DE VERSIÓN')")"
     echo -e "${NC}"
-    echo -e "${GREEN}🐧 Versión actual: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
+    echo -e "${GREEN}🐧 $(t 'Versión actual:') ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
 }
 #@@ release_upgrade_warnings
 
 # Lo que conviene saber antes de subir de versión. Devuelve 1 si no se puede seguir
 release_upgrade_warnings() {
     if [ -f /var/run/reboot-required ]; then
-        log_warning "Hay una actualización esperando un reinicio: reinicia primero y vuelve a esta opción"
+        log_warning "$(t 'Hay una actualización esperando un reinicio: reinicia primero y vuelve a esta opción')"
         return 1
     fi
-    echo -e "${YELLOW}⚠ Antes de subir de versión:${NC}"
-    echo -e "${YELLOW}  • Haz una copia de tus archivos (o una instantánea con Timeshift).${NC}"
-    echo -e "${YELLOW}  • Tarda entre 30 minutos y un par de horas: deja la PC enchufada y con internet.${NC}"
-    echo -e "${YELLOW}  • No cierres esta ventana ni apagues la PC hasta que termine.${NC}"
-    echo -e "${YELLOW}  • Los repositorios de terceros (PPA, Chrome, Docker...) pueden quedar desactivados:${NC}"
-    echo -e "${YELLOW}    se vuelven a activar cuando tengan versión para el sistema nuevo.${NC}\n"
+    echo -e "${YELLOW}⚠ $(t 'Antes de subir de versión:')${NC}"
+    echo -e "${YELLOW}  • $(t 'Haz una copia de tus archivos (o una instantánea con Timeshift).')${NC}"
+    echo -e "${YELLOW}  • $(t 'Tarda entre 30 minutos y un par de horas: deja la PC enchufada y con internet.')${NC}"
+    echo -e "${YELLOW}  • $(t 'No cierres esta ventana ni apagues la PC hasta que termine.')${NC}"
+    echo -e "${YELLOW}  • $(t 'Los repositorios de terceros (PPA, Chrome, Docker...) pueden quedar desactivados:')${NC}"
+    echo -e "${YELLOW}    $(t 'se vuelven a activar cuando tengan versión para el sistema nuevo.')${NC}\n"
     if [ -n "$SSH_CONNECTION" ]; then
-        echo -e "${YELLOW}ℹ Estás por SSH: si se corta, la subida se interrumpe. Mejor usar tmux o screen.${NC}\n"
+        echo -e "${YELLOW}ℹ $(t 'Estás por SSH: si se corta, la subida se interrumpe. Mejor usar tmux o screen.')${NC}\n"
     fi
     return 0
 }
