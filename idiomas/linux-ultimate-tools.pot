@@ -161,7 +161,7 @@ msgid "Software libre con licencia GNU AGPL v3 o posterior, sin ninguna garantí
 msgstr ""
 
 #: partes/comun.sh
-msgid "↩️  Volver"
+msgid "↩️ Volver"
 msgstr ""
 
 #: partes/comun.sh
@@ -289,7 +289,7 @@ msgid "El resto del script es para Ubuntu."
 msgstr ""
 
 #: partes/ubuntu.sh
-msgid "🗂️  Orígenes del software: repositorios de Ubuntu (main, universe...) y servidor"
+msgid "🗂️ Orígenes del software: repositorios de Ubuntu (main, universe...) y servidor"
 msgstr ""
 
 #: partes/ubuntu.sh

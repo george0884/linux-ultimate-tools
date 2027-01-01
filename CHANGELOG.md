@@ -14,7 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
-| [3.30.0](#3300--2027-01-01) | 2027-01-01 | En inglés y preparado para más idiomas; copyright de Oldtheone | 3 | | |
+| [3.30.0](#3300--2027-01-01) | 2027-01-01 | En inglés y preparado para más idiomas; demo en la web | 5 | | |
 | [3.29.2](#3292--2026-12-30) | 2026-12-30 | La actualización dice cuánto espacio liberó | 1 | | |
 | [3.29.1](#3291--2026-12-28) | 2026-12-28 | La web del proyecto desde el script, y contacto por Telegram | 2 | | |
 | [3.29.0](#3290--2026-12-28) | 2026-12-28 | Web del proyecto | 1 | | |
@@ -93,9 +93,9 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 
 ## [3.30.0] — 2027-01-01
 
-**En inglés y preparado para más idiomas; copyright de Oldtheone.**
+**En inglés y preparado para más idiomas; demo en la web.**
 
-3 cambios
+5 cambios
 
 - **Idiomas** (Ubuntu, Debian y Arch): el script sale en el idioma del sistema, español o **inglés** (con el sistema
   en un idioma sin traducción, en inglés; sin idioma, como en servidores, en español). Se cambia con la opción nueva
@@ -105,6 +105,12 @@ Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `g
 - **Cualquiera puede traducirlo**: cada idioma es un archivo en `idiomas/` que `armar.sh` mete adentro de los scripts
   (siguen siendo un solo archivo). `bash idiomas.sh` saca los textos del código y pone al día los idiomas, y
   [TRANSLATING.md](TRANSLATING.md) explica cómo sumar uno con Poedit o un editor de texto, sin saber programar.
+- **Demo en la web**: la sección nueva «Pruébalo sin instalar» muestra el menú en una terminal que responde: se
+  escribe el número o se toca la opción, se entra a los submenús, se cambia el idioma con **L** y se sale con **0**.
+  Son las pantallas reales del script; los datos del equipo son de ejemplo y no se ejecuta nada. En el README, arriba,
+  los enlaces a la web con la demo, instalar, descargas, cambios y traducir, como en los demás proyectos.
+- **La opción 2 del menú principal queda alineada con las demás** (Ubuntu): después del emoji 🗂️ había un espacio de
+  más y en muchas terminales el texto quedaba corrido. Lo mismo en «⬆️ Subir de versión» (opción 1).
 - **© 2026 Oldtheone** en los scripts (también en `--version`), el README, la web, la página de manual y el paquete.
 
 ## [3.29.2] — 2026-12-30

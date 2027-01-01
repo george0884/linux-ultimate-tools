@@ -12,6 +12,12 @@
 [![Debian](https://img.shields.io/badge/Debian-12%2B%20(beta)-A81D33?logo=debian&logoColor=white)](https://www.debian.org/)
 [![Arch](https://img.shields.io/badge/Arch-beta-1793D1?logo=archlinux&logoColor=white)](https://archlinux.org/)
 
+[Web con demostración](https://george0884.github.io/linux-ultimate-tools/#demo) ·
+[Instalar](#-instalación) ·
+[Descargas](https://github.com/george0884/linux-ultimate-tools/releases/latest) ·
+[Cambios](CHANGELOG.md) ·
+[Traducir](TRANSLATING.md)
+
 </div>
 
 ---

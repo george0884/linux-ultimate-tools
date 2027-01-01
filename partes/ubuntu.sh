@@ -5904,7 +5904,7 @@ boot_only_menu() {
 main_menu_item() {
     case $1 in
         actualizar) echo "$(t '🔄 ACTUALIZAR SISTEMA (actualizar paquetes o subir de versión)')" ;;
-        origenes) echo "$(t '🗂️  Orígenes del software: repositorios de Ubuntu (main, universe...) y servidor')" ;;
+        origenes) echo "$(t '🗂️ Orígenes del software: repositorios de Ubuntu (main, universe...) y servidor')" ;;
         auditoria) echo "$(t '🛡️ AUDITORÍA DE SEGURIDAD (Lynis, linaudit y registro)')" ;;
         info) echo "$(t '📊 Información del sistema y hardware')" ;;
         eliminar_apps) echo "$(t '🚮 Eliminar aplicaciones preinstaladas')" ;;

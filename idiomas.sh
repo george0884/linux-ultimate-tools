@@ -26,6 +26,7 @@ fi
 for po in "$carpeta"/*.po; do
     [ -e "$po" ] || continue
     msgmerge --quiet --update --backup=none --no-wrap --no-fuzzy-matching "$po" "$carpeta/linux-ultimate-tools.pot"
+    msgattrib --no-wrap --no-obsolete -o "$po" "$po"   # sin los textos que ya no están en el script
     printf '%s: ' "$(basename "$po")"
     msgfmt --check --statistics -o /dev/null "$po" 2>&1
 done

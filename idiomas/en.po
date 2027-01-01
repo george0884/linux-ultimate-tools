@@ -153,8 +153,8 @@ msgid "Software libre con licencia GNU AGPL v3 o posterior, sin ninguna garantí
 msgstr "Free software under the GNU AGPL v3 or later, with no warranty."
 
 #: partes/comun.sh
-msgid "↩️  Volver"
-msgstr "↩️  Back"
+msgid "↩️ Volver"
+msgstr "↩️ Back"
 
 #: partes/comun.sh
 msgid "Hecho en Argentina por Oldtheone"
@@ -281,8 +281,8 @@ msgid "El resto del script es para Ubuntu."
 msgstr "The rest of the script is for Ubuntu."
 
 #: partes/ubuntu.sh
-msgid "🗂️  Orígenes del software: repositorios de Ubuntu (main, universe...) y servidor"
-msgstr "🗂️  Software sources: Ubuntu repositories (main, universe...) and mirror"
+msgid "🗂️ Orígenes del software: repositorios de Ubuntu (main, universe...) y servidor"
+msgstr "🗂️ Software sources: Ubuntu repositories (main, universe...) and mirror"
 
 #: partes/ubuntu.sh
 msgid "💥 ELIMINACIÓN NUCLEAR DE SNAP"

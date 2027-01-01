@@ -107,7 +107,7 @@ language_menu() {
         printf "  ${CYAN}%2d)${NC} %s%s\n" $((i + 1)) "${UT_LANG_NAMES[${codes[$i]}]:-${codes[$i]}}" \
             "$([ "${codes[$i]}" = "$UT_LANG" ] && echo "  ✓")"
     done
-    echo -e "\n  ${CYAN} 0)${NC} $(t '↩️  Volver')\n"
+    echo -e "\n  ${CYAN} 0)${NC} $(t '↩️ Volver')\n"
     read -r -p "🔢 $(t 'Opción (0-%s): ' "${#codes[@]}")" option
     if [[ "$option" =~ ^[0-9]+$ ]] && [ "$option" -ge 1 ] && [ "$option" -le "${#codes[@]}" ]; then
         UT_LANG=${codes[$((option - 1))]}
@@ -160,7 +160,7 @@ declare -A UT_TEXTOS=(
     ['en|🌐 Web del proyecto y repositorio (abre la web en el navegador)']='🌐 Project website and repository (opens the site in the browser)'
     ['en|Versión beta: los perfiles automáticos llegan en una próxima versión.']='Beta version: automatic profiles are coming in a future release.'
     ['en|Software libre con licencia GNU AGPL v3 o posterior, sin ninguna garantía.']='Free software under the GNU AGPL v3 or later, with no warranty.'
-    ['en|↩️  Volver']='↩️  Back'
+    ['en|↩️ Volver']='↩️ Back'
     ['en|Hecho en Argentina por Oldtheone']='Made in Argentina by Oldtheone'
     ['en|🎄 ¡Feliz Nochebuena! Que la pases lindo con los tuyos']='🎄 Merry Christmas Eve! Enjoy it with your loved ones'
     ['en|🎄 ¡Feliz Navidad!']='🎄 Merry Christmas!'
@@ -192,7 +192,7 @@ declare -A UT_TEXTOS=(
     ['en|🐧 Kernel (oficial, backports, Liquorix, XanMod)']='🐧 Kernel (official, backports, Liquorix, XanMod)'
     ['en|Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE, y descargar sistemas y crear un USB.']='Ubuntu, Debian, Arch, Manjaro, Fedora and openSUSE, plus downloading systems and making a USB.'
     ['en|El resto del script es para Ubuntu.']='The rest of the script is for Ubuntu.'
-    ['en|🗂️  Orígenes del software: repositorios de Ubuntu (main, universe...) y servidor']='🗂️  Software sources: Ubuntu repositories (main, universe...) and mirror'
+    ['en|🗂️ Orígenes del software: repositorios de Ubuntu (main, universe...) y servidor']='🗂️ Software sources: Ubuntu repositories (main, universe...) and mirror'
     ['en|💥 ELIMINACIÓN NUCLEAR DE SNAP']='💥 NUCLEAR SNAP REMOVAL'
     ['en|📦 Instalar software opcional o un ESCRITORIO (KDE, GNOME, Xfce...)']='📦 Install optional software or a DESKTOP (KDE, GNOME, Xfce...)'
     ['en|📥 Reinstalar Snap']='📥 Reinstall Snap'
@@ -812,7 +812,7 @@ system_update_menu() {
         echo -e "${NC}"
         echo -e "${GREEN}🐧 Sistema: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
         echo -e "  ${GREEN}1)${NC} 🔄 Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)"
-        echo -e "  ${GREEN}2)${NC} ⬆️  Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
+        echo -e "  ${GREEN}2)${NC} ⬆️ Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
         echo -e "\n  ${GREEN}0)${NC} 🔙 Volver"
         echo ""
         read -r -p "📌 Opción (0-2): " option

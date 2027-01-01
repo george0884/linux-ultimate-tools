@@ -56,7 +56,7 @@ language_menu() {
         printf "  ${CYAN}%2d)${NC} %s%s\n" $((i + 1)) "${UT_LANG_NAMES[${codes[$i]}]:-${codes[$i]}}" \
             "$([ "${codes[$i]}" = "$UT_LANG" ] && echo "  ✓")"
     done
-    echo -e "\n  ${CYAN} 0)${NC} $(t '↩️  Volver')\n"
+    echo -e "\n  ${CYAN} 0)${NC} $(t '↩️ Volver')\n"
     read -r -p "🔢 $(t 'Opción (0-%s): ' "${#codes[@]}")" option
     if [[ "$option" =~ ^[0-9]+$ ]] && [ "$option" -ge 1 ] && [ "$option" -le "${#codes[@]}" ]; then
         UT_LANG=${codes[$((option - 1))]}
@@ -4440,7 +4440,7 @@ system_update_menu() {
         echo -e "${NC}"
         echo -e "${GREEN}🐧 Sistema: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
         echo -e "  ${GREEN}1)${NC} 🔄 Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)"
-        echo -e "  ${GREEN}2)${NC} ⬆️  Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
+        echo -e "  ${GREEN}2)${NC} ⬆️ Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
         echo -e "\n  ${GREEN}0)${NC} 🔙 Volver"
         echo ""
         read -r -p "📌 Opción (0-2): " option
