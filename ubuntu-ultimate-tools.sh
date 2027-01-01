@@ -55,7 +55,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.31.0"
+UT_VERSION="3.32.0"
 UT_VERSION_DATE="2027-01-01"
 
 # Idiomas. El script está escrito en español y cada idioma es un archivo en idiomas/ (en.po es el inglés); armar.sh
@@ -221,6 +221,354 @@ declare -A UT_TEXTOS=(
     ['en|Software libre con licencia GNU AGPL v3 o posterior, sin ninguna garantía.']='Free software under the GNU AGPL v3 or later, with no warranty.'
     ['en|Se necesitan permisos de administrador']='Administrator permissions are needed'
     ['en|modo arranque']='boot mode'
+    ['en|%s arranca con systemd-boot, no con GRUB: esta opción no aplica']='%s boots with systemd-boot, not GRUB: this option doesn'\''t apply'
+    ['en|GRUB no está instalado en %s']='GRUB is not installed on %s'
+    ['en|No sé instalar paquetes en %s: hazlo con su gestor de paquetes']='I don'\''t know how to install packages on %s: use its package manager'
+    ['en|Secure Boot está activo: el GRUB de %s no viene firmado y puede no arrancar']='Secure Boot is on: %s'\''s GRUB isn'\''t signed and may not boot'
+    ['en|Desactiva Secure Boot en la BIOS, o firma GRUB (por ejemplo con sbctl).']='Turn off Secure Boot in the BIOS, or sign GRUB (for example with sbctl).'
+    ['en|en un Live USB se repara con la opción 12 (las demás son para el sistema ya arrancado)']='on a Live USB you repair with option 12 (the others are for the booted system)'
+    ['en|este equipo arranca en modo UEFI: GRUB va en la partición EFI (usa la 2 o la 3)']='this computer boots in UEFI mode: GRUB goes on the EFI partition (use 2 or 3)'
+    ['en|este equipo arranca en modo BIOS (Legacy): no tiene partición EFI ni entradas UEFI']='this computer boots in BIOS (Legacy) mode: it has no EFI partition or UEFI entries'
+    ['en|%s no usa GRUB (¿systemd-boot?)']='%s doesn'\''t use GRUB (systemd-boot?)'
+    ['en|no aplica en este equipo']='doesn'\''t apply on this computer'
+    ['en|ARRANQUE: GRUB Y EFI']='BOOT: GRUB AND EFI'
+    ['en|Live USB · modo %s']='Live USB · %s mode'
+    ['en|Buscando el sistema instalado en el disco...']='Looking for the system installed on the disk...'
+    ['en|En el disco:']='On the disk:'
+    ['en|Opción 12: repara su arranque automáticamente (monta todo, reinstala GRUB y el orden UEFI)']='Option 12: repairs its boot automatically (mounts everything, reinstalls GRUB and the UEFI order)'
+    ['en|Las demás opciones también funcionan: entran a ese sistema y se aplican ahí']='The other options work too: they enter that system and apply there'
+    ['en|No se encontró un sistema Linux instalado en los discos (opción 12 para ver las particiones)']='No installed Linux system was found on the disks (option 12 to see the partitions)'
+    ['en|Desde el Live USB, trabajando sobre el sistema del disco: %s']='From the Live USB, working on the system on the disk: %s'
+    ['en|UEFI (EFI en %s)']='UEFI (EFI at %s)'
+    ['en|modo %s']='%s mode'
+    ['en|GRUB: menú en %s · se regenera con %s']='GRUB: menu at %s · regenerated with %s'
+    ['en|GRUB no está instalado (¿usas systemd-boot?): solo se muestra lo que sirve igual']='GRUB is not installed (using systemd-boot?): only what still works is shown'
+    ['en|Las opciones en gris no se pueden usar en este equipo (elígelas para ver por qué)']='Grayed-out options can'\''t be used on this computer (pick one to see why)'
+    ['en|Diagnóstico:']='Diagnosis:'
+    ['en|DIAGNÓSTICO - Estado del arranque (y guardar un informe)']='DIAGNOSIS - Boot status (and save a report)'
+    ['en|Reparar (con el sistema arrancado):']='Repair (with the system booted):'
+    ['en|REPARACIÓN RÁPIDA - Reinstalar GRUB y regenerar el menú']='QUICK REPAIR - Reinstall GRUB and regenerate the menu'
+    ['en|REPARACIÓN COMPLETA - EFI + paquetes de GRUB + reinstalación + orden UEFI']='FULL REPAIR - EFI + GRUB packages + reinstall + UEFI order'
+    ['en|REPARACIÓN COMPLETA - Paquetes de GRUB + reinstalación en el disco + menú']='FULL REPAIR - GRUB packages + reinstall on the disk + menu'
+    ['en|INSTALAR GRUB EN OTRO DISCO - Elegir en qué disco va el arranque']='INSTALL GRUB ON ANOTHER DISK - Choose which disk holds the boot loader'
+    ['en|PARTICIÓN EFI - Verificar, reparar y ver espacio libre']='EFI PARTITION - Check, repair and see free space'
+    ['en|Configurar el menú de arranque:']='Configure the boot menu:'
+    ['en|SISTEMA POR DEFECTO - Qué arranca solo y cuánto espera el menú']='DEFAULT SYSTEM - What boots by itself and how long the menu waits'
+    ['en|OTROS SISTEMAS - Detectar Windows y otras distros']='OTHER SYSTEMS - Detect Windows and other distros'
+    ['en|ORDEN DE ARRANQUE UEFI - Qué arranca primero / solo la próxima vez']='UEFI BOOT ORDER - What boots first / only next time'
+    ['en|PERSONALIZAR MENÚ - Ocultar entradas, orden, colores, fondo, parámetros']='CUSTOMIZE MENU - Hide entries, order, colors, background, parameters'
+    ['en|ARRANQUE DETALLADO (verbose) - Activado: elige para restaurar la pantalla de carga']='VERBOSE BOOT - On: pick it to restore the splash screen'
+    ['en|ARRANQUE DETALLADO (verbose) - Quitar la pantalla de carga (splash) para ver errores']='VERBOSE BOOT - Remove the splash screen to see errors'
+    ['en|LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS (%s) - Quitar entradas de sistemas que ya no están']='CLEAN UP THE BIOS BOOT MENU (%s) - Remove entries of systems that are gone'
+    ['en|Cuando el sistema NO arranca:']='When the system WON'\''T boot:'
+    ['en|REPARAR EL SISTEMA DEL DISCO - Automático (chroot)']='REPAIR THE SYSTEM ON THE DISK - Automatic (chroot)'
+    ['en|REPARAR DESDE LIVE USB - Automático (chroot): se usa desde el USB']='REPAIR FROM A LIVE USB - Automatic (chroot): used from the USB'
+    ['en|GUÍA '\''grub>'\'' - Arrancar a mano desde el prompt de GRUB']=''\''grub>'\'' GUIDE - Boot by hand from the GRUB prompt'
+    ['en|GUÍA '\''grub rescue>'\'' - Recuperar el menú de GRUB']=''\''grub rescue>'\'' GUIDE - Get the GRUB menu back'
+    ['en|GUÍA LIVE USB - Reparación manual con comandos']='LIVE USB GUIDE - Manual repair with commands'
+    ['en|Prepárate ANTES de que falle (con el sistema funcionando):']='Get ready BEFORE it fails (with the system working):'
+    ['en|TARJETA DE RESCATE - Los comandos exactos de TU PC para '\''grub>'\'' y']='RESCUE CARD - The exact commands for YOUR PC for '\''grub>'\'' and'
+    ['en|'\''grub rescue>'\'', para fotografiar y copiar al USB junto con el script']=''\''grub rescue>'\'', to photograph and copy to the USB along with the script'
+    ['en|ARRANQUE DE RESPALDO UEFI - Que la PC arranque aunque la BIOS']='UEFI FALLBACK BOOT - So the PC boots even if the BIOS'
+    ['en|pierda la entrada de tu sistema (actualización de BIOS, reseteo...)']='loses your system'\''s entry (BIOS update, reset...)'
+    ['en|Pantalla negra o trabada al arrancar (driver de video):']='Black or frozen screen at boot (video driver):'
+    ['en|VIDEO - Modo seguro (nomodeset), recompilar o quitar el driver de NVIDIA']='VIDEO - Safe mode (nomodeset), rebuild or remove the NVIDIA driver'
+    ['en|Volver al Live USB (se desmonta el sistema del disco)']='Back to the Live USB (unmounts the system on the disk)'
+    ['en|Volver al menú principal']='Back to the main menu'
+    ['en|Opción:']='Option:'
+    ['en|La opción %s no aplica: %s']='Option %s doesn'\''t apply: %s'
+    ['en|Fecha: %s']='Date: %s'
+    ['en|Sistema: %s · kernel en uso %s']='System: %s · running kernel %s'
+    ['en|Familia: %s · GRUB: %s-* · menú: %s · regenerar: %s']='Family: %s · GRUB: %s-* · menu: %s · regenerate: %s'
+    ['en|MODO DE ARRANQUE']='BOOT MODE'
+    ['en|UEFI · Secure Boot: %s']='UEFI · Secure Boot: %s'
+    ['en|BIOS (Legacy)']='BIOS (Legacy)'
+    ['en|DISCOS Y PARTICIONES']='DISKS AND PARTITIONS'
+    ['en|ESPACIO EN /boot']='SPACE ON /boot'
+    ['en|KERNELS INSTALADOS']='INSTALLED KERNELS'
+    ['en|Entradas de kernels en formato BLS (/boot/loader/entries)']='Kernel entries in BLS format (/boot/loader/entries)'
+    ['en|GRUB no está instalado: el sistema usa systemd-boot']='GRUB is not installed: the system uses systemd-boot'
+    ['en|GRUB NO está instalado']='GRUB is NOT installed'
+    ['en|Entrada guardada: %s']='Saved entry: %s'
+    ['en|GRUB ARRANCA WINDOWS POR DEFECTO: si el menú pasa rápido parece que la PC va directo a Windows']='GRUB BOOTS WINDOWS BY DEFAULT: if the menu goes by fast, the PC seems to go straight to Windows'
+    ['en|Se arregla en el menú de arranque → 6 (sistema por defecto)']='Fix it in the boot menu → 6 (default system)'
+    ['en|Configuración modificada por Grub Customizer']='Settings changed by Grub Customizer'
+    ['en|MENÚ DE ARRANQUE']='BOOT MENU'
+    ['en|ENTRADAS UEFI']='UEFI ENTRIES'
+    ['en|WINDOWS ESTÁ PRIMERO en el orden de arranque de la placa: sin tocar nada arranca Windows']='WINDOWS IS FIRST in the motherboard'\''s boot order: if you touch nothing, Windows boots'
+    ['en|Se arregla en el menú de arranque → 8 (orden UEFI). Windows suele volver a ponerse primero']='Fix it in the boot menu → 8 (UEFI order). Windows tends to put itself first again'
+    ['en|al actualizarse: en la BIOS, Boot Option #1 = tu sistema lo deja fijo']='when it updates: in the BIOS, Boot Option #1 = your system makes it stick'
+    ['en|PARTICIÓN EFI']='EFI PARTITION'
+    ['en|Carpetas: %s(la de esta distro: %s)']='Folders: %s(this distro'\''s: %s)'
+    ['en|No hay partición EFI montada (en /boot/efi, /efi ni /boot)']='No EFI partition is mounted (at /boot/efi, /efi or /boot)'
+    ['en|DIAGNÓSTICO DEL ARRANQUE']='BOOT DIAGNOSIS'
+    ['en|Informe guardado en: %s']='Report saved to: %s'
+    ['en|sirve para pedir ayuda: compártelo si algo no arranca)']='useful when asking for help: share it if something won'\''t boot)'
+    ['en|Presiona Enter para volver...']='Press Enter to go back...'
+    ['en|REPARACIÓN RÁPIDA DE GRUB']='QUICK GRUB REPAIR'
+    ['en|Reinstala GRUB y regenera el menú. Si no alcanza, usa la REPARACIÓN COMPLETA (3).']='Reinstalls GRUB and regenerates the menu. If that'\''s not enough, use the FULL REPAIR (3).'
+    ['en|¿Reparar GRUB ahora?']='Repair GRUB now?'
+    ['en|Reparando GRUB en modo UEFI (partición EFI en %s, carpeta %s)...']='Repairing GRUB in UEFI mode (EFI partition at %s, folder %s)...'
+    ['en|La partición EFI no está montada (revisa la opción 5)']='The EFI partition is not mounted (check option 5)'
+    ['en|No se pudo detectar el disco del sistema; usa la opción 4']='Couldn'\''t detect the system disk; use option 4'
+    ['en|Reparando GRUB en modo BIOS (disco: /dev/%s)...']='Repairing GRUB in BIOS mode (disk: /dev/%s)...'
+    ['en|Regenerando configuración (%s)...']='Regenerating the configuration (%s)...'
+    ['en|GRUB reparado correctamente']='GRUB repaired successfully'
+    ['en|La reparación tuvo errores: prueba la REPARACIÓN COMPLETA (opción 3)']='The repair had errors: try the FULL REPAIR (option 3)'
+    ['en|INSTALAR GRUB EN OTRO DISCO']='INSTALL GRUB ON ANOTHER DISK'
+    ['en|Este equipo arranca en modo UEFI: GRUB no se instala en un disco sino en la']='This computer boots in UEFI mode: GRUB isn'\''t installed on a disk but on the'
+    ['en|partición EFI. Usa la REPARACIÓN RÁPIDA (2) o la COMPLETA (3).']='EFI partition. Use the QUICK REPAIR (2) or the FULL one (3).'
+    ['en|Discos disponibles:']='Available disks:'
+    ['en|Volver (o Enter)']='Back (or Enter)'
+    ['en|Disco (ej: /dev/sda; el DISCO, no una partición como /dev/sda1):']='Disk (e.g. /dev/sda; the DISK, not a partition like /dev/sda1):'
+    ['en|No se cambió nada']='Nothing was changed'
+    ['en|%s no es un disco']='%s is not a disk'
+    ['en|Esto instalará GRUB en %s']='This will install GRUB on %s'
+    ['en|¿Confirmar?']='Confirm?'
+    ['en|GRUB instalado en %s']='GRUB installed on %s'
+    ['en|TUS COMANDOS (calculados para esta PC)']='YOUR COMMANDS (worked out for this PC)'
+    ['en|Escribe estas líneas en '\''grub>'\'' y aparece el menú de siempre:']='Type these lines at '\''grub>'\'' and the usual menu appears:'
+    ['en|O, para arrancar directo sin menú:']='Or, to boot straight away without the menu:'
+    ['en|Escribe estas 4 líneas en '\''grub rescue>'\'':']='Type these 4 lines at '\''grub rescue>'\'':'
+    ['en|el número de disco es calculado: si falla, prueba hd0, hd1, hd2...)']='the disk number is worked out: if it fails, try hd0, hd1, hd2...)'
+    ['en|Sácales una foto, o guarda la tarjeta completa con la opción 16 (también al USB).']='Take a photo of them, or save the whole card with option 16 (to a USB too).'
+    ['en|Si ya estás frente a '\''grub>'\'' en otra PC o no tienes la foto, sigue la guía de abajo.']='If you'\''re already at '\''grub>'\'' on another PC or don'\''t have the photo, follow the guide below.'
+    ['en|ARRANQUE MANUAL DESDE '\''grub>'\''']='MANUAL BOOT FROM '\''grub>'\'''
+    ['en|Desde ahí se puede arrancar escribiendo unos comandos.']='From there you can boot by typing a few commands.'
+    ['en|autocompleta.']='autocompletes.'
+    ['en|GUÍA PARA '\''grub rescue>'\''']='GUIDE FOR '\''grub rescue>'\'''
+    ['en|archivos. Es un modo muy limitado: solo existen']='files. It'\''s a very limited mode: the only commands are'
+    ['en|no puede buscar solo). Hay que decirle dónde está su carpeta.']='it can'\''t search on its own). You have to tell it where its folder is.'
+    ['en|REPARACIÓN MANUAL DESDE LIVE USB']='MANUAL REPAIR FROM A LIVE USB'
+    ['en|Sistemas en el disco:']='Systems on the disk:'
+    ['en|¿Sobre cuál? (0 = volver):']='Which one? (0 = back):'
+    ['en|%s) para usar la opción %s sobre ese sistema...']='%s) to use option %s on that system...'
+    ['en|Entrando a']='Entering'
+    ['en|Desmontando %s...']='Unmounting %s...'
+    ['en|%s está cifrada. ¿Desbloquearla?']='%s is encrypted. Unlock it?'
+    ['en|No se pudo desbloquear %s']='Couldn'\''t unlock %s'
+    ['en|SISTEMA POR DEFECTO Y TIEMPO DEL MENÚ']='DEFAULT SYSTEM AND MENU TIMEOUT'
+    ['en|No se pudo leer el menú de GRUB (%s)']='Couldn'\''t read the GRUB menu (%s)'
+    ['en|Entradas del menú de arranque:']='Boot menu entries:'
+    ['en|¿Cuál arranca por defecto? (Enter = no cambiar):']='Which one boots by default? (Enter = don'\''t change):'
+    ['en|Por defecto: %s']='Default: %s'
+    ['en|Segundos que espera el menú (actual: %s; 0 = no mostrarlo; Enter = no cambiar):']='Seconds the menu waits (now: %s; 0 = don'\''t show it; Enter = don'\''t change):'
+    ['en|Escribe un número de segundos']='Type a number of seconds'
+    ['en|El menú de GRUB espera %s segundos']='The GRUB menu waits %s seconds'
+    ['en|DETECTAR OTROS SISTEMAS']='DETECT OTHER SYSTEMS'
+    ['en|La detección de otros sistemas ya está activada']='Detection of other systems is already on'
+    ['en|¿Desactivarla? (los otros sistemas desaparecerán del menú)']='Turn it off? (the other systems will disappear from the menu)'
+    ['en|Detección de otros sistemas desactivada']='Detection of other systems turned off'
+    ['en|Desde GRUB 2.06, muchas distros (Ubuntu, Debian, Arch...) no buscan otros sistemas por seguridad.']='Since GRUB 2.06, many distros (Ubuntu, Debian, Arch...) don'\''t look for other systems, for security.'
+    ['en|Al activarlo, aparecerán en el menú de arranque.']='Once on, they'\''ll show up in the boot menu.'
+    ['en|¿Activar la detección de otros sistemas?']='Turn on detection of other systems?'
+    ['en|Buscando otros sistemas...']='Looking for other systems...'
+    ['en|Encontrados:']='Found:'
+    ['en|No se encontró otro sistema (si está en otro disco, conéctalo y vuelve a intentarlo)']='No other system found (if it'\''s on another disk, connect it and try again)'
+    ['en|Detección activada']='Detection turned on'
+    ['en|Si el menú no aparece al encender, usa la opción 6 para darle unos segundos']='If the menu doesn'\''t show at power-on, use option 6 to give it a few seconds'
+    ['en|ORDEN DE ARRANQUE UEFI']='UEFI BOOT ORDER'
+    ['en|Este equipo arranca en modo BIOS (Legacy): el orden se cambia en la BIOS']='This computer boots in BIOS (Legacy) mode: the order is changed in the BIOS'
+    ['en|No se pudieron leer las entradas UEFI']='Couldn'\''t read the UEFI entries'
+    ['en|Entradas de arranque (orden actual: %s):']='Boot entries (current order: %s):'
+    ['en|Volver sin cambiar nada']='Back without changing anything'
+    ['en|Entrada:']='Entry:'
+    ['en|Ponerla primera (siempre)']='Put it first (always)'
+    ['en|Arrancarla solo la próxima vez (p. ej. entrar a Windows una vez)']='Boot it only next time (e.g. go into Windows once)'
+    ['en|Primero: %s (orden: %s)']='First: %s (order: %s)'
+    ['en|El próximo arranque será: %s']='The next boot will be: %s'
+    ['en|¿Reiniciar ahora?']='Restart now?'
+    ['en|LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS (%s)']='CLEAN UP THE BIOS BOOT MENU (%s)'
+    ['en|Este equipo arranca en modo BIOS (Legacy): no tiene entradas UEFI']='This computer boots in BIOS (Legacy) mode: it has no UEFI entries'
+    ['en|Cada sistema que instalas agrega su entrada a ese menú; al borrarlo, la entrada queda.']='Every system you install adds its entry to that menu; when you delete it, the entry stays.'
+    ['en|Aquí se quitan las que ya no sirven. No se tocan: la de este sistema, la de Windows ni las']='Here you remove the ones that are no longer any use. Left alone: this system'\''s, Windows'\'' and the'
+    ['en|que agrega la placa sola (discos, USB, '\''Enter Setup'\'').']='ones the motherboard adds by itself (disks, USB, '\''Enter Setup'\'').'
+    ['en|con esta arrancaste ahora: se queda)']='you booted with this one: it stays)'
+    ['en|Windows: se queda)']='Windows: it stays)'
+    ['en|No hay entradas para quitar']='There are no entries to remove'
+    ['en|Marca las entradas que quieres QUITAR']='Tick the entries you want to REMOVE'
+    ['en|Menú de arranque de la BIOS (%s)']='BIOS boot menu (%s)'
+    ['en|¿Quitar %s entrada(s) del menú de arranque?']='Remove %s entry(ies) from the boot menu?'
+    ['en|Respaldo de la lista: %s']='Backup of the list: %s'
+    ['en|Quitada: %s']='Removed: %s'
+    ['en|No se pudo quitar: %s']='Couldn'\''t remove: %s'
+    ['en|¿Borrar también la carpeta %s de la partición EFI? (queda una copia en el respaldo)']='Also delete the %s folder from the EFI partition? (a copy stays in the backup)'
+    ['en|Carpeta borrada: %s (copia en %s.%s.tar.gz)']='Folder deleted: %s (copy at %s.%s.tar.gz)'
+    ['en|Listo: la próxima vez que abras el menú de arranque (%s) ya no aparecen']='Done: next time you open the boot menu (%s) they won'\''t be there'
+    ['en|No hay partición EFI montada en /boot/efi, /efi ni /boot (¿el equipo arranca en modo BIOS?)']='No EFI partition mounted at /boot/efi, /efi or /boot (does the computer boot in BIOS mode?)'
+    ['en|Partición EFI: %s']='EFI partition: %s'
+    ['en|Sistemas registrados en ella:']='Systems registered on it:'
+    ['en|Windows con '\''inicio rápido'\'' o un apagado brusco pueden dañarla y dejar GRUB sin arrancar']='Windows with '\''fast startup'\'' or a hard power-off can damage it and leave GRUB unable to boot'
+    ['en|¿Verificar y reparar la partición EFI? (se desmonta unos segundos)']='Check and repair the EFI partition? (it'\''s unmounted for a few seconds)'
+    ['en|Partición EFI sin errores']='EFI partition has no errors'
+    ['en|Partición EFI reparada']='EFI partition repaired'
+    ['en|Quedaron errores en la partición EFI (código %s)']='Errors remain on the EFI partition (code %s)'
+    ['en|Regenerando el menú de GRUB...']='Regenerating the GRUB menu...'
+    ['en|Falló %s (código %s). El menú de arranque anterior sigue intacto.']='%s failed (code %s). The previous boot menu is untouched.'
+    ['en|Últimas líneas del error:']='Last lines of the error:'
+    ['en|Grub Customizer cambió los scripts de /etc/grub.d: suele ser la causa de este error.']='Grub Customizer changed the scripts in /etc/grub.d: that'\''s usually the cause of this error.'
+    ['en|Deshazlo en: opción %s → 9 (Personalizar menú) → 7']='Undo it at: option %s → 9 (Customize menu) → 7'
+    ['en|Los otros sistemas ya aparecen primero. ¿Volver a mostrar %s primero?']='The other systems already come first. Show %s first again?'
+    ['en|%s vuelve a estar primero en el menú']='%s is first in the menu again'
+    ['en|¿Mostrar Windows y los otros sistemas ANTES que %s en el menú?']='Show Windows and the other systems BEFORE %s in the menu?'
+    ['en|Los otros sistemas aparecen primero (%s sigue arrancando por defecto; cámbialo con la opción 6)']='The other systems come first (%s still boots by default; change it with option 6)'
+    ['en|GRUB recuerda el último sistema elegido. ¿Desactivarlo?']='GRUB remembers the last system chosen. Turn that off?'
+    ['en|GRUB arrancará siempre la entrada por defecto (opción 6)']='GRUB will always boot the default entry (option 6)'
+    ['en|¿Que GRUB arranque solo el último sistema que elegiste en el menú?']='Have GRUB boot the last system you chose in the menu?'
+    ['en|GRUB recordará el último sistema elegido']='GRUB will remember the last system chosen'
+    ['en|El arranque ya es detallado (no hay pantalla de carga ni quiet)']='Boot is already verbose (no splash screen or quiet)'
+    ['en|Se quita:']='Removed:'
+    ['en|Arranque detallado activado: al reiniciar vas a ver cada paso y los errores, sin pantalla de carga']='Verbose boot on: when you restart you'\''ll see each step and the errors, with no splash screen'
+    ['en|Si el arranque se queda trabado, la última línea es la pista de qué falla (sácale una foto).']='If the boot gets stuck, the last line is the clue to what fails (take a photo of it).'
+    ['en|Para restaurar la pantalla de carga: esta misma opción.']='To restore the splash screen: this same option.'
+    ['en|Pantalla de carga restaurada: el arranque vuelve a como estaba']='Splash screen restored: the boot is back to how it was'
+    ['en|ARRANQUE DETALLADO (verbose)']='VERBOSE BOOT'
+    ['en|Muchas distros arrancan con una pantalla de carga decorada (splash, la dibuja Plymouth) y en']='Many distros boot with a decorated loading screen (splash, drawn by Plymouth) and in'
+    ['en|modo silencioso (quiet): eso tapa los errores. En arranque detallado ves cada paso y cada fallo.']='quiet mode: that hides the errors. With verbose boot you see every step and every failure.'
+    ['en|La pantalla de carga se puede restaurar cuando quieras desde esta misma opción.']='You can restore the splash screen whenever you want from this same option.'
+    ['en|Parámetros ahora:']='Parameters now:'
+    ['en|Solo para un arranque: en el menú de GRUB pulsa '\''e'\'', borra '\''quiet splash'\'' y pulsa Ctrl+X;']='For one boot only: in the GRUB menu press '\''e'\'', delete '\''quiet splash'\'' and press Ctrl+X;'
+    ['en|en Ubuntu también puedes pulsar Esc mientras se ve el logo.']='on Ubuntu you can also press Esc while the logo shows.'
+    ['en|Estado:']='Status:'
+    ['en|arranque detallado activado']='verbose boot on'
+    ['en|lo cambió el script)']='changed by the script)'
+    ['en|¿Restaurar la pantalla de carga (splash) y el arranque silencioso?']='Restore the splash screen and quiet boot?'
+    ['en|arranque con pantalla de carga (como viene de fábrica)']='boot with splash screen (factory default)'
+    ['en|¿Activar el arranque detallado (quitar la pantalla de carga)?']='Turn on verbose boot (remove the splash screen)?'
+    ['en|El modo seguro de video ya está activado']='Safe video mode is already on'
+    ['en|Modo seguro de video activado: arranca con video básico, sin el driver de la placa']='Safe video mode on: boots with basic video, without the graphics card driver'
+    ['en|La imagen puede verse con baja resolución y sin aceleración: es para poder entrar y arreglar el driver.']='The picture may look low-resolution and unaccelerated: it'\''s so you can get in and fix the driver.'
+    ['en|Cuando esté arreglado, quítalo desde esta misma opción.']='Once it'\''s fixed, remove it from this same option.'
+    ['en|Modo seguro de video quitado: vuelve a arrancar con el driver de la placa']='Safe video mode removed: boots with the graphics card driver again'
+    ['en|Rearmando el initramfs de los kernels...']='Rebuilding the kernels'\'' initramfs...'
+    ['en|Kernel %s']='Kernel %s'
+    ['en|Faltan los encabezados (headers) de %s: no se puede compilar para ese kernel']='The headers for %s are missing: can'\''t build for that kernel'
+    ['en|Tu driver viene ya armado para cada kernel (paquetes linux-modules-nvidia): no se compila.']='Your driver comes prebuilt for each kernel (linux-modules-nvidia packages): nothing to build.'
+    ['en|Si con un kernel nuevo no arranca, elige el anterior (menú de arranque → 6) o quita el driver (opción 3).']='If it won'\''t boot with a new kernel, pick the previous one (boot menu → 6) or remove the driver (option 3).'
+    ['en|Tu driver viene armado para el kernel de Arch (nvidia / nvidia-open): no se compila.']='Your driver comes built for the Arch kernel (nvidia / nvidia-open): nothing to build.'
+    ['en|Tiene que ser de la misma actualización que el kernel: se arregla con '\''sudo pacman -Syu'\''']='It has to come from the same update as the kernel: '\''sudo pacman -Syu'\'' fixes it'
+    ['en|con el sistema arrancado (con nomodeset), o quitando el driver (opción 3).']='with the system booted (with nomodeset), or by removing the driver (option 3).'
+    ['en|No encontré cómo recompilar el driver en %s (ni akmods ni DKMS).']='I couldn'\''t find how to rebuild the driver on %s (neither akmods nor DKMS).'
+    ['en|Arráncalo con el modo seguro de video (opción 1) y reinstala el driver desde el sistema.']='Boot it with safe video mode (option 1) and reinstall the driver from the system.'
+    ['en|Driver de NVIDIA compilado para %s kernel(s)']='NVIDIA driver built for %s kernel(s)'
+    ['en|Compilado para %s kernel(s); falló en %s (si no arranca: modo seguro de video o quitar el driver)']='Built for %s kernel(s); failed on %s (if it won'\''t boot: safe video mode or remove the driver)'
+    ['en|No hay paquetes del driver de NVIDIA instalados']='No NVIDIA driver packages are installed'
+    ['en|Se quitan:']='To be removed:'
+    ['en|¿Quitar el driver de NVIDIA? El equipo va a usar el driver libre (nouveau); después lo puedes volver a instalar']='Remove the NVIDIA driver? The computer will use the free driver (nouveau); you can reinstall it later'
+    ['en|No sé quitar paquetes en %s']='I don'\''t know how to remove packages on %s'
+    ['en|Desactivado %s (queda como %s.desactivado-ultimate-tools)']='Disabled %s (kept as %s.desactivado-ultimate-tools)'
+    ['en|Driver de NVIDIA quitado: al reiniciar usa el driver libre (nouveau)']='NVIDIA driver removed: after a restart it uses the free driver (nouveau)'
+    ['en|El modo seguro de video sigue activado: si arranca bien, quítalo (opción 1) para tener la resolución completa.']='Safe video mode is still on: if it boots fine, remove it (option 1) to get full resolution.'
+    ['en|VIDEO: PANTALLA NEGRA O TRABADA AL ARRANCAR']='VIDEO: BLACK OR FROZEN SCREEN AT BOOT'
+    ['en|Suele pasar con el driver de la placa de video, sobre todo NVIDIA después de actualizar el kernel:']='It usually happens with the graphics card driver, especially NVIDIA after a kernel update:'
+    ['en|el driver no se armó para el kernel nuevo y la pantalla queda negra o trabada.']='the driver wasn'\''t built for the new kernel and the screen stays black or frozen.'
+    ['en|Para un solo arranque: en el menú de GRUB pulsa '\''e'\'', agrega '\''nomodeset'\'' al final de la línea']='For one boot only: in the GRUB menu press '\''e'\'', add '\''nomodeset'\'' at the end of the line'
+    ['en|que empieza con '\''linux'\'' y pulsa Ctrl+X.']='that starts with '\''linux'\'' and press Ctrl+X.'
+    ['en|Driver de NVIDIA instalado: no']='NVIDIA driver installed: no'
+    ['en|Quitar el modo seguro de video (volver a usar el driver de la placa)']='Remove safe video mode (use the graphics card driver again)'
+    ['en|Modo seguro de video (nomodeset): arrancar con video básico para poder entrar']='Safe video mode (nomodeset): boot with basic video so you can get in'
+    ['en|Modo seguro de video  (no aplica: el sistema no usa GRUB)']='Safe video mode  (doesn'\''t apply: the system doesn'\''t use GRUB)'
+    ['en|Recompilar el driver de NVIDIA para los kernels instalados (%s)']='Rebuild the NVIDIA driver for the installed kernels (%s)'
+    ['en|Quitar el driver de NVIDIA y volver al driver libre (nouveau)']='Remove the NVIDIA driver and go back to the free driver (nouveau)'
+    ['en|Recompilar el driver de NVIDIA  (no hay driver de NVIDIA instalado)']='Rebuild the NVIDIA driver  (no NVIDIA driver installed)'
+    ['en|Quitar el driver de NVIDIA  (no hay driver de NVIDIA instalado)']='Remove the NVIDIA driver  (no NVIDIA driver installed)'
+    ['en|Volver']='Back'
+    ['en|Sin GRUB no se puede agregar nomodeset desde aquí']='Without GRUB, nomodeset can'\''t be added from here'
+    ['en|¿Quitar el modo seguro de video?']='Remove safe video mode?'
+    ['en|¿Activar el modo seguro de video (nomodeset)?']='Turn on safe video mode (nomodeset)?'
+    ['en|No hay driver de NVIDIA instalado']='No NVIDIA driver installed'
+    ['en|¿Recompilar el driver de NVIDIA para cada kernel instalado?']='Rebuild the NVIDIA driver for each installed kernel?'
+    ['en|Parámetros actuales:']='Current parameters:'
+    ['en|Arranque detallado (verbose): quitar la pantalla de carga para ver errores']='Verbose boot: remove the splash screen to see errors'
+    ['en|Restaurar la pantalla de carga y el arranque silencioso (como estaba, o '\''quiet splash'\'')']='Restore the splash screen and quiet boot (as it was, or '\''quiet splash'\'')'
+    ['en|Escribirlos a mano']='Type them by hand'
+    ['en|Quitar el modo seguro de video (nomodeset)']='Remove safe video mode (nomodeset)'
+    ['en|Modo seguro de video (nomodeset): para la pantalla negra por el driver de video']='Safe video mode (nomodeset): for the black screen caused by the video driver'
+    ['en|Parámetros del kernel: %s (se aplican al reiniciar)']='Kernel parameters: %s (applied on restart)'
+    ['en|PERSONALIZAR MENÚ DE GRUB']='CUSTOMIZE THE GRUB MENU'
+    ['en|Así se ve ahora el menú:']='This is how the menu looks now:'
+    ['en|Grub Customizer modificó este menú: usa la opción 7 para deshacerlo.']='Grub Customizer changed this menu: use option 7 to undo it.'
+    ['en|Ocultar o mostrar entradas: marca cada una (kernels, Windows, memtest...)']='Hide or show entries: tick each one (kernels, Windows, memtest...)'
+    ['en|Orden: otros sistemas (Windows...) antes o después de %s']='Order: other systems (Windows...) before or after %s'
+    ['en|Recordar el último sistema elegido']='Remember the last system chosen'
+    ['en|Apariencia: colores, imagen de fondo y resolución']='Look: colors, background image and resolution'
+    ['en|Parámetros de arranque del kernel']='Kernel boot parameters'
+    ['en|Restaurar el menú original (deshace los cambios de este script)']='Restore the original menu (undoes this script'\''s changes)'
+    ['en|Deshacer los cambios de Grub Customizer']='Undo Grub Customizer'\''s changes'
+    ['en|Qué arranca por defecto y cuánto espera el menú: opción 6 del menú de GRUB']='What boots by default and how long the menu waits: option 6 of the GRUB menu'
+    ['en|Opción (0-7):']='Option (0-7):'
+    ['en|rEFInd quitado']='rEFInd removed'
+    ['en|REPARACIÓN COMPLETA DEL ARRANQUE']='FULL BOOT REPAIR'
+    ['en|Se hará, en orden:']='This will be done, in order:'
+    ['en|Verificar y reparar la partición EFI']='Check and repair the EFI partition'
+    ['en|Reinstalar los paquetes de GRUB: %s']='Reinstall the GRUB packages: %s'
+    ['en|Regenerar el menú de arranque']='Regenerate the boot menu'
+    ['en|Poner %s primero en el orden de arranque UEFI']='Put %s first in the UEFI boot order'
+    ['en|Arranque de respaldo UEFI (se pregunta; si ya está, se actualiza)']='UEFI fallback boot (asks first; if it'\''s already there, it'\''s updated)'
+    ['en|Comprobar el resultado y actualizar la tarjeta de rescate']='Check the result and update the rescue card'
+    ['en|Para un sistema que NO arranca, usa la opción 12 desde un Live USB']='For a system that WON'\''T boot, use option 12 from a Live USB'
+    ['en|¿Empezar la reparación completa?']='Start the full repair?'
+    ['en|rEFInd está instalado y puede tapar a GRUB. ¿Quitarlo?']='rEFInd is installed and may hide GRUB. Remove it?'
+    ['en|%s/%s] Partición EFI...']='%s/%s] EFI partition...'
+    ['en|%s/%s] Reinstalando los paquetes de GRUB...']='%s/%s] Reinstalling the GRUB packages...'
+    ['en|No sé qué paquetes de GRUB usa %s: se reinstala solo GRUB']='I don'\''t know which GRUB packages %s uses: only GRUB is reinstalled'
+    ['en|%s/%s] Reinstalando GRUB...']='%s/%s] Reinstalling GRUB...'
+    ['en|No se pudo detectar el disco del sistema (usa la opción 4)']='Couldn'\''t detect the system disk (use option 4)'
+    ['en|%s/%s] Regenerando el menú...']='%s/%s] Regenerating the menu...'
+    ['en|%s/%s] Orden de arranque UEFI...']='%s/%s] UEFI boot order...'
+    ['en|%s/%s] Arranque de respaldo UEFI...']='%s/%s] UEFI fallback boot...'
+    ['en|Si la BIOS pierde la entrada de %s (al actualizarla o resetearla), la PC no arranca.']='If the BIOS loses %s'\''s entry (when updated or reset), the PC won'\''t boot.'
+    ['en|El arranque de respaldo lo evita: arranca igual por la ruta de emergencia.']='The fallback boot prevents that: it still boots through the emergency path.'
+    ['en|¿Instalar el arranque de respaldo? (recomendado)']='Install the fallback boot? (recommended)'
+    ['en|La ruta de respaldo la usa otro sistema: no se toca (opción 17 para más detalles)']='Another system uses the fallback path: it'\''s left alone (option 17 for details)'
+    ['en|%s/%s] Comprobando...']='%s/%s] Checking...'
+    ['en|El menú de GRUB tiene %s entradas']='The GRUB menu has %s entries'
+    ['en|El menú de GRUB quedó vacío']='The GRUB menu ended up empty'
+    ['en|No hay entrada UEFI de %s (carpeta %s)']='There'\''s no UEFI entry for %s (folder %s)'
+    ['en|Tarjeta de rescate actualizada (%s)']='Rescue card updated (%s)'
+    ['en|Consejo: genera tu tarjeta de rescate (opción 16) para estar preparado si falla otra vez']='Tip: make your rescue card (option 16) to be ready if it fails again'
+    ['en|Reparación completa terminada sin errores']='Full repair finished with no errors'
+    ['en|Pasos con problemas: %s. Detalles en: %s']='Steps with problems: %s. Details in: %s'
+    ['en|TARJETA DE RESCATE DE ESTA PC']='RESCUE CARD FOR THIS PC'
+    ['en|Esto es un Live USB: la tarjeta se genera desde tu sistema instalado, cuando arranca bien']='This is a Live USB: the card is made from your installed system, when it boots fine'
+    ['en|Si tu sistema no arranca, usa la opción 12.']='If your system won'\''t boot, use option 12.'
+    ['en|No se pudieron leer los datos del arranque (¿falta %s?). Usa el diagnóstico (opción 1)']='Couldn'\''t read the boot data (is %s missing?). Use the diagnosis (option 1)'
+    ['en|Presiona Enter para ver la tarjeta...']='Press Enter to see the card...'
+    ['en|Guardada en: %s']='Saved to: %s'
+    ['en|Copia en la partición EFI: %s']='Copy on the EFI partition: %s'
+    ['en|¿Copiar la tarjeta y este script a un USB?']='Copy the card and this script to a USB?'
+    ['en|%s ya instala y mantiene su arranque de respaldo: no hace falta nada']='%s already installs and maintains its fallback boot: nothing needed'
+    ['en|Arranque de respaldo repuesto por %s']='Fallback boot restored by %s'
+    ['en|El paquete %s no puso la ruta de respaldo: revisa la partición EFI (opción 5)']='The %s package didn'\''t set up the fallback path: check the EFI partition (option 5)'
+    ['en|El arranque de respaldo ya estaba puesto: se actualizó']='The fallback boot was already in place: it was updated'
+    ['en|%s ya puso su arranque de respaldo: no hace falta nada']='%s already set up its fallback boot: nothing needed'
+    ['en|La ruta de respaldo la tiene Windows (una copia de su cargador).']='Windows holds the fallback path (a copy of its loader).'
+    ['en|Si la PC va directo a Windows aunque elijas %s en el menú de la BIOS (%s),']='If the PC goes straight to Windows even when you pick %s in the BIOS menu (%s),'
+    ['en|la placa ignora esa entrada y solo arranca esta ruta: poner GRUB ahí lo resuelve.']='the motherboard ignores that entry and only boots this path: putting GRUB there fixes it.'
+    ['en|Windows sigue arrancando igual: desde el menú de GRUB y con su propia entrada']='Windows still boots just the same: from the GRUB menu and with its own entry'
+    ['en|«Windows Boot Manager»), que no se toca. Se guarda una copia para volver atrás (opción 2).']='«Windows Boot Manager»), which is left alone. A copy is kept to go back (option 2).'
+    ['en|¿Poner el arranque de %s en la ruta de respaldo?']='Put %s'\''s boot on the fallback path?'
+    ['en|No se pudo guardar la copia: no se cambió nada']='Couldn'\''t save the copy: nothing was changed'
+    ['en|La ruta de respaldo ya tiene el arranque de otro sistema (otra distro o un programa).']='The fallback path already has another system'\''s boot (another distro or a program).'
+    ['en|¿Reemplazarlo por el de %s? (se guarda una copia para volver atrás)']='Replace it with %s'\''s? (a copy is kept to go back)'
+    ['en|Arranque de respaldo instalado en la ruta de respaldo EFI/BOOT (se actualiza solo con cada actualización de GRUB)']='Fallback boot installed on the EFI/BOOT fallback path (updates itself with every GRUB update)'
+    ['en|En %s no se actualiza solo: vuelve a usar esta opción después de actualizar GRUB']='On %s it doesn'\''t update itself: use this option again after updating GRUB'
+    ['en|No se pudo instalar el arranque de respaldo (¿falta la carpeta EFI/%s? Prueba la reparación completa)']='Couldn'\''t install the fallback boot (is the EFI/%s folder missing? Try the full repair)'
+    ['en|El arranque de respaldo no lo puso este script: no se toca']='This script didn'\''t set up the fallback boot: it'\''s left alone'
+    ['en|¿Quitar el arranque de respaldo?']='Remove the fallback boot?'
+    ['en|Se restauró el arranque de respaldo que había antes']='The previous fallback boot was restored'
+    ['en|Arranque de respaldo quitado']='Fallback boot removed'
+    ['en|ARRANQUE DE RESPALDO UEFI']='UEFI FALLBACK BOOT'
+    ['en|Este equipo arranca en modo BIOS (Legacy): esto es solo para UEFI']='This computer boots in BIOS (Legacy) mode: this is only for UEFI'
+    ['en|En BIOS, GRUB vive en el propio disco y no depende de entradas del firmware.']='With BIOS, GRUB lives on the disk itself and doesn'\''t depend on firmware entries.'
+    ['en|Estado: INSTALADO (lo puso este script)']='Status: INSTALLED (set up by this script)'
+    ['en|Estado: INSTALADO por %s']='Status: INSTALLED by %s'
+    ['en|Estado: no hay arranque de respaldo']='Status: no fallback boot'
+    ['en|Estado: la ruta de respaldo es de Windows']='Status: the fallback path belongs to Windows'
+    ['en|Estado: la ruta de respaldo tiene el arranque de otro sistema']='Status: the fallback path has another system'\''s boot'
+    ['en|Partición EFI: %s · carpeta de %s: EFI/%s']='EFI partition: %s · %s'\''s folder: EFI/%s'
+    ['en|Quitarlo (vuelve a como estaba)']='Remove it (back to how it was)'
+    ['en|Opción (0-2):']='Option (0-2):'
     ['en|↩️ Volver']='↩️ Back'
     ['en|Hecho en Argentina por Oldtheone']='Made in Argentina by Oldtheone'
     ['en|🎄 ¡Feliz Nochebuena! Que la pases lindo con los tuyos']='🎄 Merry Christmas Eve! Enjoy it with your loved ones'
@@ -310,8 +658,6 @@ declare -A UT_TEXTOS=(
     ['en|Sistema:']='System:'
     ['en|Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)']='Update packages (the everyday one: security fixes and programs)'
     ['en|Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)']='Upgrade the release (dist-upgrade: e.g. from one release to the next)'
-    ['en|Volver']='Back'
-    ['en|Opción (0-2):']='Option (0-2):'
     ['en|SUBIR DE VERSIÓN']='UPGRADE THE RELEASE'
     ['en|Versión actual:']='Current version:'
     ['en|Hay una actualización esperando un reinicio: reinicia primero y vuelve a esta opción']='An update is waiting for a restart: restart first and come back to this option'
@@ -322,6 +668,10 @@ declare -A UT_TEXTOS=(
     ['en|Los repositorios de terceros (PPA, Chrome, Docker...) pueden quedar desactivados:']='Third-party repositories (PPA, Chrome, Docker...) may be disabled:'
     ['en|se vuelven a activar cuando tengan versión para el sistema nuevo.']='they are turned back on when they have a version for the new system.'
     ['en|Estás por SSH: si se corta, la subida se interrumpe. Mejor usar tmux o screen.']='You'\''re on SSH: if it drops, the upgrade is interrupted. Better use tmux or screen.'
+    ['en|F8, F11 o F12']='F8, F11 or F12'
+    ['en|F8, F11 o F12 según tu placa']='F8, F11 or F12 depending on your motherboard'
+    ['en|%s en tu notebook %s']='%s on your %s laptop'
+    ['en|%s en tu placa %s']='%s on your %s motherboard'
     ['en|Actualizando lista de paquetes...']='Updating the package list...'
     ['en|Revisa tu conexión. Si el error menciona un repositorio externo, quítalo o']='Check your connection. If the error mentions an external repository, remove it or'
     ['en|corrígelo en /etc/apt/sources.list.d/ y vuelve a intentar.']='fix it in /etc/apt/sources.list.d/ and try again.'
@@ -420,6 +770,273 @@ declare -A UT_TEXTOS=(
     ['en|🚀 PERFILES AUTOMÁTICOS (gaming, productividad...)']='🚀 AUTOMATIC PROFILES (gaming, productivity...)'
     ['en|(no aplica en %s)']='(not available on %s)'
     ['en|Linux Ultimate Tools']='Linux Ultimate Tools'
+    ['en|No está gpg: solo se comprobó la suma %s']='gpg isn'\''t installed: only the %s sum was checked'
+    ['en|Comprobando la firma oficial (GPG)...']='Checking the official signature (GPG)...'
+    ['en|Firma oficial correcta']='Official signature is correct'
+    ['en|La firma no es la oficial: la ISO no se usa']='The signature isn'\''t the official one: the ISO is not used'
+    ['en|No se pudo comprobar la firma (sin internet o gpg no la acepta): queda comprobada solo con %s']='Couldn'\''t check the signature (no internet or gpg won'\''t accept it): checked with %s only'
+    ['en|No se pudo saber cuál es la última versión LTS de Ubuntu']='Couldn'\''t find out the latest Ubuntu LTS version'
+    ['en|No se pudo leer la lista de %s']='Couldn'\''t read the %s list'
+    ['en|GoldenDog publica dos sumas distintas para %s (el sitio y el CDN): no se descarga hasta que lo corrijan']='GoldenDog publishes two different sums for %s (the site and the CDN): not downloaded until they fix it'
+    ['en|Microsoft no entregó el enlace de descarga%s']='Microsoft didn'\''t hand over the download link%s'
+    ['en|A veces rechaza las descargas automáticas (sobre todo con VPN): prueba más tarde, o bájala']='It sometimes rejects automatic downloads (especially with a VPN): try later, or download it'
+    ['en|64 bits).']='64-bit).'
+    ['en|Español (México)']='Español (México)'
+    ['en|desde']='from'
+    ['en|idioma']='language'
+    ['en|Suma oficial SHA-256:']='Official SHA-256 sum:'
+    ['en|¿Abro la página en el navegador?']='Open the page in the browser?'
+    ['en|%s se baja con una cuenta gratuita de su sitio']='%s is downloaded with a free account on its site'
+    ['en|hay que iniciar sesión, por eso']='you have to log in, so'
+    ['en|no la puedo descargar sola). Pasos:']='I can'\''t download it myself). Steps:'
+    ['en|1. Entra a']='1. Go to'
+    ['en|y crea la cuenta o inicia sesión.']='and create the account or log in.'
+    ['en|2. Baja la ISO y copia la suma SHA-256 que muestra la página.']='2. Download the ISO and copy the SHA-256 sum the page shows.'
+    ['en|%s → 3) Grabar en un USB una ISO que ya tengo']='%s → 3) Write an ISO I already have to a USB'
+    ['en|3. Vuelve aquí:']='3. Come back here:'
+    ['en|y pega esa suma.']='and paste that sum.'
+    ['en|No se encontró la ISO de %s con su suma oficial: no se descarga sin poder comprobarla']='The %s ISO with its official sum wasn'\''t found: it'\''s not downloaded without a way to check it'
+    ['en|descarga oficial, se verifica sola)']='official download, checked automatically)'
+    ['en|¿De qué familia es el sistema?']='Which family is the system from?'
+    ['en|Familia:']='Family:'
+    ['en|Volver a las familias']='Back to the families'
+    ['en|Falta curl para descargar']='curl is missing to download'
+    ['en|Buscando la última versión y su suma oficial...']='Looking for the latest version and its official sum...'
+    ['en|No se pudo escribir en %s']='Couldn'\''t write to %s'
+    ['en|desde %s']='from %s'
+    ['en|se guarda en %s']='saved to %s'
+    ['en|Ya la tenías descargada y está entera']='You already had it downloaded and it'\''s intact'
+    ['en|La ISO no está en el servidor%s: la distribución pudo cambiarla de lugar.']='The ISO isn'\''t on the server%s: the distribution may have moved it.'
+    ['en|Avísanos en el repositorio para corregirlo; mientras, bájala de su página y usa la opción 3.']='Let us know on the repository so we can fix it; meanwhile, download it from its page and use option 3.'
+    ['en|No hay espacio en %s: la ISO ocupa ~%s MB y hay %s MB libres']='Not enough space on %s: the ISO takes ~%s MB and there are %s MB free'
+    ['en|Descargando (si se corta, vuelve a elegirla y sigue donde quedó)...']='Downloading (if it'\''s cut off, pick it again and it resumes where it stopped)...'
+    ['en|La descarga se cortó: vuelve a elegirla para continuar']='The download was cut off: pick it again to continue'
+    ['en|Comprobando que llegó entera (%s)...']='Checking it arrived intact (%s)...'
+    ['en|La ISO no coincide con la suma oficial: está dañada, no se usa (se borra)']='The ISO doesn'\''t match the official sum: it'\''s damaged and won'\''t be used (deleted)'
+    ['en|ISO descargada y verificada']='ISO downloaded and verified'
+    ['en|Falta curl']='curl is missing'
+    ['en|Probando las descargas de todos los sistemas (no se baja ninguna ISO; tarda unos minutos)...']='Testing the downloads of all systems (no ISO is downloaded; takes a few minutes)...'
+    ['en|tamaño ?']='size ?'
+    ['en|Funcionan:']='Working:'
+    ['en|con problemas:']='with problems:'
+    ['en|Si alguna falla, avísanos en el repositorio (o manda una foto de esta pantalla).']='If any fails, let us know on the repository (or send a photo of this screen).'
+    ['en|ISOs encontradas:']='ISOs found:'
+    ['en|No encontré ISOs en Descargas, tu carpeta personal ni en discos conectados']='I found no ISOs in Downloads, your home folder or connected disks'
+    ['en|Escribir la ruta a mano']='Type the path by hand'
+    ['en|Ruta de la ISO (Enter = volver):']='Path to the ISO (Enter = back):'
+    ['en|No existe: %s']='Doesn'\''t exist: %s'
+    ['en|Opción inválida: %s']='Invalid option: %s'
+    ['en|Es una ISO de']='It'\''s an ISO of'
+    ['en|busco su suma oficial...']='looking for its official sum...'
+    ['en|Comprobando que la ISO esté entera (calculando su suma, puede tardar un minuto)...']='Checking the ISO is intact (working out its sum, may take a minute)...'
+    ['en|No encontré la suma oficial de esta ISO. Su SHA-256 es:']='I couldn'\''t find this ISO'\''s official sum. Its SHA-256 is:'
+    ['en|Compárala con la que publica la página de descarga de tu distribución.']='Compare it with the one published on your distribution'\''s download page.'
+    ['en|Pega aquí la suma oficial (Enter = grabar sin comprobar, 0 = volver):']='Paste the official sum here (Enter = write without checking, 0 = back):'
+    ['en|Se graba sin comprobar la suma']='Writing without checking the sum'
+    ['en|Eso no es una suma SHA-256 ni SHA-512 (64 o 128 caracteres hexadecimales)']='That'\''s not a SHA-256 or SHA-512 sum (64 or 128 hex characters)'
+    ['en|La ISO está entera: coincide con la suma oficial (%s)']='The ISO is intact: it matches the official sum (%s)'
+    ['en|La ISO NO coincide con la suma oficial (%s): está dañada o es otra versión. Vuelve a descargarla.']='The ISO does NOT match the official sum (%s): it'\''s damaged or a different version. Download it again.'
+    ['en|Es una ISO de Windows: grabada con dd no arranca, por eso no se graba']='It'\''s a Windows ISO: written with dd it won'\''t boot, so it'\''s not written'
+    ['en|Esta ISO no es '\''híbrida'\'': grabada con dd puede no arrancar desde USB']='This ISO isn'\''t '\''hybrid'\'': written with dd it may not boot from USB'
+    ['en|¿Grabarla igualmente?']='Write it anyway?'
+    ['en|Conecta el USB ahora... (lo detecto solo; Ctrl+C para cancelar)']='Connect the USB now... (I'\''ll detect it; Ctrl+C to cancel)'
+    ['en|No se detectó ningún USB en 2 minutos']='No USB detected in 2 minutes'
+    ['en|USB conectados:']='Connected USBs:'
+    ['en|Opción [1]:']='Option [1]:'
+    ['en|El USB es chico: tiene %s y la ISO necesita %s']='The USB is too small: it has %s and the ISO needs %s'
+    ['en|No se pudo desmontar %s: cierra lo que lo esté usando']='Couldn'\''t unmount %s: close whatever is using it'
+    ['en|SISTEMAS Y USB: ISOs, INSTALACIÓN, VENTOY Y TAILS']='SYSTEMS AND USB: ISOs, INSTALL, VENTOY AND TAILS'
+    ['en|Descarga la imagen (ISO) oficial de más de 40 sistemas, verificada, y grábala en un USB']='Download the official image (ISO) of more than 40 systems, verified, and write it to a USB'
+    ['en|para instalarla o probarla en cualquier PC. También sirve para solo descargarla.']='to install or try it on any PC. You can also just download it.'
+    ['en|Al grabar, se borra todo lo que tenga el USB.']='Writing erases everything on the USB.'
+    ['en|El disco de tu sistema nunca aparece.']='Your system disk never shows up.'
+    ['en|Descargar un sistema y grabarlo en un USB']='Download a system and write it to a USB'
+    ['en|Solo descargar la imagen ISO (para grabarla después o usarla en una máquina virtual)']='Just download the ISO image (to write it later or use it in a virtual machine)'
+    ['en|Grabar en un USB una ISO que ya tengo (la busco sola)']='Write an ISO I already have to a USB (I'\''ll find it)'
+    ['en|VENTOY: varios sistemas en un solo USB (live, con persistencia)']='VENTOY: several systems on one USB (live, with persistence)'
+    ['en|Probar que todas las descargas funcionen (no baja nada)']='Test that all downloads work (downloads nothing)'
+    ['en|TAILS: instalarlo en su propio USB y mantenerlo al día']='TAILS: install it on its own USB and keep it up to date'
+    ['en|Opción (0-6):']='Option (0-6):'
+    ['en|Lista:']='List:'
+    ['en|Para activar Windows hace falta una licencia (la descarga es gratis).']='Activating Windows needs a license (the download is free).'
+    ['en|Para grabarla en un USB más tarde: opción %s → 3.']='To write it to a USB later: option %s → 3.'
+    ['en|Windows no se graba directo en un USB: solo se descarga.']='Windows isn'\''t written straight to a USB: it'\''s only downloaded.'
+    ['en|ISO:']='ISO:'
+    ['en|SE VA A BORRAR TODO ESTE USB:']='THIS WHOLE USB WILL BE ERASED:'
+    ['en|Es muy grande para ser un USB: ¿no será un disco externo con tus archivos?']='It'\''s very big for a USB: could it be an external disk with your files?'
+    ['en|Tiene Tails con Almacenamiento Persistente: tus archivos cifrados de Tails se pierden.']='It has Tails with Persistent Storage: your encrypted Tails files will be lost.'
+    ['en|Para actualizar Tails sin perderlos: opción %s → 6 → 2.']='To upgrade Tails without losing them: option %s → 6 → 2.'
+    ['en|Tails pide un USB de 8 GB o más: en este arranca, pero no entra el Almacenamiento Persistente']='Tails asks for a USB of 8 GB or more: it boots from this one, but Persistent Storage won'\''t fit'
+    ['en|Se grabará:']='Will be written:'
+    ['en|Grabar un USB siempre se confirma a mano']='Writing a USB is always confirmed by hand'
+    ['en|BORRAR']='ERASE'
+    ['en|Para confirmar escribe %s (cualquier otra cosa cancela):']='To confirm type %s (anything else cancels):'
+    ['en|Cancelado: no se tocó nada']='Cancelled: nothing was touched'
+    ['en|El USB cambió o se desconectó: no se grabó nada']='The USB changed or was disconnected: nothing was written'
+    ['en|Grabando (no desconectes el USB)...']='Writing (don'\''t disconnect the USB)...'
+    ['en|Falló la grabación: prueba con otro puerto o con otro USB']='Writing failed: try another port or another USB'
+    ['en|Comprobando que se grabó bien...']='Checking it was written correctly...'
+    ['en|USB listo y verificado']='USB ready and verified'
+    ['en|La copia no coincide con la ISO: el USB puede estar dañado, prueba con otro']='The copy doesn'\''t match the ISO: the USB may be damaged, try another'
+    ['en|Expulsado: ya puedes sacarlo']='Ejected: you can remove it now'
+    ['en|Ya puedes sacarlo']='You can remove it now'
+    ['en|Para arrancar desde el USB: enchúfalo, enciende la PC y pulsa la tecla del menú de']='To boot from the USB: plug it in, turn on the PC and press the boot menu'
+    ['en|arranque (suele ser F12, F11, F10, F8 o Esc según la marca) y elige el USB.']='key (usually F12, F11, F10, F8 or Esc depending on the brand) and pick the USB.'
+    ['en|En esta PC: %s.']='On this PC: %s.'
+    ['en|Si no aparece, desactiva "Secure Boot" o activa el arranque USB en la BIOS.']='If it doesn'\''t show, turn off "Secure Boot" or enable USB boot in the BIOS.'
+    ['en|¿Borrar la ISO descargada para liberar espacio?']='Delete the downloaded ISO to free up space?'
+    ['en|ISO borrada']='ISO deleted'
+    ['en|Tails no se puede usar con Ventoy']='Tails can'\''t be used with Ventoy'
+    ['en|Tails no lo admite: puede no arrancar, o arrancar sin Almacenamiento Persistente ni actualizaciones']='Tails doesn'\''t support it: it may not boot, or boot without Persistent Storage or upgrades'
+    ['en|%s → 6 → 1) Instalar Tails en un USB']='%s → 6 → 1) Install Tails on a USB'
+    ['en|opción']='option'
+    ['en|Primeros pasos con Tails:']='First steps with Tails:'
+    ['en|Al arrancar, en la pantalla de bienvenida eliges idioma y teclado, y pulsas «Iniciar Tails».']='When it boots, on the Welcome Screen you pick language and keyboard, and press «Start Tails».'
+    ['en|Sin Almacenamiento Persistente, al apagar se borra todo. Para guardar archivos y ajustes (cifrados),']='Without Persistent Storage, everything is erased at shutdown. To keep files and settings (encrypted),'
+    ['en|activa «Crear Almacenamiento Persistente» en esa misma pantalla, o después en']='turn on «Create Persistent Storage» on that same screen, or later in'
+    ['en|Aplicaciones ▸ Tails ▸ Almacenamiento Persistente.']='Applications ▸ Tails ▸ Persistent Storage.'
+    ['en|Se actualiza solo: al conectarse a Tor avisa si hay una versión nueva.']='It updates itself: when it connects to Tor it tells you if there'\''s a new version.'
+    ['en|Guía oficial en castellano:']='Official guide:'
+    ['en|Ahora actualiza tu Tails sin perder tus datos']='Now upgrade your Tails without losing your data'
+    ['en|pasos oficiales de Tails):']='Tails'\'' official steps):'
+    ['en|1. Apaga la PC y arranca desde el USB']='1. Shut down the PC and boot from the'
+    ['en|el intermedio).']='the intermediary one).'
+    ['en|nuevo']='new USB'
+    ['en|2. En la pantalla de bienvenida pulsa «Iniciar Tails» (no hace falta conectarse a internet).']='2. On the Welcome Screen press «Start Tails» (no need to connect to the internet).'
+    ['en|3. Conecta también tu USB de Tails de siempre%s.']='3. Also connect your usual Tails USB%s.'
+    ['en|4. Abre']='4. Open'
+    ['en|Aplicaciones ▸ Tails ▸ Tails Cloner']='Applications ▸ Tails ▸ Tails Cloner'
+    ['en|5. En el USB de destino (Target USB stick) elige tu Tails de siempre y pulsa']='5. As the Target USB stick choose your usual Tails and press'
+    ['en|Actualizar']='Upgrade'
+    ['en|No marques «Clonar el Almacenamiento Persistente actual»: con eso solo se']='Don'\''t tick «Clone the current Persistent Storage»: with that it can only'
+    ['en|puede reinstalar, y se borran tus datos.']='reinstall, and your data is erased.'
+    ['en|6. Cuando termine, arranca desde tu Tails de siempre: ya está al día, con tus datos.']='6. When it'\''s done, boot from your usual Tails: it'\''s up to date, with your data.'
+    ['en|El intermedio después lo puedes borrar o guardar para la próxima vez.']='You can erase the intermediary one afterwards or keep it for next time.'
+    ['en|Guía oficial:']='Official guide:'
+    ['en|TAILS: INSTALARLO EN UN USB Y MANTENERLO AL DÍA']='TAILS: INSTALL IT ON A USB AND KEEP IT UP TO DATE'
+    ['en|Tails es un sistema para el anonimato: todo lo que sale a internet pasa por Tor y, al apagar,']='Tails is a system for anonymity: everything that goes out to the internet goes through Tor and, at shutdown,'
+    ['en|No se instala en el disco']='It isn'\''t installed on the disk'
+    ['en|no queda nada en la PC.']='nothing is left on the PC.'
+    ['en|va en su propio USB y se arranca desde ahí.']='it goes on its own USB and boots from there.'
+    ['en|Necesita un USB solo para Tails, de 8 GB o más (se borra). No funciona con Ventoy.']='It needs a USB just for Tails, 8 GB or more (it'\''s erased). It doesn'\''t work with Ventoy.'
+    ['en|Instalar Tails en un USB (descarga oficial, verificada con la firma de Tails)']='Install Tails on a USB (official download, verified with Tails'\'' signature)'
+    ['en|Ver si tu USB con Tails está al día y actualizarlo']='See if your Tails USB is up to date and upgrade it'
+    ['en|Descargar la ISO de Tails (para una máquina virtual o un DVD)']='Download the Tails ISO (for a virtual machine or a DVD)'
+    ['en|Opción (0-3):']='Option (0-3):'
+    ['en|Actualizar un USB con Tails']='Upgrade a Tails USB'
+    ['en|Tails se actualiza automáticamente al conectarse a Tor, sin tocar el Almacenamiento Persistente.']='Tails upgrades automatically when it connects to Tor, without touching Persistent Storage.'
+    ['en|Esta opción comprueba la versión de tu USB y, si hace falta una actualización manual, prepara']='This option checks your USB'\''s version and, if a manual upgrade is needed, prepares'
+    ['en|lo necesario.']='what'\''s needed.'
+    ['en|Buscando la última versión de Tails...']='Looking for the latest version of Tails...'
+    ['en|No se pudo saber cuál es la última versión de Tails (¿sin internet?)']='Couldn'\''t find out the latest version of Tails (no internet?)'
+    ['en|Tails %s']='Tails %s'
+    ['en|Última versión:']='Latest version:'
+    ['en|Conecta tu USB con Tails.']='Connect your Tails USB.'
+    ['en|USB:']='USB:'
+    ['en|Tiene:']='Has:'
+    ['en|Con Almacenamiento Persistente (cifrado):']='With Persistent Storage (encrypted):'
+    ['en|se conserva al actualizar con Tails Cloner']='kept when upgrading with Tails Cloner'
+    ['en|Sin Almacenamiento Persistente']='No Persistent Storage'
+    ['en|Está al día']='It'\''s up to date'
+    ['en|Hay una versión nueva: Tails %s → %s']='There'\''s a new version: Tails %s → %s'
+    ['en|Para actualizarlo automáticamente, arráncalo y conéctate a Tor.']='To upgrade it automatically, boot it and connect to Tor.'
+    ['en|Si Tails indica que la actualización debe ser manual, o la automática falló, hace falta un']='If Tails says the upgrade must be manual, or the automatic one failed, you need a'
+    ['en|8 GB o más; se borra) para grabar un Tails «intermedio» y actualizar el tuyo desde ahí.']='8 GB or more; it'\''s erased) to write an «intermediary» Tails and upgrade yours from there.'
+    ['en|segundo USB']='second USB'
+    ['en|Grabar el Tails intermedio en otro USB (recomendado: tus datos de Tails se conservan)']='Write the intermediary Tails to another USB (recommended: your Tails data is kept)'
+    ['en|BORRA el Almacenamiento Persistente)']='ERASES Persistent Storage)'
+    ['en|Reinstalar este USB desde cero']='Reinstall this USB from scratch'
+    ['en|Deja conectado tu Tails y conecta el otro USB: el tuyo no aparece en la lista, así no se borra.']='Leave your Tails connected and connect the other USB: yours isn'\''t in the list, so it won'\''t be erased.'
+    ['en|Buscando la última versión de Ventoy...']='Looking for the latest version of Ventoy...'
+    ['en|Sin conexión: se usa Ventoy %s, que ya estaba bajado']='Offline: using Ventoy %s, which was already downloaded'
+    ['en|No se pudo consultar Ventoy en SourceForge (¿hay internet?)']='Couldn'\''t check Ventoy on SourceForge (is there internet?)'
+    ['en|Ventoy']='Ventoy'
+    ['en|ya bajado)']='already downloaded)'
+    ['en|Descargando Ventoy %s (oficial)...']='Downloading Ventoy %s (official)...'
+    ['en|No se pudo descargar Ventoy']='Couldn'\''t download Ventoy'
+    ['en|Ventoy no coincide con su suma oficial: no se usa']='Ventoy doesn'\''t match its official sum: not used'
+    ['en|No se pudo descomprimir Ventoy en %s']='Couldn'\''t unpack Ventoy in %s'
+    ['en|Ventoy %s descargado y verificado (SHA-256 oficial)']='Ventoy %s downloaded and verified (official SHA-256)'
+    ['en|Ventoy necesita %s para preparar el USB y no está instalado']='Ventoy needs %s to prepare the USB and it isn'\''t installed'
+    ['en|¿Instalar %s?']='Install %s?'
+    ['en|Instala %s con el gestor de paquetes de tu sistema']='Install %s with your system'\''s package manager'
+    ['en|Ningún USB conectado tiene Ventoy: instálalo primero (opción 1 de este menú)']='No connected USB has Ventoy: install it first (option 1 in this menu)'
+    ['en|USB con Ventoy:']='USB with Ventoy:'
+    ['en|No se pudo abrir la partición de Ventoy (%s)']='Couldn'\''t open the Ventoy partition (%s)'
+    ['en|No se puede escribir en el USB (%s): ¿está protegido contra escritura?']='Can'\''t write to the USB (%s): is it write-protected?'
+    ['en|El USB tiene un ventoy.json propio: no lo cambio (los nombres y la persistencia quedan sin configurar)']='The USB has its own ventoy.json: I won'\''t change it (names and persistence stay unconfigured)'
+    ['en|Instalar Ventoy borra un USB: siempre se confirma a mano']='Installing Ventoy erases a USB: it'\''s always confirmed by hand'
+    ['en|Este USB ya tiene Ventoy. Para actualizarlo sin borrar las ISO usa la opción 5.']='This USB already has Ventoy. To update it without erasing the ISOs use option 5.'
+    ['en|Tipo de partición:']='Partition type:'
+    ['en|MBR (recomendado: arranca en PCs viejas y nuevas)']='MBR (recommended: boots on old and new PCs)'
+    ['en|GPT (solo PCs nuevas con UEFI)']='GPT (new PCs with UEFI only)'
+    ['en|¿Activar la compatibilidad con Secure Boot? (recomendado)']='Enable Secure Boot support? (recommended)'
+    ['en|El USB cambió o se desconectó: no se tocó nada']='The USB changed or was disconnected: nothing was touched'
+    ['en|Instalando Ventoy (no desconectes el USB)...']='Installing Ventoy (don'\''t disconnect the USB)...'
+    ['en|Ventoy no quedó instalado (detalles en %s/log.txt)']='Ventoy wasn'\''t installed (details in %s/log.txt)'
+    ['en|Con Secure Boot, la primera vez que arranques aparece una pantalla azul (MokManager):']='With Secure Boot, the first time you boot a blue screen (MokManager) appears:'
+    ['en|elige "Enroll key from disk" → VTOYEFI → ENROLL_THIS_KEY_IN_MOKMANAGER.cer → Continue → Yes,']='choose "Enroll key from disk" → VTOYEFI → ENROLL_THIS_KEY_IN_MOKMANAGER.cer → Continue → Yes,'
+    ['en|y reinicia. Se hace una sola vez por PC.']='and restart. It'\''s done only once per PC.'
+    ['en|¿Agregar sistemas al USB ahora?']='Add systems to the USB now?'
+    ['en|Agregado: %s']='Added: %s'
+    ['en|Esa ISO ya está en el USB']='That ISO is already on the USB'
+    ['en|No entra: la ISO ocupa %s y quedan %s']='It doesn'\''t fit: the ISO takes %s and %s are left'
+    ['en|Copiando al USB...']='Copying to the USB...'
+    ['en|Comprobando la copia...']='Checking the copy...'
+    ['en|La copia no salió bien (¿USB lleno o dañado?): se borró']='The copy went wrong (USB full or damaged?): it was deleted'
+    ['en|Copiada y comprobada: %s']='Copied and checked: %s'
+    ['en|Descargar un sistema directo al USB (la misma lista de la opción %s, verificada)']='Download a system straight to the USB (the same list as option %s, verified)'
+    ['en|Copiar una ISO que ya tengo (se comprueba antes y después de copiar)']='Copy an ISO I already have (checked before and after copying)'
+    ['en|Terminar']='Finish'
+    ['en|Al arrancar desde el USB, Ventoy muestra un menú con todos los sistemas.']='When booting from the USB, Ventoy shows a menu with all the systems.'
+    ['en|¿Quitar %s del USB?']='Remove %s from the USB?'
+    ['en|¿Borrar también sus cambios guardados (persistencia, %s)?']='Also delete its saved changes (persistence, %s)?'
+    ['en|Sistemas en el USB:']='Systems on the USB:'
+    ['en|ninguno todavía: agrégalos con la opción 2)']='none yet: add them with option 2)'
+    ['en|con persistencia']='with persistence'
+    ['en|Comprobar que todas estén enteras (con su suma oficial)']='Check they'\''re all intact (with their official sum)'
+    ['en|Quitar una']='Remove one'
+    ['en|Sin suma conocida: no se puede comprobar']='No known sum: can'\''t be checked'
+    ['en|Entera']='Intact'
+    ['en|DAÑADA: no coincide con la suma oficial (%s). Quítala y vuelve a agregarla']='DAMAGED: doesn'\''t match the official sum (%s). Remove it and add it again'
+    ['en|Enteras:']='Intact:'
+    ['en|dañadas:']='damaged:'
+    ['en|sin suma:']='no sum:'
+    ['en|¿Cuál quitar? (número, 0 = volver):']='Which one to remove? (number, 0 = back):'
+    ['en|Ninguna ISO del USB admite persistencia con Ventoy de forma sencilla']='None of the ISOs on the USB supports persistence with Ventoy in a simple way'
+    ['en|Funciona con Ubuntu y sus sabores, Linux Mint, Zorin, Pop!_OS, KDE neon, Debian live, LMDE y Kali live.']='It works with Ubuntu and its flavors, Linux Mint, Zorin, Pop!_OS, KDE neon, Debian live, LMDE and Kali live.'
+    ['en|¿A cuál le guardo los cambios?']='Which one should keep its changes?'
+    ['en|Ya tiene persistencia (%s): para cambiar el tamaño, quítala con la opción 3 y vuelve a crearla']='It already has persistence (%s): to change the size, remove it with option 3 and create it again'
+    ['en|Tamaño para los cambios']='Size for the changes'
+    ['en|libre: %s MB):']='free: %s MB):'
+    ['en|16 GB']='16 GB'
+    ['en|2 GB']='2 GB'
+    ['en|4 GB']='4 GB'
+    ['en|8 GB']='8 GB'
+    ['en|Opción [2]:']='Option [2]:'
+    ['en|No entra: necesita %s MB y quedan %s MB']='It doesn'\''t fit: it needs %s MB and %s MB are left'
+    ['en|Creando el archivo de persistencia (%s MB, puede tardar unos minutos)...']='Creating the persistence file (%s MB, may take a few minutes)...'
+    ['en|No se pudo crear la persistencia']='Couldn'\''t create the persistence'
+    ['en|Listo: %s guardará los cambios en %s']='Done: %s will keep its changes in %s'
+    ['en|Al arrancar, Ventoy pregunta si usar la persistencia: elige %s.']='When booting, Ventoy asks whether to use persistence: choose %s.'
+    ['en|Agrega a tu ventoy.json: "persistence": [{ "image": "%s", "backend": "%s" }]']='Add to your ventoy.json: "persistence": [{ "image": "%s", "backend": "%s" }]'
+    ['en|Ningún USB conectado tiene Ventoy']='No connected USB has Ventoy'
+    ['en|En el USB:']='On the USB:'
+    ['en|última:']='latest:'
+    ['en|Ya tiene la última versión de Ventoy']='It already has the latest version of Ventoy'
+    ['en|¿Actualizar Ventoy? Las ISO y tus archivos del USB no se tocan']='Update Ventoy? The ISOs and your files on the USB aren'\''t touched'
+    ['en|Ventoy actualizado a %s']='Ventoy updated to %s'
+    ['en|No se pudo actualizar (detalles en %s/log.txt)']='Couldn'\''t update (details in %s/log.txt)'
+    ['en|VENTOY: VARIOS SISTEMAS EN UN SOLO USB']='VENTOY: SEVERAL SYSTEMS ON ONE USB'
+    ['en|Ventoy se instala una vez en el USB. Después los sistemas se copian como archivos y,']='Ventoy is installed once on the USB. Then systems are copied as files and,'
+    ['en|al arrancar, eliges cuál probar o instalar. Puede guardar los cambios del live (persistencia).']='when booting, you pick which one to try or install. It can keep the live system'\''s changes (persistence).'
+    ['en|Ventoy es de longpanda (ventoy.net, GPL-3.0): se baja de su sitio oficial y se verifica.']='Ventoy is by longpanda (ventoy.net, GPL-3.0): it'\''s downloaded from its official site and verified.'
+    ['en|Instalar Ventoy en un USB (lo borra)']='Install Ventoy on a USB (erases it)'
+    ['en|Agregar sistemas (descargarlos directo al USB o copiar ISOs)']='Add systems (download them straight to the USB or copy ISOs)'
+    ['en|Ver, comprobar y quitar los sistemas del USB']='See, check and remove the systems on the USB'
+    ['en|Guardar los cambios del live (persistencia)']='Keep the live system'\''s changes (persistence)'
+    ['en|Actualizar Ventoy en el USB (no borra los sistemas)']='Update Ventoy on the USB (doesn'\''t erase the systems)'
+    ['en|Opción (0-5):']='Option (0-5):'
 )
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
@@ -1088,9 +1705,9 @@ boot_menu_key() {
         *intel*)            brand="Intel";    key="F10" ;;
     esac
     if [ -z "$key" ]; then
-        if [ "${1:-}" = "--texto" ]; then echo "F8, F11 o F12 según tu placa"; else echo "F8, F11 o F12"; fi
+        if [ "${1:-}" = "--texto" ]; then echo "$(t 'F8, F11 o F12 según tu placa')"; else echo "$(t 'F8, F11 o F12')"; fi
     elif [ "${1:-}" = "--texto" ]; then
-        if $laptop; then echo "$key en tu notebook $brand"; else echo "$key en tu placa $brand"; fi
+        if $laptop; then echo "$(t '%s en tu notebook %s' "$key" "$brand")"; else echo "$(t '%s en tu placa %s' "$key" "$brand")"; fi
     else
         echo "$key"
     fi
@@ -9010,9 +9627,9 @@ grub_available() {
 grub_required() {
     grub_available && return 0
     if on_target bootctl is-installed &> /dev/null; then
-        log_warning "$BOOT_DISTRO arranca con systemd-boot, no con GRUB: esta opción no aplica"
+        log_warning "$(t '%s arranca con systemd-boot, no con GRUB: esta opción no aplica' "$BOOT_DISTRO")"
     else
-        log_error "GRUB no está instalado en $BOOT_DISTRO"
+        log_error "$(t 'GRUB no está instalado en %s' "$BOOT_DISTRO")"
     fi
     return 1
 }
@@ -9043,7 +9660,7 @@ grub_packages() {
 
 boot_pkg_supported() {
     [ "$BOOT_FAMILY" != otra ] && return 0
-    log_error "No sé instalar paquetes en $BOOT_DISTRO: hazlo con su gestor de paquetes"
+    log_error "$(t 'No sé instalar paquetes en %s: hazlo con su gestor de paquetes' "$BOOT_DISTRO")"
     return 1
 }
 
@@ -9114,8 +9731,8 @@ grub_install_uefi() {
             fi ;;
         *)
             if [ "$BOOT_FAMILY" = arch ] && secure_boot_enabled 2>/dev/null; then
-                log_warning "Secure Boot está activo: el GRUB de $BOOT_DISTRO no viene firmado y puede no arrancar"
-                echo -e "${YELLOW}  Desactiva Secure Boot en la BIOS, o firma GRUB (por ejemplo con sbctl).${NC}"
+                log_warning "$(t 'Secure Boot está activo: el GRUB de %s no viene firmado y puede no arrancar' "$BOOT_DISTRO")"
+                echo -e "${YELLOW}  $(t 'Desactiva Secure Boot en la BIOS, o firma GRUB (por ejemplo con sbctl).')${NC}"
             fi
             on_target "$GRUB_PREFIX-install" --target=x86_64-efi --efi-directory="$ESP_DIR" \
                 --bootloader-id="$EFI_ID" --recheck ;;
@@ -9161,13 +9778,13 @@ boot_option_ok() {
 # Por qué una opción no aparece (para quien escribe su número igual)
 boot_option_reason() {
     if $BOOT_LIVE; then
-        echo "en un Live USB se repara con la opción 12 (las demás son para el sistema ya arrancado)"
-    elif [ "$1" = 4 ]; then
-        echo "este equipo arranca en modo UEFI: GRUB va en la partición EFI (usa la 2 o la 3)"
+        echo "$(t 'en un Live USB se repara con la opción 12 (las demás son para el sistema ya arrancado)')"
+    elif [ "$1" = 4 ] && $BOOT_UEFI; then
+        echo "$(t 'este equipo arranca en modo UEFI: GRUB va en la partición EFI (usa la 2 o la 3)')"
     elif [ "$1" = 5 ] || [ "$1" = 8 ] || [ "$1" = 17 ] || [ "$1" = 11 ] && ! $BOOT_UEFI; then
-        echo "este equipo arranca en modo BIOS (Legacy): no tiene partición EFI ni entradas UEFI"
+        echo "$(t 'este equipo arranca en modo BIOS (Legacy): no tiene partición EFI ni entradas UEFI')"
     else
-        echo "$BOOT_DISTRO no usa GRUB (¿systemd-boot?)"
+        echo "$(t '%s no usa GRUB (¿systemd-boot?)' "$BOOT_DISTRO")"
     fi
 }
 
@@ -9175,7 +9792,7 @@ boot_option_reason() {
 boot_option() {
     # Las que no sirven en este equipo se muestran en gris (así los números no saltan)
     if ! boot_option_ok "$1"; then
-        printf "  \033[2m%2s) %s  (no aplica en este equipo)\033[0m\n" "$1" "${2%% - *}"
+        printf "  \033[2m%2s) %s  (%s)\033[0m\n" "$1" "${2%% - *}" "$(t 'no aplica en este equipo')"
         return 0
     fi
     printf "  ${PURPLE}%2s)${NC} %s\n" "$1" "$2"
@@ -9202,80 +9819,80 @@ grub_repair_menu() {
 
         clear
         echo -e "${PURPLE}${BOLD}"
-        box_title "║                    🔧 ARRANQUE: GRUB Y EFI                       ║"
+        box_title "$(box_line "🔧 $(t 'ARRANQUE: GRUB Y EFI')")"
         echo -e "${NC}"
 
         # Qué se detectó: así se entiende por qué hay opciones que no aparecen
         if $BOOT_LIVE; then
-            echo -e "${GREEN}💿 Live USB · modo $($BOOT_UEFI && echo UEFI || echo "BIOS (Legacy)")${NC}"
+            echo -e "${GREEN}💿 $(t 'Live USB · modo %s' "$($BOOT_UEFI && echo UEFI || echo "BIOS (Legacy)")")${NC}"
             # Sistemas instalados en el disco (se busca una sola vez)
             if [ -z "${BOOT_LIVE_SYSTEMS+x}" ]; then
-                echo -ne "${CYAN}🔎 Buscando el sistema instalado en el disco...${NC}\r"
+                echo -ne "${CYAN}🔎 $(t 'Buscando el sistema instalado en el disco...')${NC}\r"
                 BOOT_LIVE_SYSTEMS=$(linux_partitions | awk -F'|' '$5 == "sistema" {print $1 "|" $6}')
                 echo -ne "\033[2K"
             fi
             if [ -n "$BOOT_LIVE_SYSTEMS" ]; then
                 while IFS='|' read -r _dev _name; do
-                    echo -e "${GREEN}🐧 En el disco: ${BOLD}$_name${NC}${GREEN} ($_dev)${NC}"
+                    echo -e "${GREEN}🐧 $(t 'En el disco:') ${BOLD}$_name${NC}${GREEN} ($_dev)${NC}"
                 done <<< "$BOOT_LIVE_SYSTEMS"
-                echo -e "${GREEN}${BOLD}   👉 Opción 12: repara su arranque automáticamente (monta todo, reinstala GRUB y el orden UEFI)${NC}"
-                echo -e "${GREEN}   Las demás opciones también funcionan: entran a ese sistema y se aplican ahí${NC}"
+                echo -e "${GREEN}${BOLD}   👉 $(t 'Opción 12: repara su arranque automáticamente (monta todo, reinstala GRUB y el orden UEFI)')${NC}"
+                echo -e "${GREEN}   $(t 'Las demás opciones también funcionan: entran a ese sistema y se aplican ahí')${NC}"
             else
-                echo -e "${YELLOW}⚠ No se encontró un sistema Linux instalado en los discos (opción 12 para ver las particiones)${NC}"
+                echo -e "${YELLOW}⚠ $(t 'No se encontró un sistema Linux instalado en los discos (opción 12 para ver las particiones)')${NC}"
             fi
         else
-            [ "${UT_EN_CHROOT:-}" = 1 ] && echo -e "${GREEN}${BOLD}💿 Desde el Live USB, trabajando sobre el sistema del disco: ${UT_LIVE_NOMBRE:-$BOOT_DISTRO}${NC}"
-            echo -e "${CYAN}🐧 $BOOT_DISTRO · modo $($BOOT_UEFI && echo "UEFI (EFI en $ESP_DIR)" || echo "BIOS (Legacy)")${NC}"
+            [ "${UT_EN_CHROOT:-}" = 1 ] && echo -e "${GREEN}${BOLD}💿 $(t 'Desde el Live USB, trabajando sobre el sistema del disco: %s' "${UT_LIVE_NOMBRE:-$BOOT_DISTRO}")${NC}"
+            echo -e "${CYAN}🐧 $BOOT_DISTRO · $(t 'modo %s' "$($BOOT_UEFI && t 'UEFI (EFI en %s)' "$ESP_DIR" || echo "BIOS (Legacy)")")${NC}"
             if $BOOT_GRUB; then
-                echo -e "${CYAN}   GRUB: menú en $GRUB_CFG · se regenera con ${GRUB_REGEN[0]}${NC}"
+                echo -e "${CYAN}   $(t 'GRUB: menú en %s · se regenera con %s' "$GRUB_CFG" "${GRUB_REGEN[0]}")${NC}"
             else
-                echo -e "${YELLOW}⚠ GRUB no está instalado (¿usas systemd-boot?): solo se muestra lo que sirve igual${NC}"
+                echo -e "${YELLOW}⚠ $(t 'GRUB no está instalado (¿usas systemd-boot?): solo se muestra lo que sirve igual')${NC}"
             fi
         fi
-        echo -e "${CYAN}ℹ Las opciones en gris no se pueden usar en este equipo (elígelas para ver por qué)${NC}"
+        echo -e "${CYAN}ℹ $(t 'Las opciones en gris no se pueden usar en este equipo (elígelas para ver por qué)')${NC}"
 
-        boot_section "🔍 Diagnóstico:" 1
-        boot_option 1 "📊 DIAGNÓSTICO - Estado del arranque (y guardar un informe)"
-        boot_section "🔧 Reparar (con el sistema arrancado):" 2 3 4 5
-        boot_option 2 "🔧 REPARACIÓN RÁPIDA - Reinstalar GRUB y regenerar el menú"
+        boot_section "🔍 $(t 'Diagnóstico:')" 1
+        boot_option 1 "📊 $(t 'DIAGNÓSTICO - Estado del arranque (y guardar un informe)')"
+        boot_section "🔧 $(t 'Reparar (con el sistema arrancado):')" 2 3 4 5
+        boot_option 2 "🔧 $(t 'REPARACIÓN RÁPIDA - Reinstalar GRUB y regenerar el menú')"
         if $BOOT_UEFI; then
-            boot_option 3 "🧰 REPARACIÓN COMPLETA - EFI + paquetes de GRUB + reinstalación + orden UEFI"
+            boot_option 3 "🧰 $(t 'REPARACIÓN COMPLETA - EFI + paquetes de GRUB + reinstalación + orden UEFI')"
         else
-            boot_option 3 "🧰 REPARACIÓN COMPLETA - Paquetes de GRUB + reinstalación en el disco + menú"
+            boot_option 3 "🧰 $(t 'REPARACIÓN COMPLETA - Paquetes de GRUB + reinstalación en el disco + menú')"
         fi
-        boot_option 4 "💿 INSTALAR GRUB EN OTRO DISCO - Elegir en qué disco va el arranque"
-        boot_option 5 "🩺 PARTICIÓN EFI - Verificar, reparar y ver espacio libre"
-        boot_section "🎨 Configurar el menú de arranque:" 6 7 8 9 10 11
-        boot_option 6 "📂 SISTEMA POR DEFECTO - Qué arranca solo y cuánto espera el menú"
-        boot_option 7 "🪟 OTROS SISTEMAS - Detectar Windows y otras distros"
-        boot_option 8 "🔢 ORDEN DE ARRANQUE UEFI - Qué arranca primero / solo la próxima vez"
-        boot_option 9 "🎨 PERSONALIZAR MENÚ - Ocultar entradas, orden, colores, fondo, parámetros"
+        boot_option 4 "💿 $(t 'INSTALAR GRUB EN OTRO DISCO - Elegir en qué disco va el arranque')"
+        boot_option 5 "🩺 $(t 'PARTICIÓN EFI - Verificar, reparar y ver espacio libre')"
+        boot_section "🎨 $(t 'Configurar el menú de arranque:')" 6 7 8 9 10 11
+        boot_option 6 "📂 $(t 'SISTEMA POR DEFECTO - Qué arranca solo y cuánto espera el menú')"
+        boot_option 7 "🪟 $(t 'OTROS SISTEMAS - Detectar Windows y otras distros')"
+        boot_option 8 "🔢 $(t 'ORDEN DE ARRANQUE UEFI - Qué arranca primero / solo la próxima vez')"
+        boot_option 9 "🎨 $(t 'PERSONALIZAR MENÚ - Ocultar entradas, orden, colores, fondo, parámetros')"
         if boot_verbose_active; then
-            boot_option 10 "🐞 ARRANQUE DETALLADO (verbose) - Activado: elige para restaurar la pantalla de carga"
+            boot_option 10 "🐞 $(t 'ARRANQUE DETALLADO (verbose) - Activado: elige para restaurar la pantalla de carga')"
         else
-            boot_option 10 "🐞 ARRANQUE DETALLADO (verbose) - Quitar la pantalla de carga (splash) para ver errores"
+            boot_option 10 "🐞 $(t 'ARRANQUE DETALLADO (verbose) - Quitar la pantalla de carga (splash) para ver errores')"
         fi
-        boot_option 11 "🧹 LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS ($(boot_menu_key --texto)) - Quitar entradas de sistemas que ya no están"
-        boot_section "🚑 Cuando el sistema NO arranca:" 12 13 14 15
+        boot_option 11 "🧹 $(t 'LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS (%s) - Quitar entradas de sistemas que ya no están' "$(boot_menu_key --texto)")"
+        boot_section "🚑 $(t 'Cuando el sistema NO arranca:')" 12 13 14 15
         if $BOOT_LIVE; then
-            boot_option 12 "🚑 REPARAR EL SISTEMA DEL DISCO - Automático (chroot)"
+            boot_option 12 "🚑 $(t 'REPARAR EL SISTEMA DEL DISCO - Automático (chroot)')"
         else
-            boot_option 12 "🚑 REPARAR DESDE LIVE USB - Automático (chroot): se usa desde el USB"
+            boot_option 12 "🚑 $(t 'REPARAR DESDE LIVE USB - Automático (chroot): se usa desde el USB')"
         fi
-        boot_option 13 "📖 GUÍA 'grub>' - Arrancar a mano desde el prompt de GRUB"
-        boot_option 14 "📖 GUÍA 'grub rescue>' - Recuperar el menú de GRUB"
-        boot_option 15 "📖 GUÍA LIVE USB - Reparación manual con comandos"
-        boot_section "🛟 Prepárate ANTES de que falle (con el sistema funcionando):" 16 17
-        boot_option 16 "🪪 TARJETA DE RESCATE - Los comandos exactos de TU PC para 'grub>' y" \
-            "'grub rescue>', para fotografiar y copiar al USB junto con el script"
-        boot_option 17 "🛟 ARRANQUE DE RESPALDO UEFI - Que la PC arranque aunque la BIOS" \
-            "pierda la entrada de tu sistema (actualización de BIOS, reseteo...)"
-        boot_section "🖥 Pantalla negra o trabada al arrancar (driver de video):" 18
-        boot_option 18 "🖥 VIDEO - Modo seguro (nomodeset), recompilar o quitar el driver de NVIDIA"
+        boot_option 13 "📖 $(t 'GUÍA '\''grub>'\'' - Arrancar a mano desde el prompt de GRUB')"
+        boot_option 14 "📖 $(t 'GUÍA '\''grub rescue>'\'' - Recuperar el menú de GRUB')"
+        boot_option 15 "📖 $(t 'GUÍA LIVE USB - Reparación manual con comandos')"
+        boot_section "🛟 $(t 'Prepárate ANTES de que falle (con el sistema funcionando):')" 16 17
+        boot_option 16 "🪪 $(t 'TARJETA DE RESCATE - Los comandos exactos de TU PC para '\''grub>'\'' y')" \
+            "$(t ''\''grub rescue>'\'', para fotografiar y copiar al USB junto con el script')"
+        boot_option 17 "🛟 $(t 'ARRANQUE DE RESPALDO UEFI - Que la PC arranque aunque la BIOS')" \
+            "$(t 'pierda la entrada de tu sistema (actualización de BIOS, reseteo...)')"
+        boot_section "🖥 $(t 'Pantalla negra o trabada al arrancar (driver de video):')" 18
+        boot_option 18 "🖥 $(t 'VIDEO - Modo seguro (nomodeset), recompilar o quitar el driver de NVIDIA')"
         if [ "${UT_EN_CHROOT:-}" = 1 ]; then
-            echo -e "\n  ${PURPLE} 0)${NC} 🔙 Volver al Live USB (se desmonta el sistema del disco)"
+            echo -e "\n  ${PURPLE} 0)${NC} 🔙 $(t 'Volver al Live USB (se desmonta el sistema del disco)')"
         else
-            echo -e "\n  ${PURPLE} 0)${NC} 🔙 Volver al menú principal"
+            echo -e "\n  ${PURPLE} 0)${NC} 🔙 $(t 'Volver al menú principal')"
         fi
         echo ""
         # Desde el Live se entra con la opción ya elegida
@@ -9284,7 +9901,7 @@ grub_repair_menu() {
             unset UT_ARRANQUE_OPCION
             [ "${UT_EN_CHROOT:-}" = 1 ] && once=true
         else
-            read -r -p "📌 Opción: " grub_option
+            read -r -p "📌 $(t 'Opción:') " grub_option
         fi
 
         if $BOOT_LIVE && [ -n "${BOOT_LIVE_SYSTEMS:-}" ] && [[ " 1 2 3 5 6 7 9 10 11 16 17 18 " == *" $grub_option "* ]]; then
@@ -9294,7 +9911,7 @@ grub_repair_menu() {
 
         if [[ "$grub_option" =~ ^[0-9]+$ ]] && [ "$grub_option" -ge 1 ] && [ "$grub_option" -le 18 ] \
             && ! boot_option_ok "$grub_option"; then
-            echo -e "${YELLOW}ℹ La opción $grub_option no aplica: $(boot_option_reason "$grub_option")${NC}"
+            echo -e "${YELLOW}ℹ $(t 'La opción %s no aplica: %s' "$grub_option" "$(boot_option_reason "$grub_option")")${NC}"
             sleep 3
             continue
         fi
@@ -9318,69 +9935,69 @@ grub_repair_menu() {
             11) submenu_run uefi_cleanup_menu; menu_pause ;;
             18) submenu_run boot_video_menu; menu_pause ;;
             0) return 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1 ;;
         esac
     done
 }
 
 # Informe del arranque en texto plano (se muestra y se guarda para compartirlo)
 boot_report() {
-    echo "== Fecha: $(date '+%Y-%m-%d %H:%M')"
-    echo "== Sistema: $(os_release_value PRETTY_NAME) · kernel en uso $(uname -r)"
-    echo "   Familia: $BOOT_FAMILY · GRUB: $GRUB_PREFIX-* · menú: $GRUB_CFG · regenerar: ${GRUB_REGEN[*]}"
+    echo "== $(t 'Fecha: %s' "$(date '+%Y-%m-%d %H:%M')")"
+    echo "== $(t 'Sistema: %s · kernel en uso %s' "$(os_release_value PRETTY_NAME)" "$(uname -r)")"
+    echo "   $(t 'Familia: %s · GRUB: %s-* · menú: %s · regenerar: %s' "$BOOT_FAMILY" "$GRUB_PREFIX" "$GRUB_CFG" "${GRUB_REGEN[*]}")"
     echo ""
-    echo "== MODO DE ARRANQUE"
+    echo "== $(t 'MODO DE ARRANQUE')"
     if [ -d /sys/firmware/efi ]; then
-        echo "  UEFI · Secure Boot: $(secure_boot_enabled && echo activado || echo desactivado)"
+        echo "  $(t 'UEFI · Secure Boot: %s' "$(secure_boot_enabled && echo activado || echo desactivado)")"
     else
-        echo "  BIOS (Legacy)"
+        echo "  $(t 'BIOS (Legacy)')"
     fi
     echo ""
-    echo "== DISCOS Y PARTICIONES"
+    echo "== $(t 'DISCOS Y PARTICIONES')"
     lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINTS 2>/dev/null | grep -v loop | sed 's/^/  /'
     echo ""
-    echo "== ESPACIO EN /boot"
+    echo "== $(t 'ESPACIO EN /boot')"
     df -h /boot 2>/dev/null | sed 's/^/  /'
     echo ""
-    echo "== KERNELS INSTALADOS"
+    echo "== $(t 'KERNELS INSTALADOS')"
     ls /boot/vmlinuz-* 2>/dev/null | sed 's|^/boot/vmlinuz-|  |' | sort -V
     echo ""
     echo "== GRUB"
     if command -v "$GRUB_PREFIX-install" &> /dev/null; then
         echo "  $("$GRUB_PREFIX-install" --version 2>/dev/null | head -1)"
-        grub_uses_bls && echo "  Entradas de kernels en formato BLS (/boot/loader/entries)"
+        grub_uses_bls && echo "  $(t 'Entradas de kernels en formato BLS (/boot/loader/entries)')"
     elif bootctl is-installed &> /dev/null; then
-        echo "  ✗ GRUB no está instalado: el sistema usa systemd-boot"
+        echo "  ✗ $(t 'GRUB no está instalado: el sistema usa systemd-boot')"
     else
-        echo "  ✗ GRUB NO está instalado"
+        echo "  ✗ $(t 'GRUB NO está instalado')"
     fi
     grep -E '^GRUB_(DEFAULT|TIMEOUT|TIMEOUT_STYLE|SAVEDEFAULT|DISABLE_OS_PROBER|DISABLE_RECOVERY|CMDLINE_LINUX_DEFAULT|GFXMODE|BACKGROUND)=' \
         /etc/default/grub 2>/dev/null | sed 's/^/  /'
-    echo "  Entrada guardada: $(grub_editenv_list | sed -n 's/^saved_entry=//p')"
+    echo "  $(t 'Entrada guardada: %s' "$(grub_editenv_list | sed -n 's/^saved_entry=//p')")"
     if grub_default_is_windows; then
-        echo "  ⚠ GRUB ARRANCA WINDOWS POR DEFECTO: si el menú pasa rápido parece que la PC va directo a Windows"
-        echo "    Se arregla en el menú de arranque → 6 (sistema por defecto)"
+        echo "  ⚠ $(t 'GRUB ARRANCA WINDOWS POR DEFECTO: si el menú pasa rápido parece que la PC va directo a Windows')"
+        echo "    $(t 'Se arregla en el menú de arranque → 6 (sistema por defecto)')"
     fi
-    [ -d /etc/grub.d/proxifiedScripts ] && echo "  ⚠ Configuración modificada por Grub Customizer"
+    [ -d /etc/grub.d/proxifiedScripts ] && echo "  ⚠ $(t 'Configuración modificada por Grub Customizer')"
     echo ""
-    echo "== MENÚ DE ARRANQUE"
+    echo "== $(t 'MENÚ DE ARRANQUE')"
     grub_menu_entries | cut -d'|' -f2 | sed 's/^/  • /'
     if [ -d /sys/firmware/efi ]; then
         echo ""
-        echo "== ENTRADAS UEFI"
+        echo "== $(t 'ENTRADAS UEFI')"
         LC_ALL=C efibootmgr 2>/dev/null | sed 's/\t.*//; s/^/  /'
         if [ -n "$(uefi_windows_first)" ]; then
-            echo "  ⚠ WINDOWS ESTÁ PRIMERO en el orden de arranque de la placa: sin tocar nada arranca Windows"
-            echo "    Se arregla en el menú de arranque → 8 (orden UEFI). Windows suele volver a ponerse primero"
-            echo "    al actualizarse: en la BIOS, Boot Option #1 = tu sistema lo deja fijo"
+            echo "  ⚠ $(t 'WINDOWS ESTÁ PRIMERO en el orden de arranque de la placa: sin tocar nada arranca Windows')"
+            echo "    $(t 'Se arregla en el menú de arranque → 8 (orden UEFI). Windows suele volver a ponerse primero')"
+            echo "    $(t 'al actualizarse: en la BIOS, Boot Option #1 = tu sistema lo deja fijo')"
         fi
         echo ""
-        echo "== PARTICIÓN EFI"
+        echo "== $(t 'PARTICIÓN EFI')"
         if findmnt "$ESP_DIR" > /dev/null 2>&1; then
             df -h "$ESP_DIR" | sed 's/^/  /'
-            echo "  Carpetas: $(sudo ls "$ESP_DIR/EFI" 2>/dev/null | tr '\n' ' ')(la de esta distro: $EFI_ID)"
+            echo "  $(t 'Carpetas: %s(la de esta distro: %s)' "$(sudo ls "$ESP_DIR/EFI" 2>/dev/null | tr '\n' ' ')" "$EFI_ID")"
         else
-            echo "  ✗ No hay partición EFI montada (en /boot/efi, /efi ni /boot)"
+            echo "  ✗ $(t 'No hay partición EFI montada (en /boot/efi, /efi ni /boot)')"
         fi
     fi
 }
@@ -9413,27 +10030,27 @@ grub_default_is_windows() {
 }
 
 grub_diagnostic() {
-    grub_guide_header "📊 DIAGNÓSTICO DEL ARRANQUE"
+    grub_guide_header "📊 $(t 'DIAGNÓSTICO DEL ARRANQUE')"
     local report="$HOME/diagnostico-arranque.txt"
     boot_report | tee "$report"
-    echo -e "\n${GREEN}💾 Informe guardado en: $report${NC}"
-    echo -e "${YELLOW}   (sirve para pedir ayuda: compártelo si algo no arranca)${NC}"
-    echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
+    echo -e "\n${GREEN}💾 $(t 'Informe guardado en: %s' "$report")${NC}"
+    echo -e "${YELLOW}   ($(t 'sirve para pedir ayuda: compártelo si algo no arranca)')${NC}"
+    echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
     read -r
 }
 
 grub_normal_repair() {
-    grub_guide_header "🔧 REPARACIÓN RÁPIDA DE GRUB"
-    echo -e "${PURPLE}Reinstala GRUB y regenera el menú. Si no alcanza, usa la REPARACIÓN COMPLETA (3).${NC}\n"
-    if ! confirm "${PURPLE}¿Reparar GRUB ahora?${NC}"; then
+    grub_guide_header "🔧 $(t 'REPARACIÓN RÁPIDA DE GRUB')"
+    echo -e "${PURPLE}$(t 'Reinstala GRUB y regenera el menú. Si no alcanza, usa la REPARACIÓN COMPLETA (3).')${NC}\n"
+    if ! confirm "${PURPLE}$(t '¿Reparar GRUB ahora?')${NC}"; then
         return 0
     fi
 
     local ok=true
     if [ -d /sys/firmware/efi ]; then
-        echo -e "${PURPLE}🔄 Reparando GRUB en modo UEFI (partición EFI en $ESP_DIR, carpeta $EFI_ID)...${NC}"
+        echo -e "${PURPLE}🔄 $(t 'Reparando GRUB en modo UEFI (partición EFI en %s, carpeta %s)...' "$ESP_DIR" "$EFI_ID")${NC}"
         if ! findmnt "$ESP_DIR" > /dev/null 2>&1; then
-            log_error "La partición EFI no está montada (revisa la opción 5)"
+            log_error "$(t 'La partición EFI no está montada (revisa la opción 5)')"
             ok=false
         else
             run_visible "Falló la instalación de GRUB" grub_install_uefi || ok=false
@@ -9444,63 +10061,63 @@ grub_normal_repair() {
         # Sube por la jerarquía (LVM/LUKS/partición) hasta el disco físico
         boot_disk=$(lsblk -rnso NAME,TYPE "$root_dev" 2>/dev/null | awk '$2 == "disk" {print $1; exit}')
         if [ -z "$boot_disk" ]; then
-            log_error "No se pudo detectar el disco del sistema; usa la opción 4"
+            log_error "$(t 'No se pudo detectar el disco del sistema; usa la opción 4')"
             ok=false
         else
-            echo -e "${PURPLE}🔄 Reparando GRUB en modo BIOS (disco: /dev/$boot_disk)...${NC}"
+            echo -e "${PURPLE}🔄 $(t 'Reparando GRUB en modo BIOS (disco: /dev/%s)...' "$boot_disk")${NC}"
             run_visible "Falló la instalación de GRUB" grub_install_bios "/dev/$boot_disk" || ok=false
         fi
     fi
 
-    echo -e "${PURPLE}🔄 Regenerando configuración (${GRUB_REGEN[*]})...${NC}"
+    echo -e "${PURPLE}🔄 $(t 'Regenerando configuración (%s)...' "${GRUB_REGEN[*]}")${NC}"
     run_visible "No se pudo regenerar el menú" grub_update || ok=false
 
     if $ok; then
-        log_success "GRUB reparado correctamente"
+        log_success "$(t 'GRUB reparado correctamente')"
     else
-        log_error "La reparación tuvo errores: prueba la REPARACIÓN COMPLETA (opción 3)"
+        log_error "$(t 'La reparación tuvo errores: prueba la REPARACIÓN COMPLETA (opción 3)')"
     fi
-    echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
+    echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
     read -r
 }
 
 grub_reinstall_to_disk() {
-    grub_guide_header "💿 INSTALAR GRUB EN OTRO DISCO"
+    grub_guide_header "💿 $(t 'INSTALAR GRUB EN OTRO DISCO')"
     if [ -d /sys/firmware/efi ]; then
-        echo -e "${YELLOW}ℹ Este equipo arranca en modo UEFI: GRUB no se instala en un disco sino en la${NC}"
-        echo -e "${YELLOW}  partición EFI. Usa la REPARACIÓN RÁPIDA (2) o la COMPLETA (3).${NC}"
-        echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
+        echo -e "${YELLOW}ℹ $(t 'Este equipo arranca en modo UEFI: GRUB no se instala en un disco sino en la')${NC}"
+        echo -e "${YELLOW}  $(t 'partición EFI. Usa la REPARACIÓN RÁPIDA (2) o la COMPLETA (3).')${NC}"
+        echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
         read -r
         return 0
     fi
 
-    echo -e "${PURPLE}[*] Discos disponibles:${NC}"
+    echo -e "${PURPLE}[*] $(t 'Discos disponibles:')${NC}"
     lsblk -dpno NAME,SIZE,MODEL 2>/dev/null | grep -v "loop" | sed 's/^/  /'
     echo ""
-    echo -e "  ${PURPLE}0)${NC} 🔙 Volver (o Enter)"
-    read -r -p "📌 Disco (ej: /dev/sda; el DISCO, no una partición como /dev/sda1): " target_disk
+    echo -e "  ${PURPLE}0)${NC} 🔙 $(t 'Volver (o Enter)')"
+    read -r -p "📌 $(t 'Disco (ej: /dev/sda; el DISCO, no una partición como /dev/sda1):') " target_disk
     if [ -z "$target_disk" ] || [ "$target_disk" = 0 ]; then
-        echo -e "${YELLOW}ℹ No se cambió nada${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No se cambió nada')${NC}"
         return 0
     fi
 
     if [ ! -b "$target_disk" ] || [ "$(lsblk -dno TYPE "$target_disk" 2>/dev/null)" != "disk" ]; then
-        log_error "$target_disk no es un disco"
-        echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
+        log_error "$(t '%s no es un disco' "$target_disk")"
+        echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
         read -r
         return 1
     fi
 
-    echo -e "\n${RED}⚠ Esto instalará GRUB en $target_disk${NC}"
-    if ! confirm "${PURPLE}¿Confirmar?${NC}"; then
+    echo -e "\n${RED}⚠ $(t 'Esto instalará GRUB en %s' "$target_disk")${NC}"
+    if ! confirm "${PURPLE}$(t '¿Confirmar?')${NC}"; then
         return 0
     fi
 
     if run_visible "Falló la instalación de GRUB" grub_install_bios "$target_disk" \
         && run_visible "No se pudo regenerar el menú" grub_update; then
-        log_success "GRUB instalado en $target_disk"
+        log_success "$(t 'GRUB instalado en %s' "$target_disk")"
     fi
-    echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
+    echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
     read -r
 }
 
@@ -9521,36 +10138,36 @@ grub_guide_header() {
 guide_my_commands() {
     is_live_session && return 1
     rescue_card_collect 2>/dev/null && $rc_ok && ! $rc_crypt || return 1
-    echo -e "${GREEN}${BOLD}⭐ TUS COMANDOS (calculados para esta PC)${NC}"
+    echo -e "${GREEN}${BOLD}⭐ $(t 'TUS COMANDOS (calculados para esta PC)')${NC}"
     case $1 in
         prompt)
-            echo -e "${GREEN}  Escribe estas líneas en 'grub>' y aparece el menú de siempre:${NC}"
+            echo -e "${GREEN}  $(t 'Escribe estas líneas en '\''grub>'\'' y aparece el menú de siempre:')${NC}"
             $rc_lvm && echo -e "${CYAN}    insmod lvm${NC}"
             echo -e "${CYAN}    search --no-floppy --fs-uuid --set=root $rc_uuid"
             echo -e "    configfile $rc_grubpath/grub.cfg${NC}"
-            echo -e "${GREEN}  O, para arrancar directo sin menú:${NC}"
+            echo -e "${GREEN}  $(t 'O, para arrancar directo sin menú:')${NC}"
             echo -e "${CYAN}    search --no-floppy --fs-uuid --set=root $rc_uuid"
             echo -e "    linux $rc_kernel $rc_root ro"
             echo -e "    initrd $rc_initrd"
             echo -e "    boot${NC}"
             ;;
         rescue)
-            echo -e "${GREEN}  Escribe estas 4 líneas en 'grub rescue>':${NC}"
+            echo -e "${GREEN}  $(t 'Escribe estas 4 líneas en '\''grub rescue>'\'':')${NC}"
             echo -e "${CYAN}    set prefix=($rc_drive)$rc_grubpath"
             echo -e "    set root=($rc_drive)"
             echo -e "    insmod normal"
             echo -e "    normal${NC}"
-            $rc_approx && echo -e "${YELLOW}  (el número de disco es calculado: si falla, prueba hd0, hd1, hd2...)${NC}"
+            $rc_approx && echo -e "${YELLOW}  ($(t 'el número de disco es calculado: si falla, prueba hd0, hd1, hd2...)')${NC}"
             ;;
     esac
-    echo -e "${YELLOW}  📷 Sácales una foto, o guarda la tarjeta completa con la opción 16 (también al USB).${NC}"
-    echo -e "${YELLOW}  Si ya estás frente a 'grub>' en otra PC o no tienes la foto, sigue la guía de abajo.${NC}\n"
+    echo -e "${YELLOW}  📷 $(t 'Sácales una foto, o guarda la tarjeta completa con la opción 16 (también al USB).')${NC}"
+    echo -e "${YELLOW}  $(t 'Si ya estás frente a '\''grub>'\'' en otra PC o no tienes la foto, sigue la guía de abajo.')${NC}\n"
 }
 
 grub_prompt_guide() {
-    grub_guide_header "📖 ARRANQUE MANUAL DESDE 'grub>'"
+    grub_guide_header "📖 $(t 'ARRANQUE MANUAL DESDE '\''grub>'\''')"
     echo -e "Si al encender aparece ${BOLD}grub>${NC}, GRUB funciona pero no encuentra su menú."
-    echo -e "Desde ahí se puede arrancar escribiendo unos comandos. ${BOLD}TAB${NC} autocompleta.\n"
+    echo -e "$(t 'Desde ahí se puede arrancar escribiendo unos comandos.') ${BOLD}TAB${NC} $(t 'autocompleta.')\n"
     guide_my_commands prompt
     cat << 'EOF'
 CAMINO RÁPIDO: QUE GRUB BUSQUE SOLO DÓNDE ESTÁ TU SISTEMA
@@ -9593,15 +10210,15 @@ CAMINO MANUAL: BUSCAR LA PARTICIÓN A MANO
 PASO FINAL: YA DENTRO DEL SISTEMA (repararlo de forma permanente)
   Ejecuta este script → ARRANQUE → 2 (REPARACIÓN RÁPIDA) o → 3 (COMPLETA).
 EOF
-    echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
+    echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
     read -r
 }
 
 grub_rescue_guide() {
-    grub_guide_header "🆘 GUÍA PARA 'grub rescue>'"
+    grub_guide_header "🆘 $(t 'GUÍA PARA '\''grub rescue>'\''')"
     echo -e "${BOLD}grub rescue>${NC} significa que GRUB arrancó pero no encuentra ni sus propios"
-    echo -e "archivos. Es un modo muy limitado: solo existen ${BOLD}ls${NC}, ${BOLD}set${NC} e ${BOLD}insmod${NC}"
-    echo -e "(no puede buscar solo). Hay que decirle dónde está su carpeta.\n"
+    echo -e "$(t 'archivos. Es un modo muy limitado: solo existen') ${BOLD}ls${NC}, ${BOLD}set${NC} e ${BOLD}insmod${NC}"
+    echo -e "($(t 'no puede buscar solo). Hay que decirle dónde está su carpeta.')\n"
     guide_my_commands rescue
     cat << 'EOF'
 PASO 1: VER LAS PARTICIONES
@@ -9630,12 +10247,12 @@ SI "insmod normal" FALLA
   Los archivos de GRUB están dañados: arranca desde un USB de tu distribución
   y usa la opción 12 (reparación automática desde Live USB).
 EOF
-    echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
+    echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
     read -r
 }
 
 grub_live_guide() {
-    grub_guide_header "📖 REPARACIÓN MANUAL DESDE LIVE USB"
+    grub_guide_header "📖 $(t 'REPARACIÓN MANUAL DESDE LIVE USB')"
     cat << 'EOF'
 Arranca desde un USB de instalación de tu distribución ("Probar Ubuntu", el Live
 de Debian, el USB de Arch o de Manjaro, el Live de Fedora...) y abre una terminal.
@@ -9691,7 +10308,7 @@ La opción 12 de este menú hace todo esto automáticamente.
     sudo umount -R /mnt      (desmonta todo lo de /mnt de una vez)
     reboot
 EOF
-    echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
+    echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
     read -r
 }
 
@@ -9760,9 +10377,9 @@ live_chroot_run() {
     [ -d /sys/firmware/efi ] && uefi=true
     mapfile -t lines <<< "$BOOT_LIVE_SYSTEMS"
     if [ ${#lines[@]} -gt 1 ]; then
-        echo -e "\n${PURPLE}🐧 Sistemas en el disco:${NC}\n"
+        echo -e "\n${PURPLE}🐧 $(t 'Sistemas en el disco:')${NC}\n"
         for line in "${lines[@]}"; do i=$((i + 1)); echo -e "  ${PURPLE}[$i]${NC} ${line#*|} (${line%%|*})"; done
-        read -r -p "📌 ¿Sobre cuál? (0 = volver): " choice
+        read -r -p "📌 $(t '¿Sobre cuál? (0 = volver):') " choice
         [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#lines[@]} ] || return 0
         line=${lines[choice - 1]}
     else
@@ -9770,7 +10387,7 @@ live_chroot_run() {
     fi
     dev=${line%%|*}; name=${line#*|}
     fs=$(lsblk -dno FSTYPE "$dev" 2>/dev/null)
-    echo -e "\n${PURPLE}🔓 Entrando a ${BOLD}$name${NC}${PURPLE} ($dev) para usar la opción $opt sobre ese sistema...${NC}"
+    echo -e "\n${PURPLE}🔓 $(t 'Entrando a') ${BOLD}$name${NC}${PURPLE} ($(t '%s) para usar la opción %s sobre ese sistema...' "$dev" "$opt")${NC}"
     rescue_umount
     sudo mkdir -p "$RESCUE_MNT"
     if [ "$fs" = btrfs ]; then
@@ -9805,7 +10422,7 @@ live_chroot_run() {
         UT_EN_CHROOT=1 UT_SIN_ACTUALIZAR=1 UT_ARRANQUE_OPCION="$opt" UT_LIVE_NOMBRE="$name" \
         bash "/$rel" --entiendo
     sudo rm -f "$RESCUE_MNT/$rel"
-    echo -e "\n${PURPLE}🔒 Desmontando $name...${NC}"
+    echo -e "\n${PURPLE}🔒 $(t 'Desmontando %s...' "$name")${NC}"
     rescue_umount
     boot_detect
     return 0
@@ -9815,9 +10432,9 @@ unlock_encrypted_partitions() {
     local dev
     for dev in $(lsblk -lnpo NAME,FSTYPE | awk '$2 == "crypto_LUKS" {print $1}'); do
         lsblk -lnpo TYPE "$dev" | grep -q crypt && continue
-        if confirm "${PURPLE}🔐 $dev está cifrada. ¿Desbloquearla?${NC}"; then
+        if confirm "${PURPLE}🔐 $(t '%s está cifrada. ¿Desbloquearla?' "$dev")${NC}"; then
             sudo cryptsetup open "$dev" "rescate_$(basename "$dev")" \
-                || log_error "No se pudo desbloquear $dev"
+                || log_error "$(t 'No se pudo desbloquear %s' "$dev")"
         fi
     done
     command -v vgchange &> /dev/null && sudo vgchange -ay >> "$LOG_FILE" 2>&1
@@ -10093,7 +10710,7 @@ grub_menu_entries() {
 }
 
 grub_default_entry_menu() {
-    grub_guide_header "📂 SISTEMA POR DEFECTO Y TIEMPO DEL MENÚ"
+    grub_guide_header "📂 $(t 'SISTEMA POR DEFECTO Y TIEMPO DEL MENÚ')"
     local entries=() entry i=0 choice timeout
     # Fedora (BLS): los kernels no están en grub.cfg; se leen con grubby ("bls:índice|título")
     if grub_uses_bls && command -v grubby &> /dev/null; then
@@ -10103,41 +10720,41 @@ grub_default_entry_menu() {
     fi
     mapfile -t -O "${#entries[@]}" entries < <(grub_menu_entries)
     if [ ${#entries[@]} -eq 0 ]; then
-        log_error "No se pudo leer el menú de GRUB ($GRUB_CFG)"
+        log_error "$(t 'No se pudo leer el menú de GRUB (%s)' "$GRUB_CFG")"
         return 1
     fi
 
-    echo -e "${PURPLE}📋 Entradas del menú de arranque:${NC}\n"
+    echo -e "${PURPLE}📋 $(t 'Entradas del menú de arranque:')${NC}\n"
     for entry in "${entries[@]}"; do
         i=$((i + 1))
         printf "  ${PURPLE}[%2s]${NC} %s\n" "$i" "${entry#*|}"
     done
     echo ""
-    read -r -p "📌 ¿Cuál arranca por defecto? (Enter = no cambiar): " choice
+    read -r -p "📌 $(t '¿Cuál arranca por defecto? (Enter = no cambiar):') " choice
     if [ -n "$choice" ]; then
         if ! [[ "$choice" =~ ^[0-9]+$ ]] || [ "$choice" -lt 1 ] || [ "$choice" -gt ${#entries[@]} ]; then
-            log_error "Opción inválida"
+            log_error "$(t 'Opción inválida')"
             return 1
         fi
         entry=${entries[$((choice - 1))]}
         if [[ "$entry" == bls:* ]]; then
             entry=${entry#bls:}
             run "No se pudo cambiar el sistema por defecto" sudo grubby --set-default-index="${entry%%|*}" \
-                && log_success "Por defecto: ${entry#*|}"
+                && log_success "$(t 'Por defecto: %s' "${entry#*|}")"
         else
             ensure_grub_saved
             [ $? -eq 1 ] && return 1
             run "No se pudo cambiar el sistema por defecto" grub_set_default "${entry%%|*}" \
-                && log_success "Por defecto: ${entry#*|}"
+                && log_success "$(t 'Por defecto: %s' "${entry#*|}")"
         fi
     fi
 
     timeout=$(sed -n 's/^GRUB_TIMEOUT=//p' /etc/default/grub | tr -d '"')
     echo ""
-    read -r -p "⏱ Segundos que espera el menú (actual: ${timeout:-?}; 0 = no mostrarlo; Enter = no cambiar): " choice
+    read -r -p "⏱ $(t 'Segundos que espera el menú (actual: %s; 0 = no mostrarlo; Enter = no cambiar):' "${timeout:-?}") " choice
     if [ -n "$choice" ]; then
         if ! [[ "$choice" =~ ^[0-9]+$ ]]; then
-            log_error "Escribe un número de segundos"
+            log_error "$(t 'Escribe un número de segundos')"
             return 1
         fi
         set_grub_var GRUB_TIMEOUT "$choice"
@@ -10147,7 +10764,7 @@ grub_default_entry_menu() {
             set_grub_var GRUB_TIMEOUT_STYLE menu
         fi
         run_visible "No se pudo regenerar el menú" grub_update \
-            && log_success "El menú de GRUB espera $choice segundos"
+            && log_success "$(t 'El menú de GRUB espera %s segundos' "$choice")"
     fi
 }
 
@@ -10158,39 +10775,39 @@ others_visible() {
 }
 
 grub_os_prober_toggle() {
-    grub_guide_header "🪟 DETECTAR OTROS SISTEMAS"
+    grub_guide_header "🪟 $(t 'DETECTAR OTROS SISTEMAS')"
     if others_visible; then
-        echo -e "${GREEN}✓ La detección de otros sistemas ya está activada${NC}\n"
-        if confirm "${PURPLE}¿Desactivarla? (los otros sistemas desaparecerán del menú)${NC}"; then
+        echo -e "${GREEN}✓ $(t 'La detección de otros sistemas ya está activada')${NC}\n"
+        if confirm "${PURPLE}$(t '¿Desactivarla? (los otros sistemas desaparecerán del menú)')${NC}"; then
             sudo rm -f "$GRUB_OTHERS_FIRST"
             set_grub_var GRUB_DISABLE_OS_PROBER true
-            run_visible "No se pudo regenerar el menú" grub_update && log_success "Detección de otros sistemas desactivada"
+            run_visible "No se pudo regenerar el menú" grub_update && log_success "$(t 'Detección de otros sistemas desactivada')"
         fi
         return 0
     fi
 
-    echo -e "${PURPLE}Desde GRUB 2.06, muchas distros (Ubuntu, Debian, Arch...) no buscan otros sistemas por seguridad.${NC}"
-    echo -e "${PURPLE}Al activarlo, aparecerán en el menú de arranque.${NC}\n"
-    confirm "${PURPLE}¿Activar la detección de otros sistemas?${NC}" || return 0
+    echo -e "${PURPLE}$(t 'Desde GRUB 2.06, muchas distros (Ubuntu, Debian, Arch...) no buscan otros sistemas por seguridad.')${NC}"
+    echo -e "${PURPLE}$(t 'Al activarlo, aparecerán en el menú de arranque.')${NC}\n"
+    confirm "${PURPLE}$(t '¿Activar la detección de otros sistemas?')${NC}" || return 0
     command -v os-prober &> /dev/null || boot_pkg_install os-prober || return 1
     set_grub_var GRUB_DISABLE_OS_PROBER false
-    echo -e "${PURPLE}🔍 Buscando otros sistemas...${NC}"
+    echo -e "${PURPLE}🔍 $(t 'Buscando otros sistemas...')${NC}"
     local found
     found=$(sudo os-prober 2>> "$LOG_FILE")
     if [ -n "$found" ]; then
-        echo -e "${GREEN}Encontrados:${NC}"
+        echo -e "${GREEN}$(t 'Encontrados:')${NC}"
         cut -d: -f2 <<< "$found" | sed 's/^/  • /'
     else
-        log_warning "No se encontró otro sistema (si está en otro disco, conéctalo y vuelve a intentarlo)"
+        log_warning "$(t 'No se encontró otro sistema (si está en otro disco, conéctalo y vuelve a intentarlo)')"
     fi
-    run_visible "No se pudo regenerar el menú" grub_update && log_success "Detección activada"
-    echo -e "${YELLOW}ℹ Si el menú no aparece al encender, usa la opción 6 para darle unos segundos${NC}"
+    run_visible "No se pudo regenerar el menú" grub_update && log_success "$(t 'Detección activada')"
+    echo -e "${YELLOW}ℹ $(t 'Si el menú no aparece al encender, usa la opción 6 para darle unos segundos')${NC}"
 }
 
 uefi_boot_order_menu() {
-    grub_guide_header "🔢 ORDEN DE ARRANQUE UEFI"
+    grub_guide_header "🔢 $(t 'ORDEN DE ARRANQUE UEFI')"
     if [ ! -d /sys/firmware/efi ]; then
-        log_warning "Este equipo arranca en modo BIOS (Legacy): el orden se cambia en la BIOS"
+        log_warning "$(t 'Este equipo arranca en modo BIOS (Legacy): el orden se cambia en la BIOS')"
         return 0
     fi
     command -v efibootmgr &> /dev/null || boot_pkg_install efibootmgr || return 1
@@ -10201,11 +10818,11 @@ uefi_boot_order_menu() {
     current=$(sed -n 's/^BootCurrent: //p' <<< "$out")
     mapfile -t entries < <(sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} \{1,\}\([^\t]*\).*/\1|\2/p' <<< "$out")
     if [ ${#entries[@]} -eq 0 ]; then
-        log_error "No se pudieron leer las entradas UEFI"
+        log_error "$(t 'No se pudieron leer las entradas UEFI')"
         return 1
     fi
 
-    echo -e "${PURPLE}📋 Entradas de arranque (orden actual: $order):${NC}\n"
+    echo -e "${PURPLE}📋 $(t 'Entradas de arranque (orden actual: %s):' "$order")${NC}\n"
     for entry in "${entries[@]}"; do
         i=$((i + 1))
         num=${entry%%|*}
@@ -10214,34 +10831,34 @@ uefi_boot_order_menu() {
         [ "$num" = "${order%%,*}" ] && printf " ${CYAN}(primero)${NC}"
         echo ""
     done
-    echo -e "\n  ${PURPLE}[ 0]${NC} 🔙 Volver sin cambiar nada"
+    echo -e "\n  ${PURPLE}[ 0]${NC} 🔙 $(t 'Volver sin cambiar nada')"
     echo ""
-    read -r -p "📌 Entrada: " choice
+    read -r -p "📌 $(t 'Entrada:') " choice
     if ! [[ "$choice" =~ ^[0-9]+$ ]] || [ "$choice" -lt 1 ] || [ "$choice" -gt ${#entries[@]} ]; then
-        echo -e "${YELLOW}ℹ No se cambió nada${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No se cambió nada')${NC}"
         return 0
     fi
     entry=${entries[$((choice - 1))]}
     num=${entry%%|*}
 
-    echo -e "\n  ${PURPLE}1)${NC} Ponerla primera (siempre)"
-    echo -e "  ${PURPLE}2)${NC} Arrancarla solo la próxima vez (p. ej. entrar a Windows una vez)"
-    echo -e "  ${PURPLE}0)${NC} 🔙 Volver sin cambiar nada"
-    read -r -p "📌 Opción: " action
+    echo -e "\n  ${PURPLE}1)${NC} $(t 'Ponerla primera (siempre)')"
+    echo -e "  ${PURPLE}2)${NC} $(t 'Arrancarla solo la próxima vez (p. ej. entrar a Windows una vez)')"
+    echo -e "  ${PURPLE}0)${NC} 🔙 $(t 'Volver sin cambiar nada')"
+    read -r -p "📌 $(t 'Opción:') " action
     case $action in
         1)
             local new_order
             new_order=$(tr ',' '\n' <<< "$order" | grep -vix "$num" | paste -sd, -)
             new_order="$num${new_order:+,$new_order}"
             run "No se pudo cambiar el orden" sudo efibootmgr -o "$new_order" \
-                && log_success "Primero: ${entry#*|} (orden: $new_order)"
+                && log_success "$(t 'Primero: %s (orden: %s)' "${entry#*|}" "$new_order")"
             ;;
         2)
             run "No se pudo programar el próximo arranque" sudo efibootmgr -n "$num" \
-                && log_success "El próximo arranque será: ${entry#*|}"
-            confirm "${PURPLE}¿Reiniciar ahora?${NC}" && sudo reboot
+                && log_success "$(t 'El próximo arranque será: %s' "${entry#*|}")"
+            confirm "${PURPLE}$(t '¿Reiniciar ahora?')${NC}" && sudo reboot
             ;;
-        *) echo -e "${YELLOW}ℹ No se cambió nada${NC}" ;;
+        *) echo -e "${YELLOW}ℹ $(t 'No se cambió nada')${NC}" ;;
     esac
 }
 
@@ -10284,27 +10901,27 @@ uefi_entries_info() {
 
 # Arranque → 11: limpiar el menú de arranque de la BIOS (F8, F11, F12... según la marca): quitar entradas de sistemas que ya no están
 uefi_cleanup_menu() {
-    grub_guide_header "🧹 LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS ($(boot_menu_key --texto))"
+    grub_guide_header "🧹 $(t 'LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS (%s)' "$(boot_menu_key --texto)")"
     if ! $BOOT_UEFI; then
-        log_warning "Este equipo arranca en modo BIOS (Legacy): no tiene entradas UEFI"
+        log_warning "$(t 'Este equipo arranca en modo BIOS (Legacy): no tiene entradas UEFI')"
         return 0
     fi
     command -v efibootmgr &> /dev/null || boot_pkg_install efibootmgr || return 1
-    echo -e "${CYAN}Cada sistema que instalas agrega su entrada a ese menú; al borrarlo, la entrada queda.${NC}"
-    echo -e "${CYAN}Aquí se quitan las que ya no sirven. No se tocan: la de este sistema, la de Windows ni las${NC}"
-    echo -e "${CYAN}que agrega la placa sola (discos, USB, 'Enter Setup').${NC}\n"
+    echo -e "${CYAN}$(t 'Cada sistema que instalas agrega su entrada a ese menú; al borrarlo, la entrada queda.')${NC}"
+    echo -e "${CYAN}$(t 'Aquí se quitan las que ya no sirven. No se tocan: la de este sistema, la de Windows ni las')${NC}"
+    echo -e "${CYAN}$(t 'que agrega la placa sola (discos, USB, '\''Enter Setup'\'').')${NC}\n"
 
     local info=() entries=() line num name uuid path state label backup
     mapfile -t info < <(uefi_entries_info)
     if [ ${#info[@]} -eq 0 ]; then
-        log_error "No se pudieron leer las entradas UEFI"
+        log_error "$(t 'No se pudieron leer las entradas UEFI')"
         return 1
     fi
     for line in "${info[@]}"; do
         IFS='|' read -r num name uuid path state <<< "$line"
         case $state in
-            en-uso) echo -e "  ${GREEN}✓ $name${NC}  (con esta arrancaste ahora: se queda)"; continue ;;
-            windows) echo -e "  ${GREEN}✓ $name${NC}  (Windows: se queda)"; continue ;;
+            en-uso) echo -e "  ${GREEN}✓ $name${NC}  ($(t 'con esta arrancaste ahora: se queda)')"; continue ;;
+            windows) echo -e "  ${GREEN}✓ $name${NC}  ($(t 'Windows: se queda)')"; continue ;;
             vieja-particion) label="$name  ⚠ VIEJA: su partición ya no existe" ;;
             vieja-archivo) label="$name  ⚠ VIEJA: su archivo $path ya no está" ;;
             repetida) label="$name  ⚠ REPETIDA: igual a otra entrada" ;;
@@ -10315,31 +10932,31 @@ uefi_cleanup_menu() {
     done
     echo ""
     if [ ${#entries[@]} -eq 0 ]; then
-        log_success "No hay entradas para quitar"
+        log_success "$(t 'No hay entradas para quitar')"
         return 0
     fi
-    checklist_select "Menú de arranque de la BIOS ($(boot_menu_key))" "Marca las entradas que quieres QUITAR" "${entries[@]}" || return 2
-    [ ${#CHOSEN[@]} -gt 0 ] || { echo -e "${YELLOW}ℹ No se cambió nada${NC}"; return 0; }
-    confirm "${YELLOW}¿Quitar ${#CHOSEN[@]} entrada(s) del menú de arranque?${NC}" || return 2
+    checklist_select "$(t 'Menú de arranque de la BIOS (%s)' "$(boot_menu_key)")" "$(t 'Marca las entradas que quieres QUITAR')" "${entries[@]}" || return 2
+    [ ${#CHOSEN[@]} -gt 0 ] || { echo -e "${YELLOW}ℹ $(t 'No se cambió nada')${NC}"; return 0; }
+    confirm "${YELLOW}$(t '¿Quitar %s entrada(s) del menú de arranque?' "${#CHOSEN[@]}")${NC}" || return 2
 
     # Respaldo de la lista completa, por si hace falta volver a crear alguna
     mkdir -p "$STATE_DIR"
     backup="$STATE_DIR/entradas-uefi-$(date '+%Y%m%d-%H%M%S').txt"
     LC_ALL=C efibootmgr -v > "$backup" 2>&1
-    echo -e "${CYAN}💾 Respaldo de la lista: $backup${NC}"
+    echo -e "${CYAN}💾 $(t 'Respaldo de la lista: %s' "$backup")${NC}"
 
     local folders=() f
     for num in "${CHOSEN[@]}"; do
         line=$(printf '%s\n' "${info[@]}" | grep "^$num|")
         IFS='|' read -r _ name uuid path state <<< "$line"
         if run "No se pudo quitar la entrada $num" sudo efibootmgr -b "$num" -B; then
-            echo -e "  ${GREEN}✓ Quitada: $name${NC}"
+            echo -e "  ${GREEN}✓ $(t 'Quitada: %s' "$name")${NC}"
             # Carpeta de esa entrada en la partición EFI de este equipo (p. ej. EFI/debian)
             f=$(cut -d/ -f1-2 <<< "${path#/}")
             [[ "$f" =~ ^[Ee][Ff][Ii]/ ]] && [ "$uuid" = "$(findmnt -no PARTUUID "$ESP_DIR" 2>/dev/null | tr 'A-F' 'a-f')" ] \
                 && folders+=("$f")
         else
-            echo -e "  ${RED}✗ No se pudo quitar: $name${NC}"
+            echo -e "  ${RED}✗ $(t 'No se pudo quitar: %s' "$name")${NC}"
         fi
     done
 
@@ -10354,31 +10971,31 @@ uefi_cleanup_menu() {
             efi/boot|efi/microsoft|"efi/${EFI_ID,,}") continue ;;
         esac
         grep -q "^/${d,,}/" <<< "$left" && continue
-        if confirm "${YELLOW}¿Borrar también la carpeta $d de la partición EFI? (queda una copia en el respaldo)${NC}"; then
+        if confirm "${YELLOW}$(t '¿Borrar también la carpeta %s de la partición EFI? (queda una copia en el respaldo)' "$d")${NC}"; then
             sudo tar -czf "$backup.${d##*/}.tar.gz" -C "$(dirname "$real")" "$(basename "$real")" 2>> "$LOG_FILE" \
                 && sudo chown "$(id -u):$(id -g)" "$backup.${d##*/}.tar.gz" \
                 && run "No se pudo borrar $d" sudo rm -r -- "${real:?}" \
-                && echo -e "  ${GREEN}✓ Carpeta borrada: $d (copia en $backup.${d##*/}.tar.gz)${NC}"
+                && echo -e "  ${GREEN}✓ $(t 'Carpeta borrada: %s (copia en %s.%s.tar.gz)' "$d" "$backup" "${d##*/}")${NC}"
         fi
     done
     echo ""
-    log_success "Listo: la próxima vez que abras el menú de arranque ($(boot_menu_key)) ya no aparecen"
+    log_success "$(t 'Listo: la próxima vez que abras el menú de arranque (%s) ya no aparecen' "$(boot_menu_key)")"
 }
 
 esp_check_repair() {
-    grub_guide_header "🩺 PARTICIÓN EFI"
+    grub_guide_header "🩺 $(t 'PARTICIÓN EFI')"
     local dev
     dev=$(findmnt -no SOURCE "$ESP_DIR" 2>/dev/null)
     if [ -z "$dev" ]; then
-        log_warning "No hay partición EFI montada en /boot/efi, /efi ni /boot (¿el equipo arranca en modo BIOS?)"
+        log_warning "$(t 'No hay partición EFI montada en /boot/efi, /efi ni /boot (¿el equipo arranca en modo BIOS?)')"
         return 0
     fi
-    echo -e "${PURPLE}💾 Partición EFI: $dev${NC}"
+    echo -e "${PURPLE}💾 $(t 'Partición EFI: %s' "$dev")${NC}"
     df -h "$ESP_DIR" | sed 's/^/  /'
-    echo -e "\n${PURPLE}📁 Sistemas registrados en ella:${NC}"
+    echo -e "\n${PURPLE}📁 $(t 'Sistemas registrados en ella:')${NC}"
     sudo ls "$ESP_DIR/EFI" 2>/dev/null | sed 's/^/  • /'
-    echo -e "\n${YELLOW}ℹ Windows con 'inicio rápido' o un apagado brusco pueden dañarla y dejar GRUB sin arrancar${NC}\n"
-    confirm "${PURPLE}¿Verificar y reparar la partición EFI? (se desmonta unos segundos)${NC}" || return 0
+    echo -e "\n${YELLOW}ℹ $(t 'Windows con '\''inicio rápido'\'' o un apagado brusco pueden dañarla y dejar GRUB sin arrancar')${NC}\n"
+    confirm "${PURPLE}$(t '¿Verificar y reparar la partición EFI? (se desmonta unos segundos)')${NC}" || return 0
 
     esp_fsck "$dev"
 }
@@ -10393,9 +11010,9 @@ esp_fsck() {
     run "No se pudo volver a montar $ESP_DIR" sudo mount "$ESP_DIR" || return 1
     # fsck: 0 = sin errores, 1 = errores corregidos, más = quedaron errores
     case $rc in
-        0) log_success "Partición EFI sin errores" ;;
-        1) log_success "Partición EFI reparada" ;;
-        *) log_error "Quedaron errores en la partición EFI (código $rc)"; return 1 ;;
+        0) log_success "$(t 'Partición EFI sin errores')" ;;
+        1) log_success "$(t 'Partición EFI reparada')" ;;
+        *) log_error "$(t 'Quedaron errores en la partición EFI (código %s)' "$rc")"; return 1 ;;
     esac
 }
 
@@ -10416,7 +11033,7 @@ regen_grub() {
     # El filtro de entradas ocultas se reescribe siempre con la versión actual del script
     # (la primera dejaba bloques "if" vacíos y update-grub fallaba)
     [ -f "$GRUB_FILTER_AWK" ] && write_grub_filter
-    echo -e "${PURPLE}🔄 Regenerando el menú de GRUB...${NC}"
+    echo -e "${PURPLE}🔄 $(t 'Regenerando el menú de GRUB...')${NC}"
     local out rc
     out=$(grub_update 2>&1)
     rc=$?
@@ -10427,12 +11044,12 @@ regen_grub() {
         return 0
     fi
 
-    log_error "Falló ${GRUB_REGEN[0]} (código $rc). El menú de arranque anterior sigue intacto."
-    echo -e "${YELLOW}Últimas líneas del error:${NC}"
+    log_error "$(t 'Falló %s (código %s). El menú de arranque anterior sigue intacto.' "${GRUB_REGEN[0]}" "$rc")"
+    echo -e "${YELLOW}$(t 'Últimas líneas del error:')${NC}"
     tail -8 <<< "$out" | sed 's/^/   /'
     if [ -d /etc/grub.d/proxifiedScripts ]; then
-        echo -e "${YELLOW}⚠ Grub Customizer cambió los scripts de /etc/grub.d: suele ser la causa de este error.${NC}"
-        echo -e "${YELLOW}  Deshazlo en: opción $(menu_n arranque) → 9 (Personalizar menú) → 7${NC}"
+        echo -e "${YELLOW}⚠ $(t 'Grub Customizer cambió los scripts de /etc/grub.d: suele ser la causa de este error.')${NC}"
+        echo -e "${YELLOW}  $(t 'Deshazlo en: opción %s → 9 (Personalizar menú) → 7' "$(menu_n arranque)")${NC}"
     fi
     return $rc
 }
@@ -10663,13 +11280,13 @@ EOF
 # 30_os-prober, y el original queda desactivado con GRUB_DISABLE_OS_PROBER=true.
 grub_others_first_toggle() {
     if [ -f "$GRUB_OTHERS_FIRST" ]; then
-        confirm "${PURPLE}Los otros sistemas ya aparecen primero. ¿Volver a mostrar ${BOOT_DISTRO} primero?${NC}" || return 0
+        confirm "${PURPLE}$(t 'Los otros sistemas ya aparecen primero. ¿Volver a mostrar %s primero?' "${BOOT_DISTRO}")${NC}" || return 0
         sudo rm -f "$GRUB_OTHERS_FIRST"
         set_grub_var GRUB_DISABLE_OS_PROBER false
-        regen_grub && log_success "${BOOT_DISTRO} vuelve a estar primero en el menú"
+        regen_grub && log_success "$(t '%s vuelve a estar primero en el menú' "${BOOT_DISTRO}")"
         return
     fi
-    confirm "${PURPLE}¿Mostrar Windows y los otros sistemas ANTES que ${BOOT_DISTRO} en el menú?${NC}" || return 0
+    confirm "${PURPLE}$(t '¿Mostrar Windows y los otros sistemas ANTES que %s en el menú?' "${BOOT_DISTRO}")${NC}" || return 0
     command -v os-prober &> /dev/null || boot_pkg_install os-prober || return 1
     write_others_first_script
     set_grub_var GRUB_DISABLE_OS_PROBER true
@@ -10683,21 +11300,21 @@ grub_others_first_toggle() {
         kubuntu=$(grub_menu_entries | grep -m1 '^gnulinux-simple-' | cut -d'|' -f1)
         [ -n "$kubuntu" ] && grub_set_default "$kubuntu"
     fi
-    log_success "Los otros sistemas aparecen primero (${BOOT_DISTRO} sigue arrancando por defecto; cámbialo con la opción 6)"
+    log_success "$(t 'Los otros sistemas aparecen primero (%s sigue arrancando por defecto; cámbialo con la opción 6)' "${BOOT_DISTRO}")"
 }
 
 grub_remember_last_toggle() {
     if grep -q '^GRUB_SAVEDEFAULT=true' /etc/default/grub; then
-        confirm "${PURPLE}GRUB recuerda el último sistema elegido. ¿Desactivarlo?${NC}" || return 0
+        confirm "${PURPLE}$(t 'GRUB recuerda el último sistema elegido. ¿Desactivarlo?')${NC}" || return 0
         set_grub_var GRUB_SAVEDEFAULT false
-        regen_grub && log_success "GRUB arrancará siempre la entrada por defecto (opción 6)"
+        regen_grub && log_success "$(t 'GRUB arrancará siempre la entrada por defecto (opción 6)')"
         return
     fi
-    confirm "${PURPLE}¿Que GRUB arranque solo el último sistema que elegiste en el menú?${NC}" || return 0
+    confirm "${PURPLE}$(t '¿Que GRUB arranque solo el último sistema que elegiste en el menú?')${NC}" || return 0
     ensure_grub_saved
     [ $? -eq 1 ] && return 1
     set_grub_var GRUB_SAVEDEFAULT true
-    regen_grub && log_success "GRUB recordará el último sistema elegido"
+    regen_grub && log_success "$(t 'GRUB recordará el último sistema elegido')"
 }
 
 # Colores del menú (nombres de color de GRUB: texto/fondo; "black" deja ver el fondo)
@@ -10839,10 +11456,10 @@ boot_verbose_on() {
     done
     removed=${removed% }
     if [ -z "$removed" ] && ! boot_verbose_active; then
-        echo -e "${GREEN}✓ El arranque ya es detallado (no hay pantalla de carga ni quiet)${NC}"
+        echo -e "${GREEN}✓ $(t 'El arranque ya es detallado (no hay pantalla de carga ni quiet)')${NC}"
         return 0
     fi
-    echo -e "${PURPLE}Se quita:${NC} ${removed:-nada nuevo}"
+    echo -e "${PURPLE}$(t 'Se quita:')${NC} ${removed:-nada nuevo}"
     mkdir -p "$STATE_DIR"
     if [ "$BOOT_FAMILY" = debian ] && [ -d /etc/default/grub.d ]; then
         # Un archivo propio que se lee al final: /etc/default/grub no se toca y se deshace borrándolo
@@ -10870,9 +11487,9 @@ boot_verbose_on() {
             && echo "bls_quitados=$removed" >> "$BOOT_VERBOSE_STATE"
     fi
     regen_grub || return 1
-    log_success "Arranque detallado activado: al reiniciar vas a ver cada paso y los errores, sin pantalla de carga"
-    echo -e "${CYAN}ℹ Si el arranque se queda trabado, la última línea es la pista de qué falla (sácale una foto).${NC}"
-    echo -e "${CYAN}  Para restaurar la pantalla de carga: esta misma opción.${NC}"
+    log_success "$(t 'Arranque detallado activado: al reiniciar vas a ver cada paso y los errores, sin pantalla de carga')"
+    echo -e "${CYAN}ℹ $(t 'Si el arranque se queda trabado, la última línea es la pista de qué falla (sácale una foto).')${NC}"
+    echo -e "${CYAN}  $(t 'Para restaurar la pantalla de carga: esta misma opción.')${NC}"
 }
 
 boot_verbose_off() {
@@ -10892,23 +11509,23 @@ boot_verbose_off() {
         run "No se pudieron restaurar los parámetros de los kernels" sudo grubby --update-kernel=ALL --args="$bls"
     fi
     rm -f "$BOOT_VERBOSE_STATE"
-    regen_grub && log_success "Pantalla de carga restaurada: el arranque vuelve a como estaba"
+    regen_grub && log_success "$(t 'Pantalla de carga restaurada: el arranque vuelve a como estaba')"
 }
 
 boot_verbose_menu() {
-    echo -e "${PURPLE}🐞 ARRANQUE DETALLADO (verbose)${NC}\n"
-    echo -e "   Muchas distros arrancan con una pantalla de carga decorada (splash, la dibuja Plymouth) y en"
-    echo -e "   modo silencioso (quiet): eso tapa los errores. En arranque detallado ves cada paso y cada fallo."
-    echo -e "   La pantalla de carga se puede restaurar cuando quieras desde esta misma opción.\n"
-    echo -e "   Parámetros ahora: ${CYAN}$(grub_effective_var GRUB_CMDLINE_LINUX) $(grub_effective_var GRUB_CMDLINE_LINUX_DEFAULT)${NC}"
-    echo -e "   ${CYAN}💡 Solo para un arranque: en el menú de GRUB pulsa 'e', borra 'quiet splash' y pulsa Ctrl+X;${NC}"
-    echo -e "   ${CYAN}   en Ubuntu también puedes pulsar Esc mientras se ve el logo.${NC}\n"
+    echo -e "${PURPLE}🐞 $(t 'ARRANQUE DETALLADO (verbose)')${NC}\n"
+    echo -e "   $(t 'Muchas distros arrancan con una pantalla de carga decorada (splash, la dibuja Plymouth) y en')"
+    echo -e "   $(t 'modo silencioso (quiet): eso tapa los errores. En arranque detallado ves cada paso y cada fallo.')"
+    echo -e "   $(t 'La pantalla de carga se puede restaurar cuando quieras desde esta misma opción.')\n"
+    echo -e "   $(t 'Parámetros ahora:') ${CYAN}$(grub_effective_var GRUB_CMDLINE_LINUX) $(grub_effective_var GRUB_CMDLINE_LINUX_DEFAULT)${NC}"
+    echo -e "   ${CYAN}💡 $(t 'Solo para un arranque: en el menú de GRUB pulsa '\''e'\'', borra '\''quiet splash'\'' y pulsa Ctrl+X;')${NC}"
+    echo -e "   ${CYAN}   $(t 'en Ubuntu también puedes pulsar Esc mientras se ve el logo.')${NC}\n"
     if boot_verbose_active; then
-        echo -e "   Estado: ${GREEN}arranque detallado activado${NC} (lo cambió el script)\n"
-        confirm "${PURPLE}¿Restaurar la pantalla de carga (splash) y el arranque silencioso?${NC}" && boot_verbose_off
+        echo -e "   $(t 'Estado:') ${GREEN}$(t 'arranque detallado activado')${NC} ($(t 'lo cambió el script)')\n"
+        confirm "${PURPLE}$(t '¿Restaurar la pantalla de carga (splash) y el arranque silencioso?')${NC}" && boot_verbose_off
     else
-        echo -e "   Estado: ${YELLOW}arranque con pantalla de carga (como viene de fábrica)${NC}\n"
-        confirm "${PURPLE}¿Activar el arranque detallado (quitar la pantalla de carga)?${NC}" && boot_verbose_on
+        echo -e "   $(t 'Estado:') ${YELLOW}$(t 'arranque con pantalla de carga (como viene de fábrica)')${NC}\n"
+        confirm "${PURPLE}$(t '¿Activar el arranque detallado (quitar la pantalla de carga)?')${NC}" && boot_verbose_on
     fi
 }
 
@@ -10941,7 +11558,7 @@ boot_nomodeset_active() {
 boot_nomodeset_on() {
     local cur
     if boot_nomodeset_active; then
-        echo -e "${GREEN}✓ El modo seguro de video ya está activado${NC}"
+        echo -e "${GREEN}✓ $(t 'El modo seguro de video ya está activado')${NC}"
         return 0
     fi
     if [ "$BOOT_FAMILY" = debian ] && [ -d /etc/default/grub.d ]; then
@@ -10957,9 +11574,9 @@ boot_nomodeset_on() {
         run "No se pudo agregar nomodeset a los kernels" sudo grubby --update-kernel=ALL --args=nomodeset
     fi
     regen_grub || return 1
-    log_success "Modo seguro de video activado: arranca con video básico, sin el driver de la placa"
-    echo -e "${CYAN}ℹ La imagen puede verse con baja resolución y sin aceleración: es para poder entrar y arreglar el driver.${NC}"
-    echo -e "${CYAN}  Cuando esté arreglado, quítalo desde esta misma opción.${NC}"
+    log_success "$(t 'Modo seguro de video activado: arranca con video básico, sin el driver de la placa')"
+    echo -e "${CYAN}ℹ $(t 'La imagen puede verse con baja resolución y sin aceleración: es para poder entrar y arreglar el driver.')${NC}"
+    echo -e "${CYAN}  $(t 'Cuando esté arreglado, quítalo desde esta misma opción.')${NC}"
 }
 
 boot_nomodeset_off() {
@@ -10974,7 +11591,7 @@ boot_nomodeset_off() {
     if grub_uses_bls && command -v grubby &> /dev/null; then
         run "No se pudo quitar nomodeset de los kernels" sudo grubby --update-kernel=ALL --remove-args=nomodeset
     fi
-    regen_grub && log_success "Modo seguro de video quitado: vuelve a arrancar con el driver de la placa"
+    regen_grub && log_success "$(t 'Modo seguro de video quitado: vuelve a arrancar con el driver de la placa')"
 }
 
 # ¿Hay una placa NVIDIA en el equipo? (se lee del hardware: sirve igual desde el Live)
@@ -11011,7 +11628,7 @@ boot_kernels() {
 
 # Vuelve a armar el initramfs de todos los kernels (lleva o no el driver de video adentro)
 boot_initramfs_rebuild() {
-    echo -e "${PURPLE}🔄 Rearmando el initramfs de los kernels...${NC}"
+    echo -e "${PURPLE}🔄 $(t 'Rearmando el initramfs de los kernels...')${NC}"
     case $BOOT_FAMILY in
         debian) run_visible "No se pudo rearmar el initramfs" sudo update-initramfs -u -k all ;;
         fedora|suse) run_visible "No se pudo rearmar el initramfs" sudo dracut --force --regenerate-all ;;
@@ -11024,14 +11641,14 @@ boot_nvidia_rebuild() {
     local k ok=0 fail=0
     if [ "$BOOT_FAMILY" = fedora ] && command -v akmods &> /dev/null; then
         for k in $(boot_kernels); do
-            echo -e "\n${PURPLE}🔧 Kernel $k${NC}"
+            echo -e "\n${PURPLE}🔧 $(t 'Kernel %s' "$k")${NC}"
             if run_visible "No se pudo compilar el driver para $k" sudo akmods --force --kernels "$k"; then ok=$((ok + 1)); else fail=$((fail + 1)); fi
         done
     elif command -v dkms &> /dev/null && dkms status 2>/dev/null | grep -qi nvidia; then
         for k in $(boot_kernels); do
-            echo -e "\n${PURPLE}🔧 Kernel $k${NC}"
+            echo -e "\n${PURPLE}🔧 $(t 'Kernel %s' "$k")${NC}"
             if [ ! -e "/lib/modules/$k/build" ]; then
-                echo -e "${YELLOW}  ⚠ Faltan los encabezados (headers) de $k: no se puede compilar para ese kernel${NC}"
+                echo -e "${YELLOW}  ⚠ $(t 'Faltan los encabezados (headers) de %s: no se puede compilar para ese kernel' "$k")${NC}"
                 fail=$((fail + 1))
                 continue
             fi
@@ -11039,21 +11656,21 @@ boot_nvidia_rebuild() {
         done
     else
         case $BOOT_FAMILY in
-            debian) echo -e "${YELLOW}ℹ Tu driver viene ya armado para cada kernel (paquetes linux-modules-nvidia): no se compila.${NC}"
-                    echo -e "${YELLOW}  Si con un kernel nuevo no arranca, elige el anterior (menú de arranque → 6) o quita el driver (opción 3).${NC}" ;;
-            arch) echo -e "${YELLOW}ℹ Tu driver viene armado para el kernel de Arch (nvidia / nvidia-open): no se compila.${NC}"
-                  echo -e "${YELLOW}  Tiene que ser de la misma actualización que el kernel: se arregla con 'sudo pacman -Syu'${NC}"
-                  echo -e "${YELLOW}  con el sistema arrancado (con nomodeset), o quitando el driver (opción 3).${NC}" ;;
-            *) echo -e "${YELLOW}ℹ No encontré cómo recompilar el driver en $BOOT_DISTRO (ni akmods ni DKMS).${NC}"
-               echo -e "${YELLOW}  Arráncalo con el modo seguro de video (opción 1) y reinstala el driver desde el sistema.${NC}" ;;
+            debian) echo -e "${YELLOW}ℹ $(t 'Tu driver viene ya armado para cada kernel (paquetes linux-modules-nvidia): no se compila.')${NC}"
+                    echo -e "${YELLOW}  $(t 'Si con un kernel nuevo no arranca, elige el anterior (menú de arranque → 6) o quita el driver (opción 3).')${NC}" ;;
+            arch) echo -e "${YELLOW}ℹ $(t 'Tu driver viene armado para el kernel de Arch (nvidia / nvidia-open): no se compila.')${NC}"
+                  echo -e "${YELLOW}  $(t 'Tiene que ser de la misma actualización que el kernel: se arregla con '\''sudo pacman -Syu'\''')${NC}"
+                  echo -e "${YELLOW}  $(t 'con el sistema arrancado (con nomodeset), o quitando el driver (opción 3).')${NC}" ;;
+            *) echo -e "${YELLOW}ℹ $(t 'No encontré cómo recompilar el driver en %s (ni akmods ni DKMS).' "$BOOT_DISTRO")${NC}"
+               echo -e "${YELLOW}  $(t 'Arráncalo con el modo seguro de video (opción 1) y reinstala el driver desde el sistema.')${NC}" ;;
         esac
         return 1
     fi
     [ $ok -gt 0 ] && boot_initramfs_rebuild
     if [ $fail -eq 0 ]; then
-        log_success "Driver de NVIDIA compilado para $ok kernel(s)"
+        log_success "$(t 'Driver de NVIDIA compilado para %s kernel(s)' "$ok")"
     else
-        log_warning "Compilado para $ok kernel(s); falló en $fail (si no arranca: modo seguro de video o quitar el driver)"
+        log_warning "$(t 'Compilado para %s kernel(s); falló en %s (si no arranca: modo seguro de video o quitar el driver)' "$ok" "$fail")"
     fi
 }
 
@@ -11061,20 +11678,20 @@ boot_nvidia_rebuild() {
 boot_nvidia_remove() {
     local pkgs f var cur new changed=false
     mapfile -t pkgs < <(boot_nvidia_pkgs)
-    [ ${#pkgs[@]} -gt 0 ] || { echo -e "${GREEN}✓ No hay paquetes del driver de NVIDIA instalados${NC}"; return 0; }
-    echo -e "${PURPLE}Se quitan:${NC} ${pkgs[*]}"
-    confirm "${YELLOW}¿Quitar el driver de NVIDIA? El equipo va a usar el driver libre (nouveau); después lo puedes volver a instalar${NC}" || return 0
+    [ ${#pkgs[@]} -gt 0 ] || { echo -e "${GREEN}✓ $(t 'No hay paquetes del driver de NVIDIA instalados')${NC}"; return 0; }
+    echo -e "${PURPLE}$(t 'Se quitan:')${NC} ${pkgs[*]}"
+    confirm "${YELLOW}$(t '¿Quitar el driver de NVIDIA? El equipo va a usar el driver libre (nouveau); después lo puedes volver a instalar')${NC}" || return 0
     case $BOOT_FAMILY in
         debian) run_visible "No se pudo quitar el driver" sudo apt-get purge -y "${pkgs[@]}" || return 1 ;;
         fedora) run_visible "No se pudo quitar el driver" sudo dnf remove -y "${pkgs[@]}" || return 1 ;;
         suse) run_visible "No se pudo quitar el driver" sudo zypper --non-interactive remove "${pkgs[@]}" || return 1 ;;
         arch) run_visible "No se pudo quitar el driver" sudo pacman -Rns --noconfirm "${pkgs[@]}" || return 1 ;;
-        *) log_error "No sé quitar paquetes en $BOOT_DISTRO"; return 1 ;;
+        *) log_error "$(t 'No sé quitar paquetes en %s' "$BOOT_DISTRO")"; return 1 ;;
     esac
     # Bloqueos de nouveau que quedaron sueltos (hechos a mano o por otros programas): se apagan, no se borran
     for f in /etc/modprobe.d/*.conf; do
         [ -f "$f" ] && grep -Eq '^[[:space:]]*(blacklist[[:space:]]+nouveau|options[[:space:]]+nouveau[[:space:]]+modeset=0)' "$f" || continue
-        sudo mv "$f" "$f.desactivado-ultimate-tools" && echo -e "  ${GREEN}✓${NC} Desactivado $f (queda como $f.desactivado-ultimate-tools)"
+        sudo mv "$f" "$f.desactivado-ultimate-tools" && echo -e "  ${GREEN}✓${NC} $(t 'Desactivado %s (queda como %s.desactivado-ultimate-tools)' "$f" "$f")"
     done
     # Parámetros del kernel que dejó el driver (bloquear nouveau, nvidia-drm.modeset...)
     for var in GRUB_CMDLINE_LINUX GRUB_CMDLINE_LINUX_DEFAULT; do
@@ -11089,8 +11706,8 @@ boot_nvidia_remove() {
     fi
     boot_initramfs_rebuild
     $changed && grub_available && regen_grub
-    log_success "Driver de NVIDIA quitado: al reiniciar usa el driver libre (nouveau)"
-    boot_nomodeset_active && echo -e "${CYAN}ℹ El modo seguro de video sigue activado: si arranca bien, quítalo (opción 1) para tener la resolución completa.${NC}"
+    log_success "$(t 'Driver de NVIDIA quitado: al reiniciar usa el driver libre (nouveau)')"
+    boot_nomodeset_active && echo -e "${CYAN}ℹ $(t 'El modo seguro de video sigue activado: si arranca bien, quítalo (opción 1) para tener la resolución completa.')${NC}"
 }
 
 boot_video_menu() {
@@ -11098,16 +11715,16 @@ boot_video_menu() {
     grub_available && has_grub=true
     boot_nvidia_gpu && nv=true
     pkgs=$(boot_nvidia_pkgs | tr '\n' ' ')
-    echo -e "${PURPLE}🖥 VIDEO: PANTALLA NEGRA O TRABADA AL ARRANCAR${NC}\n"
-    echo -e "   Suele pasar con el driver de la placa de video, sobre todo NVIDIA después de actualizar el kernel:"
-    echo -e "   el driver no se armó para el kernel nuevo y la pantalla queda negra o trabada."
-    echo -e "   ${CYAN}💡 Para un solo arranque: en el menú de GRUB pulsa 'e', agrega 'nomodeset' al final de la línea${NC}"
-    echo -e "   ${CYAN}   que empieza con 'linux' y pulsa Ctrl+X.${NC}\n"
+    echo -e "${PURPLE}🖥 $(t 'VIDEO: PANTALLA NEGRA O TRABADA AL ARRANCAR')${NC}\n"
+    echo -e "   $(t 'Suele pasar con el driver de la placa de video, sobre todo NVIDIA después de actualizar el kernel:')"
+    echo -e "   $(t 'el driver no se armó para el kernel nuevo y la pantalla queda negra o trabada.')"
+    echo -e "   ${CYAN}💡 $(t 'Para un solo arranque: en el menú de GRUB pulsa '\''e'\'', agrega '\''nomodeset'\'' al final de la línea')${NC}"
+    echo -e "   ${CYAN}   $(t 'que empieza con '\''linux'\'' y pulsa Ctrl+X.')${NC}\n"
     echo -e "   Placa NVIDIA: $($nv && echo "${GREEN}sí${NC}" || echo "no detectada")"
     if [ -n "$pkgs" ]; then
         echo -e "   Driver de NVIDIA instalado: ${GREEN}sí${NC} ($(wc -w <<< "$pkgs") paquetes)"
     else
-        echo -e "   Driver de NVIDIA instalado: no"
+        echo -e "   $(t 'Driver de NVIDIA instalado: no')"
     fi
     if $has_grub; then
         echo -e "   Modo seguro de video: $(boot_nomodeset_active && echo "${YELLOW}activado${NC}" || echo "no")"
@@ -11115,56 +11732,56 @@ boot_video_menu() {
     echo ""
     if $has_grub; then
         if boot_nomodeset_active; then
-            echo -e "  ${PURPLE}1)${NC} Quitar el modo seguro de video (volver a usar el driver de la placa)"
+            echo -e "  ${PURPLE}1)${NC} $(t 'Quitar el modo seguro de video (volver a usar el driver de la placa)')"
         else
-            echo -e "  ${PURPLE}1)${NC} Modo seguro de video (nomodeset): arrancar con video básico para poder entrar"
+            echo -e "  ${PURPLE}1)${NC} $(t 'Modo seguro de video (nomodeset): arrancar con video básico para poder entrar')"
         fi
     else
-        echo -e "  \033[2m 1) Modo seguro de video  (no aplica: el sistema no usa GRUB)\033[0m"
+        echo -e "  \033[2m 1) $(t 'Modo seguro de video  (no aplica: el sistema no usa GRUB)')\033[0m"
     fi
     if [ -n "$pkgs" ]; then
-        echo -e "  ${PURPLE}2)${NC} Recompilar el driver de NVIDIA para los kernels instalados ($(boot_kernels | xargs))"
-        echo -e "  ${PURPLE}3)${NC} Quitar el driver de NVIDIA y volver al driver libre (nouveau)"
+        echo -e "  ${PURPLE}2)${NC} $(t 'Recompilar el driver de NVIDIA para los kernels instalados (%s)' "$(boot_kernels | xargs)")"
+        echo -e "  ${PURPLE}3)${NC} $(t 'Quitar el driver de NVIDIA y volver al driver libre (nouveau)')"
     else
-        echo -e "  \033[2m 2) Recompilar el driver de NVIDIA  (no hay driver de NVIDIA instalado)\033[0m"
-        echo -e "  \033[2m 3) Quitar el driver de NVIDIA  (no hay driver de NVIDIA instalado)\033[0m"
+        echo -e "  \033[2m 2) $(t 'Recompilar el driver de NVIDIA  (no hay driver de NVIDIA instalado)')\033[0m"
+        echo -e "  \033[2m 3) $(t 'Quitar el driver de NVIDIA  (no hay driver de NVIDIA instalado)')\033[0m"
     fi
-    echo -e "\n  ${PURPLE}0)${NC} 🔙 Volver"
+    echo -e "\n  ${PURPLE}0)${NC} 🔙 $(t 'Volver')"
     echo ""
-    read -r -p "📌 Opción: " option
+    read -r -p "📌 $(t 'Opción:') " option
     case $option in
         1)
-            $has_grub || { echo -e "${YELLOW}ℹ Sin GRUB no se puede agregar nomodeset desde aquí${NC}"; return 0; }
+            $has_grub || { echo -e "${YELLOW}ℹ $(t 'Sin GRUB no se puede agregar nomodeset desde aquí')${NC}"; return 0; }
             if boot_nomodeset_active; then
-                confirm "${PURPLE}¿Quitar el modo seguro de video?${NC}" && boot_nomodeset_off
+                confirm "${PURPLE}$(t '¿Quitar el modo seguro de video?')${NC}" && boot_nomodeset_off
             else
-                confirm "${PURPLE}¿Activar el modo seguro de video (nomodeset)?${NC}" && boot_nomodeset_on
+                confirm "${PURPLE}$(t '¿Activar el modo seguro de video (nomodeset)?')${NC}" && boot_nomodeset_on
             fi ;;
         2)
-            [ -n "$pkgs" ] || { echo -e "${YELLOW}ℹ No hay driver de NVIDIA instalado${NC}"; return 0; }
-            confirm "${PURPLE}¿Recompilar el driver de NVIDIA para cada kernel instalado?${NC}" && boot_nvidia_rebuild ;;
+            [ -n "$pkgs" ] || { echo -e "${YELLOW}ℹ $(t 'No hay driver de NVIDIA instalado')${NC}"; return 0; }
+            confirm "${PURPLE}$(t '¿Recompilar el driver de NVIDIA para cada kernel instalado?')${NC}" && boot_nvidia_rebuild ;;
         3)
-            [ -n "$pkgs" ] || { echo -e "${YELLOW}ℹ No hay driver de NVIDIA instalado${NC}"; return 0; }
+            [ -n "$pkgs" ] || { echo -e "${YELLOW}ℹ $(t 'No hay driver de NVIDIA instalado')${NC}"; return 0; }
             boot_nvidia_remove ;;
-        *) echo -e "${YELLOW}ℹ No se cambió nada${NC}" ;;
+        *) echo -e "${YELLOW}ℹ $(t 'No se cambió nada')${NC}" ;;
     esac
 }
 
 grub_kernel_params_menu() {
     local current option params word
     current=$(sed -n 's/^GRUB_CMDLINE_LINUX_DEFAULT=//p' /etc/default/grub | tr -d '"')
-    echo -e "${PURPLE}⚙ Parámetros actuales:${NC} ${current:-(ninguno)}\n"
-    echo -e "  ${PURPLE}1)${NC} Arranque detallado (verbose): quitar la pantalla de carga para ver errores"
-    echo -e "  ${PURPLE}2)${NC} Restaurar la pantalla de carga y el arranque silencioso (como estaba, o 'quiet splash')"
-    echo -e "  ${PURPLE}3)${NC} Escribirlos a mano"
+    echo -e "${PURPLE}⚙ $(t 'Parámetros actuales:')${NC} ${current:-(ninguno)}\n"
+    echo -e "  ${PURPLE}1)${NC} $(t 'Arranque detallado (verbose): quitar la pantalla de carga para ver errores')"
+    echo -e "  ${PURPLE}2)${NC} $(t 'Restaurar la pantalla de carga y el arranque silencioso (como estaba, o '\''quiet splash'\'')')"
+    echo -e "  ${PURPLE}3)${NC} $(t 'Escribirlos a mano')"
     if boot_nomodeset_active; then
-        echo -e "  ${PURPLE}4)${NC} Quitar el modo seguro de video (nomodeset)"
+        echo -e "  ${PURPLE}4)${NC} $(t 'Quitar el modo seguro de video (nomodeset)')"
     else
-        echo -e "  ${PURPLE}4)${NC} Modo seguro de video (nomodeset): para la pantalla negra por el driver de video"
+        echo -e "  ${PURPLE}4)${NC} $(t 'Modo seguro de video (nomodeset): para la pantalla negra por el driver de video')"
     fi
-    echo -e "\n  ${PURPLE}0)${NC} 🔙 Volver"
+    echo -e "\n  ${PURPLE}0)${NC} 🔙 $(t 'Volver')"
     echo ""
-    read -r -p "📌 Opción: " option
+    read -r -p "📌 $(t 'Opción:') " option
     case $option in
         1) boot_verbose_on; return ;;
         4) if boot_nomodeset_active; then boot_nomodeset_off; else boot_nomodeset_on; fi; return ;;
@@ -11179,11 +11796,11 @@ grub_kernel_params_menu() {
         3)
             read -r -e -i "$current" -p "✏ Parámetros: " params
             ;;
-        *) echo -e "${YELLOW}ℹ No se cambió nada${NC}"; return 0 ;;
+        *) echo -e "${YELLOW}ℹ $(t 'No se cambió nada')${NC}"; return 0 ;;
     esac
     params=$(xargs <<< "$params")
     set_grub_var GRUB_CMDLINE_LINUX_DEFAULT "\"$params\""
-    regen_grub && log_success "Parámetros del kernel: ${params:-(ninguno)} (se aplican al reiniciar)"
+    regen_grub && log_success "$(t 'Parámetros del kernel: %s (se aplican al reiniciar)' "${params:-(ninguno)}")"
 }
 
 # Deshace los cambios de Grub Customizer en /etc/grub.d sin usar el programa:
@@ -11290,25 +11907,25 @@ grub_restore_original() {
 grub_customize_menu() {
     local entry
     while true; do
-        grub_guide_header "🎨 PERSONALIZAR MENÚ DE GRUB"
-        echo -e "${PURPLE}📋 Así se ve ahora el menú:${NC}"
+        grub_guide_header "🎨 $(t 'PERSONALIZAR MENÚ DE GRUB')"
+        echo -e "${PURPLE}📋 $(t 'Así se ve ahora el menú:')${NC}"
         while IFS= read -r entry; do
             echo "   • ${entry#*|}"
         done < <(grub_menu_entries)
         if [ -d /etc/grub.d/proxifiedScripts ]; then
-            echo -e "\n${YELLOW}⚠ Grub Customizer modificó este menú: usa la opción 7 para deshacerlo.${NC}"
+            echo -e "\n${YELLOW}⚠ $(t 'Grub Customizer modificó este menú: usa la opción 7 para deshacerlo.')${NC}"
         fi
         echo ""
-        echo -e "  ${PURPLE}1)${NC} Ocultar o mostrar entradas: marca cada una (kernels, Windows, memtest...)"
-        echo -e "  ${PURPLE}2)${NC} Orden: otros sistemas (Windows...) antes o después de ${BOOT_DISTRO}"
-        echo -e "  ${PURPLE}3)${NC} Recordar el último sistema elegido"
-        echo -e "  ${PURPLE}4)${NC} Apariencia: colores, imagen de fondo y resolución"
-        echo -e "  ${PURPLE}5)${NC} Parámetros de arranque del kernel"
-        echo -e "  ${PURPLE}6)${NC} Restaurar el menú original (deshace los cambios de este script)"
-        echo -e "  ${PURPLE}7)${NC} Deshacer los cambios de Grub Customizer"
-        echo -e "\n  ${PURPLE}0)${NC} 🔙 Volver"
-        echo -e "\n${YELLOW}ℹ Qué arranca por defecto y cuánto espera el menú: opción 6 del menú de GRUB${NC}\n"
-        read -r -p "📌 Opción (0-7): " custom_option
+        echo -e "  ${PURPLE}1)${NC} $(t 'Ocultar o mostrar entradas: marca cada una (kernels, Windows, memtest...)')"
+        echo -e "  ${PURPLE}2)${NC} $(t 'Orden: otros sistemas (Windows...) antes o después de %s' "${BOOT_DISTRO}")"
+        echo -e "  ${PURPLE}3)${NC} $(t 'Recordar el último sistema elegido')"
+        echo -e "  ${PURPLE}4)${NC} $(t 'Apariencia: colores, imagen de fondo y resolución')"
+        echo -e "  ${PURPLE}5)${NC} $(t 'Parámetros de arranque del kernel')"
+        echo -e "  ${PURPLE}6)${NC} $(t 'Restaurar el menú original (deshace los cambios de este script)')"
+        echo -e "  ${PURPLE}7)${NC} $(t 'Deshacer los cambios de Grub Customizer')"
+        echo -e "\n  ${PURPLE}0)${NC} 🔙 $(t 'Volver')"
+        echo -e "\n${YELLOW}ℹ $(t 'Qué arranca por defecto y cuánto espera el menú: opción 6 del menú de GRUB')${NC}\n"
+        read -r -p "📌 $(t 'Opción (0-7):') " custom_option
         case $custom_option in
             1) submenu_run grub_hide_entries ;;
             2) submenu_run grub_others_first_toggle ;;
@@ -11318,7 +11935,7 @@ grub_customize_menu() {
             6) submenu_run grub_restore_original ;;
             7) submenu_run undo_grub_customizer ;;
             0) return 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1; continue ;;
         esac
         menu_pause
     done
@@ -11337,7 +11954,7 @@ remove_refind() {
         run "No se pudo quitar la entrada UEFI de rEFInd" sudo efibootmgr -b "$num" -B
     done
     sudo rm -rf "$ESP_DIR/EFI/refind"
-    log_success "rEFInd quitado"
+    log_success "$(t 'rEFInd quitado')"
 }
 
 # Pone primera la entrada UEFI de esta distro (su etiqueta es la carpeta EFI: ubuntu, debian, GRUB...)
@@ -11357,47 +11974,47 @@ uefi_distro_first() {
 }
 
 grub_full_repair() {
-    grub_guide_header "🧰 REPARACIÓN COMPLETA DEL ARRANQUE"
+    grub_guide_header "🧰 $(t 'REPARACIÓN COMPLETA DEL ARRANQUE')"
     local uefi=false disk step=0 total=4 failed=()
     [ -d /sys/firmware/efi ] && { uefi=true; total=7; }
 
-    echo -e "${PURPLE}📋 Se hará, en orden:${NC}"
-    $uefi && echo -e "  • Verificar y reparar la partición EFI"
-    echo -e "  • Reinstalar los paquetes de GRUB: $(grub_packages "$($uefi && echo uefi || echo bios)")"
+    echo -e "${PURPLE}📋 $(t 'Se hará, en orden:')${NC}"
+    $uefi && echo -e "  • $(t 'Verificar y reparar la partición EFI')"
+    echo -e "  • $(t 'Reinstalar los paquetes de GRUB: %s' "$(grub_packages "$($uefi && echo uefi || echo bios)")")"
     echo -e "  • Reinstalar GRUB en $($uefi && echo "la partición EFI" || echo "el disco del sistema")"
-    echo -e "  • Regenerar el menú de arranque"
-    $uefi && echo -e "  • Poner ${BOOT_DISTRO} primero en el orden de arranque UEFI"
-    $uefi && echo -e "  • Arranque de respaldo UEFI (se pregunta; si ya está, se actualiza)"
-    echo -e "  • Comprobar el resultado y actualizar la tarjeta de rescate"
-    echo -e "\n${YELLOW}ℹ Para un sistema que NO arranca, usa la opción 12 desde un Live USB${NC}\n"
-    confirm "${PURPLE}¿Empezar la reparación completa?${NC}" || return 0
+    echo -e "  • $(t 'Regenerar el menú de arranque')"
+    $uefi && echo -e "  • $(t 'Poner %s primero en el orden de arranque UEFI' "${BOOT_DISTRO}")"
+    $uefi && echo -e "  • $(t 'Arranque de respaldo UEFI (se pregunta; si ya está, se actualiza)')"
+    echo -e "  • $(t 'Comprobar el resultado y actualizar la tarjeta de rescate')"
+    echo -e "\n${YELLOW}ℹ $(t 'Para un sistema que NO arranca, usa la opción 12 desde un Live USB')${NC}\n"
+    confirm "${PURPLE}$(t '¿Empezar la reparación completa?')${NC}" || return 0
 
     if boot_pkg_installed refind | grep -qx refind \
-        && confirm "${PURPLE}rEFInd está instalado y puede tapar a GRUB. ¿Quitarlo?${NC}"; then
+        && confirm "${PURPLE}$(t 'rEFInd está instalado y puede tapar a GRUB. ¿Quitarlo?')${NC}"; then
         remove_refind
     fi
 
     if $uefi; then
-        step=$((step + 1)); echo -e "\n${PURPLE}[$step/$total] Partición EFI...${NC}"
+        step=$((step + 1)); echo -e "\n${PURPLE}[$(t '%s/%s] Partición EFI...' "$step" "$total")${NC}"
         if findmnt "$ESP_DIR" > /dev/null 2>&1; then
             esp_fsck "$(findmnt -no SOURCE "$ESP_DIR")" || failed+=("partición EFI")
         else
-            log_error "No hay partición EFI montada (en /boot/efi, /efi ni /boot)"
+            log_error "$(t 'No hay partición EFI montada (en /boot/efi, /efi ni /boot)')"
             failed+=("partición EFI")
         fi
     fi
 
-    step=$((step + 1)); echo -e "\n${PURPLE}[$step/$total] Reinstalando los paquetes de GRUB...${NC}"
+    step=$((step + 1)); echo -e "\n${PURPLE}[$(t '%s/%s] Reinstalando los paquetes de GRUB...' "$step" "$total")${NC}"
     local pkgs=()
     read -r -a pkgs <<< "$(grub_packages "$($uefi && echo uefi || echo bios)")"
     if [ ${#pkgs[@]} -gt 0 ]; then
         run_visible "No se pudieron reinstalar los paquetes de GRUB" boot_pkg_reinstall "${pkgs[@]}" \
             || failed+=("paquetes de GRUB")
     else
-        log_warning "No sé qué paquetes de GRUB usa ${BOOT_DISTRO}: se reinstala solo GRUB"
+        log_warning "$(t 'No sé qué paquetes de GRUB usa %s: se reinstala solo GRUB' "${BOOT_DISTRO}")"
     fi
 
-    step=$((step + 1)); echo -e "\n${PURPLE}[$step/$total] Reinstalando GRUB...${NC}"
+    step=$((step + 1)); echo -e "\n${PURPLE}[$(t '%s/%s] Reinstalando GRUB...' "$step" "$total")${NC}"
     if $uefi; then
         run_visible "Falló la instalación de GRUB" grub_install_uefi || failed+=("instalar GRUB")
     else
@@ -11405,55 +12022,55 @@ grub_full_repair() {
         if [ -n "$disk" ]; then
             run_visible "Falló la instalación de GRUB" grub_install_bios "/dev/$disk" || failed+=("instalar GRUB")
         else
-            log_error "No se pudo detectar el disco del sistema (usa la opción 4)"
+            log_error "$(t 'No se pudo detectar el disco del sistema (usa la opción 4)')"
             failed+=("instalar GRUB")
         fi
     fi
 
-    step=$((step + 1)); echo -e "\n${PURPLE}[$step/$total] Regenerando el menú...${NC}"
+    step=$((step + 1)); echo -e "\n${PURPLE}[$(t '%s/%s] Regenerando el menú...' "$step" "$total")${NC}"
     run_visible "No se pudo regenerar el menú" grub_update || failed+=("regenerar el menú")
 
     if $uefi; then
-        step=$((step + 1)); echo -e "\n${PURPLE}[$step/$total] Orden de arranque UEFI...${NC}"
+        step=$((step + 1)); echo -e "\n${PURPLE}[$(t '%s/%s] Orden de arranque UEFI...' "$step" "$total")${NC}"
         uefi_distro_first || failed+=("orden UEFI")
-        step=$((step + 1)); echo -e "\n${PURPLE}[$step/$total] Arranque de respaldo UEFI...${NC}"
+        step=$((step + 1)); echo -e "\n${PURPLE}[$(t '%s/%s] Arranque de respaldo UEFI...' "$step" "$total")${NC}"
         if [ "$(uefi_fallback_state)" = nuestro ]; then
             install_uefi_fallback || failed+=("arranque de respaldo")
         elif [ "$(uefi_fallback_state)" = vacio ]; then
-            echo -e "${CYAN}ℹ Si la BIOS pierde la entrada de ${BOOT_DISTRO} (al actualizarla o resetearla), la PC no arranca.${NC}"
-            echo -e "${CYAN}  El arranque de respaldo lo evita: arranca igual por la ruta de emergencia.${NC}"
-            if confirm "${PURPLE}¿Instalar el arranque de respaldo? (recomendado)${NC}"; then
+            echo -e "${CYAN}ℹ $(t 'Si la BIOS pierde la entrada de %s (al actualizarla o resetearla), la PC no arranca.' "${BOOT_DISTRO}")${NC}"
+            echo -e "${CYAN}  $(t 'El arranque de respaldo lo evita: arranca igual por la ruta de emergencia.')${NC}"
+            if confirm "${PURPLE}$(t '¿Instalar el arranque de respaldo? (recomendado)')${NC}"; then
                 install_uefi_fallback || failed+=("arranque de respaldo")
             fi
         else
-            echo -e "${CYAN}ℹ La ruta de respaldo la usa otro sistema: no se toca (opción 17 para más detalles)${NC}"
+            echo -e "${CYAN}ℹ $(t 'La ruta de respaldo la usa otro sistema: no se toca (opción 17 para más detalles)')${NC}"
         fi
     fi
 
-    step=$((step + 1)); echo -e "\n${PURPLE}[$step/$total] Comprobando...${NC}"
+    step=$((step + 1)); echo -e "\n${PURPLE}[$(t '%s/%s] Comprobando...' "$step" "$total")${NC}"
     local entry_count
     entry_count=$(grub_menu_entries | wc -l)
     if [ -s "$GRUB_CFG" ] && [ "$entry_count" -gt 0 ]; then
-        log_success "El menú de GRUB tiene $entry_count entradas"
+        log_success "$(t 'El menú de GRUB tiene %s entradas' "$entry_count")"
     else
-        log_error "El menú de GRUB quedó vacío"
+        log_error "$(t 'El menú de GRUB quedó vacío')"
         failed+=("comprobación")
     fi
     if $uefi && ! LC_ALL=C efibootmgr 2>/dev/null | grep -qiE "^Boot[0-9A-F]{4}\*? +($EFI_ID|$BOOT_DISTRO)"; then
-        log_error "No hay entrada UEFI de ${BOOT_DISTRO} (carpeta $EFI_ID)"
+        log_error "$(t 'No hay entrada UEFI de %s (carpeta %s)' "${BOOT_DISTRO}" "$EFI_ID")"
         failed+=("entrada UEFI")
     fi
     if [ -f "$RESCUE_CARD" ]; then
-        rescue_card_refresh && log_success "Tarjeta de rescate actualizada ($RESCUE_CARD)"
+        rescue_card_refresh && log_success "$(t 'Tarjeta de rescate actualizada (%s)' "$RESCUE_CARD")"
     else
-        echo -e "${CYAN}💡 Consejo: genera tu tarjeta de rescate (opción 16) para estar preparado si falla otra vez${NC}"
+        echo -e "${CYAN}💡 $(t 'Consejo: genera tu tarjeta de rescate (opción 16) para estar preparado si falla otra vez')${NC}"
     fi
 
     echo ""
     if [ ${#failed[@]} -eq 0 ]; then
-        log_success "Reparación completa terminada sin errores"
+        log_success "$(t 'Reparación completa terminada sin errores')"
     else
-        log_error "Pasos con problemas: ${failed[*]}. Detalles en: $LOG_FILE"
+        log_error "$(t 'Pasos con problemas: %s. Detalles en: %s' "${failed[*]}" "$LOG_FILE")"
     fi
 }
 
@@ -11646,11 +12263,11 @@ rescue_copy_to_usb() {
 }
 
 rescue_card_menu() {
-    grub_guide_header "🪪 TARJETA DE RESCATE DE ESTA PC"
+    grub_guide_header "🪪 $(t 'TARJETA DE RESCATE DE ESTA PC')"
     if is_live_session; then
-        log_warning "Esto es un Live USB: la tarjeta se genera desde tu sistema instalado, cuando arranca bien"
-        echo -e "${YELLOW}  Si tu sistema no arranca, usa la opción 12.${NC}"
-        echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"; read -r
+        log_warning "$(t 'Esto es un Live USB: la tarjeta se genera desde tu sistema instalado, cuando arranca bien')"
+        echo -e "${YELLOW}  $(t 'Si tu sistema no arranca, usa la opción 12.')${NC}"
+        echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"; read -r
         return 0
     fi
     cat << 'EXPL'
@@ -11667,22 +12284,22 @@ sola cada vez que el script cambia GRUB.
 EXPL
     echo ""
     if ! rescue_card_write; then
-        log_error "No se pudieron leer los datos del arranque (¿falta $GRUB_DIR?). Usa el diagnóstico (opción 1)"
-        echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"; read -r
+        log_error "$(t 'No se pudieron leer los datos del arranque (¿falta %s?). Usa el diagnóstico (opción 1)' "$GRUB_DIR")"
+        echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"; read -r
         return 1
     fi
-    echo -e "${YELLOW}📌 Presiona Enter para ver la tarjeta...${NC}"; read -r
+    echo -e "${YELLOW}📌 $(t 'Presiona Enter para ver la tarjeta...')${NC}"; read -r
     clear
     # Los comandos para escribir, resaltados (líneas con sangría)
     sed -E "s/^(    .*)$/$(printf '\033[1;36m')\1$(printf '\033[0m')/" "$RESCUE_CARD"
     echo ""
-    echo -e "${GREEN}💾 Guardada en: $RESCUE_CARD${NC}"
-    [ "$(findmnt -no FSTYPE "$ESP_DIR" 2>/dev/null)" = vfat ] && echo -e "${GREEN}💾 Copia en la partición EFI: $RESCUE_CARD_ESP${NC}"
+    echo -e "${GREEN}💾 $(t 'Guardada en: %s' "$RESCUE_CARD")${NC}"
+    [ "$(findmnt -no FSTYPE "$ESP_DIR" 2>/dev/null)" = vfat ] && echo -e "${GREEN}💾 $(t 'Copia en la partición EFI: %s' "$RESCUE_CARD_ESP")${NC}"
     echo ""
-    if confirm "${PURPLE}¿Copiar la tarjeta y este script a un USB?${NC}"; then
+    if confirm "${PURPLE}$(t '¿Copiar la tarjeta y este script a un USB?')${NC}"; then
         rescue_copy_to_usb
     fi
-    echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
+    echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
     read -r
 }
 
@@ -11792,15 +12409,15 @@ install_uefi_fallback() {
     # Fedora y openSUSE: el paquete shim pone y actualiza la ruta de respaldo por su cuenta
     if [ "$BOOT_FAMILY" = fedora ] || [ "$BOOT_FAMILY" = suse ]; then
         if [ "$state" = sistema ]; then
-            log_success "${BOOT_DISTRO} ya instala y mantiene su arranque de respaldo: no hace falta nada"
+            log_success "$(t '%s ya instala y mantiene su arranque de respaldo: no hace falta nada' "${BOOT_DISTRO}")"
             return 0
         fi
         if [ "$state" = vacio ]; then
             local shim=shim-x64
             [ "$BOOT_FAMILY" = suse ] && shim=shim
             run_visible "No se pudo reinstalar $shim" boot_pkg_reinstall "$shim" || return 1
-            [ "$(uefi_fallback_state)" = sistema ] && log_success "Arranque de respaldo repuesto por ${BOOT_DISTRO}" \
-                || log_warning "El paquete $shim no puso la ruta de respaldo: revisa la partición EFI (opción 5)"
+            [ "$(uefi_fallback_state)" = sistema ] && log_success "$(t 'Arranque de respaldo repuesto por %s' "${BOOT_DISTRO}")" \
+                || log_warning "$(t 'El paquete %s no puso la ruta de respaldo: revisa la partición EFI (opción 5)' "$shim")"
             return 0
         fi
     fi
@@ -11808,37 +12425,37 @@ install_uefi_fallback() {
         nuestro)
             write_uefi_fallback_tool
             sudo "$UEFI_FALLBACK_TOOL" --forzar
-            log_success "El arranque de respaldo ya estaba puesto: se actualizó"
+            log_success "$(t 'El arranque de respaldo ya estaba puesto: se actualizó')"
             return 0 ;;
         sistema)
-            log_success "${BOOT_DISTRO} ya puso su arranque de respaldo: no hace falta nada"
+            log_success "$(t '%s ya puso su arranque de respaldo: no hace falta nada' "${BOOT_DISTRO}")"
             return 0 ;;
         windows)
-            echo -e "${YELLOW}⚠ La ruta de respaldo la tiene Windows (una copia de su cargador).${NC}"
-            echo -e "${CYAN}  Si la PC va directo a Windows aunque elijas $EFI_ID en el menú de la BIOS ($(boot_menu_key --texto)),${NC}"
-            echo -e "${CYAN}  la placa ignora esa entrada y solo arranca esta ruta: poner GRUB ahí lo resuelve.${NC}"
-            echo -e "${CYAN}  Windows sigue arrancando igual: desde el menú de GRUB y con su propia entrada${NC}"
-            echo -e "${CYAN}  («Windows Boot Manager»), que no se toca. Se guarda una copia para volver atrás (opción 2).${NC}"
-            confirm "${PURPLE}¿Poner el arranque de ${BOOT_DISTRO} en la ruta de respaldo?${NC}" || return 0
+            echo -e "${YELLOW}⚠ $(t 'La ruta de respaldo la tiene Windows (una copia de su cargador).')${NC}"
+            echo -e "${CYAN}  $(t 'Si la PC va directo a Windows aunque elijas %s en el menú de la BIOS (%s),' "$EFI_ID" "$(boot_menu_key --texto)")${NC}"
+            echo -e "${CYAN}  $(t 'la placa ignora esa entrada y solo arranca esta ruta: poner GRUB ahí lo resuelve.')${NC}"
+            echo -e "${CYAN}  $(t 'Windows sigue arrancando igual: desde el menú de GRUB y con su propia entrada')${NC}"
+            echo -e "${CYAN}  ($(t '«Windows Boot Manager»), que no se toca. Se guarda una copia para volver atrás (opción 2).')${NC}"
+            confirm "${PURPLE}$(t '¿Poner el arranque de %s en la ruta de respaldo?' "${BOOT_DISTRO}")${NC}" || return 0
             sudo rm -rf "$UEFI_FALLBACK_BACKUP"
             sudo cp -r "$(sudo find "$ESP_DIR/EFI" -maxdepth 1 -iname boot | head -n1)" "$UEFI_FALLBACK_BACKUP" \
-                || { log_error "No se pudo guardar la copia: no se cambió nada"; return 1; } ;;
+                || { log_error "$(t 'No se pudo guardar la copia: no se cambió nada')"; return 1; } ;;
         otro)
-            echo -e "${YELLOW}⚠ La ruta de respaldo ya tiene el arranque de otro sistema (otra distro o un programa).${NC}"
-            confirm "${PURPLE}¿Reemplazarlo por el de ${BOOT_DISTRO}? (se guarda una copia para volver atrás)${NC}" || return 0
+            echo -e "${YELLOW}⚠ $(t 'La ruta de respaldo ya tiene el arranque de otro sistema (otra distro o un programa).')${NC}"
+            confirm "${PURPLE}$(t '¿Reemplazarlo por el de %s? (se guarda una copia para volver atrás)' "${BOOT_DISTRO}")${NC}" || return 0
             sudo rm -rf "$UEFI_FALLBACK_BACKUP"
             sudo cp -r "$(sudo find "$ESP_DIR/EFI" -maxdepth 1 -iname boot | head -n1)" "$UEFI_FALLBACK_BACKUP" \
-                || { log_error "No se pudo guardar la copia: no se cambió nada"; return 1; } ;;
+                || { log_error "$(t 'No se pudo guardar la copia: no se cambió nada')"; return 1; } ;;
     esac
     write_uefi_fallback_tool
     echo "nuevo" | sudo tee "$UEFI_FALLBACK_MARK" > /dev/null
     sudo "$UEFI_FALLBACK_TOOL" --forzar
     if [ "$(uefi_fallback_state)" = nuestro ]; then
-        log_success "Arranque de respaldo instalado en la ruta de respaldo EFI/BOOT (se actualiza solo con cada actualización de GRUB)"
+        log_success "$(t 'Arranque de respaldo instalado en la ruta de respaldo EFI/BOOT (se actualiza solo con cada actualización de GRUB)')"
         [ "$BOOT_FAMILY" = debian ] || [ "$BOOT_FAMILY" = arch ] \
-            || log_info "En ${BOOT_DISTRO} no se actualiza solo: vuelve a usar esta opción después de actualizar GRUB"
+            || log_info "$(t 'En %s no se actualiza solo: vuelve a usar esta opción después de actualizar GRUB' "${BOOT_DISTRO}")"
     else
-        log_error "No se pudo instalar el arranque de respaldo (¿falta la carpeta EFI/$EFI_ID? Prueba la reparación completa)"
+        log_error "$(t 'No se pudo instalar el arranque de respaldo (¿falta la carpeta EFI/%s? Prueba la reparación completa)' "$EFI_ID")"
         sudo rm -f "$UEFI_FALLBACK_MARK" "$UEFI_FALLBACK_HOOK" "$UEFI_FALLBACK_HOOK_PACMAN"
         return 1
     fi
@@ -11848,35 +12465,35 @@ remove_uefi_fallback() {
     local dir state
     state=$(uefi_fallback_state)
     if [ "$state" != nuestro ]; then
-        echo -e "${GREEN}✓ El arranque de respaldo no lo puso este script: no se toca${NC}"
+        echo -e "${GREEN}✓ $(t 'El arranque de respaldo no lo puso este script: no se toca')${NC}"
         sudo rm -f "$UEFI_FALLBACK_MARK" "$UEFI_FALLBACK_HOOK" "$UEFI_FALLBACK_HOOK_PACMAN" "$UEFI_FALLBACK_TOOL"
         return 0
     fi
-    confirm "${PURPLE}¿Quitar el arranque de respaldo?${NC}" || return 0
+    confirm "${PURPLE}$(t '¿Quitar el arranque de respaldo?')${NC}" || return 0
     dir=$(sudo find "$ESP_DIR/EFI" -maxdepth 1 -iname boot | head -n1)
     # Solo los archivos que copia el script; si había otros, se quedan
     sudo find "$dir" -maxdepth 1 -type f \( -iname bootx64.efi -o -iname grubx64.efi -o -iname mmx64.efi \
         -o -iname fbx64.efi -o -iname grub.cfg \) -delete
     if [ -d "$UEFI_FALLBACK_BACKUP" ]; then
         sudo cp -r "$UEFI_FALLBACK_BACKUP/." "$dir/" && sudo rm -rf "$UEFI_FALLBACK_BACKUP" \
-            && log_success "Se restauró el arranque de respaldo que había antes"
+            && log_success "$(t 'Se restauró el arranque de respaldo que había antes')"
     fi
     sudo rmdir "$dir" 2>/dev/null
     sudo rm -f "$UEFI_FALLBACK_MARK" "$UEFI_FALLBACK_HOOK" "$UEFI_FALLBACK_HOOK_PACMAN" "$UEFI_FALLBACK_TOOL"
-    log_success "Arranque de respaldo quitado"
+    log_success "$(t 'Arranque de respaldo quitado')"
 }
 
 uefi_fallback_menu() {
-    grub_guide_header "🛟 ARRANQUE DE RESPALDO UEFI"
+    grub_guide_header "🛟 $(t 'ARRANQUE DE RESPALDO UEFI')"
     if [ ! -d /sys/firmware/efi ]; then
-        log_warning "Este equipo arranca en modo BIOS (Legacy): esto es solo para UEFI"
-        echo -e "${YELLOW}  En BIOS, GRUB vive en el propio disco y no depende de entradas del firmware.${NC}"
-        echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"; read -r
+        log_warning "$(t 'Este equipo arranca en modo BIOS (Legacy): esto es solo para UEFI')"
+        echo -e "${YELLOW}  $(t 'En BIOS, GRUB vive en el propio disco y no depende de entradas del firmware.')${NC}"
+        echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"; read -r
         return 0
     fi
     if [ "$(findmnt -no FSTYPE "$ESP_DIR" 2>/dev/null)" != vfat ]; then
-        log_error "La partición EFI no está montada (revisa la opción 5)"
-        echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"; read -r
+        log_error "$(t 'La partición EFI no está montada (revisa la opción 5)')"
+        echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"; read -r
         return 1
     fi
     cat << 'EXPL'
@@ -11901,25 +12518,25 @@ EXPL
     state=$(uefi_fallback_state)
     echo ""
     case $state in
-        nuestro) echo -e "${GREEN}✓ Estado: INSTALADO (lo puso este script)${NC}" ;;
-        sistema) echo -e "${GREEN}✓ Estado: INSTALADO por ${BOOT_DISTRO}${NC}" ;;
-        vacio) echo -e "${YELLOW}○ Estado: no hay arranque de respaldo${NC}" ;;
-        windows) echo -e "${CYAN}ℹ Estado: la ruta de respaldo es de Windows${NC}" ;;
-        *) echo -e "${YELLOW}ℹ Estado: la ruta de respaldo tiene el arranque de otro sistema${NC}" ;;
+        nuestro) echo -e "${GREEN}✓ $(t 'Estado: INSTALADO (lo puso este script)')${NC}" ;;
+        sistema) echo -e "${GREEN}✓ $(t 'Estado: INSTALADO por %s' "${BOOT_DISTRO}")${NC}" ;;
+        vacio) echo -e "${YELLOW}○ $(t 'Estado: no hay arranque de respaldo')${NC}" ;;
+        windows) echo -e "${CYAN}ℹ $(t 'Estado: la ruta de respaldo es de Windows')${NC}" ;;
+        *) echo -e "${YELLOW}ℹ $(t 'Estado: la ruta de respaldo tiene el arranque de otro sistema')${NC}" ;;
     esac
-    echo -e "${CYAN}  Partición EFI: $ESP_DIR · carpeta de ${BOOT_DISTRO}: EFI/$EFI_ID${NC}"
+    echo -e "${CYAN}  $(t 'Partición EFI: %s · carpeta de %s: EFI/%s' "$ESP_DIR" "${BOOT_DISTRO}" "$EFI_ID")${NC}"
     echo ""
     echo -e "  ${PURPLE}1)${NC} $([ "$state" = nuestro ] && echo "Actualizarlo ahora" || echo "Instalarlo")"
-    echo -e "  ${PURPLE}2)${NC} Quitarlo (vuelve a como estaba)"
-    echo -e "  ${PURPLE}0)${NC} 🔙 Volver"
+    echo -e "  ${PURPLE}2)${NC} $(t 'Quitarlo (vuelve a como estaba)')"
+    echo -e "  ${PURPLE}0)${NC} 🔙 $(t 'Volver')"
     local choice
-    read -r -p "📌 Opción (0-2): " choice
+    read -r -p "📌 $(t 'Opción (0-2):') " choice
     case $choice in
         1) install_uefi_fallback ;;
         2) remove_uefi_fallback ;;
         *) return 0 ;;
     esac
-    echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
+    echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
     read -r
 }
 
@@ -14937,12 +15554,12 @@ usb_hash_name() {
 usb_check_signature() {
     [ -n "$USB_ISO_SIG" ] || return 0
     if ! command -v gpg &> /dev/null; then
-        log_warning "No está gpg: solo se comprobó la suma $(usb_hash_name ${#USB_ISO_SHA})"
+        log_warning "$(t 'No está gpg: solo se comprobó la suma %s' "$(usb_hash_name ${#USB_ISO_SHA})")"
         return 0
     fi
     local g status=""
     g=$(mktemp -d)
-    echo -e "${BLUE}🔏 Comprobando la firma oficial (GPG)...${NC}"
+    echo -e "${BLUE}🔏 $(t 'Comprobando la firma oficial (GPG)...')${NC}"
     if curl -sSfL -m 30 -o "$g/firma.asc" "$USB_ISO_SIG" && curl -sSfL -m 30 -o "$g/llave" "$USB_ISO_KEY" \
         && gpg --homedir "$g" --batch --quiet --import "$g/llave" 2>/dev/null; then
         status=$(gpg --homedir "$g" --batch --status-fd 1 --verify "$g/firma.asc" "$USB_ISO" 2>/dev/null)
@@ -14950,15 +15567,15 @@ usb_check_signature() {
     gpgconf --homedir "$g" --kill all &> /dev/null
     rm -rf -- "$g"
     if grep -q "^\[GNUPG:\] VALIDSIG .*$USB_ISO_KEYID" <<< "$status"; then
-        log_success "Firma oficial correcta"
+        log_success "$(t 'Firma oficial correcta')"
         return 0
     fi
     # Firma que no corresponde (ISO alterada o de otra llave): no se usa
     if grep -qE "^\[GNUPG:\] (BADSIG|VALIDSIG)" <<< "$status"; then
-        log_error "La firma no es la oficial: la ISO no se usa"
+        log_error "$(t 'La firma no es la oficial: la ISO no se usa')"
         return 1
     fi
-    log_warning "No se pudo comprobar la firma (sin internet o gpg no la acepta): queda comprobada solo con $(usb_hash_name ${#USB_ISO_SHA})"
+    log_warning "$(t 'No se pudo comprobar la firma (sin internet o gpg no la acepta): queda comprobada solo con %s' "$(usb_hash_name ${#USB_ISO_SHA})")"
     return 0
 }
 
@@ -15011,7 +15628,7 @@ usb_resolve_download() {
             # la última LTS, se usa la anterior
             mapfile -t dirs < <(usb_get "${ORIGEN[ubuntu_lts.url]}" \
                 | awk '/^Dist:/ {print $2}' | tac | head -2)
-            [ ${#dirs[@]} -gt 0 ] || { log_error "No se pudo saber cuál es la última versión LTS de Ubuntu"; return 1; }
+            [ ${#dirs[@]} -gt 0 ] || { log_error "$(t 'No se pudo saber cuál es la última versión LTS de Ubuntu')"; return 1; }
             for dist in "${dirs[@]}"; do
                 if [ "$a" = releases ]; then
                     base="https://releases.ubuntu.com/$dist"
@@ -15030,7 +15647,7 @@ usb_resolve_download() {
             [ -n "$h" ] && picked="$h $b" ;;
         lista)
             base="$a"
-            sums=$(usb_get "$base/$b") || { log_error "No se pudo leer la lista de $name"; return 1; }
+            sums=$(usb_get "$base/$b") || { log_error "$(t 'No se pudo leer la lista de %s' "$name")"; return 1; }
             picked=$(usb_pick_from_sums "$sums" "$c") ;;
         carpeta)
             # La subcarpeta de la versión más nueva (si recién salió y aún no tiene la lista
@@ -15139,7 +15756,7 @@ usb_resolve_download() {
                 iso=${url##*/}
                 h_cdn=$(usb_get "${sumurl:-$url.sha256}" | usb_first_hash)
                 if [ -n "$h_web" ] && [ -n "$h_cdn" ] && [ "${h_web,,}" != "${h_cdn,,}" ]; then
-                    log_error "GoldenDog publica dos sumas distintas para $iso (el sitio y el CDN): no se descarga hasta que lo corrijan"
+                    log_error "$(t 'GoldenDog publica dos sumas distintas para %s (el sitio y el CDN): no se descarga hasta que lo corrijan' "$iso")"
                     return 1
                 fi
                 h=${h_web:-$h_cdn}
@@ -15251,12 +15868,12 @@ usb_resolve_download() {
             fi
             if [ -z "$picked" ]; then
                 [ -n "$ms_err" ] && echo "[$(date '+%H:%M:%S')] Microsoft ($b): $ms_err" >> "$LOG_FILE"
-                log_error "Microsoft no entregó el enlace de descarga${ms_err:+ (respondió: $ms_err)}"
-                echo -e "  A veces rechaza las descargas automáticas (sobre todo con VPN): prueba más tarde, o bájala"
-                echo -e "  desde ${BOLD}https://www.microsoft.com/es-mx/software-download/$b${NC} (idioma ${BOLD}Español (México)${NC}, 64 bits)."
-                [ -n "$h" ] && echo -e "  Suma oficial SHA-256: ${CYAN}${h,,}${NC}"
+                log_error "$(t 'Microsoft no entregó el enlace de descarga%s' "${ms_err:+ (respondió: $ms_err)}")"
+                echo -e "  $(t 'A veces rechaza las descargas automáticas (sobre todo con VPN): prueba más tarde, o bájala')"
+                echo -e "  $(t 'desde') ${BOLD}https://www.microsoft.com/es-mx/software-download/$b${NC} ($(t 'idioma') ${BOLD}$(t 'Español (México)')${NC}, $(t '64 bits).')"
+                [ -n "$h" ] && echo -e "  $(t 'Suma oficial SHA-256:') ${CYAN}${h,,}${NC}"
                 if [ -t 1 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open &> /dev/null \
-                    && confirm "${CYAN}¿Abro la página en el navegador?${NC}"; then
+                    && confirm "${CYAN}$(t '¿Abro la página en el navegador?')${NC}"; then
                     xdg-open "https://www.microsoft.com/es-mx/software-download/$b" &> /dev/null &
                 fi
                 return 1
@@ -15278,19 +15895,19 @@ usb_resolve_download() {
                 url=""
             fi ;;
         enlace)
-            echo -e "\n${YELLOW}ℹ ${name%% (*} se baja con una cuenta gratuita de su sitio${NC} (hay que iniciar sesión, por eso"
-            echo -e "  no la puedo descargar sola). Pasos:"
-            echo -e "  1. Entra a ${BOLD}$a${NC} y crea la cuenta o inicia sesión."
-            echo -e "  2. Baja la ISO y copia la suma SHA-256 que muestra la página."
-            echo -e "  3. Vuelve aquí: ${BOLD}$(menu_n descargar) → 3) Grabar en un USB una ISO que ya tengo${NC}, y pega esa suma."
+            echo -e "\n${YELLOW}ℹ $(t '%s se baja con una cuenta gratuita de su sitio' "${name%% (*}")${NC} ($(t 'hay que iniciar sesión, por eso')"
+            echo -e "  $(t 'no la puedo descargar sola). Pasos:')"
+            echo -e "  $(t '1. Entra a') ${BOLD}$a${NC} $(t 'y crea la cuenta o inicia sesión.')"
+            echo -e "  $(t '2. Baja la ISO y copia la suma SHA-256 que muestra la página.')"
+            echo -e "  $(t '3. Vuelve aquí:') ${BOLD}$(t '%s → 3) Grabar en un USB una ISO que ya tengo' "$(menu_n descargar)")${NC}, $(t 'y pega esa suma.')"
             if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open &> /dev/null \
-                && confirm "${CYAN}¿Abro la página en el navegador?${NC}"; then
+                && confirm "${CYAN}$(t '¿Abro la página en el navegador?')${NC}"; then
                 xdg-open "$a" &> /dev/null &
             fi
             return 1 ;;
     esac
     if [ -z "$picked" ]; then
-        log_error "No se encontró la ISO de $name con su suma oficial: no se descarga sin poder comprobarla"
+        log_error "$(t 'No se encontró la ISO de %s con su suma oficial: no se descarga sin poder comprobarla' "$name")"
         return 1
     fi
     USB_ISO_SHA=${picked%% *}
@@ -15318,14 +15935,14 @@ usb_choose_distro() {
     done
     local g
     while true; do
-        echo -e "\n${CYAN}💿 ¿De qué familia es el sistema?${NC} (descarga oficial, se verifica sola)\n"
+        echo -e "\n${CYAN}💿 $(t '¿De qué familia es el sistema?')${NC} ($(t 'descarga oficial, se verifica sola)')\n"
         i=1
         for g in "${groups[@]}"; do
             printf "  ${CYAN}%d)${NC} ${BOLD}%s${NC}: %s\n" "$i" "${g%%|*}" "${g#*|}"
             i=$((i + 1))
         done
-        echo -e "  ${CYAN}0)${NC} Volver"
-        read -r -p "🔢 Familia: " choice
+        echo -e "  ${CYAN}0)${NC} $(t 'Volver')"
+        read -r -p "🔢 $(t 'Familia:') " choice
         [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#groups[@]} ] || return 2
         group=${groups[$((choice - 1))]}
         shown=()
@@ -15342,8 +15959,8 @@ usb_choose_distro() {
             IFS='|' read -r _ names _ <<< "$entry"
             printf "  ${CYAN}%2d)${NC} %s\n" "${#shown[@]}" "$names"
         done
-        echo -e "  ${CYAN} 0)${NC} Volver a las familias"
-        read -r -p "🔢 Sistema: " choice
+        echo -e "  ${CYAN} 0)${NC} $(t 'Volver a las familias')"
+        read -r -p "🔢 $(t 'Sistema:') " choice
         if [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#shown[@]} ]; then
             USB_CHOSEN=${shown[$((choice - 1))]}
             return 0
@@ -15368,20 +15985,20 @@ usb_download_iso() {
         tails_no_ventoy
         return 1
     fi
-    command -v curl &> /dev/null || { log_error "Falta curl para descargar"; return 1; }
-    echo -e "${BLUE}🔍 Buscando la última versión y su suma oficial...${NC}"
+    command -v curl &> /dev/null || { log_error "$(t 'Falta curl para descargar')"; return 1; }
+    echo -e "${BLUE}🔍 $(t 'Buscando la última versión y su suma oficial...')${NC}"
     usb_resolve_download "$entry" || return 1
     if [ -n "$target" ]; then
         dir=$target
-        mkdir -p "$dir" || { log_error "No se pudo escribir en $dir"; return 1; }
+        mkdir -p "$dir" || { log_error "$(t 'No se pudo escribir en %s' "$dir")"; return 1; }
     else
         dir=$(usb_download_dir)
     fi
     USB_ISO="$dir/$USB_ISO_FILE"
-    echo -e "   ${GREEN}$USB_ISO_FILE${NC}\n   desde $USB_ISO_URL\n   se guarda en $dir"
+    echo -e "   ${GREEN}$USB_ISO_FILE${NC}\n   $(t 'desde %s' "$USB_ISO_URL")\n   $(t 'se guarda en %s' "$dir")"
     # Si ya está bajada y entera, no se vuelve a bajar
     if [ -f "$USB_ISO" ] && [ "$(usb_hash_of "$USB_ISO" ${#USB_ISO_SHA})" = "${USB_ISO_SHA,,}" ]; then
-        log_success "Ya la tenías descargada y está entera"
+        log_success "$(t 'Ya la tenías descargada y está entera')"
         usb_check_signature || return 1
         [ -n "$target" ] && usb_write_sum_file "$USB_ISO" "$USB_ISO_SHA"
         return 0
@@ -15389,25 +16006,25 @@ usb_download_iso() {
     local head
     if ! head=$(curl -sSfLI -m 30 "$USB_ISO_URL" 2>&1); then
         head=${head##*: }
-        log_error "La ISO no está en el servidor${head:+ ($head)}: la distribución pudo cambiarla de lugar."
-        echo -e "   Avísanos en el repositorio para corregirlo; mientras, bájala de su página y usa la opción 3."
+        log_error "$(t 'La ISO no está en el servidor%s: la distribución pudo cambiarla de lugar.' "${head:+ ($head)}")"
+        echo -e "   $(t 'Avísanos en el repositorio para corregirlo; mientras, bájala de su página y usa la opción 3.')"
         return 1
     fi
     size_mb=$(( $(awk 'tolower($1) == "content-length:" {n = $2} END {print n + 0}' <<< "$head") / 1048576 ))
     free_mb=$(df -Pm "$dir" | awk 'NR == 2 {print $4}')
     if [ "$size_mb" -gt 0 ] && [ "$free_mb" -lt $((size_mb + 200)) ]; then
-        log_error "No hay espacio en $dir: la ISO ocupa ~${size_mb} MB y hay ${free_mb} MB libres"
+        log_error "$(t 'No hay espacio en %s: la ISO ocupa ~%s MB y hay %s MB libres' "$dir" "${size_mb}" "${free_mb}")"
         return 1
     fi
     confirm "${CYAN}¿Descargar ($([ "$size_mb" -gt 0 ] && echo "~${size_mb} MB" || echo "tamaño desconocido"))?${NC}" || return 2
-    echo -e "${BLUE}⬇ Descargando (si se corta, vuelve a elegirla y sigue donde quedó)...${NC}"
+    echo -e "${BLUE}⬇ $(t 'Descargando (si se corta, vuelve a elegirla y sigue donde quedó)...')${NC}"
     if ! curl -fL -C - --progress-bar -o "$USB_ISO" "$USB_ISO_URL"; then
-        log_error "La descarga se cortó: vuelve a elegirla para continuar"
+        log_error "$(t 'La descarga se cortó: vuelve a elegirla para continuar')"
         return 1
     fi
-    echo -e "${BLUE}🔐 Comprobando que llegó entera ($(usb_hash_name ${#USB_ISO_SHA}))...${NC}"
+    echo -e "${BLUE}🔐 $(t 'Comprobando que llegó entera (%s)...' "$(usb_hash_name ${#USB_ISO_SHA})")${NC}"
     if [ "$(usb_hash_of "$USB_ISO" ${#USB_ISO_SHA})" != "${USB_ISO_SHA,,}" ]; then
-        log_error "La ISO no coincide con la suma oficial: está dañada, no se usa (se borra)"
+        log_error "$(t 'La ISO no coincide con la suma oficial: está dañada, no se usa (se borra)')"
         rm -f -- "$USB_ISO"
         return 1
     fi
@@ -15416,7 +16033,7 @@ usb_download_iso() {
         return 1
     fi
     [ -n "$target" ] && usb_write_sum_file "$USB_ISO" "$USB_ISO_SHA"
-    log_success "ISO descargada y verificada"
+    log_success "$(t 'ISO descargada y verificada')"
 }
 
 # Deja "suma  nombre" al lado de la ISO (.sha256, .sha512 o .md5 según el largo de la suma)
@@ -15432,8 +16049,8 @@ usb_write_sum_file() {
 # cambió de lugar sus descargas
 usb_test_all() {
     local entry name ok=0 bad=0 head size group
-    command -v curl &> /dev/null || { log_error "Falta curl"; return 1; }
-    echo -e "\n${CYAN}🧪 Probando las descargas de todos los sistemas (no se baja ninguna ISO; tarda unos minutos)...${NC}"
+    command -v curl &> /dev/null || { log_error "$(t 'Falta curl')"; return 1; }
+    echo -e "\n${CYAN}🧪 $(t 'Probando las descargas de todos los sistemas (no se baja ninguna ISO; tarda unos minutos)...')${NC}"
     for entry in "${USB_DISTROS[@]}"; do
         if [[ "$entry" == "#"* ]]; then
             group=${entry#\#}
@@ -15461,12 +16078,12 @@ usb_test_all() {
         fi
         size=$(awk 'tolower($1) == "content-length:" {n = $2} END {print n + 0}' <<< "$head")
         printf "  ${GREEN}✓${NC} %s %s (%s, suma %s)\n" "$name" "$USB_ISO_FILE" \
-            "$([ "$size" -gt 0 ] && numfmt --to=iec "$size" || echo "tamaño ?")" "$(usb_hash_name ${#USB_ISO_SHA})"
+            "$([ "$size" -gt 0 ] && numfmt --to=iec "$size" || echo "$(t 'tamaño ?')")" "$(usb_hash_name ${#USB_ISO_SHA})"
         ok=$((ok + 1))
     done
-    echo -e "\n   Funcionan: ${GREEN}$ok${NC} · con problemas: ${RED}$bad${NC}"
+    echo -e "\n   $(t 'Funcionan:') ${GREEN}$ok${NC} · $(t 'con problemas:') ${RED}$bad${NC}"
     [ "$bad" -eq 0 ] && return 0
-    echo -e "${YELLOW}   Si alguna falla, avísanos en el repositorio (o manda una foto de esta pantalla).${NC}"
+    echo -e "${YELLOW}   $(t 'Si alguna falla, avísanos en el repositorio (o manda una foto de esta pantalla).')${NC}"
     return 1
 }
 
@@ -15478,7 +16095,7 @@ usb_pick_local_iso() {
         | { if [ "${USB_HIDE_TAILS:-false}" = true ]; then grep -iv '/tails-[^/]*$'; else cat; fi; })
     echo ""
     if [ ${#isos[@]} -gt 0 ]; then
-        echo -e "${CYAN}💿 ISOs encontradas:${NC}"
+        echo -e "${CYAN}💿 $(t 'ISOs encontradas:')${NC}"
         i=1
         for f in "${isos[@]}"; do
             printf "  ${CYAN}%d)${NC} %s  ${YELLOW}(%s, %s)${NC}\n" "$i" "$(basename "$f")" \
@@ -15486,23 +16103,23 @@ usb_pick_local_iso() {
             i=$((i + 1))
         done
     else
-        echo -e "${YELLOW}ℹ No encontré ISOs en Descargas, tu carpeta personal ni en discos conectados${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No encontré ISOs en Descargas, tu carpeta personal ni en discos conectados')${NC}"
     fi
-    echo -e "  ${CYAN}r)${NC} Escribir la ruta a mano"
-    echo -e "  ${CYAN}0)${NC} Volver"
-    read -r -p "🔢 Opción: " choice
+    echo -e "  ${CYAN}$(t 'r)')${NC} $(t 'Escribir la ruta a mano')"
+    echo -e "  ${CYAN}0)${NC} $(t 'Volver')"
+    read -r -p "🔢 $(t 'Opción:') " choice
     if [ "$choice" = r ]; then
-        read -r -e -p "📁 Ruta de la ISO (Enter = volver): " path
+        read -r -e -p "📁 $(t 'Ruta de la ISO (Enter = volver):') " path
         [ -n "$path" ] && [ "$path" != 0 ] || return 2
         path=${path/#\~/$HOME}
-        [ -f "$path" ] || { log_error "No existe: $path"; return 1; }
+        [ -f "$path" ] || { log_error "$(t 'No existe: %s' "$path")"; return 1; }
         USB_ISO="$path"
     elif [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#isos[@]} ]; then
         USB_ISO=${isos[$((choice - 1))]}
     elif [ -z "$choice" ] || [ "$choice" = 0 ]; then
         return 2
     else
-        log_error "Opción inválida: $choice"
+        log_error "$(t 'Opción inválida: %s' "$choice")"
         return 1
     fi
     USB_ISO_SHA=""
@@ -15600,7 +16217,7 @@ usb_known_sum() {
             IFS='|' read -r key dname _ <<< "$entry"
             dname=${dname%%, última LTS}
             dname=${dname%% (*}
-            echo -e "   Es una ISO de ${BOLD}$dname${NC}: busco su suma oficial..."
+            echo -e "   $(t 'Es una ISO de') ${BOLD}$dname${NC}: $(t 'busco su suma oficial...')"
             USB_KNOWN_SUM=$(usb_official_sum_for "$entry" "$name") && { USB_SUM_SRC="lista oficial de $dname"; return 0; }
             USB_KNOWN_SUM=""
             break
@@ -15617,30 +16234,30 @@ usb_verify_local_iso() {
     USB_VERIFIED_SUM=""
     echo ""
     usb_known_sum "$iso" && { expected=$USB_KNOWN_SUM; src=$USB_SUM_SRC; }
-    echo -e "\n${BLUE}🔐 Comprobando que la ISO esté entera (calculando su suma, puede tardar un minuto)...${NC}"
+    echo -e "\n${BLUE}🔐 $(t 'Comprobando que la ISO esté entera (calculando su suma, puede tardar un minuto)...')${NC}"
     got=$(usb_hash_of "$iso" ${#expected})
     # 3. La suma que publica el sitio de la distribución, pegada a mano
     if [ -z "$expected" ]; then
-        echo -e "${YELLOW}ℹ No encontré la suma oficial de esta ISO. Su SHA-256 es:${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No encontré la suma oficial de esta ISO. Su SHA-256 es:')${NC}"
         echo -e "   ${BOLD}$got${NC}"
-        echo -e "   Compárala con la que publica la página de descarga de tu distribución."
-        read -r -p "📋 Pega aquí la suma oficial (Enter = grabar sin comprobar, 0 = volver): " answer
+        echo -e "   $(t 'Compárala con la que publica la página de descarga de tu distribución.')"
+        read -r -p "📋 $(t 'Pega aquí la suma oficial (Enter = grabar sin comprobar, 0 = volver):') " answer
         [ "$answer" = 0 ] && return 2
         if [ -z "$answer" ]; then
-            log_warning "Se graba sin comprobar la suma"
+            log_warning "$(t 'Se graba sin comprobar la suma')"
             return 0
         fi
         expected=$(grep -oiE '[0-9a-f]+' <<< "$answer" | awk 'length($0) == 64 || length($0) == 128 {print; exit}')
-        [ -n "$expected" ] || { log_error "Eso no es una suma SHA-256 ni SHA-512 (64 o 128 caracteres hexadecimales)"; return 1; }
+        [ -n "$expected" ] || { log_error "$(t 'Eso no es una suma SHA-256 ni SHA-512 (64 o 128 caracteres hexadecimales)')"; return 1; }
         [ ${#expected} -eq 128 ] && got=$(usb_hash_of "$iso" 128)
         src="la que pegaste"
     fi
     if [ "${got,,}" = "${expected,,}" ]; then
-        log_success "La ISO está entera: coincide con la suma oficial ($src)"
+        log_success "$(t 'La ISO está entera: coincide con la suma oficial (%s)' "$src")"
         USB_VERIFIED_SUM=${expected,,}
         return 0
     fi
-    log_error "La ISO NO coincide con la suma oficial ($src): está dañada o es otra versión. Vuelve a descargarla."
+    log_error "$(t 'La ISO NO coincide con la suma oficial (%s): está dañada o es otra versión. Vuelve a descargarla.' "$src")"
     return 1
 }
 
@@ -15653,12 +16270,12 @@ usb_check_iso() {
     [ -z "$label" ] && [[ "$(basename "$iso")" == tails-*.img ]] && label="Tails (imagen para USB)"
     echo -e "   Nombre del disco: ${CYAN}${label:-(sin nombre)}${NC}, tamaño ${CYAN}$(du -h "$iso" | cut -f1)${NC}"
     if [[ "$label" =~ ^(CCCOMA|CPBA|CCSA|CENA|ESD-ISO|J_CCSA|IR[0-9]) ]] || [[ "$(basename "$iso")" =~ [Ww]in(dows)?[0-9._-] ]]; then
-        log_error "Es una ISO de Windows: grabada con dd no arranca, por eso no se graba"
+        log_error "$(t 'Es una ISO de Windows: grabada con dd no arranca, por eso no se graba')"
         return 1
     fi
     if [ "$sig" != 55aa ]; then
-        log_warning "Esta ISO no es 'híbrida': grabada con dd puede no arrancar desde USB"
-        confirm "${YELLOW}¿Grabarla igualmente?${NC}" || return 1
+        log_warning "$(t 'Esta ISO no es '\''híbrida'\'': grabada con dd puede no arrancar desde USB')"
+        confirm "${YELLOW}$(t '¿Grabarla igualmente?')${NC}" || return 1
     fi
 }
 
@@ -15688,37 +16305,37 @@ usb_pick_device() {
     local min_bytes="$1" list_fn="${2:-usb_candidates}" devs=() i d choice waited=0
     mapfile -t devs < <("$list_fn")
     if [ ${#devs[@]} -eq 0 ]; then
-        echo -e "\n${YELLOW}🔌 Conecta el USB ahora... (lo detecto solo; Ctrl+C para cancelar)${NC}"
+        echo -e "\n${YELLOW}🔌 $(t 'Conecta el USB ahora... (lo detecto solo; Ctrl+C para cancelar)')${NC}"
         while [ ${#devs[@]} -eq 0 ] && [ $waited -lt 120 ]; do
             sleep 2
             waited=$((waited + 2))
             mapfile -t devs < <("$list_fn")
         done
-        [ ${#devs[@]} -gt 0 ] || { log_error "No se detectó ningún USB en 2 minutos"; return 1; }
+        [ ${#devs[@]} -gt 0 ] || { log_error "$(t 'No se detectó ningún USB en 2 minutos')"; return 1; }
         sleep 2   # que el sistema termine de reconocerlo
         mapfile -t devs < <("$list_fn")
     fi
-    echo -e "\n${CYAN}🔌 USB conectados:${NC}"
+    echo -e "\n${CYAN}🔌 $(t 'USB conectados:')${NC}"
     i=1
     for d in "${devs[@]}"; do
         printf "  ${CYAN}%d)${NC} %s  ${YELLOW}%s${NC}\n" "$i" "${d%%|*}" "${d##*|}"
         i=$((i + 1))
     done
-    echo -e "  ${CYAN}0)${NC} Volver"
+    echo -e "  ${CYAN}0)${NC} $(t 'Volver')"
     if [ ${#devs[@]} -eq 1 ]; then
-        read -r -p "🔢 Opción [1]: " choice
+        read -r -p "🔢 $(t 'Opción [1]:') " choice
         choice=${choice:-1}
     else
-        read -r -p "🔢 Opción: " choice
+        read -r -p "🔢 $(t 'Opción:') " choice
     fi
     [ -z "$choice" ] || [ "$choice" = 0 ] && return 2
     if ! [[ "$choice" =~ ^[0-9]+$ ]] || [ "$choice" -lt 1 ] || [ "$choice" -gt ${#devs[@]} ]; then
-        log_error "Opción inválida: $choice"
+        log_error "$(t 'Opción inválida: %s' "$choice")"
         return 1
     fi
     IFS='|' read -r USB_DEV USB_DEV_SIZE USB_DEV_DESC <<< "${devs[$((choice - 1))]}"
     if [ "$USB_DEV_SIZE" -lt "$min_bytes" ]; then
-        log_error "El USB es chico: tiene $(numfmt --to=iec "$USB_DEV_SIZE") y la ISO necesita $(numfmt --to=iec "$min_bytes")"
+        log_error "$(t 'El USB es chico: tiene %s y la ISO necesita %s' "$(numfmt --to=iec "$USB_DEV_SIZE")" "$(numfmt --to=iec "$min_bytes")")"
         return 1
     fi
 }
@@ -15730,7 +16347,7 @@ usb_unmount_dev() {
     for part in $(lsblk -lnpo NAME "$1" | tail -n +2); do
         if findmnt -rn -S "$part" > /dev/null; then
             sudo umount "$part" 2>/dev/null || udisksctl unmount -b "$part" &> /dev/null \
-                || { log_error "No se pudo desmontar $part: cierra lo que lo esté usando"; return 1; }
+                || { log_error "$(t 'No se pudo desmontar %s: cierra lo que lo esté usando' "$part")"; return 1; }
         fi
     done
 }
@@ -15741,19 +16358,19 @@ create_usb_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        box_title "║       💿 SISTEMAS Y USB: ISOs, INSTALACIÓN, VENTOY Y TAILS       ║"
+        box_title "$(box_line "💿 $(t 'SISTEMAS Y USB: ISOs, INSTALACIÓN, VENTOY Y TAILS')")"
         echo -e "${NC}"
-        echo -e "Descarga la imagen (ISO) oficial de más de 40 sistemas, verificada, y grábala en un USB"
-        echo -e "para instalarla o probarla en cualquier PC. También sirve para solo descargarla."
-        echo -e "${YELLOW}⚠ Al grabar, se borra todo lo que tenga el USB.${NC} El disco de tu sistema nunca aparece.\n"
-        echo -e "  ${BLUE}1)${NC} 💿 Descargar un sistema y grabarlo en un USB"
-        echo -e "  ${BLUE}2)${NC} ⬇  Solo descargar la imagen ISO (para grabarla después o usarla en una máquina virtual)"
-        echo -e "  ${BLUE}3)${NC} 🔥 Grabar en un USB una ISO que ya tengo (la busco sola)"
-        echo -e "  ${BLUE}4)${NC} 🧰 VENTOY: varios sistemas en un solo USB (live, con persistencia)"
-        echo -e "  ${BLUE}5)${NC} 🧪 Probar que todas las descargas funcionen (no baja nada)"
-        echo -e "  ${BLUE}6)${NC} 🧅 TAILS: instalarlo en su propio USB y mantenerlo al día"
-        echo -e "  ${BLUE}0)${NC} 🔙 Volver\n"
-        read -r -p "📌 Opción (0-6): " option
+        echo -e "$(t 'Descarga la imagen (ISO) oficial de más de 40 sistemas, verificada, y grábala en un USB')"
+        echo -e "$(t 'para instalarla o probarla en cualquier PC. También sirve para solo descargarla.')"
+        echo -e "${YELLOW}⚠ $(t 'Al grabar, se borra todo lo que tenga el USB.')${NC} $(t 'El disco de tu sistema nunca aparece.')\n"
+        echo -e "  ${BLUE}1)${NC} 💿 $(t 'Descargar un sistema y grabarlo en un USB')"
+        echo -e "  ${BLUE}2)${NC} ⬇  $(t 'Solo descargar la imagen ISO (para grabarla después o usarla en una máquina virtual)')"
+        echo -e "  ${BLUE}3)${NC} 🔥 $(t 'Grabar en un USB una ISO que ya tengo (la busco sola)')"
+        echo -e "  ${BLUE}4)${NC} 🧰 $(t 'VENTOY: varios sistemas en un solo USB (live, con persistencia)')"
+        echo -e "  ${BLUE}5)${NC} 🧪 $(t 'Probar que todas las descargas funcionen (no baja nada)')"
+        echo -e "  ${BLUE}6)${NC} 🧅 $(t 'TAILS: instalarlo en su propio USB y mantenerlo al día')"
+        echo -e "  ${BLUE}0)${NC} 🔙 $(t 'Volver')\n"
+        read -r -p "📌 $(t 'Opción (0-6):') " option
         case $option in
             1|3) submenu_run usb_burn "$option" ;;
             2) submenu_run usb_download_only ;;
@@ -15761,7 +16378,7 @@ create_usb_menu() {
             5) submenu_run usb_test_all ;;
             6) tails_menu; continue ;;
             0|"") return 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1; continue ;;
         esac
         menu_pause
     done
@@ -15771,11 +16388,11 @@ create_usb_menu() {
 usb_download_only() {
     USB_ISO="" USB_ISO_SHA=""
     usb_download_iso || return
-    echo -e "\n${GREEN}✓ Lista: ${BOLD}$USB_ISO${NC}"
+    echo -e "\n${GREEN}✓ $(t 'Lista:') ${BOLD}$USB_ISO${NC}"
     if [[ "$USB_CHOSEN" == *"|windows|"* ]]; then
-        echo -e "${CYAN}💡 Para activar Windows hace falta una licencia (la descarga es gratis).${NC}"
+        echo -e "${CYAN}💡 $(t 'Para activar Windows hace falta una licencia (la descarga es gratis).')${NC}"
     else
-        echo -e "${CYAN}💡 Para grabarla en un USB más tarde: opción $(menu_n descargar) → 3.${NC}"
+        echo -e "${CYAN}💡 $(t 'Para grabarla en un USB más tarde: opción %s → 3.' "$(menu_n descargar)")${NC}"
     fi
 }
 
@@ -15789,7 +16406,7 @@ usb_burn() {
         rc=$?
         if [ $rc -eq 3 ]; then
             # Windows no se graba con dd: en su lista dice "solo descargar", así que solo se descarga
-            echo -e "\n${CYAN}ℹ Windows no se graba directo en un USB: solo se descarga.${NC}"
+            echo -e "\n${CYAN}ℹ $(t 'Windows no se graba directo en un USB: solo se descarga.')${NC}"
             USB_FOR_DD=false USB_PRESET=$USB_CHOSEN usb_download_only
             return
         fi
@@ -15798,7 +16415,7 @@ usb_burn() {
         usb_pick_local_iso || return
     fi
 
-    echo -e "\n${CYAN}💿 ISO:${NC} $USB_ISO"
+    echo -e "\n${CYAN}💿 $(t 'ISO:')${NC} $USB_ISO"
     usb_check_iso "$USB_ISO" || return 1
     # Las descargadas ya se comprobaron; las que ya tenías, ahora
     if [ "$option" = 3 ]; then
@@ -15809,59 +16426,59 @@ usb_burn() {
     usb_pick_device "$iso_bytes" || return
 
     # Qué se va a borrar, para que no haya dudas
-    echo -e "\n${RED}${BOLD}⚠ SE VA A BORRAR TODO ESTE USB:${NC}"
+    echo -e "\n${RED}${BOLD}⚠ $(t 'SE VA A BORRAR TODO ESTE USB:')${NC}"
     echo -e "   ${BOLD}$USB_DEV${NC} — $USB_DEV_DESC"
     lsblk -no NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT "$USB_DEV" 2>/dev/null | sed 's/^/     /'
     [ "$USB_DEV_SIZE" -gt $((256 * 1024 * 1024 * 1024)) ] \
-        && echo -e "${YELLOW}   ⚠ Es muy grande para ser un USB: ¿no será un disco externo con tus archivos?${NC}"
+        && echo -e "${YELLOW}   ⚠ $(t 'Es muy grande para ser un USB: ¿no será un disco externo con tus archivos?')${NC}"
     if tails_has_persistent "$USB_DEV"; then
-        echo -e "${RED}${BOLD}   ⚠ Tiene Tails con Almacenamiento Persistente: tus archivos cifrados de Tails se pierden.${NC}"
-        echo -e "${YELLOW}     Para actualizar Tails sin perderlos: opción $(menu_n descargar) → 6 → 2.${NC}"
+        echo -e "${RED}${BOLD}   ⚠ $(t 'Tiene Tails con Almacenamiento Persistente: tus archivos cifrados de Tails se pierden.')${NC}"
+        echo -e "${YELLOW}     $(t 'Para actualizar Tails sin perderlos: opción %s → 6 → 2.' "$(menu_n descargar)")${NC}"
     fi
     if [[ "$(basename "$USB_ISO")" == tails-*.img ]] && [ "$USB_DEV_SIZE" -lt 7000000000 ]; then
-        echo -e "${YELLOW}   ⚠ Tails pide un USB de 8 GB o más: en este arranca, pero no entra el Almacenamiento Persistente${NC}"
+        echo -e "${YELLOW}   ⚠ $(t 'Tails pide un USB de 8 GB o más: en este arranca, pero no entra el Almacenamiento Persistente')${NC}"
     fi
-    echo -e "\n   Se grabará: ${GREEN}$(basename "$USB_ISO")${NC}"
+    echo -e "\n   $(t 'Se grabará:') ${GREEN}$(basename "$USB_ISO")${NC}"
     if $AUTO_MODE; then
-        log_error "Grabar un USB siempre se confirma a mano"
+        log_error "$(t 'Grabar un USB siempre se confirma a mano')"
         return 1
     fi
     local answer
-    read -r -p "✍ Para confirmar escribe BORRAR (cualquier otra cosa cancela): " answer
-    [ "$answer" = BORRAR ] || { echo -e "${YELLOW}ℹ Cancelado: no se tocó nada${NC}"; return 0; }
+    read -r -p "✍ $(t 'Para confirmar escribe %s (cualquier otra cosa cancela):' "$(t 'BORRAR')") " answer
+    [ "$answer" = "$(t 'BORRAR')" ] || { echo -e "${YELLOW}ℹ $(t 'Cancelado: no se tocó nada')${NC}"; return 0; }
 
     # Se comprueba otra vez que sea el mismo USB (por si se desconectó o cambió de nombre)
     if ! usb_candidates | grep -q "^$USB_DEV|$USB_DEV_SIZE|"; then
-        log_error "El USB cambió o se desconectó: no se grabó nada"
+        log_error "$(t 'El USB cambió o se desconectó: no se grabó nada')"
         return 1
     fi
     usb_unmount_dev "$USB_DEV" || return 1
 
-    echo -e "\n${BLUE}🔥 Grabando (no desconectes el USB)...${NC}"
+    echo -e "\n${BLUE}🔥 $(t 'Grabando (no desconectes el USB)...')${NC}"
     if ! sudo dd if="$USB_ISO" of="$USB_DEV" bs=4M status=progress oflag=direct conv=fsync; then
-        log_error "Falló la grabación: prueba con otro puerto o con otro USB"
+        log_error "$(t 'Falló la grabación: prueba con otro puerto o con otro USB')"
         return 1
     fi
     sync
-    echo -e "\n${BLUE}🔍 Comprobando que se grabó bien...${NC}"
+    echo -e "\n${BLUE}🔍 $(t 'Comprobando que se grabó bien...')${NC}"
     if sudo cmp -n "$iso_bytes" "$USB_ISO" "$USB_DEV" > /dev/null 2>&1; then
-        log_success "USB listo y verificado"
+        log_success "$(t 'USB listo y verificado')"
     else
-        log_error "La copia no coincide con la ISO: el USB puede estar dañado, prueba con otro"
+        log_error "$(t 'La copia no coincide con la ISO: el USB puede estar dañado, prueba con otro')"
         return 1
     fi
     if command -v udisksctl &> /dev/null && udisksctl power-off -b "$USB_DEV" &> /dev/null; then
-        echo -e "${GREEN}✓ Expulsado: ya puedes sacarlo${NC}"
+        echo -e "${GREEN}✓ $(t 'Expulsado: ya puedes sacarlo')${NC}"
     else
-        echo -e "${GREEN}✓ Ya puedes sacarlo${NC}"
+        echo -e "${GREEN}✓ $(t 'Ya puedes sacarlo')${NC}"
     fi
-    echo -e "\n${CYAN}💡 Para arrancar desde el USB: enchúfalo, enciende la PC y pulsa la tecla del menú de"
-    echo -e "   arranque (suele ser F12, F11, F10, F8 o Esc según la marca) y elige el USB.${NC}"
-    [ "$(boot_menu_key)" != "F8, F11 o F12" ] && echo -e "${CYAN}   En esta PC: $(boot_menu_key --texto).${NC}"
-    echo -e "${CYAN}   Si no aparece, desactiva \"Secure Boot\" o activa el arranque USB en la BIOS.${NC}"
+    echo -e "\n${CYAN}💡 $(t 'Para arrancar desde el USB: enchúfalo, enciende la PC y pulsa la tecla del menú de')"
+    echo -e "   $(t 'arranque (suele ser F12, F11, F10, F8 o Esc según la marca) y elige el USB.')${NC}"
+    [ "$(boot_menu_key)" != "$(t 'F8, F11 o F12')" ] && echo -e "${CYAN}   $(t 'En esta PC: %s.' "$(boot_menu_key --texto)")${NC}"
+    echo -e "${CYAN}   $(t 'Si no aparece, desactiva "Secure Boot" o activa el arranque USB en la BIOS.')${NC}"
     [[ "$(basename "$USB_ISO")" == tails-*.img ]] && [ "${TAILS_INTERMEDIO:-false}" != true ] && tails_first_steps
-    if [ -n "$USB_ISO_SHA" ] && confirm "${CYAN}¿Borrar la ISO descargada para liberar espacio?${NC}"; then
-        rm -f -- "$USB_ISO" && log_success "ISO borrada"
+    if [ -n "$USB_ISO_SHA" ] && confirm "${CYAN}$(t '¿Borrar la ISO descargada para liberar espacio?')${NC}"; then
+        rm -f -- "$USB_ISO" && log_success "$(t 'ISO borrada')"
     fi
 }
 
@@ -15879,10 +16496,10 @@ usb_burn() {
 # ============================================================
 
 tails_no_ventoy() {
-    log_error "Tails no se puede usar con Ventoy"
-    echo -e "   Tails no lo admite: puede no arrancar, o arrancar sin Almacenamiento Persistente ni actualizaciones"
+    log_error "$(t 'Tails no se puede usar con Ventoy')"
+    echo -e "   $(t 'Tails no lo admite: puede no arrancar, o arrancar sin Almacenamiento Persistente ni actualizaciones')"
     echo -e "   (https://tails.net/support/faq/index.es.html#unetbootin). Necesita su propio USB:"
-    echo -e "   opción ${BOLD}$(menu_n descargar) → 6 → 1) Instalar Tails en un USB${NC}."
+    echo -e "   $(t 'opción') ${BOLD}$(t '%s → 6 → 1) Instalar Tails en un USB' "$(menu_n descargar)")${NC}."
 }
 
 # Particiones de un disco con su nombre GPT: "partición|nombre". El nombre sale de udev (lsblk) y,
@@ -15958,28 +16575,28 @@ usb_entry_by_key() {
 }
 
 tails_first_steps() {
-    echo -e "\n${CYAN}🧅 Primeros pasos con Tails:${NC}"
-    echo -e "   • Al arrancar, en la pantalla de bienvenida eliges idioma y teclado, y pulsas «Iniciar Tails»."
-    echo -e "   • Sin Almacenamiento Persistente, al apagar se borra todo. Para guardar archivos y ajustes (cifrados),"
-    echo -e "     activa «Crear Almacenamiento Persistente» en esa misma pantalla, o después en"
-    echo -e "     Aplicaciones ▸ Tails ▸ Almacenamiento Persistente."
-    echo -e "   • Se actualiza solo: al conectarse a Tor avisa si hay una versión nueva."
-    echo -e "   • Guía oficial en castellano: ${BOLD}https://tails.net/doc/index.es.html${NC}"
+    echo -e "\n${CYAN}🧅 $(t 'Primeros pasos con Tails:')${NC}"
+    echo -e "   • $(t 'Al arrancar, en la pantalla de bienvenida eliges idioma y teclado, y pulsas «Iniciar Tails».')"
+    echo -e "   • $(t 'Sin Almacenamiento Persistente, al apagar se borra todo. Para guardar archivos y ajustes (cifrados),')"
+    echo -e "     $(t 'activa «Crear Almacenamiento Persistente» en esa misma pantalla, o después en')"
+    echo -e "     $(t 'Aplicaciones ▸ Tails ▸ Almacenamiento Persistente.')"
+    echo -e "   • $(t 'Se actualiza solo: al conectarse a Tor avisa si hay una versión nueva.')"
+    echo -e "   • $(t 'Guía oficial en castellano:') ${BOLD}https://tails.net/doc/index.$([ "$UT_LANG" = es ] && echo es || echo en).html${NC}"
 }
 
 # Pasos oficiales para actualizar el Tails de siempre desde el intermedio (con Tails Cloner)
 tails_clone_steps() {
-    echo -e "\n${CYAN}${BOLD}📋 Ahora actualiza tu Tails sin perder tus datos${NC} (pasos oficiales de Tails):"
-    echo -e "   1. Apaga la PC y arranca desde el USB ${BOLD}nuevo${NC} (el intermedio)."
-    echo -e "   2. En la pantalla de bienvenida pulsa «Iniciar Tails» (no hace falta conectarse a internet)."
-    echo -e "   3. Conecta también tu USB de Tails de siempre${1:+ ($1)}."
-    echo -e "   4. Abre ${BOLD}Aplicaciones ▸ Tails ▸ Tails Cloner${NC}."
-    echo -e "   5. En el USB de destino (Target USB stick) elige tu Tails de siempre y pulsa ${BOLD}Actualizar${NC}"
-    echo -e "      (Upgrade). ${YELLOW}No marques «Clonar el Almacenamiento Persistente actual»: con eso solo se"
-    echo -e "      puede reinstalar, y se borran tus datos.${NC}"
-    echo -e "   6. Cuando termine, arranca desde tu Tails de siempre: ya está al día, con tus datos."
-    echo -e "   El intermedio después lo puedes borrar o guardar para la próxima vez."
-    echo -e "   Guía oficial: ${BOLD}https://tails.net/doc/upgrade/clone/index.es.html${NC}"
+    echo -e "\n${CYAN}${BOLD}📋 $(t 'Ahora actualiza tu Tails sin perder tus datos')${NC} ($(t 'pasos oficiales de Tails):')"
+    echo -e "   $(t '1. Apaga la PC y arranca desde el USB') ${BOLD}$(t 'nuevo')${NC} ($(t 'el intermedio).')"
+    echo -e "   $(t '2. En la pantalla de bienvenida pulsa «Iniciar Tails» (no hace falta conectarse a internet).')"
+    echo -e "   $(t '3. Conecta también tu USB de Tails de siempre%s.' "${1:+ ($1)}")"
+    echo -e "   $(t '4. Abre') ${BOLD}$(t 'Aplicaciones ▸ Tails ▸ Tails Cloner')${NC}."
+    echo -e "   $(t '5. En el USB de destino (Target USB stick) elige tu Tails de siempre y pulsa') ${BOLD}$(t 'Actualizar')${NC}"
+    echo -e "      $([ "$UT_LANG" = es ] && echo '(Upgrade). ')${YELLOW}$(t 'No marques «Clonar el Almacenamiento Persistente actual»: con eso solo se')"
+    echo -e "      $(t 'puede reinstalar, y se borran tus datos.')${NC}"
+    echo -e "   $(t '6. Cuando termine, arranca desde tu Tails de siempre: ya está al día, con tus datos.')"
+    echo -e "   $(t 'El intermedio después lo puedes borrar o guardar para la próxima vez.')"
+    echo -e "   $(t 'Guía oficial:') ${BOLD}https://tails.net/doc/upgrade/clone/index.$([ "$UT_LANG" = es ] && echo es || echo en).html${NC}"
 }
 
 # 20 → 6: el menú de Tails, con su propio proceso de instalación
@@ -15988,16 +16605,16 @@ tails_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        box_title "║        🧅 TAILS: INSTALARLO EN UN USB Y MANTENERLO AL DÍA        ║"
+        box_title "$(box_line "🧅 $(t 'TAILS: INSTALARLO EN UN USB Y MANTENERLO AL DÍA')")"
         echo -e "${NC}"
-        echo -e "Tails es un sistema para el anonimato: todo lo que sale a internet pasa por Tor y, al apagar,"
-        echo -e "no queda nada en la PC. ${BOLD}No se instala en el disco${NC}: va en su propio USB y se arranca desde ahí."
-        echo -e "${YELLOW}⚠ Necesita un USB solo para Tails, de 8 GB o más (se borra). No funciona con Ventoy.${NC}\n"
-        echo -e "  ${BLUE}1)${NC} 💿 Instalar Tails en un USB (descarga oficial, verificada con la firma de Tails)"
-        echo -e "  ${BLUE}2)${NC} 🔄 Ver si tu USB con Tails está al día y actualizarlo"
-        echo -e "  ${BLUE}3)${NC} ⬇  Descargar la ISO de Tails (para una máquina virtual o un DVD)"
-        echo -e "  ${BLUE}0)${NC} 🔙 Volver\n"
-        read -r -p "📌 Opción (0-3): " option
+        echo -e "$(t 'Tails es un sistema para el anonimato: todo lo que sale a internet pasa por Tor y, al apagar,')"
+        echo -e "$(t 'no queda nada en la PC.') ${BOLD}$(t 'No se instala en el disco')${NC}: $(t 'va en su propio USB y se arranca desde ahí.')"
+        echo -e "${YELLOW}⚠ $(t 'Necesita un USB solo para Tails, de 8 GB o más (se borra). No funciona con Ventoy.')${NC}\n"
+        echo -e "  ${BLUE}1)${NC} 💿 $(t 'Instalar Tails en un USB (descarga oficial, verificada con la firma de Tails)')"
+        echo -e "  ${BLUE}2)${NC} 🔄 $(t 'Ver si tu USB con Tails está al día y actualizarlo')"
+        echo -e "  ${BLUE}3)${NC} ⬇  $(t 'Descargar la ISO de Tails (para una máquina virtual o un DVD)')"
+        echo -e "  ${BLUE}0)${NC} 🔙 $(t 'Volver')\n"
+        read -r -p "📌 $(t 'Opción (0-3):') " option
         case $option in
             1) entry=$(usb_entry_by_key tails) && USB_PRESET=$entry submenu_run usb_burn 1 ;;
             2) submenu_run tails_update ;;
@@ -16011,47 +16628,47 @@ tails_menu() {
 # 20 → 6 → 2: qué versión tiene un USB con Tails y cómo actualizarlo
 tails_update() {
     local latest inst entry choice primary primary_desc rc
-    echo -e "\n${BLUE}${BOLD}🧅 Actualizar un USB con Tails${NC}\n"
-    echo -e "Tails se actualiza automáticamente al conectarse a Tor, sin tocar el Almacenamiento Persistente."
-    echo -e "Esta opción comprueba la versión de tu USB y, si hace falta una actualización manual, prepara"
-    echo -e "lo necesario.\n"
-    echo -e "${BLUE}🔍 Buscando la última versión de Tails...${NC}"
+    echo -e "\n${BLUE}${BOLD}🧅 $(t 'Actualizar un USB con Tails')${NC}\n"
+    echo -e "$(t 'Tails se actualiza automáticamente al conectarse a Tor, sin tocar el Almacenamiento Persistente.')"
+    echo -e "$(t 'Esta opción comprueba la versión de tu USB y, si hace falta una actualización manual, prepara')"
+    echo -e "$(t 'lo necesario.')\n"
+    echo -e "${BLUE}🔍 $(t 'Buscando la última versión de Tails...')${NC}"
     latest=$(tails_latest_version)
     if [ -z "$latest" ]; then
-        log_error "No se pudo saber cuál es la última versión de Tails (¿sin internet?)"
+        log_error "$(t 'No se pudo saber cuál es la última versión de Tails (¿sin internet?)')"
         return 1
     fi
-    echo -e "   Última versión: ${GREEN}Tails $latest${NC}"
-    echo -e "\n${CYAN}Conecta tu USB con Tails.${NC}"
+    echo -e "   $(t 'Última versión:') ${GREEN}$(t 'Tails %s' "$latest")${NC}"
+    echo -e "\n${CYAN}$(t 'Conecta tu USB con Tails.')${NC}"
     usb_pick_device 0 tails_candidates || return
     primary=$USB_DEV
     primary_desc="$USB_DEV, $USB_DEV_DESC"
     # Para los pasos dentro de Tails: el nombre /dev/... puede cambiar allá, la marca y el tamaño no
     local USB_DEV_DESC_TAILS=$USB_DEV_DESC
     inst=$(tails_usb_version "$primary")
-    echo -e "\n   USB: ${BOLD}$primary_desc${NC}"
-    echo -e "   Tiene:    ${BOLD}Tails ${inst:-(no pude leer la versión)}${NC}"
+    echo -e "\n   $(t 'USB:') ${BOLD}$primary_desc${NC}"
+    echo -e "   $(t 'Tiene:')    ${BOLD}$(t 'Tails %s' "${inst:-(no pude leer la versión)}")${NC}"
     if tails_has_persistent "$primary"; then
-        echo -e "   Con Almacenamiento Persistente (cifrado): ${GREEN}se conserva al actualizar con Tails Cloner${NC}"
+        echo -e "   $(t 'Con Almacenamiento Persistente (cifrado):') ${GREEN}$(t 'se conserva al actualizar con Tails Cloner')${NC}"
     else
-        echo -e "   Sin Almacenamiento Persistente"
+        echo -e "   $(t 'Sin Almacenamiento Persistente')"
     fi
     if [ -n "$inst" ] && [ "$(printf '%s\n%s\n' "$inst" "$latest" | sort -V | tail -1)" = "$inst" ]; then
-        log_success "Está al día"
+        log_success "$(t 'Está al día')"
         return 0
     fi
-    [ -n "$inst" ] && log_warning "Hay una versión nueva: Tails $inst → $latest"
-    echo -e "\nPara actualizarlo automáticamente, arráncalo y conéctate a Tor."
-    echo -e "Si Tails indica que la actualización debe ser manual, o la automática falló, hace falta un"
-    echo -e "${BOLD}segundo USB${NC} (8 GB o más; se borra) para grabar un Tails «intermedio» y actualizar el tuyo desde ahí.\n"
-    echo -e "  ${CYAN}1)${NC} Grabar el Tails intermedio en otro USB (recomendado: tus datos de Tails se conservan)"
-    echo -e "  ${CYAN}2)${NC} Reinstalar este USB desde cero ${RED}(BORRA el Almacenamiento Persistente)${NC}"
-    echo -e "  ${CYAN}0)${NC} Volver"
-    read -r -p "🔢 Opción: " choice
+    [ -n "$inst" ] && log_warning "$(t 'Hay una versión nueva: Tails %s → %s' "$inst" "$latest")"
+    echo -e "\n$(t 'Para actualizarlo automáticamente, arráncalo y conéctate a Tor.')"
+    echo -e "$(t 'Si Tails indica que la actualización debe ser manual, o la automática falló, hace falta un')"
+    echo -e "${BOLD}$(t 'segundo USB')${NC} ($(t '8 GB o más; se borra) para grabar un Tails «intermedio» y actualizar el tuyo desde ahí.')\n"
+    echo -e "  ${CYAN}1)${NC} $(t 'Grabar el Tails intermedio en otro USB (recomendado: tus datos de Tails se conservan)')"
+    echo -e "  ${CYAN}2)${NC} $(t 'Reinstalar este USB desde cero') ${RED}($(t 'BORRA el Almacenamiento Persistente)')${NC}"
+    echo -e "  ${CYAN}0)${NC} $(t 'Volver')"
+    read -r -p "🔢 $(t 'Opción:') " choice
     entry=$(usb_entry_by_key tails) || return 1
     case $choice in
         1)
-            echo -e "\n${CYAN}ℹ Deja conectado tu Tails y conecta el otro USB: el tuyo no aparece en la lista, así no se borra.${NC}"
+            echo -e "\n${CYAN}ℹ $(t 'Deja conectado tu Tails y conecta el otro USB: el tuyo no aparece en la lista, así no se borra.')${NC}"
             USB_EXCLUDE_DEV=$primary USB_PRESET=$entry TAILS_INTERMEDIO=true usb_burn 1
             rc=$?
             [ $rc -eq 0 ] || return $rc
@@ -16078,7 +16695,7 @@ VENTOY_DIR=/var/cache/linux-ultimate-tools
 # Deja en VENTOY_TOOL la carpeta del paquete oficial de Ventoy (lo baja y lo comprueba si hace falta)
 ventoy_get_tool() {
     local rel ver base sums h tmp
-    echo -e "${BLUE}🔍 Buscando la última versión de Ventoy...${NC}"
+    echo -e "${BLUE}🔍 $(t 'Buscando la última versión de Ventoy...')${NC}"
     rel=$(usb_get "${ORIGEN[ventoy.rss]}" \
         | grep -oE 'https://sourceforge\.net/projects/ventoy/files/v[0-9.]+/ventoy-[0-9.]+-linux\.tar\.gz/download' \
         | sed -E 's#^https://sourceforge\.net/projects/ventoy/files/##; s#/download$##' \
@@ -16088,42 +16705,42 @@ ventoy_get_tool() {
         VENTOY_TOOL=$(ls -d "$VENTOY_DIR"/ventoy-*/ 2>/dev/null | sort -V | tail -1)
         VENTOY_TOOL=${VENTOY_TOOL%/}
         if [ -n "$VENTOY_TOOL" ] && [ -f "$VENTOY_TOOL/Ventoy2Disk.sh" ]; then
-            log_warning "Sin conexión: se usa Ventoy $(cat "$VENTOY_TOOL/ventoy/version" 2>/dev/null), que ya estaba bajado"
+            log_warning "$(t 'Sin conexión: se usa Ventoy %s, que ya estaba bajado' "$(cat "$VENTOY_TOOL/ventoy/version" 2>/dev/null)")"
             return 0
         fi
-        log_error "No se pudo consultar Ventoy en SourceForge (¿hay internet?)"
+        log_error "$(t 'No se pudo consultar Ventoy en SourceForge (¿hay internet?)')"
         return 1
     fi
     ver=${rel%%/*}
     ver=${ver#v}
     VENTOY_TOOL="$VENTOY_DIR/ventoy-$ver"
     if [ -f "$VENTOY_TOOL/Ventoy2Disk.sh" ]; then
-        echo -e "   Ventoy ${GREEN}$ver${NC} (ya bajado)"
+        echo -e "   $(t 'Ventoy') ${GREEN}$ver${NC} ($(t 'ya bajado)')"
         return 0
     fi
     base=$(origen ventoy.descarga ver="$ver") || return 1
     tmp=$(mktemp -d)
-    echo -e "${BLUE}⬇ Descargando Ventoy $ver (oficial)...${NC}"
+    echo -e "${BLUE}⬇ $(t 'Descargando Ventoy %s (oficial)...' "$ver")${NC}"
     if ! curl -fL --progress-bar -o "$tmp/ventoy.tar.gz" "$base/ventoy-$ver-linux.tar.gz" \
         || ! sums=$(usb_get "$base/sha256.txt"); then
         rm -rf -- "$tmp"
-        log_error "No se pudo descargar Ventoy"
+        log_error "$(t 'No se pudo descargar Ventoy')"
         return 1
     fi
     h=$(usb_sum_lookup "$sums" "ventoy-$ver-linux.tar.gz")
     if [ -z "$h" ] || [ "$(sha256sum "$tmp/ventoy.tar.gz" | awk '{print $1}')" != "${h,,}" ]; then
         rm -rf -- "$tmp"
-        log_error "Ventoy no coincide con su suma oficial: no se usa"
+        log_error "$(t 'Ventoy no coincide con su suma oficial: no se usa')"
         return 1
     fi
     if ! sudo mkdir -p "$VENTOY_DIR" || ! sudo tar -xzf "$tmp/ventoy.tar.gz" -C "$VENTOY_DIR" \
         || ! [ -f "$VENTOY_TOOL/Ventoy2Disk.sh" ]; then
         rm -rf -- "$tmp"
-        log_error "No se pudo descomprimir Ventoy en $VENTOY_DIR"
+        log_error "$(t 'No se pudo descomprimir Ventoy en %s' "$VENTOY_DIR")"
         return 1
     fi
     rm -rf -- "$tmp"
-    log_success "Ventoy $ver descargado y verificado (SHA-256 oficial)"
+    log_success "$(t 'Ventoy %s descargado y verificado (SHA-256 oficial)' "$ver")"
 }
 
 # ¿Está este programa del sistema? (en Debian, /usr/sbin no está en el PATH de los usuarios)
@@ -16141,8 +16758,8 @@ ventoy_need_partitioner() {
     { ventoy_has fdisk || ventoy_has parted; } || { names+=(fdisk); pkgs+=(fdisk); }
     ventoy_has mkfs.vfat || { names+=(mkfs.vfat); pkgs+=(dosfstools); }
     [ ${#pkgs[@]} -eq 0 ] && return 0
-    log_warning "Ventoy necesita ${names[*]} para preparar el USB y no está instalado"
-    confirm "${CYAN}¿Instalar ${pkgs[*]}?${NC}" || return 1
+    log_warning "$(t 'Ventoy necesita %s para preparar el USB y no está instalado' "${names[*]}")"
+    confirm "${CYAN}$(t '¿Instalar %s?' "${pkgs[*]}")${NC}" || return 1
     if command -v apt-get &> /dev/null; then
         run "No se pudo instalar ${pkgs[*]}" sudo apt-get install -y "${pkgs[@]}"
     elif command -v pacman &> /dev/null; then
@@ -16153,7 +16770,7 @@ ventoy_need_partitioner() {
     elif command -v zypper &> /dev/null; then
         run "No se pudo instalar ${pkgs[*]}" sudo zypper --non-interactive install "${pkgs[@]}"
     else
-        log_error "Instala ${pkgs[*]} con el gestor de paquetes de tu sistema"
+        log_error "$(t 'Instala %s con el gestor de paquetes de tu sistema' "${pkgs[*]}")"
         return 1
     fi
 }
@@ -16194,10 +16811,10 @@ ventoy_candidates() {
 ventoy_pick_and_mount() {
     local part
     if [ -z "$(ventoy_candidates)" ] && [ -n "$(usb_candidates)" ]; then
-        log_error "Ningún USB conectado tiene Ventoy: instálalo primero (opción 1 de este menú)"
+        log_error "$(t 'Ningún USB conectado tiene Ventoy: instálalo primero (opción 1 de este menú)')"
         return 1
     fi
-    echo -e "\n${CYAN}USB con Ventoy:${NC}"
+    echo -e "\n${CYAN}$(t 'USB con Ventoy:')${NC}"
     usb_pick_device 0 ventoy_candidates || return
     part=$(ventoy_find_part "$USB_DEV" Ventoy)
     VENTOY_MNT=$(findmnt -rno TARGET -S "$part" 2>/dev/null | head -1)
@@ -16213,8 +16830,8 @@ ventoy_pick_and_mount() {
             VENTOY_MNT=/mnt/ventoy-ultimate-tools
         fi
     fi
-    [ -n "$VENTOY_MNT" ] || { log_error "No se pudo abrir la partición de Ventoy ($part)"; return 1; }
-    [ -w "$VENTOY_MNT" ] || { log_error "No se puede escribir en el USB ($VENTOY_MNT): ¿está protegido contra escritura?"; return 1; }
+    [ -n "$VENTOY_MNT" ] || { log_error "$(t 'No se pudo abrir la partición de Ventoy (%s)' "$part")"; return 1; }
+    [ -w "$VENTOY_MNT" ] || { log_error "$(t 'No se puede escribir en el USB (%s): ¿está protegido contra escritura?' "$VENTOY_MNT")"; return 1; }
     echo -e "   Abierto en ${CYAN}$VENTOY_MNT${NC} · libre: ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC}"
 }
 
@@ -16232,7 +16849,7 @@ ventoy_write_json() {
     local mine="$VENTOY_MNT/ventoy/.ventoy.json.linux-ultimate-tools" kind img val sep aliases="" pers="" out
     mkdir -p "$VENTOY_MNT/ventoy"
     if [ -f "$json" ] && ! cmp -s "$json" "$mine"; then
-        log_warning "El USB tiene un ventoy.json propio: no lo cambio (los nombres y la persistencia quedan sin configurar)"
+        log_warning "$(t 'El USB tiene un ventoy.json propio: no lo cambio (los nombres y la persistencia quedan sin configurar)')"
         return 1
     fi
     [ -f "$conf" ] || touch "$conf"
@@ -16281,58 +16898,58 @@ ventoy_alias_for() {
 ventoy_install() {
     local style answer opts=() info
     if $AUTO_MODE; then
-        log_error "Instalar Ventoy borra un USB: siempre se confirma a mano"
+        log_error "$(t 'Instalar Ventoy borra un USB: siempre se confirma a mano')"
         return 1
     fi
     ventoy_need_partitioner || return 1
     ventoy_get_tool || return 1
     usb_pick_device $((1024 * 1024 * 1024)) || return
     if ventoy_candidates | grep -q "^$USB_DEV|"; then
-        echo -e "${YELLOW}ℹ Este USB ya tiene Ventoy. Para actualizarlo sin borrar las ISO usa la opción 5.${NC}"
+        echo -e "${YELLOW}ℹ $(t 'Este USB ya tiene Ventoy. Para actualizarlo sin borrar las ISO usa la opción 5.')${NC}"
     fi
-    echo -e "\n${CYAN}Tipo de partición:${NC}"
-    echo -e "  ${CYAN}1)${NC} MBR (recomendado: arranca en PCs viejas y nuevas)"
-    echo -e "  ${CYAN}2)${NC} GPT (solo PCs nuevas con UEFI)"
-    read -r -p "🔢 Opción [1]: " style
+    echo -e "\n${CYAN}$(t 'Tipo de partición:')${NC}"
+    echo -e "  ${CYAN}1)${NC} $(t 'MBR (recomendado: arranca en PCs viejas y nuevas)')"
+    echo -e "  ${CYAN}2)${NC} $(t 'GPT (solo PCs nuevas con UEFI)')"
+    read -r -p "🔢 $(t 'Opción [1]:') " style
     case ${style:-1} in
         1) ;;
         2) opts+=(-g) ;;
         *) return 1 ;;
     esac
-    if confirm "${CYAN}¿Activar la compatibilidad con Secure Boot? (recomendado)${NC}"; then
+    if confirm "${CYAN}$(t '¿Activar la compatibilidad con Secure Boot? (recomendado)')${NC}"; then
         opts+=(-s)
     else
         opts+=(-S)
     fi
-    echo -e "\n${RED}${BOLD}⚠ SE VA A BORRAR TODO ESTE USB:${NC}"
+    echo -e "\n${RED}${BOLD}⚠ $(t 'SE VA A BORRAR TODO ESTE USB:')${NC}"
     echo -e "   ${BOLD}$USB_DEV${NC} — $USB_DEV_DESC"
     lsblk -no NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT "$USB_DEV" 2>/dev/null | sed 's/^/     /'
     [ "$USB_DEV_SIZE" -gt $((256 * 1024 * 1024 * 1024)) ] \
-        && echo -e "${YELLOW}   ⚠ Es muy grande para ser un USB: ¿no será un disco externo con tus archivos?${NC}"
-    read -r -p "✍ Para confirmar escribe BORRAR (cualquier otra cosa cancela): " answer
-    [ "$answer" = BORRAR ] || { echo -e "${YELLOW}ℹ Cancelado: no se tocó nada${NC}"; return 0; }
+        && echo -e "${YELLOW}   ⚠ $(t 'Es muy grande para ser un USB: ¿no será un disco externo con tus archivos?')${NC}"
+    read -r -p "✍ $(t 'Para confirmar escribe %s (cualquier otra cosa cancela):' "$(t 'BORRAR')") " answer
+    [ "$answer" = "$(t 'BORRAR')" ] || { echo -e "${YELLOW}ℹ $(t 'Cancelado: no se tocó nada')${NC}"; return 0; }
     if ! usb_candidates | grep -q "^$USB_DEV|$USB_DEV_SIZE|"; then
-        log_error "El USB cambió o se desconectó: no se tocó nada"
+        log_error "$(t 'El USB cambió o se desconectó: no se tocó nada')"
         return 1
     fi
     usb_unmount_dev "$USB_DEV" || return 1
-    echo -e "\n${BLUE}🧰 Instalando Ventoy (no desconectes el USB)...${NC}"
+    echo -e "\n${BLUE}🧰 $(t 'Instalando Ventoy (no desconectes el USB)...')${NC}"
     # Ventoy pregunta dos veces "Continue? (y/n)": ya se confirmó arriba con BORRAR
     printf 'y\ny\n' | ventoy_run Ventoy2Disk.sh -I "${opts[@]}" "$USB_DEV" | grep -v '^$' | sed 's/^/   /'
     sleep 3
     info=$(ventoy_run Ventoy2Disk.sh -l "$USB_DEV" 2>/dev/null)
     if ! grep -q 'Ventoy Version in Disk' <<< "$info"; then
-        log_error "Ventoy no quedó instalado (detalles en $VENTOY_TOOL/log.txt)"
+        log_error "$(t 'Ventoy no quedó instalado (detalles en %s/log.txt)' "$VENTOY_TOOL")"
         return 1
     fi
     log_success "Ventoy instalado: $(grep 'Ventoy Version in Disk' <<< "$info" | cut -d: -f2 | tr -d ' ')"
     if [[ " ${opts[*]} " == *" -s "* ]]; then
-        echo -e "${CYAN}💡 Con Secure Boot, la primera vez que arranques aparece una pantalla azul (MokManager):"
-        echo -e "   elige \"Enroll key from disk\" → VTOYEFI → ENROLL_THIS_KEY_IN_MOKMANAGER.cer → Continue → Yes,"
-        echo -e "   y reinicia. Se hace una sola vez por PC.${NC}"
+        echo -e "${CYAN}💡 $(t 'Con Secure Boot, la primera vez que arranques aparece una pantalla azul (MokManager):')"
+        echo -e "   $(t 'elige "Enroll key from disk" → VTOYEFI → ENROLL_THIS_KEY_IN_MOKMANAGER.cer → Continue → Yes,')"
+        echo -e "   $(t 'y reinicia. Se hace una sola vez por PC.')${NC}"
     fi
     sleep 2
-    confirm "${CYAN}¿Agregar sistemas al USB ahora?${NC}" && ventoy_add
+    confirm "${CYAN}$(t '¿Agregar sistemas al USB ahora?')${NC}" && ventoy_add
     return 0
 }
 
@@ -16344,7 +16961,7 @@ ventoy_add_download() {
     ventoy_conf_set alias "$img" "$(ventoy_alias_for "$USB_CHOSEN_NAME" "$USB_ISO_FILE")"
     ventoy_write_json
     sync
-    log_success "Agregado: $(basename "$USB_ISO")"
+    log_success "$(t 'Agregado: %s' "$(basename "$USB_ISO")")"
 }
 
 # Ventoy → Agregar → 2: copia una ISO que ya tienes, comprobada antes y después de copiar
@@ -16355,28 +16972,28 @@ ventoy_add_copy() {
     src=$USB_ISO
     [[ "$(basename "$src")" == [Tt]ails-* ]] && { tails_no_ventoy; return 1; }
     case $(realpath "$src") in
-        "$(realpath "$VENTOY_MNT")"/*) log_warning "Esa ISO ya está en el USB"; return 1 ;;
+        "$(realpath "$VENTOY_MNT")"/*) log_warning "$(t 'Esa ISO ya está en el USB')"; return 1 ;;
     esac
     usb_verify_local_iso "$src" || return
     dest="$VENTOY_MNT/iso/$(basename "$src")"
     need=$(stat -c %s "$src")
     free=$(df -PB1 "$VENTOY_MNT" | awk 'NR == 2 {print $4}')
     if [ "$need" -gt "$free" ]; then
-        log_error "No entra: la ISO ocupa $(numfmt --to=iec "$need") y quedan $(numfmt --to=iec "$free")"
+        log_error "$(t 'No entra: la ISO ocupa %s y quedan %s' "$(numfmt --to=iec "$need")" "$(numfmt --to=iec "$free")")"
         return 1
     fi
-    echo -e "${BLUE}📁 Copiando al USB...${NC}"
+    echo -e "${BLUE}📁 $(t 'Copiando al USB...')${NC}"
     if ! dd if="$src" of="$dest" bs=4M status=progress conv=fsync \
-        || ! { echo -e "${BLUE}🔍 Comprobando la copia...${NC}"; cmp -s "$src" "$dest"; }; then
+        || ! { echo -e "${BLUE}🔍 $(t 'Comprobando la copia...')${NC}"; cmp -s "$src" "$dest"; }; then
         rm -f -- "$dest"
-        log_error "La copia no salió bien (¿USB lleno o dañado?): se borró"
+        log_error "$(t 'La copia no salió bien (¿USB lleno o dañado?): se borró')"
         return 1
     fi
     usb_write_sum_file "$dest" "$USB_VERIFIED_SUM"
     ventoy_conf_set alias "${dest#"$VENTOY_MNT"}" "$(ventoy_alias_for "$(ventoy_guess_name "$dest")" "$(basename "$dest")")"
     ventoy_write_json
     sync
-    log_success "Copiada y comprobada: $(basename "$dest")"
+    log_success "$(t 'Copiada y comprobada: %s' "$(basename "$dest")")"
 }
 
 # 2. Agregar sistemas: descargarlos directo al USB o copiar ISOs que ya tienes
@@ -16386,19 +17003,19 @@ ventoy_add() {
     mkdir -p "$VENTOY_MNT/iso"
     while true; do
         echo -e "\n${CYAN}➕ Agregar al USB con Ventoy${NC} (libre: ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC})"
-        echo -e "  ${CYAN}1)${NC} ⬇ Descargar un sistema directo al USB (la misma lista de la opción $(menu_n descargar), verificada)"
-        echo -e "  ${CYAN}2)${NC} 📁 Copiar una ISO que ya tengo (se comprueba antes y después de copiar)"
-        echo -e "  ${CYAN}0)${NC} Terminar"
-        read -r -p "🔢 Opción: " option
+        echo -e "  ${CYAN}1)${NC} ⬇ $(t 'Descargar un sistema directo al USB (la misma lista de la opción %s, verificada)' "$(menu_n descargar)")"
+        echo -e "  ${CYAN}2)${NC} 📁 $(t 'Copiar una ISO que ya tengo (se comprueba antes y después de copiar)')"
+        echo -e "  ${CYAN}0)${NC} $(t 'Terminar')"
+        read -r -p "🔢 $(t 'Opción:') " option
         case $option in
             1) submenu_run ventoy_add_download ;;
             2) submenu_run ventoy_add_copy ;;
             0|"") break ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}" ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}" ;;
         esac
     done
     sync
-    echo -e "${CYAN}💡 Al arrancar desde el USB, Ventoy muestra un menú con todos los sistemas.${NC}"
+    echo -e "${CYAN}💡 $(t 'Al arrancar desde el USB, Ventoy muestra un menú con todos los sistemas.')${NC}"
 }
 
 # Nombre del sistema de una ISO, si es de la lista (si no, el nombre del archivo)
@@ -16420,20 +17037,20 @@ ventoy_guess_name() {
 # Quita una imagen del USB con Ventoy, con su suma, su nombre en el menú y (si quieres) su persistencia
 ventoy_remove_image() {
     local img="$1" f
-    confirm "${YELLOW}¿Quitar $img del USB?${NC}" || return 2
+    confirm "${YELLOW}$(t '¿Quitar %s del USB?' "$img")${NC}" || return 2
     rm -f -- "$VENTOY_MNT$img"
     for f in "$VENTOY_MNT$img".sha256 "$VENTOY_MNT$img".sha512 "$VENTOY_MNT$img".md5; do
         rm -f -- "$f"
     done
     f=$(grep "^persist|$img|" "$VENTOY_MNT/ventoy/linux-ultimate-tools.conf" 2>/dev/null | cut -d'|' -f3)
-    if [ -n "$f" ] && [ -f "$VENTOY_MNT$f" ] && confirm "${YELLOW}¿Borrar también sus cambios guardados (persistencia, $(du -h "$VENTOY_MNT$f" | cut -f1))?${NC}"; then
+    if [ -n "$f" ] && [ -f "$VENTOY_MNT$f" ] && confirm "${YELLOW}$(t '¿Borrar también sus cambios guardados (persistencia, %s)?' "$(du -h "$VENTOY_MNT$f" | cut -f1)")${NC}"; then
         rm -f -- "$VENTOY_MNT$f"
     fi
     ventoy_conf_set alias "$img" ""
     ventoy_conf_set persist "$img" ""
     ventoy_write_json
     sync
-    log_success "Quitada: $img"
+    log_success "$(t 'Quitada: %s' "$img")"
 }
 
 # 3. Ver, comprobar y quitar las imágenes del USB
@@ -16442,44 +17059,44 @@ ventoy_manage() {
     ventoy_pick_and_mount || return
     while true; do
         mapfile -t imgs < <(ventoy_list_images)
-        echo -e "\n${CYAN}💿 Sistemas en el USB:${NC}"
+        echo -e "\n${CYAN}💿 $(t 'Sistemas en el USB:')${NC}"
         if [ ${#imgs[@]} -eq 0 ]; then
-            echo -e "   ${YELLOW}(ninguno todavía: agrégalos con la opción 2)${NC}"
+            echo -e "   ${YELLOW}($(t 'ninguno todavía: agrégalos con la opción 2)')${NC}"
         fi
         i=1
         for img in "${imgs[@]}"; do
             printf "  ${CYAN}%2d)${NC} %s  ${YELLOW}(%s)${NC}%s\n" "$i" "$img" "$(du -h "$VENTOY_MNT$img" | cut -f1)" \
-                "$(grep -q "^persist|$img|" "$VENTOY_MNT/ventoy/linux-ultimate-tools.conf" 2>/dev/null && echo "  💾 con persistencia")"
+                "$(grep -q "^persist|$img|" "$VENTOY_MNT/ventoy/linux-ultimate-tools.conf" 2>/dev/null && echo "  💾 $(t 'con persistencia')")"
             i=$((i + 1))
         done
         echo -e "   Libre: ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC}"
-        echo -e "\n  ${CYAN}c)${NC} Comprobar que todas estén enteras (con su suma oficial)"
-        echo -e "  ${CYAN}q)${NC} Quitar una"
-        echo -e "  ${CYAN}0)${NC} Volver"
-        read -r -p "🔢 Opción: " choice
+        echo -e "\n  ${CYAN}$(t 'c)')${NC} $(t 'Comprobar que todas estén enteras (con su suma oficial)')"
+        echo -e "  ${CYAN}$(t 'q)')${NC} $(t 'Quitar una')"
+        echo -e "  ${CYAN}0)${NC} $(t 'Volver')"
+        read -r -p "🔢 $(t 'Opción:') " choice
         case $choice in
             c|C)
                 ok=0 bad=0 unknown=0
                 for img in "${imgs[@]}"; do
                     echo -e "\n   ${BOLD}$img${NC}"
                     if ! usb_known_sum "$VENTOY_MNT$img"; then
-                        echo -e "   ${YELLOW}? Sin suma conocida: no se puede comprobar${NC}"
+                        echo -e "   ${YELLOW}? $(t 'Sin suma conocida: no se puede comprobar')${NC}"
                         unknown=$((unknown + 1))
                         continue
                     fi
                     expected=$USB_KNOWN_SUM
                     got=$(usb_hash_of "$VENTOY_MNT$img" ${#expected})
                     if [ "${got,,}" = "${expected,,}" ]; then
-                        echo -e "   ${GREEN}✓ Entera${NC} ($USB_SUM_SRC)"
+                        echo -e "   ${GREEN}✓ $(t 'Entera')${NC} ($USB_SUM_SRC)"
                         ok=$((ok + 1))
                     else
-                        echo -e "   ${RED}✗ DAÑADA: no coincide con la suma oficial ($USB_SUM_SRC). Quítala y vuelve a agregarla${NC}"
+                        echo -e "   ${RED}✗ $(t 'DAÑADA: no coincide con la suma oficial (%s). Quítala y vuelve a agregarla' "$USB_SUM_SRC")${NC}"
                         bad=$((bad + 1))
                     fi
                 done
-                echo -e "\n   Enteras: ${GREEN}$ok${NC} · dañadas: ${RED}$bad${NC} · sin suma: ${YELLOW}$unknown${NC}" ;;
+                echo -e "\n   $(t 'Enteras:') ${GREEN}$ok${NC} · $(t 'dañadas:') ${RED}$bad${NC} · $(t 'sin suma:') ${YELLOW}$unknown${NC}" ;;
             q|Q)
-                read -r -p "🔢 ¿Cuál quitar? (número, 0 = volver): " i
+                read -r -p "🔢 $(t '¿Cuál quitar? (número, 0 = volver):') " i
                 [[ "$i" =~ ^[0-9]+$ ]] && [ "$i" -ge 1 ] && [ "$i" -le ${#imgs[@]} ] || continue
                 submenu_run ventoy_remove_image "${imgs[$((i - 1))]}" ;;
             *) return 0 ;;
@@ -16506,35 +17123,35 @@ ventoy_persistence() {
         [ -n "$(ventoy_persistence_kind "$img")" ] && cands+=("$img")
     done
     if [ ${#cands[@]} -eq 0 ]; then
-        log_warning "Ninguna ISO del USB admite persistencia con Ventoy de forma sencilla"
-        echo -e "   Funciona con Ubuntu y sus sabores, Linux Mint, Zorin, Pop!_OS, KDE neon, Debian live, LMDE y Kali live."
+        log_warning "$(t 'Ninguna ISO del USB admite persistencia con Ventoy de forma sencilla')"
+        echo -e "   $(t 'Funciona con Ubuntu y sus sabores, Linux Mint, Zorin, Pop!_OS, KDE neon, Debian live, LMDE y Kali live.')"
         return 1
     fi
-    echo -e "\n${CYAN}💾 ¿A cuál le guardo los cambios?${NC}"
+    echo -e "\n${CYAN}💾 $(t '¿A cuál le guardo los cambios?')${NC}"
     i=1
     for img in "${cands[@]}"; do
         printf "  ${CYAN}%d)${NC} %s\n" "$i" "$img"
         i=$((i + 1))
     done
-    echo -e "  ${CYAN}0)${NC} Volver"
-    read -r -p "🔢 Opción: " choice
+    echo -e "  ${CYAN}0)${NC} $(t 'Volver')"
+    read -r -p "🔢 $(t 'Opción:') " choice
     [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#cands[@]} ] || return 1
     img=${cands[$((choice - 1))]}
     kind=$(ventoy_persistence_kind "$img")
     dat="/persistence/$(basename "${img%.*}").dat"
     if [ -f "$VENTOY_MNT$dat" ]; then
-        log_warning "Ya tiene persistencia ($(du -h "$VENTOY_MNT$dat" | cut -f1)): para cambiar el tamaño, quítala con la opción 3 y vuelve a crearla"
+        log_warning "$(t 'Ya tiene persistencia (%s): para cambiar el tamaño, quítala con la opción 3 y vuelve a crearla' "$(du -h "$VENTOY_MNT$dat" | cut -f1)")"
         return 1
     fi
     free=$(( $(df -PB1 "$VENTOY_MNT" | awk 'NR == 2 {print $4}') / 1048576 ))
-    echo -e "\n${CYAN}Tamaño para los cambios${NC} (libre: ${free} MB):"
-    echo -e "  ${CYAN}1)${NC} 2 GB   ${CYAN}2)${NC} 4 GB   ${CYAN}3)${NC} 8 GB   ${CYAN}4)${NC} 16 GB"
-    read -r -p "🔢 Opción [2]: " choice
+    echo -e "\n${CYAN}$(t 'Tamaño para los cambios')${NC} ($(t 'libre: %s MB):' "${free}")"
+    echo -e "  ${CYAN}1)${NC} $(t '2 GB')   ${CYAN}2)${NC} $(t '4 GB')   ${CYAN}3)${NC} $(t '8 GB')   ${CYAN}4)${NC} $(t '16 GB')"
+    read -r -p "🔢 $(t 'Opción [2]:') " choice
     case ${choice:-2} in
         1) size=2048 ;; 2) size=4096 ;; 3) size=8192 ;; 4) size=16384 ;; *) return 1 ;;
     esac
     if [ "$size" -gt $((free - 100)) ]; then
-        log_error "No entra: necesita ${size} MB y quedan ${free} MB"
+        log_error "$(t 'No entra: necesita %s MB y quedan %s MB' "${size}" "${free}")"
         return 1
     fi
     if [ "$kind" = casper ]; then
@@ -16543,20 +17160,20 @@ ventoy_persistence() {
         label=persistence opts=(-c persistence.conf)
     fi
     mkdir -p "$VENTOY_MNT/persistence"
-    echo -e "${BLUE}💾 Creando el archivo de persistencia (${size} MB, puede tardar unos minutos)...${NC}"
+    echo -e "${BLUE}💾 $(t 'Creando el archivo de persistencia (%s MB, puede tardar unos minutos)...' "${size}")${NC}"
     if ! ventoy_run CreatePersistentImg.sh -s "$size" -t ext4 -l "$label" "${opts[@]}" -o "$VENTOY_MNT$dat" > /dev/null \
         || ! [ -f "$VENTOY_MNT$dat" ]; then
         rm -f -- "$VENTOY_MNT$dat"
-        log_error "No se pudo crear la persistencia"
+        log_error "$(t 'No se pudo crear la persistencia')"
         return 1
     fi
     sync
     ventoy_conf_set persist "$img" "$dat"
     if ventoy_write_json; then
-        log_success "Listo: $img guardará los cambios en $dat"
-        echo -e "${CYAN}💡 Al arrancar, Ventoy pregunta si usar la persistencia: elige $(basename "$dat").${NC}"
+        log_success "$(t 'Listo: %s guardará los cambios en %s' "$img" "$dat")"
+        echo -e "${CYAN}💡 $(t 'Al arrancar, Ventoy pregunta si usar la persistencia: elige %s.' "$(basename "$dat")")${NC}"
     else
-        echo -e "${CYAN}   Agrega a tu ventoy.json: \"persistence\": [{ \"image\": \"$img\", \"backend\": \"$dat\" }]${NC}"
+        echo -e "${CYAN}   $(t 'Agrega a tu ventoy.json: "persistence": [{ "image": "%s", "backend": "%s" }]' "$img" "$dat")${NC}"
     fi
 }
 
@@ -16564,29 +17181,29 @@ ventoy_persistence() {
 ventoy_update() {
     local info old new
     ventoy_get_tool || return 1
-    echo -e "\n${CYAN}USB con Ventoy:${NC}"
+    echo -e "\n${CYAN}$(t 'USB con Ventoy:')${NC}"
     if [ -z "$(ventoy_candidates)" ] && [ -n "$(usb_candidates)" ]; then
-        log_error "Ningún USB conectado tiene Ventoy"
+        log_error "$(t 'Ningún USB conectado tiene Ventoy')"
         return 1
     fi
     usb_pick_device 0 ventoy_candidates || return
     info=$(ventoy_run Ventoy2Disk.sh -l "$USB_DEV" 2>/dev/null)
     old=$(grep 'Ventoy Version in Disk' <<< "$info" | cut -d: -f2 | tr -d ' ')
     new=$(cat "$VENTOY_TOOL/ventoy/version" 2>/dev/null)
-    echo -e "   En el USB: ${YELLOW}${old:-?}${NC} · última: ${GREEN}$new${NC}"
+    echo -e "   $(t 'En el USB:') ${YELLOW}${old:-?}${NC} · $(t 'última:') ${GREEN}$new${NC}"
     if [ -n "$old" ] && [ "$old" = "$new" ]; then
-        log_success "Ya tiene la última versión de Ventoy"
+        log_success "$(t 'Ya tiene la última versión de Ventoy')"
         return 0
     fi
-    confirm "${CYAN}¿Actualizar Ventoy? Las ISO y tus archivos del USB no se tocan${NC}" || return 0
+    confirm "${CYAN}$(t '¿Actualizar Ventoy? Las ISO y tus archivos del USB no se tocan')${NC}" || return 0
     usb_unmount_dev "$USB_DEV" || return 1
     printf 'y\n' | ventoy_run Ventoy2Disk.sh -u "$USB_DEV" | grep -v '^$' | sed 's/^/   /'
     sleep 2
     info=$(ventoy_run Ventoy2Disk.sh -l "$USB_DEV" 2>/dev/null)
     if grep -q "Ventoy Version in Disk: *$new" <<< "$info"; then
-        log_success "Ventoy actualizado a $new"
+        log_success "$(t 'Ventoy actualizado a %s' "$new")"
     else
-        log_error "No se pudo actualizar (detalles en $VENTOY_TOOL/log.txt)"
+        log_error "$(t 'No se pudo actualizar (detalles en %s/log.txt)' "$VENTOY_TOOL")"
         return 1
     fi
 }
@@ -16596,18 +17213,18 @@ ventoy_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        box_title "║        🧰 VENTOY: VARIOS SISTEMAS EN UN SOLO USB                 ║"
+        box_title "$(box_line "🧰 $(t 'VENTOY: VARIOS SISTEMAS EN UN SOLO USB')")"
         echo -e "${NC}"
-        echo -e "Ventoy se instala una vez en el USB. Después los sistemas se copian como archivos y,"
-        echo -e "al arrancar, eliges cuál probar o instalar. Puede guardar los cambios del live (persistencia)."
-        echo -e "${YELLOW}Ventoy es de longpanda (ventoy.net, GPL-3.0): se baja de su sitio oficial y se verifica.${NC}\n"
-        echo -e "  ${BLUE}1)${NC} 🧰 Instalar Ventoy en un USB (lo borra)"
-        echo -e "  ${BLUE}2)${NC} ➕ Agregar sistemas (descargarlos directo al USB o copiar ISOs)"
-        echo -e "  ${BLUE}3)${NC} 💿 Ver, comprobar y quitar los sistemas del USB"
-        echo -e "  ${BLUE}4)${NC} 💾 Guardar los cambios del live (persistencia)"
-        echo -e "  ${BLUE}5)${NC} 🔄 Actualizar Ventoy en el USB (no borra los sistemas)"
-        echo -e "  ${BLUE}0)${NC} 🔙 Volver\n"
-        read -r -p "📌 Opción (0-5): " option
+        echo -e "$(t 'Ventoy se instala una vez en el USB. Después los sistemas se copian como archivos y,')"
+        echo -e "$(t 'al arrancar, eliges cuál probar o instalar. Puede guardar los cambios del live (persistencia).')"
+        echo -e "${YELLOW}$(t 'Ventoy es de longpanda (ventoy.net, GPL-3.0): se baja de su sitio oficial y se verifica.')${NC}\n"
+        echo -e "  ${BLUE}1)${NC} 🧰 $(t 'Instalar Ventoy en un USB (lo borra)')"
+        echo -e "  ${BLUE}2)${NC} ➕ $(t 'Agregar sistemas (descargarlos directo al USB o copiar ISOs)')"
+        echo -e "  ${BLUE}3)${NC} 💿 $(t 'Ver, comprobar y quitar los sistemas del USB')"
+        echo -e "  ${BLUE}4)${NC} 💾 $(t 'Guardar los cambios del live (persistencia)')"
+        echo -e "  ${BLUE}5)${NC} 🔄 $(t 'Actualizar Ventoy en el USB (no borra los sistemas)')"
+        echo -e "  ${BLUE}0)${NC} 🔙 $(t 'Volver')\n"
+        read -r -p "📌 $(t 'Opción (0-5):') " option
         case $option in
             1) submenu_run ventoy_install ;;
             2) submenu_run ventoy_add ;;

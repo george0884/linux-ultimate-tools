@@ -123,6 +123,7 @@ if [ -f "$RAIZ/web/index.html" ]; then
     # La página en español (index.html) y la que está en inglés (en/index.html)
     paginas=(index.html)
     [ -f en/index.html ] && paginas+=(en/index.html)
+    [ -f sitemap.xml ] && paginas+=(sitemap.xml)
     sed -i -e "s|@VERSION@|$version|g" -e "s|@FECHA@|$fecha|g" -e "s|@URL@|$URL|g" "${paginas[@]}"
     if [ -n "$huella" ]; then sed -i "s|@HUELLA@|$huella|g" "${paginas[@]}"; else sed -i '/@HUELLA@/d' "${paginas[@]}"; fi
     if grep -q '@[A-Z]*@' "${paginas[@]}"; then

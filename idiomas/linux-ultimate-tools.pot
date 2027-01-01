@@ -220,9 +220,10 @@ msgstr ""
 msgid "Opción (0-%s): "
 msgstr ""
 
-#: partes/arch.sh partes/arch.sh partes/comun.sh
+#: partes/arch.sh partes/arch.sh partes/arranque.sh
+#: partes/arranque.sh partes/arranque.sh partes/comun.sh
 #: partes/debian.sh partes/debian.sh partes/ubuntu.sh
-#: partes/ubuntu.sh
+#: partes/ubuntu.sh partes/usb.sh partes/usb.sh
 msgid "Opción inválida"
 msgstr ""
 
@@ -396,6 +397,1408 @@ msgstr ""
 
 #: partes/arch.sh partes/debian.sh partes/ubuntu.sh
 msgid "modo arranque"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "%s arranca con systemd-boot, no con GRUB: esta opción no aplica"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "GRUB no está instalado en %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No sé instalar paquetes en %s: hazlo con su gestor de paquetes"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Secure Boot está activo: el GRUB de %s no viene firmado y puede no arrancar"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Desactiva Secure Boot en la BIOS, o firma GRUB (por ejemplo con sbctl)."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "en un Live USB se repara con la opción 12 (las demás son para el sistema ya arrancado)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "este equipo arranca en modo UEFI: GRUB va en la partición EFI (usa la 2 o la 3)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "este equipo arranca en modo BIOS (Legacy): no tiene partición EFI ni entradas UEFI"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "%s no usa GRUB (¿systemd-boot?)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "no aplica en este equipo"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "ARRANQUE: GRUB Y EFI"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Live USB · modo %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Buscando el sistema instalado en el disco..."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "En el disco:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Opción 12: repara su arranque automáticamente (monta todo, reinstala GRUB y el orden UEFI)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Las demás opciones también funcionan: entran a ese sistema y se aplican ahí"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No se encontró un sistema Linux instalado en los discos (opción 12 para ver las particiones)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Desde el Live USB, trabajando sobre el sistema del disco: %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "UEFI (EFI en %s)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "modo %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "GRUB: menú en %s · se regenera con %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "GRUB no está instalado (¿usas systemd-boot?): solo se muestra lo que sirve igual"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Las opciones en gris no se pueden usar en este equipo (elígelas para ver por qué)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Diagnóstico:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "DIAGNÓSTICO - Estado del arranque (y guardar un informe)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Reparar (con el sistema arrancado):"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "REPARACIÓN RÁPIDA - Reinstalar GRUB y regenerar el menú"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "REPARACIÓN COMPLETA - EFI + paquetes de GRUB + reinstalación + orden UEFI"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "REPARACIÓN COMPLETA - Paquetes de GRUB + reinstalación en el disco + menú"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "INSTALAR GRUB EN OTRO DISCO - Elegir en qué disco va el arranque"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "PARTICIÓN EFI - Verificar, reparar y ver espacio libre"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Configurar el menú de arranque:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "SISTEMA POR DEFECTO - Qué arranca solo y cuánto espera el menú"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "OTROS SISTEMAS - Detectar Windows y otras distros"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "ORDEN DE ARRANQUE UEFI - Qué arranca primero / solo la próxima vez"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "PERSONALIZAR MENÚ - Ocultar entradas, orden, colores, fondo, parámetros"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "ARRANQUE DETALLADO (verbose) - Activado: elige para restaurar la pantalla de carga"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "ARRANQUE DETALLADO (verbose) - Quitar la pantalla de carga (splash) para ver errores"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS (%s) - Quitar entradas de sistemas que ya no están"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Cuando el sistema NO arranca:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "REPARAR EL SISTEMA DEL DISCO - Automático (chroot)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "REPARAR DESDE LIVE USB - Automático (chroot): se usa desde el USB"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "GUÍA 'grub>' - Arrancar a mano desde el prompt de GRUB"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "GUÍA 'grub rescue>' - Recuperar el menú de GRUB"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "GUÍA LIVE USB - Reparación manual con comandos"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Prepárate ANTES de que falle (con el sistema funcionando):"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "TARJETA DE RESCATE - Los comandos exactos de TU PC para 'grub>' y"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "'grub rescue>', para fotografiar y copiar al USB junto con el script"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "ARRANQUE DE RESPALDO UEFI - Que la PC arranque aunque la BIOS"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "pierda la entrada de tu sistema (actualización de BIOS, reseteo...)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Pantalla negra o trabada al arrancar (driver de video):"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "VIDEO - Modo seguro (nomodeset), recompilar o quitar el driver de NVIDIA"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Volver al Live USB (se desmonta el sistema del disco)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Volver al menú principal"
+msgstr ""
+
+#: partes/arranque.sh partes/arranque.sh partes/arranque.sh
+#: partes/arranque.sh partes/usb.sh partes/usb.sh
+#: partes/usb.sh partes/usb.sh partes/usb.sh partes/usb.sh
+msgid "Opción:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "La opción %s no aplica: %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Fecha: %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Sistema: %s · kernel en uso %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Familia: %s · GRUB: %s-* · menú: %s · regenerar: %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "MODO DE ARRANQUE"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "UEFI · Secure Boot: %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "BIOS (Legacy)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "DISCOS Y PARTICIONES"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "ESPACIO EN /boot"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "KERNELS INSTALADOS"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Entradas de kernels en formato BLS (/boot/loader/entries)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "GRUB no está instalado: el sistema usa systemd-boot"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "GRUB NO está instalado"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Entrada guardada: %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "GRUB ARRANCA WINDOWS POR DEFECTO: si el menú pasa rápido parece que la PC va directo a Windows"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Se arregla en el menú de arranque → 6 (sistema por defecto)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Configuración modificada por Grub Customizer"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "MENÚ DE ARRANQUE"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "ENTRADAS UEFI"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "WINDOWS ESTÁ PRIMERO en el orden de arranque de la placa: sin tocar nada arranca Windows"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Se arregla en el menú de arranque → 8 (orden UEFI). Windows suele volver a ponerse primero"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "al actualizarse: en la BIOS, Boot Option #1 = tu sistema lo deja fijo"
+msgstr ""
+
+#: partes/arranque.sh partes/arranque.sh
+msgid "PARTICIÓN EFI"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Carpetas: %s(la de esta distro: %s)"
+msgstr ""
+
+#: partes/arranque.sh partes/arranque.sh
+msgid "No hay partición EFI montada (en /boot/efi, /efi ni /boot)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "DIAGNÓSTICO DEL ARRANQUE"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Informe guardado en: %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "sirve para pedir ayuda: compártelo si algo no arranca)"
+msgstr ""
+
+#: partes/arranque.sh partes/arranque.sh partes/arranque.sh
+#: partes/arranque.sh partes/arranque.sh partes/arranque.sh
+#: partes/arranque.sh partes/arranque.sh partes/arranque.sh
+#: partes/arranque.sh partes/arranque.sh partes/arranque.sh
+#: partes/arranque.sh partes/arranque.sh
+msgid "Presiona Enter para volver..."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "REPARACIÓN RÁPIDA DE GRUB"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Reinstala GRUB y regenera el menú. Si no alcanza, usa la REPARACIÓN COMPLETA (3)."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Reparar GRUB ahora?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Reparando GRUB en modo UEFI (partición EFI en %s, carpeta %s)..."
+msgstr ""
+
+#: partes/arranque.sh partes/arranque.sh
+msgid "La partición EFI no está montada (revisa la opción 5)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No se pudo detectar el disco del sistema; usa la opción 4"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Reparando GRUB en modo BIOS (disco: /dev/%s)..."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Regenerando configuración (%s)..."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "GRUB reparado correctamente"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "La reparación tuvo errores: prueba la REPARACIÓN COMPLETA (opción 3)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "INSTALAR GRUB EN OTRO DISCO"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Este equipo arranca en modo UEFI: GRUB no se instala en un disco sino en la"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "partición EFI. Usa la REPARACIÓN RÁPIDA (2) o la COMPLETA (3)."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Discos disponibles:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Volver (o Enter)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Disco (ej: /dev/sda; el DISCO, no una partición como /dev/sda1):"
+msgstr ""
+
+#: partes/arranque.sh partes/arranque.sh partes/arranque.sh
+#: partes/arranque.sh partes/arranque.sh partes/arranque.sh
+msgid "No se cambió nada"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "%s no es un disco"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Esto instalará GRUB en %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Confirmar?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "GRUB instalado en %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "TUS COMANDOS (calculados para esta PC)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Escribe estas líneas en 'grub>' y aparece el menú de siempre:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "O, para arrancar directo sin menú:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Escribe estas 4 líneas en 'grub rescue>':"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "el número de disco es calculado: si falla, prueba hd0, hd1, hd2...)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Sácales una foto, o guarda la tarjeta completa con la opción 16 (también al USB)."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Si ya estás frente a 'grub>' en otra PC o no tienes la foto, sigue la guía de abajo."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "ARRANQUE MANUAL DESDE 'grub>'"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Desde ahí se puede arrancar escribiendo unos comandos."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "autocompleta."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "GUÍA PARA 'grub rescue>'"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "archivos. Es un modo muy limitado: solo existen"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "no puede buscar solo). Hay que decirle dónde está su carpeta."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "REPARACIÓN MANUAL DESDE LIVE USB"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Sistemas en el disco:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Sobre cuál? (0 = volver):"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "%s) para usar la opción %s sobre ese sistema..."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Entrando a"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Desmontando %s..."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "%s está cifrada. ¿Desbloquearla?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No se pudo desbloquear %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "SISTEMA POR DEFECTO Y TIEMPO DEL MENÚ"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No se pudo leer el menú de GRUB (%s)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Entradas del menú de arranque:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Cuál arranca por defecto? (Enter = no cambiar):"
+msgstr ""
+
+#: partes/arranque.sh partes/arranque.sh
+msgid "Por defecto: %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Segundos que espera el menú (actual: %s; 0 = no mostrarlo; Enter = no cambiar):"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Escribe un número de segundos"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "El menú de GRUB espera %s segundos"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "DETECTAR OTROS SISTEMAS"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "La detección de otros sistemas ya está activada"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Desactivarla? (los otros sistemas desaparecerán del menú)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Detección de otros sistemas desactivada"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Desde GRUB 2.06, muchas distros (Ubuntu, Debian, Arch...) no buscan otros sistemas por seguridad."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Al activarlo, aparecerán en el menú de arranque."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Activar la detección de otros sistemas?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Buscando otros sistemas..."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Encontrados:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No se encontró otro sistema (si está en otro disco, conéctalo y vuelve a intentarlo)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Detección activada"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Si el menú no aparece al encender, usa la opción 6 para darle unos segundos"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "ORDEN DE ARRANQUE UEFI"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Este equipo arranca en modo BIOS (Legacy): el orden se cambia en la BIOS"
+msgstr ""
+
+#: partes/arranque.sh partes/arranque.sh
+msgid "No se pudieron leer las entradas UEFI"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Entradas de arranque (orden actual: %s):"
+msgstr ""
+
+#: partes/arranque.sh partes/arranque.sh
+msgid "Volver sin cambiar nada"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Entrada:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Ponerla primera (siempre)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Arrancarla solo la próxima vez (p. ej. entrar a Windows una vez)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Primero: %s (orden: %s)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "El próximo arranque será: %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Reiniciar ahora?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "LIMPIAR EL MENÚ DE ARRANQUE DE LA BIOS (%s)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Este equipo arranca en modo BIOS (Legacy): no tiene entradas UEFI"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Cada sistema que instalas agrega su entrada a ese menú; al borrarlo, la entrada queda."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Aquí se quitan las que ya no sirven. No se tocan: la de este sistema, la de Windows ni las"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "que agrega la placa sola (discos, USB, 'Enter Setup')."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "con esta arrancaste ahora: se queda)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Windows: se queda)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No hay entradas para quitar"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Marca las entradas que quieres QUITAR"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Menú de arranque de la BIOS (%s)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Quitar %s entrada(s) del menú de arranque?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Respaldo de la lista: %s"
+msgstr ""
+
+#: partes/arranque.sh partes/usb.sh
+msgid "Quitada: %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No se pudo quitar: %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Borrar también la carpeta %s de la partición EFI? (queda una copia en el respaldo)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Carpeta borrada: %s (copia en %s.%s.tar.gz)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Listo: la próxima vez que abras el menú de arranque (%s) ya no aparecen"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No hay partición EFI montada en /boot/efi, /efi ni /boot (¿el equipo arranca en modo BIOS?)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Partición EFI: %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Sistemas registrados en ella:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Windows con 'inicio rápido' o un apagado brusco pueden dañarla y dejar GRUB sin arrancar"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Verificar y reparar la partición EFI? (se desmonta unos segundos)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Partición EFI sin errores"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Partición EFI reparada"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Quedaron errores en la partición EFI (código %s)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Regenerando el menú de GRUB..."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Falló %s (código %s). El menú de arranque anterior sigue intacto."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Últimas líneas del error:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Grub Customizer cambió los scripts de /etc/grub.d: suele ser la causa de este error."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Deshazlo en: opción %s → 9 (Personalizar menú) → 7"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Los otros sistemas ya aparecen primero. ¿Volver a mostrar %s primero?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "%s vuelve a estar primero en el menú"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Mostrar Windows y los otros sistemas ANTES que %s en el menú?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Los otros sistemas aparecen primero (%s sigue arrancando por defecto; cámbialo con la opción 6)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "GRUB recuerda el último sistema elegido. ¿Desactivarlo?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "GRUB arrancará siempre la entrada por defecto (opción 6)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Que GRUB arranque solo el último sistema que elegiste en el menú?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "GRUB recordará el último sistema elegido"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "El arranque ya es detallado (no hay pantalla de carga ni quiet)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Se quita:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Arranque detallado activado: al reiniciar vas a ver cada paso y los errores, sin pantalla de carga"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Si el arranque se queda trabado, la última línea es la pista de qué falla (sácale una foto)."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Para restaurar la pantalla de carga: esta misma opción."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Pantalla de carga restaurada: el arranque vuelve a como estaba"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "ARRANQUE DETALLADO (verbose)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Muchas distros arrancan con una pantalla de carga decorada (splash, la dibuja Plymouth) y en"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "modo silencioso (quiet): eso tapa los errores. En arranque detallado ves cada paso y cada fallo."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "La pantalla de carga se puede restaurar cuando quieras desde esta misma opción."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Parámetros ahora:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Solo para un arranque: en el menú de GRUB pulsa 'e', borra 'quiet splash' y pulsa Ctrl+X;"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "en Ubuntu también puedes pulsar Esc mientras se ve el logo."
+msgstr ""
+
+#: partes/arranque.sh partes/arranque.sh
+msgid "Estado:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "arranque detallado activado"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "lo cambió el script)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Restaurar la pantalla de carga (splash) y el arranque silencioso?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "arranque con pantalla de carga (como viene de fábrica)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Activar el arranque detallado (quitar la pantalla de carga)?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "El modo seguro de video ya está activado"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Modo seguro de video activado: arranca con video básico, sin el driver de la placa"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "La imagen puede verse con baja resolución y sin aceleración: es para poder entrar y arreglar el driver."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Cuando esté arreglado, quítalo desde esta misma opción."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Modo seguro de video quitado: vuelve a arrancar con el driver de la placa"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Rearmando el initramfs de los kernels..."
+msgstr ""
+
+#: partes/arranque.sh partes/arranque.sh
+msgid "Kernel %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Faltan los encabezados (headers) de %s: no se puede compilar para ese kernel"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Tu driver viene ya armado para cada kernel (paquetes linux-modules-nvidia): no se compila."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Si con un kernel nuevo no arranca, elige el anterior (menú de arranque → 6) o quita el driver (opción 3)."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Tu driver viene armado para el kernel de Arch (nvidia / nvidia-open): no se compila."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Tiene que ser de la misma actualización que el kernel: se arregla con 'sudo pacman -Syu'"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "con el sistema arrancado (con nomodeset), o quitando el driver (opción 3)."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No encontré cómo recompilar el driver en %s (ni akmods ni DKMS)."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Arráncalo con el modo seguro de video (opción 1) y reinstala el driver desde el sistema."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Driver de NVIDIA compilado para %s kernel(s)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Compilado para %s kernel(s); falló en %s (si no arranca: modo seguro de video o quitar el driver)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No hay paquetes del driver de NVIDIA instalados"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Se quitan:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Quitar el driver de NVIDIA? El equipo va a usar el driver libre (nouveau); después lo puedes volver a instalar"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No sé quitar paquetes en %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Desactivado %s (queda como %s.desactivado-ultimate-tools)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Driver de NVIDIA quitado: al reiniciar usa el driver libre (nouveau)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "El modo seguro de video sigue activado: si arranca bien, quítalo (opción 1) para tener la resolución completa."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "VIDEO: PANTALLA NEGRA O TRABADA AL ARRANCAR"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Suele pasar con el driver de la placa de video, sobre todo NVIDIA después de actualizar el kernel:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "el driver no se armó para el kernel nuevo y la pantalla queda negra o trabada."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Para un solo arranque: en el menú de GRUB pulsa 'e', agrega 'nomodeset' al final de la línea"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "que empieza con 'linux' y pulsa Ctrl+X."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Driver de NVIDIA instalado: no"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Quitar el modo seguro de video (volver a usar el driver de la placa)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Modo seguro de video (nomodeset): arrancar con video básico para poder entrar"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Modo seguro de video  (no aplica: el sistema no usa GRUB)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Recompilar el driver de NVIDIA para los kernels instalados (%s)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Quitar el driver de NVIDIA y volver al driver libre (nouveau)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Recompilar el driver de NVIDIA  (no hay driver de NVIDIA instalado)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Quitar el driver de NVIDIA  (no hay driver de NVIDIA instalado)"
+msgstr ""
+
+#: partes/arranque.sh partes/arranque.sh partes/arranque.sh
+#: partes/arranque.sh partes/comun.sh partes/usb.sh
+#: partes/usb.sh partes/usb.sh partes/usb.sh partes/usb.sh
+#: partes/usb.sh partes/usb.sh partes/usb.sh partes/usb.sh
+msgid "Volver"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Sin GRUB no se puede agregar nomodeset desde aquí"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Quitar el modo seguro de video?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Activar el modo seguro de video (nomodeset)?"
+msgstr ""
+
+#: partes/arranque.sh partes/arranque.sh
+msgid "No hay driver de NVIDIA instalado"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Recompilar el driver de NVIDIA para cada kernel instalado?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Parámetros actuales:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Arranque detallado (verbose): quitar la pantalla de carga para ver errores"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Restaurar la pantalla de carga y el arranque silencioso (como estaba, o 'quiet splash')"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Escribirlos a mano"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Quitar el modo seguro de video (nomodeset)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Modo seguro de video (nomodeset): para la pantalla negra por el driver de video"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Parámetros del kernel: %s (se aplican al reiniciar)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "PERSONALIZAR MENÚ DE GRUB"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Así se ve ahora el menú:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Grub Customizer modificó este menú: usa la opción 7 para deshacerlo."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Ocultar o mostrar entradas: marca cada una (kernels, Windows, memtest...)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Orden: otros sistemas (Windows...) antes o después de %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Recordar el último sistema elegido"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Apariencia: colores, imagen de fondo y resolución"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Parámetros de arranque del kernel"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Restaurar el menú original (deshace los cambios de este script)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Deshacer los cambios de Grub Customizer"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Qué arranca por defecto y cuánto espera el menú: opción 6 del menú de GRUB"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Opción (0-7):"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "rEFInd quitado"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "REPARACIÓN COMPLETA DEL ARRANQUE"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Se hará, en orden:"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Verificar y reparar la partición EFI"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Reinstalar los paquetes de GRUB: %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Regenerar el menú de arranque"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Poner %s primero en el orden de arranque UEFI"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Arranque de respaldo UEFI (se pregunta; si ya está, se actualiza)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Comprobar el resultado y actualizar la tarjeta de rescate"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Para un sistema que NO arranca, usa la opción 12 desde un Live USB"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Empezar la reparación completa?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "rEFInd está instalado y puede tapar a GRUB. ¿Quitarlo?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "%s/%s] Partición EFI..."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "%s/%s] Reinstalando los paquetes de GRUB..."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No sé qué paquetes de GRUB usa %s: se reinstala solo GRUB"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "%s/%s] Reinstalando GRUB..."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No se pudo detectar el disco del sistema (usa la opción 4)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "%s/%s] Regenerando el menú..."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "%s/%s] Orden de arranque UEFI..."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "%s/%s] Arranque de respaldo UEFI..."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Si la BIOS pierde la entrada de %s (al actualizarla o resetearla), la PC no arranca."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "El arranque de respaldo lo evita: arranca igual por la ruta de emergencia."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Instalar el arranque de respaldo? (recomendado)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "La ruta de respaldo la usa otro sistema: no se toca (opción 17 para más detalles)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "%s/%s] Comprobando..."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "El menú de GRUB tiene %s entradas"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "El menú de GRUB quedó vacío"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No hay entrada UEFI de %s (carpeta %s)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Tarjeta de rescate actualizada (%s)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Consejo: genera tu tarjeta de rescate (opción 16) para estar preparado si falla otra vez"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Reparación completa terminada sin errores"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Pasos con problemas: %s. Detalles en: %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "TARJETA DE RESCATE DE ESTA PC"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Esto es un Live USB: la tarjeta se genera desde tu sistema instalado, cuando arranca bien"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Si tu sistema no arranca, usa la opción 12."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No se pudieron leer los datos del arranque (¿falta %s?). Usa el diagnóstico (opción 1)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Presiona Enter para ver la tarjeta..."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Guardada en: %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Copia en la partición EFI: %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Copiar la tarjeta y este script a un USB?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "%s ya instala y mantiene su arranque de respaldo: no hace falta nada"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Arranque de respaldo repuesto por %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "El paquete %s no puso la ruta de respaldo: revisa la partición EFI (opción 5)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "El arranque de respaldo ya estaba puesto: se actualizó"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "%s ya puso su arranque de respaldo: no hace falta nada"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "La ruta de respaldo la tiene Windows (una copia de su cargador)."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Si la PC va directo a Windows aunque elijas %s en el menú de la BIOS (%s),"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "la placa ignora esa entrada y solo arranca esta ruta: poner GRUB ahí lo resuelve."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Windows sigue arrancando igual: desde el menú de GRUB y con su propia entrada"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "«Windows Boot Manager»), que no se toca. Se guarda una copia para volver atrás (opción 2)."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Poner el arranque de %s en la ruta de respaldo?"
+msgstr ""
+
+#: partes/arranque.sh partes/arranque.sh
+msgid "No se pudo guardar la copia: no se cambió nada"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "La ruta de respaldo ya tiene el arranque de otro sistema (otra distro o un programa)."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Reemplazarlo por el de %s? (se guarda una copia para volver atrás)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Arranque de respaldo instalado en la ruta de respaldo EFI/BOOT (se actualiza solo con cada actualización de GRUB)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "En %s no se actualiza solo: vuelve a usar esta opción después de actualizar GRUB"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "No se pudo instalar el arranque de respaldo (¿falta la carpeta EFI/%s? Prueba la reparación completa)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "El arranque de respaldo no lo puso este script: no se toca"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "¿Quitar el arranque de respaldo?"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Se restauró el arranque de respaldo que había antes"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Arranque de respaldo quitado"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "ARRANQUE DE RESPALDO UEFI"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Este equipo arranca en modo BIOS (Legacy): esto es solo para UEFI"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "En BIOS, GRUB vive en el propio disco y no depende de entradas del firmware."
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Estado: INSTALADO (lo puso este script)"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Estado: INSTALADO por %s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Estado: no hay arranque de respaldo"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Estado: la ruta de respaldo es de Windows"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Estado: la ruta de respaldo tiene el arranque de otro sistema"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Partición EFI: %s · carpeta de %s: EFI/%s"
+msgstr ""
+
+#: partes/arranque.sh
+msgid "Quitarlo (vuelve a como estaba)"
+msgstr ""
+
+#: partes/arranque.sh partes/comun.sh
+msgid "Opción (0-2):"
 msgstr ""
 
 #: partes/comun.sh
@@ -742,7 +2145,7 @@ msgstr ""
 msgid "Actualizado a %s con git pull"
 msgstr ""
 
-#: partes/comun.sh
+#: partes/comun.sh partes/usb.sh
 msgid "Sistema:"
 msgstr ""
 
@@ -752,14 +2155,6 @@ msgstr ""
 
 #: partes/comun.sh
 msgid "Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
-msgstr ""
-
-#: partes/comun.sh
-msgid "Volver"
-msgstr ""
-
-#: partes/comun.sh
-msgid "Opción (0-2):"
 msgstr ""
 
 #: partes/comun.sh
@@ -800,6 +2195,22 @@ msgstr ""
 
 #: partes/comun.sh
 msgid "Estás por SSH: si se corta, la subida se interrumpe. Mejor usar tmux o screen."
+msgstr ""
+
+#: partes/comun.sh partes/usb.sh
+msgid "F8, F11 o F12"
+msgstr ""
+
+#: partes/comun.sh
+msgid "F8, F11 o F12 según tu placa"
+msgstr ""
+
+#: partes/comun.sh
+msgid "%s en tu notebook %s"
+msgstr ""
+
+#: partes/comun.sh
+msgid "%s en tu placa %s"
 msgstr ""
 
 #: partes/debian.sh partes/ubuntu.sh
@@ -1192,5 +2603,1073 @@ msgstr ""
 
 #: partes/ubuntu.sh
 msgid "Linux Ultimate Tools"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No está gpg: solo se comprobó la suma %s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Comprobando la firma oficial (GPG)..."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Firma oficial correcta"
+msgstr ""
+
+#: partes/usb.sh
+msgid "La firma no es la oficial: la ISO no se usa"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No se pudo comprobar la firma (sin internet o gpg no la acepta): queda comprobada solo con %s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No se pudo saber cuál es la última versión LTS de Ubuntu"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No se pudo leer la lista de %s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "GoldenDog publica dos sumas distintas para %s (el sitio y el CDN): no se descarga hasta que lo corrijan"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Microsoft no entregó el enlace de descarga%s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "A veces rechaza las descargas automáticas (sobre todo con VPN): prueba más tarde, o bájala"
+msgstr ""
+
+#: partes/usb.sh
+msgid "64 bits)."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Español (México)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "desde"
+msgstr ""
+
+#: partes/usb.sh
+msgid "idioma"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Suma oficial SHA-256:"
+msgstr ""
+
+#: partes/usb.sh partes/usb.sh
+msgid "¿Abro la página en el navegador?"
+msgstr ""
+
+#: partes/usb.sh
+msgid "%s se baja con una cuenta gratuita de su sitio"
+msgstr ""
+
+#: partes/usb.sh
+msgid "hay que iniciar sesión, por eso"
+msgstr ""
+
+#: partes/usb.sh
+msgid "no la puedo descargar sola). Pasos:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "1. Entra a"
+msgstr ""
+
+#: partes/usb.sh
+msgid "y crea la cuenta o inicia sesión."
+msgstr ""
+
+#: partes/usb.sh
+msgid "2. Baja la ISO y copia la suma SHA-256 que muestra la página."
+msgstr ""
+
+#: partes/usb.sh
+msgid "%s → 3) Grabar en un USB una ISO que ya tengo"
+msgstr ""
+
+#: partes/usb.sh
+msgid "3. Vuelve aquí:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "y pega esa suma."
+msgstr ""
+
+#: partes/usb.sh
+msgid "No se encontró la ISO de %s con su suma oficial: no se descarga sin poder comprobarla"
+msgstr ""
+
+#: partes/usb.sh
+msgid "descarga oficial, se verifica sola)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "¿De qué familia es el sistema?"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Familia:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Volver a las familias"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Falta curl para descargar"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Buscando la última versión y su suma oficial..."
+msgstr ""
+
+#: partes/usb.sh
+msgid "No se pudo escribir en %s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "desde %s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "se guarda en %s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ya la tenías descargada y está entera"
+msgstr ""
+
+#: partes/usb.sh
+msgid "La ISO no está en el servidor%s: la distribución pudo cambiarla de lugar."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Avísanos en el repositorio para corregirlo; mientras, bájala de su página y usa la opción 3."
+msgstr ""
+
+#: partes/usb.sh
+msgid "No hay espacio en %s: la ISO ocupa ~%s MB y hay %s MB libres"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Descargando (si se corta, vuelve a elegirla y sigue donde quedó)..."
+msgstr ""
+
+#: partes/usb.sh
+msgid "La descarga se cortó: vuelve a elegirla para continuar"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Comprobando que llegó entera (%s)..."
+msgstr ""
+
+#: partes/usb.sh
+msgid "La ISO no coincide con la suma oficial: está dañada, no se usa (se borra)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "ISO descargada y verificada"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Falta curl"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Probando las descargas de todos los sistemas (no se baja ninguna ISO; tarda unos minutos)..."
+msgstr ""
+
+#: partes/usb.sh
+msgid "tamaño ?"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Funcionan:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "con problemas:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Si alguna falla, avísanos en el repositorio (o manda una foto de esta pantalla)."
+msgstr ""
+
+#: partes/usb.sh
+msgid "ISOs encontradas:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No encontré ISOs en Descargas, tu carpeta personal ni en discos conectados"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Escribir la ruta a mano"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ruta de la ISO (Enter = volver):"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No existe: %s"
+msgstr ""
+
+#: partes/usb.sh partes/usb.sh
+msgid "Opción inválida: %s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Es una ISO de"
+msgstr ""
+
+#: partes/usb.sh
+msgid "busco su suma oficial..."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Comprobando que la ISO esté entera (calculando su suma, puede tardar un minuto)..."
+msgstr ""
+
+#: partes/usb.sh
+msgid "No encontré la suma oficial de esta ISO. Su SHA-256 es:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Compárala con la que publica la página de descarga de tu distribución."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Pega aquí la suma oficial (Enter = grabar sin comprobar, 0 = volver):"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Se graba sin comprobar la suma"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Eso no es una suma SHA-256 ni SHA-512 (64 o 128 caracteres hexadecimales)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "La ISO está entera: coincide con la suma oficial (%s)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "La ISO NO coincide con la suma oficial (%s): está dañada o es otra versión. Vuelve a descargarla."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Es una ISO de Windows: grabada con dd no arranca, por eso no se graba"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Esta ISO no es 'híbrida': grabada con dd puede no arrancar desde USB"
+msgstr ""
+
+#: partes/usb.sh
+msgid "¿Grabarla igualmente?"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Conecta el USB ahora... (lo detecto solo; Ctrl+C para cancelar)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No se detectó ningún USB en 2 minutos"
+msgstr ""
+
+#: partes/usb.sh
+msgid "USB conectados:"
+msgstr ""
+
+#: partes/usb.sh partes/usb.sh
+msgid "Opción [1]:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "El USB es chico: tiene %s y la ISO necesita %s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No se pudo desmontar %s: cierra lo que lo esté usando"
+msgstr ""
+
+#: partes/usb.sh
+msgid "SISTEMAS Y USB: ISOs, INSTALACIÓN, VENTOY Y TAILS"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Descarga la imagen (ISO) oficial de más de 40 sistemas, verificada, y grábala en un USB"
+msgstr ""
+
+#: partes/usb.sh
+msgid "para instalarla o probarla en cualquier PC. También sirve para solo descargarla."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Al grabar, se borra todo lo que tenga el USB."
+msgstr ""
+
+#: partes/usb.sh
+msgid "El disco de tu sistema nunca aparece."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Descargar un sistema y grabarlo en un USB"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Solo descargar la imagen ISO (para grabarla después o usarla en una máquina virtual)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Grabar en un USB una ISO que ya tengo (la busco sola)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "VENTOY: varios sistemas en un solo USB (live, con persistencia)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Probar que todas las descargas funcionen (no baja nada)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "TAILS: instalarlo en su propio USB y mantenerlo al día"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Opción (0-6):"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Lista:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Para activar Windows hace falta una licencia (la descarga es gratis)."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Para grabarla en un USB más tarde: opción %s → 3."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Windows no se graba directo en un USB: solo se descarga."
+msgstr ""
+
+#: partes/usb.sh
+msgid "ISO:"
+msgstr ""
+
+#: partes/usb.sh partes/usb.sh
+msgid "SE VA A BORRAR TODO ESTE USB:"
+msgstr ""
+
+#: partes/usb.sh partes/usb.sh
+msgid "Es muy grande para ser un USB: ¿no será un disco externo con tus archivos?"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Tiene Tails con Almacenamiento Persistente: tus archivos cifrados de Tails se pierden."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Para actualizar Tails sin perderlos: opción %s → 6 → 2."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Tails pide un USB de 8 GB o más: en este arranca, pero no entra el Almacenamiento Persistente"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Se grabará:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Grabar un USB siempre se confirma a mano"
+msgstr ""
+
+#: partes/usb.sh partes/usb.sh partes/usb.sh partes/usb.sh
+msgid "BORRAR"
+msgstr ""
+
+#: partes/usb.sh partes/usb.sh
+msgid "Para confirmar escribe %s (cualquier otra cosa cancela):"
+msgstr ""
+
+#: partes/usb.sh partes/usb.sh
+msgid "Cancelado: no se tocó nada"
+msgstr ""
+
+#: partes/usb.sh
+msgid "El USB cambió o se desconectó: no se grabó nada"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Grabando (no desconectes el USB)..."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Falló la grabación: prueba con otro puerto o con otro USB"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Comprobando que se grabó bien..."
+msgstr ""
+
+#: partes/usb.sh
+msgid "USB listo y verificado"
+msgstr ""
+
+#: partes/usb.sh
+msgid "La copia no coincide con la ISO: el USB puede estar dañado, prueba con otro"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Expulsado: ya puedes sacarlo"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ya puedes sacarlo"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Para arrancar desde el USB: enchúfalo, enciende la PC y pulsa la tecla del menú de"
+msgstr ""
+
+#: partes/usb.sh
+msgid "arranque (suele ser F12, F11, F10, F8 o Esc según la marca) y elige el USB."
+msgstr ""
+
+#: partes/usb.sh
+msgid "En esta PC: %s."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Si no aparece, desactiva \"Secure Boot\" o activa el arranque USB en la BIOS."
+msgstr ""
+
+#: partes/usb.sh
+msgid "¿Borrar la ISO descargada para liberar espacio?"
+msgstr ""
+
+#: partes/usb.sh
+msgid "ISO borrada"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Tails no se puede usar con Ventoy"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Tails no lo admite: puede no arrancar, o arrancar sin Almacenamiento Persistente ni actualizaciones"
+msgstr ""
+
+#: partes/usb.sh
+msgid "%s → 6 → 1) Instalar Tails en un USB"
+msgstr ""
+
+#: partes/usb.sh
+msgid "opción"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Primeros pasos con Tails:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Al arrancar, en la pantalla de bienvenida eliges idioma y teclado, y pulsas «Iniciar Tails»."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Sin Almacenamiento Persistente, al apagar se borra todo. Para guardar archivos y ajustes (cifrados),"
+msgstr ""
+
+#: partes/usb.sh
+msgid "activa «Crear Almacenamiento Persistente» en esa misma pantalla, o después en"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Aplicaciones ▸ Tails ▸ Almacenamiento Persistente."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Se actualiza solo: al conectarse a Tor avisa si hay una versión nueva."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Guía oficial en castellano:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ahora actualiza tu Tails sin perder tus datos"
+msgstr ""
+
+#: partes/usb.sh
+msgid "pasos oficiales de Tails):"
+msgstr ""
+
+#: partes/usb.sh
+msgid "1. Apaga la PC y arranca desde el USB"
+msgstr ""
+
+#: partes/usb.sh
+msgid "el intermedio)."
+msgstr ""
+
+#: partes/usb.sh
+msgid "nuevo"
+msgstr ""
+
+#: partes/usb.sh
+msgid "2. En la pantalla de bienvenida pulsa «Iniciar Tails» (no hace falta conectarse a internet)."
+msgstr ""
+
+#: partes/usb.sh
+msgid "3. Conecta también tu USB de Tails de siempre%s."
+msgstr ""
+
+#: partes/usb.sh
+msgid "4. Abre"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Aplicaciones ▸ Tails ▸ Tails Cloner"
+msgstr ""
+
+#: partes/usb.sh
+msgid "5. En el USB de destino (Target USB stick) elige tu Tails de siempre y pulsa"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Actualizar"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No marques «Clonar el Almacenamiento Persistente actual»: con eso solo se"
+msgstr ""
+
+#: partes/usb.sh
+msgid "puede reinstalar, y se borran tus datos."
+msgstr ""
+
+#: partes/usb.sh
+msgid "6. Cuando termine, arranca desde tu Tails de siempre: ya está al día, con tus datos."
+msgstr ""
+
+#: partes/usb.sh
+msgid "El intermedio después lo puedes borrar o guardar para la próxima vez."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Guía oficial:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "TAILS: INSTALARLO EN UN USB Y MANTENERLO AL DÍA"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Tails es un sistema para el anonimato: todo lo que sale a internet pasa por Tor y, al apagar,"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No se instala en el disco"
+msgstr ""
+
+#: partes/usb.sh
+msgid "no queda nada en la PC."
+msgstr ""
+
+#: partes/usb.sh
+msgid "va en su propio USB y se arranca desde ahí."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Necesita un USB solo para Tails, de 8 GB o más (se borra). No funciona con Ventoy."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Instalar Tails en un USB (descarga oficial, verificada con la firma de Tails)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ver si tu USB con Tails está al día y actualizarlo"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Descargar la ISO de Tails (para una máquina virtual o un DVD)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Opción (0-3):"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Actualizar un USB con Tails"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Tails se actualiza automáticamente al conectarse a Tor, sin tocar el Almacenamiento Persistente."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Esta opción comprueba la versión de tu USB y, si hace falta una actualización manual, prepara"
+msgstr ""
+
+#: partes/usb.sh
+msgid "lo necesario."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Buscando la última versión de Tails..."
+msgstr ""
+
+#: partes/usb.sh
+msgid "No se pudo saber cuál es la última versión de Tails (¿sin internet?)"
+msgstr ""
+
+#: partes/usb.sh partes/usb.sh
+msgid "Tails %s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Última versión:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Conecta tu USB con Tails."
+msgstr ""
+
+#: partes/usb.sh
+msgid "USB:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Tiene:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Con Almacenamiento Persistente (cifrado):"
+msgstr ""
+
+#: partes/usb.sh
+msgid "se conserva al actualizar con Tails Cloner"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Sin Almacenamiento Persistente"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Está al día"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Hay una versión nueva: Tails %s → %s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Para actualizarlo automáticamente, arráncalo y conéctate a Tor."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Si Tails indica que la actualización debe ser manual, o la automática falló, hace falta un"
+msgstr ""
+
+#: partes/usb.sh
+msgid "8 GB o más; se borra) para grabar un Tails «intermedio» y actualizar el tuyo desde ahí."
+msgstr ""
+
+#: partes/usb.sh
+msgid "segundo USB"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Grabar el Tails intermedio en otro USB (recomendado: tus datos de Tails se conservan)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "BORRA el Almacenamiento Persistente)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Reinstalar este USB desde cero"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Deja conectado tu Tails y conecta el otro USB: el tuyo no aparece en la lista, así no se borra."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Buscando la última versión de Ventoy..."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Sin conexión: se usa Ventoy %s, que ya estaba bajado"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No se pudo consultar Ventoy en SourceForge (¿hay internet?)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ventoy"
+msgstr ""
+
+#: partes/usb.sh
+msgid "ya bajado)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Descargando Ventoy %s (oficial)..."
+msgstr ""
+
+#: partes/usb.sh
+msgid "No se pudo descargar Ventoy"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ventoy no coincide con su suma oficial: no se usa"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No se pudo descomprimir Ventoy en %s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ventoy %s descargado y verificado (SHA-256 oficial)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ventoy necesita %s para preparar el USB y no está instalado"
+msgstr ""
+
+#: partes/usb.sh
+msgid "¿Instalar %s?"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Instala %s con el gestor de paquetes de tu sistema"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ningún USB conectado tiene Ventoy: instálalo primero (opción 1 de este menú)"
+msgstr ""
+
+#: partes/usb.sh partes/usb.sh
+msgid "USB con Ventoy:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No se pudo abrir la partición de Ventoy (%s)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No se puede escribir en el USB (%s): ¿está protegido contra escritura?"
+msgstr ""
+
+#: partes/usb.sh
+msgid "El USB tiene un ventoy.json propio: no lo cambio (los nombres y la persistencia quedan sin configurar)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Instalar Ventoy borra un USB: siempre se confirma a mano"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Este USB ya tiene Ventoy. Para actualizarlo sin borrar las ISO usa la opción 5."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Tipo de partición:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "MBR (recomendado: arranca en PCs viejas y nuevas)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "GPT (solo PCs nuevas con UEFI)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "¿Activar la compatibilidad con Secure Boot? (recomendado)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "El USB cambió o se desconectó: no se tocó nada"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Instalando Ventoy (no desconectes el USB)..."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ventoy no quedó instalado (detalles en %s/log.txt)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Con Secure Boot, la primera vez que arranques aparece una pantalla azul (MokManager):"
+msgstr ""
+
+#: partes/usb.sh
+msgid "elige \"Enroll key from disk\" → VTOYEFI → ENROLL_THIS_KEY_IN_MOKMANAGER.cer → Continue → Yes,"
+msgstr ""
+
+#: partes/usb.sh
+msgid "y reinicia. Se hace una sola vez por PC."
+msgstr ""
+
+#: partes/usb.sh
+msgid "¿Agregar sistemas al USB ahora?"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Agregado: %s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Esa ISO ya está en el USB"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No entra: la ISO ocupa %s y quedan %s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Copiando al USB..."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Comprobando la copia..."
+msgstr ""
+
+#: partes/usb.sh
+msgid "La copia no salió bien (¿USB lleno o dañado?): se borró"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Copiada y comprobada: %s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Descargar un sistema directo al USB (la misma lista de la opción %s, verificada)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Copiar una ISO que ya tengo (se comprueba antes y después de copiar)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Terminar"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Al arrancar desde el USB, Ventoy muestra un menú con todos los sistemas."
+msgstr ""
+
+#: partes/usb.sh
+msgid "¿Quitar %s del USB?"
+msgstr ""
+
+#: partes/usb.sh
+msgid "¿Borrar también sus cambios guardados (persistencia, %s)?"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Sistemas en el USB:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "ninguno todavía: agrégalos con la opción 2)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "con persistencia"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Comprobar que todas estén enteras (con su suma oficial)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Quitar una"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Sin suma conocida: no se puede comprobar"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Entera"
+msgstr ""
+
+#: partes/usb.sh
+msgid "DAÑADA: no coincide con la suma oficial (%s). Quítala y vuelve a agregarla"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Enteras:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "dañadas:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "sin suma:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "¿Cuál quitar? (número, 0 = volver):"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ninguna ISO del USB admite persistencia con Ventoy de forma sencilla"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Funciona con Ubuntu y sus sabores, Linux Mint, Zorin, Pop!_OS, KDE neon, Debian live, LMDE y Kali live."
+msgstr ""
+
+#: partes/usb.sh
+msgid "¿A cuál le guardo los cambios?"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ya tiene persistencia (%s): para cambiar el tamaño, quítala con la opción 3 y vuelve a crearla"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Tamaño para los cambios"
+msgstr ""
+
+#: partes/usb.sh
+msgid "libre: %s MB):"
+msgstr ""
+
+#: partes/usb.sh
+msgid "16 GB"
+msgstr ""
+
+#: partes/usb.sh
+msgid "2 GB"
+msgstr ""
+
+#: partes/usb.sh
+msgid "4 GB"
+msgstr ""
+
+#: partes/usb.sh
+msgid "8 GB"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Opción [2]:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No entra: necesita %s MB y quedan %s MB"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Creando el archivo de persistencia (%s MB, puede tardar unos minutos)..."
+msgstr ""
+
+#: partes/usb.sh
+msgid "No se pudo crear la persistencia"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Listo: %s guardará los cambios en %s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Al arrancar, Ventoy pregunta si usar la persistencia: elige %s."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Agrega a tu ventoy.json: \"persistence\": [{ \"image\": \"%s\", \"backend\": \"%s\" }]"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ningún USB conectado tiene Ventoy"
+msgstr ""
+
+#: partes/usb.sh
+msgid "En el USB:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "última:"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ya tiene la última versión de Ventoy"
+msgstr ""
+
+#: partes/usb.sh
+msgid "¿Actualizar Ventoy? Las ISO y tus archivos del USB no se tocan"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ventoy actualizado a %s"
+msgstr ""
+
+#: partes/usb.sh
+msgid "No se pudo actualizar (detalles en %s/log.txt)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "VENTOY: VARIOS SISTEMAS EN UN SOLO USB"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ventoy se instala una vez en el USB. Después los sistemas se copian como archivos y,"
+msgstr ""
+
+#: partes/usb.sh
+msgid "al arrancar, eliges cuál probar o instalar. Puede guardar los cambios del live (persistencia)."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ventoy es de longpanda (ventoy.net, GPL-3.0): se baja de su sitio oficial y se verifica."
+msgstr ""
+
+#: partes/usb.sh
+msgid "Instalar Ventoy en un USB (lo borra)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Agregar sistemas (descargarlos directo al USB o copiar ISOs)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Ver, comprobar y quitar los sistemas del USB"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Guardar los cambios del live (persistencia)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Actualizar Ventoy en el USB (no borra los sistemas)"
+msgstr ""
+
+#: partes/usb.sh
+msgid "Opción (0-5):"
 msgstr ""
 

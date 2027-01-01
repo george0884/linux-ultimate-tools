@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.32.0](#3320--2027-01-01) | 2027-01-01 | Arranque y Sistemas y USB en inglés; la web en los buscadores | 5 | | |
 | [3.31.0](#3310--2027-01-01) | 2027-01-01 | Actualizar y el aviso del primer uso en inglés; la web en inglés | 4 | | |
 | [3.30.0](#3300--2027-01-01) | 2027-01-01 | En inglés y preparado para más idiomas; demo en la web | 5 | | |
 | [3.29.2](#3292--2026-12-30) | 2026-12-30 | La actualización dice cuánto espacio liberó | 1 | | |
@@ -91,6 +92,26 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 ## Sin publicar
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
+
+## [3.32.0] — 2027-01-01
+
+**Arranque y Sistemas y USB en inglés; la web aparece en los buscadores.**
+
+5 cambios
+
+- **Tercera parte de la traducción al inglés** (Ubuntu, Debian y Arch): todo el menú de arranque (GRUB y EFI:
+  diagnóstico, reparaciones, sistema por defecto, orden UEFI, arranque detallado, tarjeta de rescate, arranque de
+  respaldo y video) y todo el de sistemas y USB (descargar y grabar ISOs, Ventoy y Tails). Son 909 textos.
+  Con el script en inglés, grabar un USB se confirma escribiendo «ERASE» (en español sigue siendo «BORRAR») y las
+  guías de Tails abren su versión en inglés.
+- **La web aparece en Google y otros buscadores**: ahora tiene `sitemap.xml` con las dos páginas (español e inglés)
+  y cada una dice cuál es su dirección principal. Con la web nueva publicada, Google la encuentra solo; para que
+  sea más rápido se puede enviar el sitemap desde Google Search Console (es gratis).
+- **La demo de la web muestra Sistemas y USB en inglés** en la página inglesa.
+- **Arreglo en el menú de arranque**: en una PC que arranca en modo BIOS y sin GRUB, la opción 4 decía que el
+  equipo arrancaba en modo UEFI. Ahora explica el motivo real.
+- **La tecla del menú de arranque** («F12 en tu notebook Lenovo», «F8, F11 o F12 según tu placa») también sale en
+  inglés.
 
 ## [3.31.0] — 2027-01-01
 
