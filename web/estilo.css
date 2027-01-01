@@ -110,6 +110,7 @@ pre code { background: none; padding: 0; }
 footer { margin-top: 56px; padding: 28px 20px; border-top: 1px solid var(--borde); text-align: center; color: var(--tenue); }
 footer p { margin: 6px 0; }
 footer .junto { white-space: nowrap; }
+footer .copyright { font-size: .85em; }
 
 /* El mate escondido */
 .mate {

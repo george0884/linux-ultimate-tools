@@ -1,0 +1,338 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR Oldtheone
+# This file is distributed under the same license as the Linux Ultimate Tools package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Linux Ultimate Tools\n"
+"Report-Msgid-Bugs-To: https://github.com/george0884/linux-ultimate-tools/issues\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Transformación y Optimización Extrema"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Detectado:"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Log activo:"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh
+msgid "%s está basado en Ubuntu: usa ubuntu-ultimate-tools.sh, que tiene todo."
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh
+msgid "Aquí está disponible el menú de arranque (GRUB y EFI), que sirve en cualquier Linux."
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "En %s está disponible el menú de arranque (GRUB y EFI), que sirve en"
+msgstr ""
+
+#: partes/arch.sh
+msgid "Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE. El resto del script es para Arch."
+msgstr ""
+
+#: partes/arch.sh partes/arch.sh partes/debian.sh
+#: partes/debian.sh partes/ubuntu.sh partes/ubuntu.sh
+msgid "¿Qué deseas hacer?"
+msgstr ""
+
+#: partes/arch.sh partes/arch.sh partes/debian.sh
+#: partes/debian.sh partes/ubuntu.sh partes/ubuntu.sh
+msgid "🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
+msgstr ""
+
+#: partes/arch.sh partes/arch.sh partes/debian.sh
+#: partes/debian.sh partes/ubuntu.sh partes/ubuntu.sh
+msgid "💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails"
+msgstr ""
+
+#: partes/arch.sh partes/arch.sh partes/debian.sh
+#: partes/debian.sh partes/ubuntu.sh partes/ubuntu.sh
+msgid "🔌 Apagar / Reiniciar sistema"
+msgstr ""
+
+#: partes/arch.sh partes/arch.sh partes/debian.sh
+#: partes/debian.sh partes/ubuntu.sh partes/ubuntu.sh
+msgid "❌ Salir"
+msgstr ""
+
+#: partes/arch.sh partes/arch.sh partes/comun.sh
+#: partes/debian.sh partes/debian.sh partes/ubuntu.sh
+#: partes/ubuntu.sh
+msgid "Opción (0-%s): "
+msgstr ""
+
+#: partes/arch.sh partes/arch.sh partes/debian.sh
+#: partes/debian.sh partes/ubuntu.sh partes/ubuntu.sh
+msgid "Opción inválida"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "🔄 ACTUALIZAR SISTEMA (actualizar paquetes o subir de versión)"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "🛡️ AUDITORÍA DE SEGURIDAD (Lynis, linaudit y registro)"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "📊 Información del sistema y hardware"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "🚮 Eliminar aplicaciones preinstaladas"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "🧹 Quitar accesos directos (escritorio y panel)"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "📦 Instalar software opcional"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "💻 Instalar Alacritty (terminal GPU, con colores Tokyo Night)"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "🎨 TEMA DEL ESCRITORIO: Tokyo Night completo (Plasma o GNOME)"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "🩹 Deshacer optimizaciones / quitar programas"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh
+msgid "⏪ Revertir a la instalación original"
+msgstr ""
+
+#: partes/arch.sh
+msgid "🔩 Configurar sistema (multilib, servidores, descargas en paralelo)"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh
+msgid "🎮 GPU y drivers (NVIDIA/AMD/Intel)"
+msgstr ""
+
+#: partes/arch.sh
+msgid "🐧 Kernel (linux, LTS, Zen; en Manjaro con mhwd-kernel)"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "💾 Optimizar Memoria RAM (automático)"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh
+msgid "🌐 Red, DNS y firmware"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "🔌 Periféricos: impresoras, escáneres, cámaras, Bluetooth, mandos..."
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "🔋 Energía y rendimiento"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "🌐 Web del proyecto y repositorio (abre la web en el navegador)"
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh
+msgid "Versión beta: los perfiles automáticos llegan en una próxima versión."
+msgstr ""
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "Software libre con licencia GNU AGPL v3 o posterior, sin ninguna garantía."
+msgstr ""
+
+#: partes/comun.sh
+msgid "↩️  Volver"
+msgstr ""
+
+#: partes/comun.sh
+msgid "Hecho en Argentina por Oldtheone"
+msgstr ""
+
+#: partes/comun.sh
+msgid "🎄 ¡Feliz Nochebuena! Que la pases lindo con los tuyos"
+msgstr ""
+
+#: partes/comun.sh
+msgid "🎄 ¡Feliz Navidad!"
+msgstr ""
+
+#: partes/comun.sh
+msgid "🥂 ¡Feliz fin de año! Que el %s venga con todo"
+msgstr ""
+
+#: partes/comun.sh
+msgid "🎆 ¡Feliz Año Nuevo %s!"
+msgstr ""
+
+#: partes/comun.sh
+msgid "🇦🇷 ¡Feliz 9 de Julio, Día de la Independencia Argentina!"
+msgstr ""
+
+#: partes/comun.sh
+msgid "🇦🇷 2 de Abril: homenaje a los veteranos y caídos en Malvinas · Las Malvinas son argentinas"
+msgstr ""
+
+#: partes/comun.sh
+msgid "🧉 ¡Feliz Día Nacional del Mate! Guarda que no se hierva el agua"
+msgstr ""
+
+#: partes/comun.sh
+msgid "🇦🇷 ¡Feliz 25 de Mayo!"
+msgstr ""
+
+#: partes/comun.sh
+msgid "🇦🇷 Homenaje al Gral. Martín Miguel de Güemes"
+msgstr ""
+
+#: partes/comun.sh
+msgid "🇦🇷 Día de la Bandera · Homenaje al Gral. Manuel Belgrano"
+msgstr ""
+
+#: partes/comun.sh
+msgid "🇦🇷 Homenaje al Gral. José de San Martín"
+msgstr ""
+
+#: partes/comun.sh
+msgid "🇦🇷 Día de la Soberanía Nacional"
+msgstr ""
+
+#: partes/comun.sh
+msgid "🇦🇷 24 de Marzo: Día Nacional de la Memoria por la Verdad y la Justicia"
+msgstr ""
+
+#: partes/comun.sh
+msgid "¡Gracias por usar Linux Ultimate Tools!"
+msgstr ""
+
+#: partes/comun.sh
+msgid "¡Nos vemos! Que la PC te ande joya"
+msgstr ""
+
+#: partes/comun.sh
+msgid "¡Chau, che! Cualquier cosa, acá estamos"
+msgstr ""
+
+#: partes/comun.sh
+msgid "¡Listo! Andá a cebarte unos mates, que la compu quedó al día"
+msgstr ""
+
+#: partes/comun.sh
+msgid "¡Hasta la próxima! No te olvides de apagar la pava"
+msgstr ""
+
+#: partes/comun.sh
+msgid "¡Nos vemos! Que la PC vuele"
+msgstr ""
+
+#: partes/comun.sh
+msgid "¡Abrazo grande! Volvé cuando quieras"
+msgstr ""
+
+#: partes/comun.sh
+msgid "¡Feliz Navidad! 🎄 Gracias por usar Linux Ultimate Tools"
+msgstr ""
+
+#: partes/comun.sh
+msgid "¡Feliz %s! 🥂 Nos vemos el año que viene"
+msgstr ""
+
+#: partes/comun.sh
+msgid "¡Feliz Año Nuevo %s! 🎆 Que sea un gran año"
+msgstr ""
+
+#: partes/comun.sh
+msgid "¿Te sirvió? Dale una ⭐ en %s"
+msgstr ""
+
+#: partes/comun.sh
+msgid "La ventana se cierra sola en unos segundos (Enter para cerrarla ya)"
+msgstr ""
+
+#: partes/debian.sh
+msgid "Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE. El resto del script es para Debian."
+msgstr ""
+
+#: partes/debian.sh
+msgid "🔩 Configurar sistema (contrib/non-free, backports, manuales)"
+msgstr ""
+
+#: partes/debian.sh
+msgid "🐧 Kernel (oficial, backports, Liquorix, XanMod)"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE, y descargar sistemas y crear un USB."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "El resto del script es para Ubuntu."
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "🗂️  Orígenes del software: repositorios de Ubuntu (main, universe...) y servidor"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "💥 ELIMINACIÓN NUCLEAR DE SNAP"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "📦 Instalar software opcional o un ESCRITORIO (KDE, GNOME, Xfce...)"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "📥 Reinstalar Snap"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "⏪ Revertir a distribución original"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "🔩 Configurar sistema (meta-paquete, manuales, Rolling Release solo Kubuntu)"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "🔩 Configurar sistema (meta-paquete y manuales)"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "🎮 Optimizar GPU (NVIDIA/AMD/Intel)"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "🐧 Kernel: Liquorix, XanMod, oficial o el más nuevo de kernel.org"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "🌐 Red, DNS y drivers"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "🚀 PERFILES AUTOMÁTICOS (gaming, productividad...)"
+msgstr ""
+
+#: partes/ubuntu.sh
+msgid "(no aplica en %s)"
+msgstr ""
+

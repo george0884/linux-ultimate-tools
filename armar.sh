@@ -12,6 +12,8 @@
 #   bash armar.sh --origenes   revisa que los orígenes externos (origenes.conf) sigan funcionando
 #                              (lo mismo que "bash revisar-origenes.sh"; acepta sus opciones)
 #
+# idiomas/*.po son las traducciones (pieza "datos_idiomas"); "bash idiomas.sh" las pone al día. Ver TRANSLATING.md.
+#
 # origenes.conf es la única fuente de las direcciones externas: se mete en cada script como la
 # tabla ORIGEN (pieza "datos_origenes", con solo los orígenes de esa distribución).
 #
@@ -74,7 +76,37 @@ origenes_pieza() {
     ' origenes.conf
 }
 
-# Une las piezas: las líneas "#@parte pieza: nombres" se cambian por esas funciones o bloques
+# La pieza "datos_idiomas": los textos traducidos de idiomas/*.po, en la tabla UT_TEXTOS ("idioma|texto" -> traducción).
+# Lo dudoso (fuzzy) y lo que no tiene traducción se deja afuera: se ve en inglés o en español.
+idiomas_pieza() {
+    local po code
+    echo "#@@ datos_idiomas"
+    echo ""
+    echo "# Traducciones: salen de idiomas/*.po (se cambian ahí y se corre \"bash armar.sh\"; guía en TRANSLATING.md)"
+    local codes=()
+    for po in idiomas/*.po; do [ -e "$po" ] && codes+=("$(basename "$po" .po)"); done
+    echo "UT_IDIOMAS=(${codes[*]})"
+    echo "declare -A UT_TEXTOS=("
+    for po in idiomas/*.po; do
+        [ -e "$po" ] || continue
+        code=$(basename "$po" .po)
+        awk -v code="$code" '
+            function unq(t) { sub(/^"/, "", t); sub(/"$/, "", t); gsub(/\\"/, "\"", t); gsub(/\\n/, "\n", t); gsub(/\\t/, "\t", t); gsub(/\\\\/, "\\", t); return t }
+            function q(t) { gsub(/\047/, "\047\\\047\047", t); return "\047" t "\047" }
+            function flush() { if (id != "" && str != "" && !fuzzy) print "    [" q(code "|" id) "]=" q(str); id = ""; str = ""; fuzzy = 0; cur = "" }
+            /^#,.*fuzzy/ { fuzzy = 1; next }
+            /^#/ { next }
+            /^[ \t]*$/ { flush(); next }
+            /^msgid / { cur = "id"; id = unq(substr($0, 7)); next }
+            /^msgstr / { cur = "str"; str = unq(substr($0, 8)); next }
+            /^"/ { if (cur == "id") id = id unq($0); else if (cur == "str") str = str unq($0); next }
+            END { flush() }
+        ' "$po"
+    done
+    echo ")"
+}
+
+# Une las piezas# Une las piezas: las líneas "#@parte pieza: nombres" se cambian por esas funciones o bloques
 armar() {
     awk '
         # Primero las piezas compartidas: "#@@ nombre" empieza cada función o bloque
@@ -97,7 +129,7 @@ armar() {
         }
         /^#@/ { next }
         { print }
-    ' distro="partes/$1.sh" "${COMPARTIDAS[@]}" "$origenes" "partes/$1.sh"
+    ' distro="partes/$1.sh" "${COMPARTIDAS[@]}" "$origenes" "$idiomas" "partes/$1.sh"
 }
 
 comprobar=false
@@ -127,8 +159,10 @@ for d in "${DISTROS[@]}"; do
     tmp=$(mktemp)
     origenes=$(mktemp)
     origenes_pieza "$d" > "$origenes"
+    idiomas=$(mktemp)
+    idiomas_pieza > "$idiomas"
     armar "$d" > "$tmp"
-    rm -f "$origenes"
+    rm -f "$origenes" "$idiomas"
     if ! bash -n "$tmp"; then
         echo "✗ $destino armado tiene errores de sintaxis" >&2
         rm -f "$tmp"
