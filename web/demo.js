@@ -21,22 +21,27 @@
           volver: '🔙 Back', enter: '📌 Press Enter to go back...', marcar: '✍ Numbers to tick (0 or Enter = back): ', si: 'y = yes', no: 'n = no', sn: '✍ (y/n, 0 = back): ',
           marcados: 'ℹ Nothing is installed or removed in the demo: on your computer, the script would go on with what you ticked.', espanol: 'ℹ This screen is still in Spanish: the script is being translated in stages.', chau: ['Thanks for using Linux Ultimate Tools!', 'See you! May your PC run great', 'Bye, che! We\'re here if you need anything'] }
   };
+  // El texto de un pedazo de pantalla, sin etiquetas (lo da el navegador: no se ejecuta ni se inserta nada)
+  var lector = window.DOMParser ? new DOMParser() : null;
+  function soloTexto(html) {
+    return lector ? lector.parseFromString('<pre>' + html + '</pre>', 'text/html').body.textContent : '';
+  }
   function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
   // Cada línea con "N)" se puede tocar
   function lineas(html) {
     return html.split('\n').map(function (l) {
-      var t = l.replace(/<[^>]+>/g, ''), m = t.match(/^\s*(\d+|L)\)/) || t.match(/^\s*\[\s*(\d+)\] \[/);
+      var t = soloTexto(l), m = t.match(/^\s*(\d+|L)\)/) || t.match(/^\s*\[\s*(\d+)\] \[/);
       return m ? '<span class="demo-op" data-op="' + m[1] + '">' + l + '</span>' : l;
     }).join('\n');
   }
   function maximo(html) {
-    var n = 0, re = /^\s*(?:(\d+)\)|\[\s*(\d+)\] \[)/gm, t = html.replace(/<[^>]+>/g, ''), m;
+    var n = 0, re = /^\s*(?:(\d+)\)|\[\s*(\d+)\] \[)/gm, t = soloTexto(html), m;
     while ((m = re.exec(t))) n = Math.max(n, +(m[1] || m[2]));
     return n;
   }
   // Tipo de pantalla: «sn» (pregunta sí/no al final), «lista» (para marcar) o «menu» (opciones numeradas)
   function tipo(html) {
-    var t = html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').trim(), u = t.split('\n').pop();
+    var t = soloTexto(html).trim(), u = t.split('\n').pop();
     if (/\((s\/n|y\/n)[^)]*\):?\s*$/.test(u)) return 'sn';
     if (/^\s*\[\s*\d+\] \[/m.test(t)) return 'lista';
     return 'menu';
