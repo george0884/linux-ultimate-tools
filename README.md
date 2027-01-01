@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.32.0-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.32.1-7aa2f7.svg)](CHANGELOG.md)
 [![Web](https://img.shields.io/badge/Web-george0884.github.io-bb9af7.svg)](https://george0884.github.io/linux-ultimate-tools)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
@@ -1412,7 +1412,7 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
 
 ## 🔖 Versiones
 
-Versión actual: **3.32.0** (2027-01-01). Todos los cambios, contados por versión, están en
+Versión actual: **3.32.1** (2027-01-01). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

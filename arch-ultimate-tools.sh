@@ -54,7 +54,7 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.32.0"
+UT_VERSION="3.32.1"
 UT_VERSION_DATE="2027-01-01"
 
 # Idiomas. El script está escrito en español y cada idioma es un archivo en idiomas/ (en.po es el inglés); armar.sh
@@ -10678,8 +10678,8 @@ undo_menu() {
         echo -e "         con respaldos antes de borrar"
         echo -e "  ${RED}11)${NC} 📝 Quitar el registro de auditoría (auditd)"
         echo -e "\n  ${RED} 0)${NC} 🔙 Volver"
-        echo -e "\n${YELLOW}ℹ Otros cambios se deshacen en su menú: kernel (14), distribución original (11),${NC}"
-        echo -e "${YELLOW}  accesos directos (6), DNS/BBR/Wi-Fi (16), energía e indexador (17)${NC}\n"
+        echo -e "\n${YELLOW}ℹ Otros cambios se deshacen en su menú: kernel ($(menu_n kernel)), distribución original ($(menu_n revertir)),${NC}"
+        echo -e "${YELLOW}  accesos directos ($(menu_n accesos)), DNS/BBR/Wi-Fi ($(menu_n red)), energía e indexador ($(menu_n energia))${NC}\n"
         read -r -p "📌 Opción (0-11): " undo_option
 
         case $undo_option in
