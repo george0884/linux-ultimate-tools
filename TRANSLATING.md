@@ -23,6 +23,6 @@ Three things to keep as they are:
 To try it: `bash armar.sh` puts the translations inside the three scripts, then
 `./ubuntu-ultimate-tools.sh --idioma xx` (or choose it with **L** in the main menu).
 
-The script is being translated in stages: today the main menu, the header, the goodbye, the first-run notice and
-the whole update option are ready, and each new version adds more screens. `bash idiomas.sh` brings every language
-up to date with the new texts.
+The script is being translated in stages: today the main menu, the header, the goodbye, the first-run notice,
+the update option, the boot menu and the systems and USB menu are ready, and each new version adds more screens.
+`bash idiomas.sh` brings every language up to date with the new texts.

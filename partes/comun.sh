@@ -4,7 +4,7 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.31.0"
+UT_VERSION="3.32.0"
 UT_VERSION_DATE="2027-01-01"
 #@@ idioma
 
@@ -4523,9 +4523,9 @@ boot_menu_key() {
         *intel*)            brand="Intel";    key="F10" ;;
     esac
     if [ -z "$key" ]; then
-        if [ "${1:-}" = "--texto" ]; then echo "F8, F11 o F12 según tu placa"; else echo "F8, F11 o F12"; fi
+        if [ "${1:-}" = "--texto" ]; then echo "$(t 'F8, F11 o F12 según tu placa')"; else echo "$(t 'F8, F11 o F12')"; fi
     elif [ "${1:-}" = "--texto" ]; then
-        if $laptop; then echo "$key en tu notebook $brand"; else echo "$key en tu placa $brand"; fi
+        if $laptop; then echo "$(t '%s en tu notebook %s' "$key" "$brand")"; else echo "$(t '%s en tu placa %s' "$key" "$brand")"; fi
     else
         echo "$key"
     fi

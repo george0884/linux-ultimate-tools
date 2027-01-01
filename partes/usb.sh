@@ -149,12 +149,12 @@ usb_hash_name() {
 usb_check_signature() {
     [ -n "$USB_ISO_SIG" ] || return 0
     if ! command -v gpg &> /dev/null; then
-        log_warning "No está gpg: solo se comprobó la suma $(usb_hash_name ${#USB_ISO_SHA})"
+        log_warning "$(t 'No está gpg: solo se comprobó la suma %s' "$(usb_hash_name ${#USB_ISO_SHA})")"
         return 0
     fi
     local g status=""
     g=$(mktemp -d)
-    echo -e "${BLUE}🔏 Comprobando la firma oficial (GPG)...${NC}"
+    echo -e "${BLUE}🔏 $(t 'Comprobando la firma oficial (GPG)...')${NC}"
     if curl -sSfL -m 30 -o "$g/firma.asc" "$USB_ISO_SIG" && curl -sSfL -m 30 -o "$g/llave" "$USB_ISO_KEY" \
         && gpg --homedir "$g" --batch --quiet --import "$g/llave" 2>/dev/null; then
         status=$(gpg --homedir "$g" --batch --status-fd 1 --verify "$g/firma.asc" "$USB_ISO" 2>/dev/null)
@@ -162,15 +162,15 @@ usb_check_signature() {
     gpgconf --homedir "$g" --kill all &> /dev/null
     rm -rf -- "$g"
     if grep -q "^\[GNUPG:\] VALIDSIG .*$USB_ISO_KEYID" <<< "$status"; then
-        log_success "Firma oficial correcta"
+        log_success "$(t 'Firma oficial correcta')"
         return 0
     fi
     # Firma que no corresponde (ISO alterada o de otra llave): no se usa
     if grep -qE "^\[GNUPG:\] (BADSIG|VALIDSIG)" <<< "$status"; then
-        log_error "La firma no es la oficial: la ISO no se usa"
+        log_error "$(t 'La firma no es la oficial: la ISO no se usa')"
         return 1
     fi
-    log_warning "No se pudo comprobar la firma (sin internet o gpg no la acepta): queda comprobada solo con $(usb_hash_name ${#USB_ISO_SHA})"
+    log_warning "$(t 'No se pudo comprobar la firma (sin internet o gpg no la acepta): queda comprobada solo con %s' "$(usb_hash_name ${#USB_ISO_SHA})")"
     return 0
 }
 #@@ usb_get
@@ -228,7 +228,7 @@ usb_resolve_download() {
             # la última LTS, se usa la anterior
             mapfile -t dirs < <(usb_get "${ORIGEN[ubuntu_lts.url]}" \
                 | awk '/^Dist:/ {print $2}' | tac | head -2)
-            [ ${#dirs[@]} -gt 0 ] || { log_error "No se pudo saber cuál es la última versión LTS de Ubuntu"; return 1; }
+            [ ${#dirs[@]} -gt 0 ] || { log_error "$(t 'No se pudo saber cuál es la última versión LTS de Ubuntu')"; return 1; }
             for dist in "${dirs[@]}"; do
                 if [ "$a" = releases ]; then
                     base="https://releases.ubuntu.com/$dist"
@@ -247,7 +247,7 @@ usb_resolve_download() {
             [ -n "$h" ] && picked="$h $b" ;;
         lista)
             base="$a"
-            sums=$(usb_get "$base/$b") || { log_error "No se pudo leer la lista de $name"; return 1; }
+            sums=$(usb_get "$base/$b") || { log_error "$(t 'No se pudo leer la lista de %s' "$name")"; return 1; }
             picked=$(usb_pick_from_sums "$sums" "$c") ;;
         carpeta)
             # La subcarpeta de la versión más nueva (si recién salió y aún no tiene la lista
@@ -356,7 +356,7 @@ usb_resolve_download() {
                 iso=${url##*/}
                 h_cdn=$(usb_get "${sumurl:-$url.sha256}" | usb_first_hash)
                 if [ -n "$h_web" ] && [ -n "$h_cdn" ] && [ "${h_web,,}" != "${h_cdn,,}" ]; then
-                    log_error "GoldenDog publica dos sumas distintas para $iso (el sitio y el CDN): no se descarga hasta que lo corrijan"
+                    log_error "$(t 'GoldenDog publica dos sumas distintas para %s (el sitio y el CDN): no se descarga hasta que lo corrijan' "$iso")"
                     return 1
                 fi
                 h=${h_web:-$h_cdn}
@@ -468,12 +468,12 @@ usb_resolve_download() {
             fi
             if [ -z "$picked" ]; then
                 [ -n "$ms_err" ] && echo "[$(date '+%H:%M:%S')] Microsoft ($b): $ms_err" >> "$LOG_FILE"
-                log_error "Microsoft no entregó el enlace de descarga${ms_err:+ (respondió: $ms_err)}"
-                echo -e "  A veces rechaza las descargas automáticas (sobre todo con VPN): prueba más tarde, o bájala"
-                echo -e "  desde ${BOLD}https://www.microsoft.com/es-mx/software-download/$b${NC} (idioma ${BOLD}Español (México)${NC}, 64 bits)."
-                [ -n "$h" ] && echo -e "  Suma oficial SHA-256: ${CYAN}${h,,}${NC}"
+                log_error "$(t 'Microsoft no entregó el enlace de descarga%s' "${ms_err:+ (respondió: $ms_err)}")"
+                echo -e "  $(t 'A veces rechaza las descargas automáticas (sobre todo con VPN): prueba más tarde, o bájala')"
+                echo -e "  $(t 'desde') ${BOLD}https://www.microsoft.com/es-mx/software-download/$b${NC} ($(t 'idioma') ${BOLD}$(t 'Español (México)')${NC}, $(t '64 bits).')"
+                [ -n "$h" ] && echo -e "  $(t 'Suma oficial SHA-256:') ${CYAN}${h,,}${NC}"
                 if [ -t 1 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open &> /dev/null \
-                    && confirm "${CYAN}¿Abro la página en el navegador?${NC}"; then
+                    && confirm "${CYAN}$(t '¿Abro la página en el navegador?')${NC}"; then
                     xdg-open "https://www.microsoft.com/es-mx/software-download/$b" &> /dev/null &
                 fi
                 return 1
@@ -495,19 +495,19 @@ usb_resolve_download() {
                 url=""
             fi ;;
         enlace)
-            echo -e "\n${YELLOW}ℹ ${name%% (*} se baja con una cuenta gratuita de su sitio${NC} (hay que iniciar sesión, por eso"
-            echo -e "  no la puedo descargar sola). Pasos:"
-            echo -e "  1. Entra a ${BOLD}$a${NC} y crea la cuenta o inicia sesión."
-            echo -e "  2. Baja la ISO y copia la suma SHA-256 que muestra la página."
-            echo -e "  3. Vuelve aquí: ${BOLD}$(menu_n descargar) → 3) Grabar en un USB una ISO que ya tengo${NC}, y pega esa suma."
+            echo -e "\n${YELLOW}ℹ $(t '%s se baja con una cuenta gratuita de su sitio' "${name%% (*}")${NC} ($(t 'hay que iniciar sesión, por eso')"
+            echo -e "  $(t 'no la puedo descargar sola). Pasos:')"
+            echo -e "  $(t '1. Entra a') ${BOLD}$a${NC} $(t 'y crea la cuenta o inicia sesión.')"
+            echo -e "  $(t '2. Baja la ISO y copia la suma SHA-256 que muestra la página.')"
+            echo -e "  $(t '3. Vuelve aquí:') ${BOLD}$(t '%s → 3) Grabar en un USB una ISO que ya tengo' "$(menu_n descargar)")${NC}, $(t 'y pega esa suma.')"
             if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open &> /dev/null \
-                && confirm "${CYAN}¿Abro la página en el navegador?${NC}"; then
+                && confirm "${CYAN}$(t '¿Abro la página en el navegador?')${NC}"; then
                 xdg-open "$a" &> /dev/null &
             fi
             return 1 ;;
     esac
     if [ -z "$picked" ]; then
-        log_error "No se encontró la ISO de $name con su suma oficial: no se descarga sin poder comprobarla"
+        log_error "$(t 'No se encontró la ISO de %s con su suma oficial: no se descarga sin poder comprobarla' "$name")"
         return 1
     fi
     USB_ISO_SHA=${picked%% *}
@@ -536,14 +536,14 @@ usb_choose_distro() {
     done
     local g
     while true; do
-        echo -e "\n${CYAN}💿 ¿De qué familia es el sistema?${NC} (descarga oficial, se verifica sola)\n"
+        echo -e "\n${CYAN}💿 $(t '¿De qué familia es el sistema?')${NC} ($(t 'descarga oficial, se verifica sola)')\n"
         i=1
         for g in "${groups[@]}"; do
             printf "  ${CYAN}%d)${NC} ${BOLD}%s${NC}: %s\n" "$i" "${g%%|*}" "${g#*|}"
             i=$((i + 1))
         done
-        echo -e "  ${CYAN}0)${NC} Volver"
-        read -r -p "🔢 Familia: " choice
+        echo -e "  ${CYAN}0)${NC} $(t 'Volver')"
+        read -r -p "🔢 $(t 'Familia:') " choice
         [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#groups[@]} ] || return 2
         group=${groups[$((choice - 1))]}
         shown=()
@@ -560,8 +560,8 @@ usb_choose_distro() {
             IFS='|' read -r _ names _ <<< "$entry"
             printf "  ${CYAN}%2d)${NC} %s\n" "${#shown[@]}" "$names"
         done
-        echo -e "  ${CYAN} 0)${NC} Volver a las familias"
-        read -r -p "🔢 Sistema: " choice
+        echo -e "  ${CYAN} 0)${NC} $(t 'Volver a las familias')"
+        read -r -p "🔢 $(t 'Sistema:') " choice
         if [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#shown[@]} ]; then
             USB_CHOSEN=${shown[$((choice - 1))]}
             return 0
@@ -587,20 +587,20 @@ usb_download_iso() {
         tails_no_ventoy
         return 1
     fi
-    command -v curl &> /dev/null || { log_error "Falta curl para descargar"; return 1; }
-    echo -e "${BLUE}🔍 Buscando la última versión y su suma oficial...${NC}"
+    command -v curl &> /dev/null || { log_error "$(t 'Falta curl para descargar')"; return 1; }
+    echo -e "${BLUE}🔍 $(t 'Buscando la última versión y su suma oficial...')${NC}"
     usb_resolve_download "$entry" || return 1
     if [ -n "$target" ]; then
         dir=$target
-        mkdir -p "$dir" || { log_error "No se pudo escribir en $dir"; return 1; }
+        mkdir -p "$dir" || { log_error "$(t 'No se pudo escribir en %s' "$dir")"; return 1; }
     else
         dir=$(usb_download_dir)
     fi
     USB_ISO="$dir/$USB_ISO_FILE"
-    echo -e "   ${GREEN}$USB_ISO_FILE${NC}\n   desde $USB_ISO_URL\n   se guarda en $dir"
+    echo -e "   ${GREEN}$USB_ISO_FILE${NC}\n   $(t 'desde %s' "$USB_ISO_URL")\n   $(t 'se guarda en %s' "$dir")"
     # Si ya está bajada y entera, no se vuelve a bajar
     if [ -f "$USB_ISO" ] && [ "$(usb_hash_of "$USB_ISO" ${#USB_ISO_SHA})" = "${USB_ISO_SHA,,}" ]; then
-        log_success "Ya la tenías descargada y está entera"
+        log_success "$(t 'Ya la tenías descargada y está entera')"
         usb_check_signature || return 1
         [ -n "$target" ] && usb_write_sum_file "$USB_ISO" "$USB_ISO_SHA"
         return 0
@@ -608,25 +608,25 @@ usb_download_iso() {
     local head
     if ! head=$(curl -sSfLI -m 30 "$USB_ISO_URL" 2>&1); then
         head=${head##*: }
-        log_error "La ISO no está en el servidor${head:+ ($head)}: la distribución pudo cambiarla de lugar."
-        echo -e "   Avísanos en el repositorio para corregirlo; mientras, bájala de su página y usa la opción 3."
+        log_error "$(t 'La ISO no está en el servidor%s: la distribución pudo cambiarla de lugar.' "${head:+ ($head)}")"
+        echo -e "   $(t 'Avísanos en el repositorio para corregirlo; mientras, bájala de su página y usa la opción 3.')"
         return 1
     fi
     size_mb=$(( $(awk 'tolower($1) == "content-length:" {n = $2} END {print n + 0}' <<< "$head") / 1048576 ))
     free_mb=$(df -Pm "$dir" | awk 'NR == 2 {print $4}')
     if [ "$size_mb" -gt 0 ] && [ "$free_mb" -lt $((size_mb + 200)) ]; then
-        log_error "No hay espacio en $dir: la ISO ocupa ~${size_mb} MB y hay ${free_mb} MB libres"
+        log_error "$(t 'No hay espacio en %s: la ISO ocupa ~%s MB y hay %s MB libres' "$dir" "${size_mb}" "${free_mb}")"
         return 1
     fi
     confirm "${CYAN}¿Descargar ($([ "$size_mb" -gt 0 ] && echo "~${size_mb} MB" || echo "tamaño desconocido"))?${NC}" || return 2
-    echo -e "${BLUE}⬇ Descargando (si se corta, vuelve a elegirla y sigue donde quedó)...${NC}"
+    echo -e "${BLUE}⬇ $(t 'Descargando (si se corta, vuelve a elegirla y sigue donde quedó)...')${NC}"
     if ! curl -fL -C - --progress-bar -o "$USB_ISO" "$USB_ISO_URL"; then
-        log_error "La descarga se cortó: vuelve a elegirla para continuar"
+        log_error "$(t 'La descarga se cortó: vuelve a elegirla para continuar')"
         return 1
     fi
-    echo -e "${BLUE}🔐 Comprobando que llegó entera ($(usb_hash_name ${#USB_ISO_SHA}))...${NC}"
+    echo -e "${BLUE}🔐 $(t 'Comprobando que llegó entera (%s)...' "$(usb_hash_name ${#USB_ISO_SHA})")${NC}"
     if [ "$(usb_hash_of "$USB_ISO" ${#USB_ISO_SHA})" != "${USB_ISO_SHA,,}" ]; then
-        log_error "La ISO no coincide con la suma oficial: está dañada, no se usa (se borra)"
+        log_error "$(t 'La ISO no coincide con la suma oficial: está dañada, no se usa (se borra)')"
         rm -f -- "$USB_ISO"
         return 1
     fi
@@ -635,7 +635,7 @@ usb_download_iso() {
         return 1
     fi
     [ -n "$target" ] && usb_write_sum_file "$USB_ISO" "$USB_ISO_SHA"
-    log_success "ISO descargada y verificada"
+    log_success "$(t 'ISO descargada y verificada')"
 }
 #@@ usb_write_sum_file
 
@@ -653,8 +653,8 @@ usb_write_sum_file() {
 # cambió de lugar sus descargas
 usb_test_all() {
     local entry name ok=0 bad=0 head size group
-    command -v curl &> /dev/null || { log_error "Falta curl"; return 1; }
-    echo -e "\n${CYAN}🧪 Probando las descargas de todos los sistemas (no se baja ninguna ISO; tarda unos minutos)...${NC}"
+    command -v curl &> /dev/null || { log_error "$(t 'Falta curl')"; return 1; }
+    echo -e "\n${CYAN}🧪 $(t 'Probando las descargas de todos los sistemas (no se baja ninguna ISO; tarda unos minutos)...')${NC}"
     for entry in "${USB_DISTROS[@]}"; do
         if [[ "$entry" == "#"* ]]; then
             group=${entry#\#}
@@ -682,12 +682,12 @@ usb_test_all() {
         fi
         size=$(awk 'tolower($1) == "content-length:" {n = $2} END {print n + 0}' <<< "$head")
         printf "  ${GREEN}✓${NC} %s %s (%s, suma %s)\n" "$name" "$USB_ISO_FILE" \
-            "$([ "$size" -gt 0 ] && numfmt --to=iec "$size" || echo "tamaño ?")" "$(usb_hash_name ${#USB_ISO_SHA})"
+            "$([ "$size" -gt 0 ] && numfmt --to=iec "$size" || echo "$(t 'tamaño ?')")" "$(usb_hash_name ${#USB_ISO_SHA})"
         ok=$((ok + 1))
     done
-    echo -e "\n   Funcionan: ${GREEN}$ok${NC} · con problemas: ${RED}$bad${NC}"
+    echo -e "\n   $(t 'Funcionan:') ${GREEN}$ok${NC} · $(t 'con problemas:') ${RED}$bad${NC}"
     [ "$bad" -eq 0 ] && return 0
-    echo -e "${YELLOW}   Si alguna falla, avísanos en el repositorio (o manda una foto de esta pantalla).${NC}"
+    echo -e "${YELLOW}   $(t 'Si alguna falla, avísanos en el repositorio (o manda una foto de esta pantalla).')${NC}"
     return 1
 }
 
@@ -699,7 +699,7 @@ usb_pick_local_iso() {
         | { if [ "${USB_HIDE_TAILS:-false}" = true ]; then grep -iv '/tails-[^/]*$'; else cat; fi; })
     echo ""
     if [ ${#isos[@]} -gt 0 ]; then
-        echo -e "${CYAN}💿 ISOs encontradas:${NC}"
+        echo -e "${CYAN}💿 $(t 'ISOs encontradas:')${NC}"
         i=1
         for f in "${isos[@]}"; do
             printf "  ${CYAN}%d)${NC} %s  ${YELLOW}(%s, %s)${NC}\n" "$i" "$(basename "$f")" \
@@ -707,23 +707,23 @@ usb_pick_local_iso() {
             i=$((i + 1))
         done
     else
-        echo -e "${YELLOW}ℹ No encontré ISOs en Descargas, tu carpeta personal ni en discos conectados${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No encontré ISOs en Descargas, tu carpeta personal ni en discos conectados')${NC}"
     fi
-    echo -e "  ${CYAN}r)${NC} Escribir la ruta a mano"
-    echo -e "  ${CYAN}0)${NC} Volver"
-    read -r -p "🔢 Opción: " choice
+    echo -e "  ${CYAN}$(t 'r)')${NC} $(t 'Escribir la ruta a mano')"
+    echo -e "  ${CYAN}0)${NC} $(t 'Volver')"
+    read -r -p "🔢 $(t 'Opción:') " choice
     if [ "$choice" = r ]; then
-        read -r -e -p "📁 Ruta de la ISO (Enter = volver): " path
+        read -r -e -p "📁 $(t 'Ruta de la ISO (Enter = volver):') " path
         [ -n "$path" ] && [ "$path" != 0 ] || return 2
         path=${path/#\~/$HOME}
-        [ -f "$path" ] || { log_error "No existe: $path"; return 1; }
+        [ -f "$path" ] || { log_error "$(t 'No existe: %s' "$path")"; return 1; }
         USB_ISO="$path"
     elif [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#isos[@]} ]; then
         USB_ISO=${isos[$((choice - 1))]}
     elif [ -z "$choice" ] || [ "$choice" = 0 ]; then
         return 2
     else
-        log_error "Opción inválida: $choice"
+        log_error "$(t 'Opción inválida: %s' "$choice")"
         return 1
     fi
     USB_ISO_SHA=""
@@ -825,7 +825,7 @@ usb_known_sum() {
             IFS='|' read -r key dname _ <<< "$entry"
             dname=${dname%%, última LTS}
             dname=${dname%% (*}
-            echo -e "   Es una ISO de ${BOLD}$dname${NC}: busco su suma oficial..."
+            echo -e "   $(t 'Es una ISO de') ${BOLD}$dname${NC}: $(t 'busco su suma oficial...')"
             USB_KNOWN_SUM=$(usb_official_sum_for "$entry" "$name") && { USB_SUM_SRC="lista oficial de $dname"; return 0; }
             USB_KNOWN_SUM=""
             break
@@ -843,30 +843,30 @@ usb_verify_local_iso() {
     USB_VERIFIED_SUM=""
     echo ""
     usb_known_sum "$iso" && { expected=$USB_KNOWN_SUM; src=$USB_SUM_SRC; }
-    echo -e "\n${BLUE}🔐 Comprobando que la ISO esté entera (calculando su suma, puede tardar un minuto)...${NC}"
+    echo -e "\n${BLUE}🔐 $(t 'Comprobando que la ISO esté entera (calculando su suma, puede tardar un minuto)...')${NC}"
     got=$(usb_hash_of "$iso" ${#expected})
     # 3. La suma que publica el sitio de la distribución, pegada a mano
     if [ -z "$expected" ]; then
-        echo -e "${YELLOW}ℹ No encontré la suma oficial de esta ISO. Su SHA-256 es:${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No encontré la suma oficial de esta ISO. Su SHA-256 es:')${NC}"
         echo -e "   ${BOLD}$got${NC}"
-        echo -e "   Compárala con la que publica la página de descarga de tu distribución."
-        read -r -p "📋 Pega aquí la suma oficial (Enter = grabar sin comprobar, 0 = volver): " answer
+        echo -e "   $(t 'Compárala con la que publica la página de descarga de tu distribución.')"
+        read -r -p "📋 $(t 'Pega aquí la suma oficial (Enter = grabar sin comprobar, 0 = volver):') " answer
         [ "$answer" = 0 ] && return 2
         if [ -z "$answer" ]; then
-            log_warning "Se graba sin comprobar la suma"
+            log_warning "$(t 'Se graba sin comprobar la suma')"
             return 0
         fi
         expected=$(grep -oiE '[0-9a-f]+' <<< "$answer" | awk 'length($0) == 64 || length($0) == 128 {print; exit}')
-        [ -n "$expected" ] || { log_error "Eso no es una suma SHA-256 ni SHA-512 (64 o 128 caracteres hexadecimales)"; return 1; }
+        [ -n "$expected" ] || { log_error "$(t 'Eso no es una suma SHA-256 ni SHA-512 (64 o 128 caracteres hexadecimales)')"; return 1; }
         [ ${#expected} -eq 128 ] && got=$(usb_hash_of "$iso" 128)
         src="la que pegaste"
     fi
     if [ "${got,,}" = "${expected,,}" ]; then
-        log_success "La ISO está entera: coincide con la suma oficial ($src)"
+        log_success "$(t 'La ISO está entera: coincide con la suma oficial (%s)' "$src")"
         USB_VERIFIED_SUM=${expected,,}
         return 0
     fi
-    log_error "La ISO NO coincide con la suma oficial ($src): está dañada o es otra versión. Vuelve a descargarla."
+    log_error "$(t 'La ISO NO coincide con la suma oficial (%s): está dañada o es otra versión. Vuelve a descargarla.' "$src")"
     return 1
 }
 #@@ usb_check_iso
@@ -880,12 +880,12 @@ usb_check_iso() {
     [ -z "$label" ] && [[ "$(basename "$iso")" == tails-*.img ]] && label="Tails (imagen para USB)"
     echo -e "   Nombre del disco: ${CYAN}${label:-(sin nombre)}${NC}, tamaño ${CYAN}$(du -h "$iso" | cut -f1)${NC}"
     if [[ "$label" =~ ^(CCCOMA|CPBA|CCSA|CENA|ESD-ISO|J_CCSA|IR[0-9]) ]] || [[ "$(basename "$iso")" =~ [Ww]in(dows)?[0-9._-] ]]; then
-        log_error "Es una ISO de Windows: grabada con dd no arranca, por eso no se graba"
+        log_error "$(t 'Es una ISO de Windows: grabada con dd no arranca, por eso no se graba')"
         return 1
     fi
     if [ "$sig" != 55aa ]; then
-        log_warning "Esta ISO no es 'híbrida': grabada con dd puede no arrancar desde USB"
-        confirm "${YELLOW}¿Grabarla igualmente?${NC}" || return 1
+        log_warning "$(t 'Esta ISO no es '\''híbrida'\'': grabada con dd puede no arrancar desde USB')"
+        confirm "${YELLOW}$(t '¿Grabarla igualmente?')${NC}" || return 1
     fi
 }
 #@@ usb_candidates
@@ -917,37 +917,37 @@ usb_pick_device() {
     local min_bytes="$1" list_fn="${2:-usb_candidates}" devs=() i d choice waited=0
     mapfile -t devs < <("$list_fn")
     if [ ${#devs[@]} -eq 0 ]; then
-        echo -e "\n${YELLOW}🔌 Conecta el USB ahora... (lo detecto solo; Ctrl+C para cancelar)${NC}"
+        echo -e "\n${YELLOW}🔌 $(t 'Conecta el USB ahora... (lo detecto solo; Ctrl+C para cancelar)')${NC}"
         while [ ${#devs[@]} -eq 0 ] && [ $waited -lt 120 ]; do
             sleep 2
             waited=$((waited + 2))
             mapfile -t devs < <("$list_fn")
         done
-        [ ${#devs[@]} -gt 0 ] || { log_error "No se detectó ningún USB en 2 minutos"; return 1; }
+        [ ${#devs[@]} -gt 0 ] || { log_error "$(t 'No se detectó ningún USB en 2 minutos')"; return 1; }
         sleep 2   # que el sistema termine de reconocerlo
         mapfile -t devs < <("$list_fn")
     fi
-    echo -e "\n${CYAN}🔌 USB conectados:${NC}"
+    echo -e "\n${CYAN}🔌 $(t 'USB conectados:')${NC}"
     i=1
     for d in "${devs[@]}"; do
         printf "  ${CYAN}%d)${NC} %s  ${YELLOW}%s${NC}\n" "$i" "${d%%|*}" "${d##*|}"
         i=$((i + 1))
     done
-    echo -e "  ${CYAN}0)${NC} Volver"
+    echo -e "  ${CYAN}0)${NC} $(t 'Volver')"
     if [ ${#devs[@]} -eq 1 ]; then
-        read -r -p "🔢 Opción [1]: " choice
+        read -r -p "🔢 $(t 'Opción [1]:') " choice
         choice=${choice:-1}
     else
-        read -r -p "🔢 Opción: " choice
+        read -r -p "🔢 $(t 'Opción:') " choice
     fi
     [ -z "$choice" ] || [ "$choice" = 0 ] && return 2
     if ! [[ "$choice" =~ ^[0-9]+$ ]] || [ "$choice" -lt 1 ] || [ "$choice" -gt ${#devs[@]} ]; then
-        log_error "Opción inválida: $choice"
+        log_error "$(t 'Opción inválida: %s' "$choice")"
         return 1
     fi
     IFS='|' read -r USB_DEV USB_DEV_SIZE USB_DEV_DESC <<< "${devs[$((choice - 1))]}"
     if [ "$USB_DEV_SIZE" -lt "$min_bytes" ]; then
-        log_error "El USB es chico: tiene $(numfmt --to=iec "$USB_DEV_SIZE") y la ISO necesita $(numfmt --to=iec "$min_bytes")"
+        log_error "$(t 'El USB es chico: tiene %s y la ISO necesita %s' "$(numfmt --to=iec "$USB_DEV_SIZE")" "$(numfmt --to=iec "$min_bytes")")"
         return 1
     fi
 }
@@ -960,7 +960,7 @@ usb_unmount_dev() {
     for part in $(lsblk -lnpo NAME "$1" | tail -n +2); do
         if findmnt -rn -S "$part" > /dev/null; then
             sudo umount "$part" 2>/dev/null || udisksctl unmount -b "$part" &> /dev/null \
-                || { log_error "No se pudo desmontar $part: cierra lo que lo esté usando"; return 1; }
+                || { log_error "$(t 'No se pudo desmontar %s: cierra lo que lo esté usando' "$part")"; return 1; }
         fi
     done
 }
@@ -972,19 +972,19 @@ create_usb_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        box_title "║       💿 SISTEMAS Y USB: ISOs, INSTALACIÓN, VENTOY Y TAILS       ║"
+        box_title "$(box_line "💿 $(t 'SISTEMAS Y USB: ISOs, INSTALACIÓN, VENTOY Y TAILS')")"
         echo -e "${NC}"
-        echo -e "Descarga la imagen (ISO) oficial de más de 40 sistemas, verificada, y grábala en un USB"
-        echo -e "para instalarla o probarla en cualquier PC. También sirve para solo descargarla."
-        echo -e "${YELLOW}⚠ Al grabar, se borra todo lo que tenga el USB.${NC} El disco de tu sistema nunca aparece.\n"
-        echo -e "  ${BLUE}1)${NC} 💿 Descargar un sistema y grabarlo en un USB"
-        echo -e "  ${BLUE}2)${NC} ⬇  Solo descargar la imagen ISO (para grabarla después o usarla en una máquina virtual)"
-        echo -e "  ${BLUE}3)${NC} 🔥 Grabar en un USB una ISO que ya tengo (la busco sola)"
-        echo -e "  ${BLUE}4)${NC} 🧰 VENTOY: varios sistemas en un solo USB (live, con persistencia)"
-        echo -e "  ${BLUE}5)${NC} 🧪 Probar que todas las descargas funcionen (no baja nada)"
-        echo -e "  ${BLUE}6)${NC} 🧅 TAILS: instalarlo en su propio USB y mantenerlo al día"
-        echo -e "  ${BLUE}0)${NC} 🔙 Volver\n"
-        read -r -p "📌 Opción (0-6): " option
+        echo -e "$(t 'Descarga la imagen (ISO) oficial de más de 40 sistemas, verificada, y grábala en un USB')"
+        echo -e "$(t 'para instalarla o probarla en cualquier PC. También sirve para solo descargarla.')"
+        echo -e "${YELLOW}⚠ $(t 'Al grabar, se borra todo lo que tenga el USB.')${NC} $(t 'El disco de tu sistema nunca aparece.')\n"
+        echo -e "  ${BLUE}1)${NC} 💿 $(t 'Descargar un sistema y grabarlo en un USB')"
+        echo -e "  ${BLUE}2)${NC} ⬇  $(t 'Solo descargar la imagen ISO (para grabarla después o usarla en una máquina virtual)')"
+        echo -e "  ${BLUE}3)${NC} 🔥 $(t 'Grabar en un USB una ISO que ya tengo (la busco sola)')"
+        echo -e "  ${BLUE}4)${NC} 🧰 $(t 'VENTOY: varios sistemas en un solo USB (live, con persistencia)')"
+        echo -e "  ${BLUE}5)${NC} 🧪 $(t 'Probar que todas las descargas funcionen (no baja nada)')"
+        echo -e "  ${BLUE}6)${NC} 🧅 $(t 'TAILS: instalarlo en su propio USB y mantenerlo al día')"
+        echo -e "  ${BLUE}0)${NC} 🔙 $(t 'Volver')\n"
+        read -r -p "📌 $(t 'Opción (0-6):') " option
         case $option in
             1|3) submenu_run usb_burn "$option" ;;
             2) submenu_run usb_download_only ;;
@@ -992,7 +992,7 @@ create_usb_menu() {
             5) submenu_run usb_test_all ;;
             6) tails_menu; continue ;;
             0|"") return 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1; continue ;;
         esac
         menu_pause
     done
@@ -1002,11 +1002,11 @@ create_usb_menu() {
 usb_download_only() {
     USB_ISO="" USB_ISO_SHA=""
     usb_download_iso || return
-    echo -e "\n${GREEN}✓ Lista: ${BOLD}$USB_ISO${NC}"
+    echo -e "\n${GREEN}✓ $(t 'Lista:') ${BOLD}$USB_ISO${NC}"
     if [[ "$USB_CHOSEN" == *"|windows|"* ]]; then
-        echo -e "${CYAN}💡 Para activar Windows hace falta una licencia (la descarga es gratis).${NC}"
+        echo -e "${CYAN}💡 $(t 'Para activar Windows hace falta una licencia (la descarga es gratis).')${NC}"
     else
-        echo -e "${CYAN}💡 Para grabarla en un USB más tarde: opción $(menu_n descargar) → 3.${NC}"
+        echo -e "${CYAN}💡 $(t 'Para grabarla en un USB más tarde: opción %s → 3.' "$(menu_n descargar)")${NC}"
     fi
 }
 
@@ -1020,7 +1020,7 @@ usb_burn() {
         rc=$?
         if [ $rc -eq 3 ]; then
             # Windows no se graba con dd: en su lista dice "solo descargar", así que solo se descarga
-            echo -e "\n${CYAN}ℹ Windows no se graba directo en un USB: solo se descarga.${NC}"
+            echo -e "\n${CYAN}ℹ $(t 'Windows no se graba directo en un USB: solo se descarga.')${NC}"
             USB_FOR_DD=false USB_PRESET=$USB_CHOSEN usb_download_only
             return
         fi
@@ -1029,7 +1029,7 @@ usb_burn() {
         usb_pick_local_iso || return
     fi
 
-    echo -e "\n${CYAN}💿 ISO:${NC} $USB_ISO"
+    echo -e "\n${CYAN}💿 $(t 'ISO:')${NC} $USB_ISO"
     usb_check_iso "$USB_ISO" || return 1
     # Las descargadas ya se comprobaron; las que ya tenías, ahora
     if [ "$option" = 3 ]; then
@@ -1040,59 +1040,59 @@ usb_burn() {
     usb_pick_device "$iso_bytes" || return
 
     # Qué se va a borrar, para que no haya dudas
-    echo -e "\n${RED}${BOLD}⚠ SE VA A BORRAR TODO ESTE USB:${NC}"
+    echo -e "\n${RED}${BOLD}⚠ $(t 'SE VA A BORRAR TODO ESTE USB:')${NC}"
     echo -e "   ${BOLD}$USB_DEV${NC} — $USB_DEV_DESC"
     lsblk -no NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT "$USB_DEV" 2>/dev/null | sed 's/^/     /'
     [ "$USB_DEV_SIZE" -gt $((256 * 1024 * 1024 * 1024)) ] \
-        && echo -e "${YELLOW}   ⚠ Es muy grande para ser un USB: ¿no será un disco externo con tus archivos?${NC}"
+        && echo -e "${YELLOW}   ⚠ $(t 'Es muy grande para ser un USB: ¿no será un disco externo con tus archivos?')${NC}"
     if tails_has_persistent "$USB_DEV"; then
-        echo -e "${RED}${BOLD}   ⚠ Tiene Tails con Almacenamiento Persistente: tus archivos cifrados de Tails se pierden.${NC}"
-        echo -e "${YELLOW}     Para actualizar Tails sin perderlos: opción $(menu_n descargar) → 6 → 2.${NC}"
+        echo -e "${RED}${BOLD}   ⚠ $(t 'Tiene Tails con Almacenamiento Persistente: tus archivos cifrados de Tails se pierden.')${NC}"
+        echo -e "${YELLOW}     $(t 'Para actualizar Tails sin perderlos: opción %s → 6 → 2.' "$(menu_n descargar)")${NC}"
     fi
     if [[ "$(basename "$USB_ISO")" == tails-*.img ]] && [ "$USB_DEV_SIZE" -lt 7000000000 ]; then
-        echo -e "${YELLOW}   ⚠ Tails pide un USB de 8 GB o más: en este arranca, pero no entra el Almacenamiento Persistente${NC}"
+        echo -e "${YELLOW}   ⚠ $(t 'Tails pide un USB de 8 GB o más: en este arranca, pero no entra el Almacenamiento Persistente')${NC}"
     fi
-    echo -e "\n   Se grabará: ${GREEN}$(basename "$USB_ISO")${NC}"
+    echo -e "\n   $(t 'Se grabará:') ${GREEN}$(basename "$USB_ISO")${NC}"
     if $AUTO_MODE; then
-        log_error "Grabar un USB siempre se confirma a mano"
+        log_error "$(t 'Grabar un USB siempre se confirma a mano')"
         return 1
     fi
     local answer
-    read -r -p "✍ Para confirmar escribe BORRAR (cualquier otra cosa cancela): " answer
-    [ "$answer" = BORRAR ] || { echo -e "${YELLOW}ℹ Cancelado: no se tocó nada${NC}"; return 0; }
+    read -r -p "✍ $(t 'Para confirmar escribe %s (cualquier otra cosa cancela):' "$(t 'BORRAR')") " answer
+    [ "$answer" = "$(t 'BORRAR')" ] || { echo -e "${YELLOW}ℹ $(t 'Cancelado: no se tocó nada')${NC}"; return 0; }
 
     # Se comprueba otra vez que sea el mismo USB (por si se desconectó o cambió de nombre)
     if ! usb_candidates | grep -q "^$USB_DEV|$USB_DEV_SIZE|"; then
-        log_error "El USB cambió o se desconectó: no se grabó nada"
+        log_error "$(t 'El USB cambió o se desconectó: no se grabó nada')"
         return 1
     fi
     usb_unmount_dev "$USB_DEV" || return 1
 
-    echo -e "\n${BLUE}🔥 Grabando (no desconectes el USB)...${NC}"
+    echo -e "\n${BLUE}🔥 $(t 'Grabando (no desconectes el USB)...')${NC}"
     if ! sudo dd if="$USB_ISO" of="$USB_DEV" bs=4M status=progress oflag=direct conv=fsync; then
-        log_error "Falló la grabación: prueba con otro puerto o con otro USB"
+        log_error "$(t 'Falló la grabación: prueba con otro puerto o con otro USB')"
         return 1
     fi
     sync
-    echo -e "\n${BLUE}🔍 Comprobando que se grabó bien...${NC}"
+    echo -e "\n${BLUE}🔍 $(t 'Comprobando que se grabó bien...')${NC}"
     if sudo cmp -n "$iso_bytes" "$USB_ISO" "$USB_DEV" > /dev/null 2>&1; then
-        log_success "USB listo y verificado"
+        log_success "$(t 'USB listo y verificado')"
     else
-        log_error "La copia no coincide con la ISO: el USB puede estar dañado, prueba con otro"
+        log_error "$(t 'La copia no coincide con la ISO: el USB puede estar dañado, prueba con otro')"
         return 1
     fi
     if command -v udisksctl &> /dev/null && udisksctl power-off -b "$USB_DEV" &> /dev/null; then
-        echo -e "${GREEN}✓ Expulsado: ya puedes sacarlo${NC}"
+        echo -e "${GREEN}✓ $(t 'Expulsado: ya puedes sacarlo')${NC}"
     else
-        echo -e "${GREEN}✓ Ya puedes sacarlo${NC}"
+        echo -e "${GREEN}✓ $(t 'Ya puedes sacarlo')${NC}"
     fi
-    echo -e "\n${CYAN}💡 Para arrancar desde el USB: enchúfalo, enciende la PC y pulsa la tecla del menú de"
-    echo -e "   arranque (suele ser F12, F11, F10, F8 o Esc según la marca) y elige el USB.${NC}"
-    [ "$(boot_menu_key)" != "F8, F11 o F12" ] && echo -e "${CYAN}   En esta PC: $(boot_menu_key --texto).${NC}"
-    echo -e "${CYAN}   Si no aparece, desactiva \"Secure Boot\" o activa el arranque USB en la BIOS.${NC}"
+    echo -e "\n${CYAN}💡 $(t 'Para arrancar desde el USB: enchúfalo, enciende la PC y pulsa la tecla del menú de')"
+    echo -e "   $(t 'arranque (suele ser F12, F11, F10, F8 o Esc según la marca) y elige el USB.')${NC}"
+    [ "$(boot_menu_key)" != "$(t 'F8, F11 o F12')" ] && echo -e "${CYAN}   $(t 'En esta PC: %s.' "$(boot_menu_key --texto)")${NC}"
+    echo -e "${CYAN}   $(t 'Si no aparece, desactiva "Secure Boot" o activa el arranque USB en la BIOS.')${NC}"
     [[ "$(basename "$USB_ISO")" == tails-*.img ]] && [ "${TAILS_INTERMEDIO:-false}" != true ] && tails_first_steps
-    if [ -n "$USB_ISO_SHA" ] && confirm "${CYAN}¿Borrar la ISO descargada para liberar espacio?${NC}"; then
-        rm -f -- "$USB_ISO" && log_success "ISO borrada"
+    if [ -n "$USB_ISO_SHA" ] && confirm "${CYAN}$(t '¿Borrar la ISO descargada para liberar espacio?')${NC}"; then
+        rm -f -- "$USB_ISO" && log_success "$(t 'ISO borrada')"
     fi
 }
 #@@ tails_update
@@ -1111,10 +1111,10 @@ usb_burn() {
 # ============================================================
 
 tails_no_ventoy() {
-    log_error "Tails no se puede usar con Ventoy"
-    echo -e "   Tails no lo admite: puede no arrancar, o arrancar sin Almacenamiento Persistente ni actualizaciones"
+    log_error "$(t 'Tails no se puede usar con Ventoy')"
+    echo -e "   $(t 'Tails no lo admite: puede no arrancar, o arrancar sin Almacenamiento Persistente ni actualizaciones')"
     echo -e "   (https://tails.net/support/faq/index.es.html#unetbootin). Necesita su propio USB:"
-    echo -e "   opción ${BOLD}$(menu_n descargar) → 6 → 1) Instalar Tails en un USB${NC}."
+    echo -e "   $(t 'opción') ${BOLD}$(t '%s → 6 → 1) Instalar Tails en un USB' "$(menu_n descargar)")${NC}."
 }
 
 # Particiones de un disco con su nombre GPT: "partición|nombre". El nombre sale de udev (lsblk) y,
@@ -1190,28 +1190,28 @@ usb_entry_by_key() {
 }
 
 tails_first_steps() {
-    echo -e "\n${CYAN}🧅 Primeros pasos con Tails:${NC}"
-    echo -e "   • Al arrancar, en la pantalla de bienvenida eliges idioma y teclado, y pulsas «Iniciar Tails»."
-    echo -e "   • Sin Almacenamiento Persistente, al apagar se borra todo. Para guardar archivos y ajustes (cifrados),"
-    echo -e "     activa «Crear Almacenamiento Persistente» en esa misma pantalla, o después en"
-    echo -e "     Aplicaciones ▸ Tails ▸ Almacenamiento Persistente."
-    echo -e "   • Se actualiza solo: al conectarse a Tor avisa si hay una versión nueva."
-    echo -e "   • Guía oficial en castellano: ${BOLD}https://tails.net/doc/index.es.html${NC}"
+    echo -e "\n${CYAN}🧅 $(t 'Primeros pasos con Tails:')${NC}"
+    echo -e "   • $(t 'Al arrancar, en la pantalla de bienvenida eliges idioma y teclado, y pulsas «Iniciar Tails».')"
+    echo -e "   • $(t 'Sin Almacenamiento Persistente, al apagar se borra todo. Para guardar archivos y ajustes (cifrados),')"
+    echo -e "     $(t 'activa «Crear Almacenamiento Persistente» en esa misma pantalla, o después en')"
+    echo -e "     $(t 'Aplicaciones ▸ Tails ▸ Almacenamiento Persistente.')"
+    echo -e "   • $(t 'Se actualiza solo: al conectarse a Tor avisa si hay una versión nueva.')"
+    echo -e "   • $(t 'Guía oficial en castellano:') ${BOLD}https://tails.net/doc/index.$([ "$UT_LANG" = es ] && echo es || echo en).html${NC}"
 }
 
 # Pasos oficiales para actualizar el Tails de siempre desde el intermedio (con Tails Cloner)
 tails_clone_steps() {
-    echo -e "\n${CYAN}${BOLD}📋 Ahora actualiza tu Tails sin perder tus datos${NC} (pasos oficiales de Tails):"
-    echo -e "   1. Apaga la PC y arranca desde el USB ${BOLD}nuevo${NC} (el intermedio)."
-    echo -e "   2. En la pantalla de bienvenida pulsa «Iniciar Tails» (no hace falta conectarse a internet)."
-    echo -e "   3. Conecta también tu USB de Tails de siempre${1:+ ($1)}."
-    echo -e "   4. Abre ${BOLD}Aplicaciones ▸ Tails ▸ Tails Cloner${NC}."
-    echo -e "   5. En el USB de destino (Target USB stick) elige tu Tails de siempre y pulsa ${BOLD}Actualizar${NC}"
-    echo -e "      (Upgrade). ${YELLOW}No marques «Clonar el Almacenamiento Persistente actual»: con eso solo se"
-    echo -e "      puede reinstalar, y se borran tus datos.${NC}"
-    echo -e "   6. Cuando termine, arranca desde tu Tails de siempre: ya está al día, con tus datos."
-    echo -e "   El intermedio después lo puedes borrar o guardar para la próxima vez."
-    echo -e "   Guía oficial: ${BOLD}https://tails.net/doc/upgrade/clone/index.es.html${NC}"
+    echo -e "\n${CYAN}${BOLD}📋 $(t 'Ahora actualiza tu Tails sin perder tus datos')${NC} ($(t 'pasos oficiales de Tails):')"
+    echo -e "   $(t '1. Apaga la PC y arranca desde el USB') ${BOLD}$(t 'nuevo')${NC} ($(t 'el intermedio).')"
+    echo -e "   $(t '2. En la pantalla de bienvenida pulsa «Iniciar Tails» (no hace falta conectarse a internet).')"
+    echo -e "   $(t '3. Conecta también tu USB de Tails de siempre%s.' "${1:+ ($1)}")"
+    echo -e "   $(t '4. Abre') ${BOLD}$(t 'Aplicaciones ▸ Tails ▸ Tails Cloner')${NC}."
+    echo -e "   $(t '5. En el USB de destino (Target USB stick) elige tu Tails de siempre y pulsa') ${BOLD}$(t 'Actualizar')${NC}"
+    echo -e "      $([ "$UT_LANG" = es ] && echo '(Upgrade). ')${YELLOW}$(t 'No marques «Clonar el Almacenamiento Persistente actual»: con eso solo se')"
+    echo -e "      $(t 'puede reinstalar, y se borran tus datos.')${NC}"
+    echo -e "   $(t '6. Cuando termine, arranca desde tu Tails de siempre: ya está al día, con tus datos.')"
+    echo -e "   $(t 'El intermedio después lo puedes borrar o guardar para la próxima vez.')"
+    echo -e "   $(t 'Guía oficial:') ${BOLD}https://tails.net/doc/upgrade/clone/index.$([ "$UT_LANG" = es ] && echo es || echo en).html${NC}"
 }
 
 # 20 → 6: el menú de Tails, con su propio proceso de instalación
@@ -1220,16 +1220,16 @@ tails_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        box_title "║        🧅 TAILS: INSTALARLO EN UN USB Y MANTENERLO AL DÍA        ║"
+        box_title "$(box_line "🧅 $(t 'TAILS: INSTALARLO EN UN USB Y MANTENERLO AL DÍA')")"
         echo -e "${NC}"
-        echo -e "Tails es un sistema para el anonimato: todo lo que sale a internet pasa por Tor y, al apagar,"
-        echo -e "no queda nada en la PC. ${BOLD}No se instala en el disco${NC}: va en su propio USB y se arranca desde ahí."
-        echo -e "${YELLOW}⚠ Necesita un USB solo para Tails, de 8 GB o más (se borra). No funciona con Ventoy.${NC}\n"
-        echo -e "  ${BLUE}1)${NC} 💿 Instalar Tails en un USB (descarga oficial, verificada con la firma de Tails)"
-        echo -e "  ${BLUE}2)${NC} 🔄 Ver si tu USB con Tails está al día y actualizarlo"
-        echo -e "  ${BLUE}3)${NC} ⬇  Descargar la ISO de Tails (para una máquina virtual o un DVD)"
-        echo -e "  ${BLUE}0)${NC} 🔙 Volver\n"
-        read -r -p "📌 Opción (0-3): " option
+        echo -e "$(t 'Tails es un sistema para el anonimato: todo lo que sale a internet pasa por Tor y, al apagar,')"
+        echo -e "$(t 'no queda nada en la PC.') ${BOLD}$(t 'No se instala en el disco')${NC}: $(t 'va en su propio USB y se arranca desde ahí.')"
+        echo -e "${YELLOW}⚠ $(t 'Necesita un USB solo para Tails, de 8 GB o más (se borra). No funciona con Ventoy.')${NC}\n"
+        echo -e "  ${BLUE}1)${NC} 💿 $(t 'Instalar Tails en un USB (descarga oficial, verificada con la firma de Tails)')"
+        echo -e "  ${BLUE}2)${NC} 🔄 $(t 'Ver si tu USB con Tails está al día y actualizarlo')"
+        echo -e "  ${BLUE}3)${NC} ⬇  $(t 'Descargar la ISO de Tails (para una máquina virtual o un DVD)')"
+        echo -e "  ${BLUE}0)${NC} 🔙 $(t 'Volver')\n"
+        read -r -p "📌 $(t 'Opción (0-3):') " option
         case $option in
             1) entry=$(usb_entry_by_key tails) && USB_PRESET=$entry submenu_run usb_burn 1 ;;
             2) submenu_run tails_update ;;
@@ -1243,47 +1243,47 @@ tails_menu() {
 # 20 → 6 → 2: qué versión tiene un USB con Tails y cómo actualizarlo
 tails_update() {
     local latest inst entry choice primary primary_desc rc
-    echo -e "\n${BLUE}${BOLD}🧅 Actualizar un USB con Tails${NC}\n"
-    echo -e "Tails se actualiza automáticamente al conectarse a Tor, sin tocar el Almacenamiento Persistente."
-    echo -e "Esta opción comprueba la versión de tu USB y, si hace falta una actualización manual, prepara"
-    echo -e "lo necesario.\n"
-    echo -e "${BLUE}🔍 Buscando la última versión de Tails...${NC}"
+    echo -e "\n${BLUE}${BOLD}🧅 $(t 'Actualizar un USB con Tails')${NC}\n"
+    echo -e "$(t 'Tails se actualiza automáticamente al conectarse a Tor, sin tocar el Almacenamiento Persistente.')"
+    echo -e "$(t 'Esta opción comprueba la versión de tu USB y, si hace falta una actualización manual, prepara')"
+    echo -e "$(t 'lo necesario.')\n"
+    echo -e "${BLUE}🔍 $(t 'Buscando la última versión de Tails...')${NC}"
     latest=$(tails_latest_version)
     if [ -z "$latest" ]; then
-        log_error "No se pudo saber cuál es la última versión de Tails (¿sin internet?)"
+        log_error "$(t 'No se pudo saber cuál es la última versión de Tails (¿sin internet?)')"
         return 1
     fi
-    echo -e "   Última versión: ${GREEN}Tails $latest${NC}"
-    echo -e "\n${CYAN}Conecta tu USB con Tails.${NC}"
+    echo -e "   $(t 'Última versión:') ${GREEN}$(t 'Tails %s' "$latest")${NC}"
+    echo -e "\n${CYAN}$(t 'Conecta tu USB con Tails.')${NC}"
     usb_pick_device 0 tails_candidates || return
     primary=$USB_DEV
     primary_desc="$USB_DEV, $USB_DEV_DESC"
     # Para los pasos dentro de Tails: el nombre /dev/... puede cambiar allá, la marca y el tamaño no
     local USB_DEV_DESC_TAILS=$USB_DEV_DESC
     inst=$(tails_usb_version "$primary")
-    echo -e "\n   USB: ${BOLD}$primary_desc${NC}"
-    echo -e "   Tiene:    ${BOLD}Tails ${inst:-(no pude leer la versión)}${NC}"
+    echo -e "\n   $(t 'USB:') ${BOLD}$primary_desc${NC}"
+    echo -e "   $(t 'Tiene:')    ${BOLD}$(t 'Tails %s' "${inst:-(no pude leer la versión)}")${NC}"
     if tails_has_persistent "$primary"; then
-        echo -e "   Con Almacenamiento Persistente (cifrado): ${GREEN}se conserva al actualizar con Tails Cloner${NC}"
+        echo -e "   $(t 'Con Almacenamiento Persistente (cifrado):') ${GREEN}$(t 'se conserva al actualizar con Tails Cloner')${NC}"
     else
-        echo -e "   Sin Almacenamiento Persistente"
+        echo -e "   $(t 'Sin Almacenamiento Persistente')"
     fi
     if [ -n "$inst" ] && [ "$(printf '%s\n%s\n' "$inst" "$latest" | sort -V | tail -1)" = "$inst" ]; then
-        log_success "Está al día"
+        log_success "$(t 'Está al día')"
         return 0
     fi
-    [ -n "$inst" ] && log_warning "Hay una versión nueva: Tails $inst → $latest"
-    echo -e "\nPara actualizarlo automáticamente, arráncalo y conéctate a Tor."
-    echo -e "Si Tails indica que la actualización debe ser manual, o la automática falló, hace falta un"
-    echo -e "${BOLD}segundo USB${NC} (8 GB o más; se borra) para grabar un Tails «intermedio» y actualizar el tuyo desde ahí.\n"
-    echo -e "  ${CYAN}1)${NC} Grabar el Tails intermedio en otro USB (recomendado: tus datos de Tails se conservan)"
-    echo -e "  ${CYAN}2)${NC} Reinstalar este USB desde cero ${RED}(BORRA el Almacenamiento Persistente)${NC}"
-    echo -e "  ${CYAN}0)${NC} Volver"
-    read -r -p "🔢 Opción: " choice
+    [ -n "$inst" ] && log_warning "$(t 'Hay una versión nueva: Tails %s → %s' "$inst" "$latest")"
+    echo -e "\n$(t 'Para actualizarlo automáticamente, arráncalo y conéctate a Tor.')"
+    echo -e "$(t 'Si Tails indica que la actualización debe ser manual, o la automática falló, hace falta un')"
+    echo -e "${BOLD}$(t 'segundo USB')${NC} ($(t '8 GB o más; se borra) para grabar un Tails «intermedio» y actualizar el tuyo desde ahí.')\n"
+    echo -e "  ${CYAN}1)${NC} $(t 'Grabar el Tails intermedio en otro USB (recomendado: tus datos de Tails se conservan)')"
+    echo -e "  ${CYAN}2)${NC} $(t 'Reinstalar este USB desde cero') ${RED}($(t 'BORRA el Almacenamiento Persistente)')${NC}"
+    echo -e "  ${CYAN}0)${NC} $(t 'Volver')"
+    read -r -p "🔢 $(t 'Opción:') " choice
     entry=$(usb_entry_by_key tails) || return 1
     case $choice in
         1)
-            echo -e "\n${CYAN}ℹ Deja conectado tu Tails y conecta el otro USB: el tuyo no aparece en la lista, así no se borra.${NC}"
+            echo -e "\n${CYAN}ℹ $(t 'Deja conectado tu Tails y conecta el otro USB: el tuyo no aparece en la lista, así no se borra.')${NC}"
             USB_EXCLUDE_DEV=$primary USB_PRESET=$entry TAILS_INTERMEDIO=true usb_burn 1
             rc=$?
             [ $rc -eq 0 ] || return $rc
@@ -1312,7 +1312,7 @@ VENTOY_DIR=/var/cache/linux-ultimate-tools
 # Deja en VENTOY_TOOL la carpeta del paquete oficial de Ventoy (lo baja y lo comprueba si hace falta)
 ventoy_get_tool() {
     local rel ver base sums h tmp
-    echo -e "${BLUE}🔍 Buscando la última versión de Ventoy...${NC}"
+    echo -e "${BLUE}🔍 $(t 'Buscando la última versión de Ventoy...')${NC}"
     rel=$(usb_get "${ORIGEN[ventoy.rss]}" \
         | grep -oE 'https://sourceforge\.net/projects/ventoy/files/v[0-9.]+/ventoy-[0-9.]+-linux\.tar\.gz/download' \
         | sed -E 's#^https://sourceforge\.net/projects/ventoy/files/##; s#/download$##' \
@@ -1322,42 +1322,42 @@ ventoy_get_tool() {
         VENTOY_TOOL=$(ls -d "$VENTOY_DIR"/ventoy-*/ 2>/dev/null | sort -V | tail -1)
         VENTOY_TOOL=${VENTOY_TOOL%/}
         if [ -n "$VENTOY_TOOL" ] && [ -f "$VENTOY_TOOL/Ventoy2Disk.sh" ]; then
-            log_warning "Sin conexión: se usa Ventoy $(cat "$VENTOY_TOOL/ventoy/version" 2>/dev/null), que ya estaba bajado"
+            log_warning "$(t 'Sin conexión: se usa Ventoy %s, que ya estaba bajado' "$(cat "$VENTOY_TOOL/ventoy/version" 2>/dev/null)")"
             return 0
         fi
-        log_error "No se pudo consultar Ventoy en SourceForge (¿hay internet?)"
+        log_error "$(t 'No se pudo consultar Ventoy en SourceForge (¿hay internet?)')"
         return 1
     fi
     ver=${rel%%/*}
     ver=${ver#v}
     VENTOY_TOOL="$VENTOY_DIR/ventoy-$ver"
     if [ -f "$VENTOY_TOOL/Ventoy2Disk.sh" ]; then
-        echo -e "   Ventoy ${GREEN}$ver${NC} (ya bajado)"
+        echo -e "   $(t 'Ventoy') ${GREEN}$ver${NC} ($(t 'ya bajado)')"
         return 0
     fi
     base=$(origen ventoy.descarga ver="$ver") || return 1
     tmp=$(mktemp -d)
-    echo -e "${BLUE}⬇ Descargando Ventoy $ver (oficial)...${NC}"
+    echo -e "${BLUE}⬇ $(t 'Descargando Ventoy %s (oficial)...' "$ver")${NC}"
     if ! curl -fL --progress-bar -o "$tmp/ventoy.tar.gz" "$base/ventoy-$ver-linux.tar.gz" \
         || ! sums=$(usb_get "$base/sha256.txt"); then
         rm -rf -- "$tmp"
-        log_error "No se pudo descargar Ventoy"
+        log_error "$(t 'No se pudo descargar Ventoy')"
         return 1
     fi
     h=$(usb_sum_lookup "$sums" "ventoy-$ver-linux.tar.gz")
     if [ -z "$h" ] || [ "$(sha256sum "$tmp/ventoy.tar.gz" | awk '{print $1}')" != "${h,,}" ]; then
         rm -rf -- "$tmp"
-        log_error "Ventoy no coincide con su suma oficial: no se usa"
+        log_error "$(t 'Ventoy no coincide con su suma oficial: no se usa')"
         return 1
     fi
     if ! sudo mkdir -p "$VENTOY_DIR" || ! sudo tar -xzf "$tmp/ventoy.tar.gz" -C "$VENTOY_DIR" \
         || ! [ -f "$VENTOY_TOOL/Ventoy2Disk.sh" ]; then
         rm -rf -- "$tmp"
-        log_error "No se pudo descomprimir Ventoy en $VENTOY_DIR"
+        log_error "$(t 'No se pudo descomprimir Ventoy en %s' "$VENTOY_DIR")"
         return 1
     fi
     rm -rf -- "$tmp"
-    log_success "Ventoy $ver descargado y verificado (SHA-256 oficial)"
+    log_success "$(t 'Ventoy %s descargado y verificado (SHA-256 oficial)' "$ver")"
 }
 #@@ ventoy_has
 
@@ -1377,8 +1377,8 @@ ventoy_need_partitioner() {
     { ventoy_has fdisk || ventoy_has parted; } || { names+=(fdisk); pkgs+=(fdisk); }
     ventoy_has mkfs.vfat || { names+=(mkfs.vfat); pkgs+=(dosfstools); }
     [ ${#pkgs[@]} -eq 0 ] && return 0
-    log_warning "Ventoy necesita ${names[*]} para preparar el USB y no está instalado"
-    confirm "${CYAN}¿Instalar ${pkgs[*]}?${NC}" || return 1
+    log_warning "$(t 'Ventoy necesita %s para preparar el USB y no está instalado' "${names[*]}")"
+    confirm "${CYAN}$(t '¿Instalar %s?' "${pkgs[*]}")${NC}" || return 1
     if command -v apt-get &> /dev/null; then
         run "No se pudo instalar ${pkgs[*]}" sudo apt-get install -y "${pkgs[@]}"
     elif command -v pacman &> /dev/null; then
@@ -1389,7 +1389,7 @@ ventoy_need_partitioner() {
     elif command -v zypper &> /dev/null; then
         run "No se pudo instalar ${pkgs[*]}" sudo zypper --non-interactive install "${pkgs[@]}"
     else
-        log_error "Instala ${pkgs[*]} con el gestor de paquetes de tu sistema"
+        log_error "$(t 'Instala %s con el gestor de paquetes de tu sistema' "${pkgs[*]}")"
         return 1
     fi
 }
@@ -1435,10 +1435,10 @@ ventoy_candidates() {
 ventoy_pick_and_mount() {
     local part
     if [ -z "$(ventoy_candidates)" ] && [ -n "$(usb_candidates)" ]; then
-        log_error "Ningún USB conectado tiene Ventoy: instálalo primero (opción 1 de este menú)"
+        log_error "$(t 'Ningún USB conectado tiene Ventoy: instálalo primero (opción 1 de este menú)')"
         return 1
     fi
-    echo -e "\n${CYAN}USB con Ventoy:${NC}"
+    echo -e "\n${CYAN}$(t 'USB con Ventoy:')${NC}"
     usb_pick_device 0 ventoy_candidates || return
     part=$(ventoy_find_part "$USB_DEV" Ventoy)
     VENTOY_MNT=$(findmnt -rno TARGET -S "$part" 2>/dev/null | head -1)
@@ -1454,8 +1454,8 @@ ventoy_pick_and_mount() {
             VENTOY_MNT=/mnt/ventoy-ultimate-tools
         fi
     fi
-    [ -n "$VENTOY_MNT" ] || { log_error "No se pudo abrir la partición de Ventoy ($part)"; return 1; }
-    [ -w "$VENTOY_MNT" ] || { log_error "No se puede escribir en el USB ($VENTOY_MNT): ¿está protegido contra escritura?"; return 1; }
+    [ -n "$VENTOY_MNT" ] || { log_error "$(t 'No se pudo abrir la partición de Ventoy (%s)' "$part")"; return 1; }
+    [ -w "$VENTOY_MNT" ] || { log_error "$(t 'No se puede escribir en el USB (%s): ¿está protegido contra escritura?' "$VENTOY_MNT")"; return 1; }
     echo -e "   Abierto en ${CYAN}$VENTOY_MNT${NC} · libre: ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC}"
 }
 #@@ ventoy_list_images
@@ -1475,7 +1475,7 @@ ventoy_write_json() {
     local mine="$VENTOY_MNT/ventoy/.ventoy.json.linux-ultimate-tools" kind img val sep aliases="" pers="" out
     mkdir -p "$VENTOY_MNT/ventoy"
     if [ -f "$json" ] && ! cmp -s "$json" "$mine"; then
-        log_warning "El USB tiene un ventoy.json propio: no lo cambio (los nombres y la persistencia quedan sin configurar)"
+        log_warning "$(t 'El USB tiene un ventoy.json propio: no lo cambio (los nombres y la persistencia quedan sin configurar)')"
         return 1
     fi
     [ -f "$conf" ] || touch "$conf"
@@ -1527,58 +1527,58 @@ ventoy_alias_for() {
 ventoy_install() {
     local style answer opts=() info
     if $AUTO_MODE; then
-        log_error "Instalar Ventoy borra un USB: siempre se confirma a mano"
+        log_error "$(t 'Instalar Ventoy borra un USB: siempre se confirma a mano')"
         return 1
     fi
     ventoy_need_partitioner || return 1
     ventoy_get_tool || return 1
     usb_pick_device $((1024 * 1024 * 1024)) || return
     if ventoy_candidates | grep -q "^$USB_DEV|"; then
-        echo -e "${YELLOW}ℹ Este USB ya tiene Ventoy. Para actualizarlo sin borrar las ISO usa la opción 5.${NC}"
+        echo -e "${YELLOW}ℹ $(t 'Este USB ya tiene Ventoy. Para actualizarlo sin borrar las ISO usa la opción 5.')${NC}"
     fi
-    echo -e "\n${CYAN}Tipo de partición:${NC}"
-    echo -e "  ${CYAN}1)${NC} MBR (recomendado: arranca en PCs viejas y nuevas)"
-    echo -e "  ${CYAN}2)${NC} GPT (solo PCs nuevas con UEFI)"
-    read -r -p "🔢 Opción [1]: " style
+    echo -e "\n${CYAN}$(t 'Tipo de partición:')${NC}"
+    echo -e "  ${CYAN}1)${NC} $(t 'MBR (recomendado: arranca en PCs viejas y nuevas)')"
+    echo -e "  ${CYAN}2)${NC} $(t 'GPT (solo PCs nuevas con UEFI)')"
+    read -r -p "🔢 $(t 'Opción [1]:') " style
     case ${style:-1} in
         1) ;;
         2) opts+=(-g) ;;
         *) return 1 ;;
     esac
-    if confirm "${CYAN}¿Activar la compatibilidad con Secure Boot? (recomendado)${NC}"; then
+    if confirm "${CYAN}$(t '¿Activar la compatibilidad con Secure Boot? (recomendado)')${NC}"; then
         opts+=(-s)
     else
         opts+=(-S)
     fi
-    echo -e "\n${RED}${BOLD}⚠ SE VA A BORRAR TODO ESTE USB:${NC}"
+    echo -e "\n${RED}${BOLD}⚠ $(t 'SE VA A BORRAR TODO ESTE USB:')${NC}"
     echo -e "   ${BOLD}$USB_DEV${NC} — $USB_DEV_DESC"
     lsblk -no NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT "$USB_DEV" 2>/dev/null | sed 's/^/     /'
     [ "$USB_DEV_SIZE" -gt $((256 * 1024 * 1024 * 1024)) ] \
-        && echo -e "${YELLOW}   ⚠ Es muy grande para ser un USB: ¿no será un disco externo con tus archivos?${NC}"
-    read -r -p "✍ Para confirmar escribe BORRAR (cualquier otra cosa cancela): " answer
-    [ "$answer" = BORRAR ] || { echo -e "${YELLOW}ℹ Cancelado: no se tocó nada${NC}"; return 0; }
+        && echo -e "${YELLOW}   ⚠ $(t 'Es muy grande para ser un USB: ¿no será un disco externo con tus archivos?')${NC}"
+    read -r -p "✍ $(t 'Para confirmar escribe %s (cualquier otra cosa cancela):' "$(t 'BORRAR')") " answer
+    [ "$answer" = "$(t 'BORRAR')" ] || { echo -e "${YELLOW}ℹ $(t 'Cancelado: no se tocó nada')${NC}"; return 0; }
     if ! usb_candidates | grep -q "^$USB_DEV|$USB_DEV_SIZE|"; then
-        log_error "El USB cambió o se desconectó: no se tocó nada"
+        log_error "$(t 'El USB cambió o se desconectó: no se tocó nada')"
         return 1
     fi
     usb_unmount_dev "$USB_DEV" || return 1
-    echo -e "\n${BLUE}🧰 Instalando Ventoy (no desconectes el USB)...${NC}"
+    echo -e "\n${BLUE}🧰 $(t 'Instalando Ventoy (no desconectes el USB)...')${NC}"
     # Ventoy pregunta dos veces "Continue? (y/n)": ya se confirmó arriba con BORRAR
     printf 'y\ny\n' | ventoy_run Ventoy2Disk.sh -I "${opts[@]}" "$USB_DEV" | grep -v '^$' | sed 's/^/   /'
     sleep 3
     info=$(ventoy_run Ventoy2Disk.sh -l "$USB_DEV" 2>/dev/null)
     if ! grep -q 'Ventoy Version in Disk' <<< "$info"; then
-        log_error "Ventoy no quedó instalado (detalles en $VENTOY_TOOL/log.txt)"
+        log_error "$(t 'Ventoy no quedó instalado (detalles en %s/log.txt)' "$VENTOY_TOOL")"
         return 1
     fi
     log_success "Ventoy instalado: $(grep 'Ventoy Version in Disk' <<< "$info" | cut -d: -f2 | tr -d ' ')"
     if [[ " ${opts[*]} " == *" -s "* ]]; then
-        echo -e "${CYAN}💡 Con Secure Boot, la primera vez que arranques aparece una pantalla azul (MokManager):"
-        echo -e "   elige \"Enroll key from disk\" → VTOYEFI → ENROLL_THIS_KEY_IN_MOKMANAGER.cer → Continue → Yes,"
-        echo -e "   y reinicia. Se hace una sola vez por PC.${NC}"
+        echo -e "${CYAN}💡 $(t 'Con Secure Boot, la primera vez que arranques aparece una pantalla azul (MokManager):')"
+        echo -e "   $(t 'elige "Enroll key from disk" → VTOYEFI → ENROLL_THIS_KEY_IN_MOKMANAGER.cer → Continue → Yes,')"
+        echo -e "   $(t 'y reinicia. Se hace una sola vez por PC.')${NC}"
     fi
     sleep 2
-    confirm "${CYAN}¿Agregar sistemas al USB ahora?${NC}" && ventoy_add
+    confirm "${CYAN}$(t '¿Agregar sistemas al USB ahora?')${NC}" && ventoy_add
     return 0
 }
 #@@ ventoy_add
@@ -1591,7 +1591,7 @@ ventoy_add_download() {
     ventoy_conf_set alias "$img" "$(ventoy_alias_for "$USB_CHOSEN_NAME" "$USB_ISO_FILE")"
     ventoy_write_json
     sync
-    log_success "Agregado: $(basename "$USB_ISO")"
+    log_success "$(t 'Agregado: %s' "$(basename "$USB_ISO")")"
 }
 
 # Ventoy → Agregar → 2: copia una ISO que ya tienes, comprobada antes y después de copiar
@@ -1602,28 +1602,28 @@ ventoy_add_copy() {
     src=$USB_ISO
     [[ "$(basename "$src")" == [Tt]ails-* ]] && { tails_no_ventoy; return 1; }
     case $(realpath "$src") in
-        "$(realpath "$VENTOY_MNT")"/*) log_warning "Esa ISO ya está en el USB"; return 1 ;;
+        "$(realpath "$VENTOY_MNT")"/*) log_warning "$(t 'Esa ISO ya está en el USB')"; return 1 ;;
     esac
     usb_verify_local_iso "$src" || return
     dest="$VENTOY_MNT/iso/$(basename "$src")"
     need=$(stat -c %s "$src")
     free=$(df -PB1 "$VENTOY_MNT" | awk 'NR == 2 {print $4}')
     if [ "$need" -gt "$free" ]; then
-        log_error "No entra: la ISO ocupa $(numfmt --to=iec "$need") y quedan $(numfmt --to=iec "$free")"
+        log_error "$(t 'No entra: la ISO ocupa %s y quedan %s' "$(numfmt --to=iec "$need")" "$(numfmt --to=iec "$free")")"
         return 1
     fi
-    echo -e "${BLUE}📁 Copiando al USB...${NC}"
+    echo -e "${BLUE}📁 $(t 'Copiando al USB...')${NC}"
     if ! dd if="$src" of="$dest" bs=4M status=progress conv=fsync \
-        || ! { echo -e "${BLUE}🔍 Comprobando la copia...${NC}"; cmp -s "$src" "$dest"; }; then
+        || ! { echo -e "${BLUE}🔍 $(t 'Comprobando la copia...')${NC}"; cmp -s "$src" "$dest"; }; then
         rm -f -- "$dest"
-        log_error "La copia no salió bien (¿USB lleno o dañado?): se borró"
+        log_error "$(t 'La copia no salió bien (¿USB lleno o dañado?): se borró')"
         return 1
     fi
     usb_write_sum_file "$dest" "$USB_VERIFIED_SUM"
     ventoy_conf_set alias "${dest#"$VENTOY_MNT"}" "$(ventoy_alias_for "$(ventoy_guess_name "$dest")" "$(basename "$dest")")"
     ventoy_write_json
     sync
-    log_success "Copiada y comprobada: $(basename "$dest")"
+    log_success "$(t 'Copiada y comprobada: %s' "$(basename "$dest")")"
 }
 
 # 2. Agregar sistemas: descargarlos directo al USB o copiar ISOs que ya tienes
@@ -1633,19 +1633,19 @@ ventoy_add() {
     mkdir -p "$VENTOY_MNT/iso"
     while true; do
         echo -e "\n${CYAN}➕ Agregar al USB con Ventoy${NC} (libre: ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC})"
-        echo -e "  ${CYAN}1)${NC} ⬇ Descargar un sistema directo al USB (la misma lista de la opción $(menu_n descargar), verificada)"
-        echo -e "  ${CYAN}2)${NC} 📁 Copiar una ISO que ya tengo (se comprueba antes y después de copiar)"
-        echo -e "  ${CYAN}0)${NC} Terminar"
-        read -r -p "🔢 Opción: " option
+        echo -e "  ${CYAN}1)${NC} ⬇ $(t 'Descargar un sistema directo al USB (la misma lista de la opción %s, verificada)' "$(menu_n descargar)")"
+        echo -e "  ${CYAN}2)${NC} 📁 $(t 'Copiar una ISO que ya tengo (se comprueba antes y después de copiar)')"
+        echo -e "  ${CYAN}0)${NC} $(t 'Terminar')"
+        read -r -p "🔢 $(t 'Opción:') " option
         case $option in
             1) submenu_run ventoy_add_download ;;
             2) submenu_run ventoy_add_copy ;;
             0|"") break ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}" ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}" ;;
         esac
     done
     sync
-    echo -e "${CYAN}💡 Al arrancar desde el USB, Ventoy muestra un menú con todos los sistemas.${NC}"
+    echo -e "${CYAN}💡 $(t 'Al arrancar desde el USB, Ventoy muestra un menú con todos los sistemas.')${NC}"
 }
 #@@ ventoy_guess_name
 
@@ -1669,20 +1669,20 @@ ventoy_guess_name() {
 # Quita una imagen del USB con Ventoy, con su suma, su nombre en el menú y (si quieres) su persistencia
 ventoy_remove_image() {
     local img="$1" f
-    confirm "${YELLOW}¿Quitar $img del USB?${NC}" || return 2
+    confirm "${YELLOW}$(t '¿Quitar %s del USB?' "$img")${NC}" || return 2
     rm -f -- "$VENTOY_MNT$img"
     for f in "$VENTOY_MNT$img".sha256 "$VENTOY_MNT$img".sha512 "$VENTOY_MNT$img".md5; do
         rm -f -- "$f"
     done
     f=$(grep "^persist|$img|" "$VENTOY_MNT/ventoy/linux-ultimate-tools.conf" 2>/dev/null | cut -d'|' -f3)
-    if [ -n "$f" ] && [ -f "$VENTOY_MNT$f" ] && confirm "${YELLOW}¿Borrar también sus cambios guardados (persistencia, $(du -h "$VENTOY_MNT$f" | cut -f1))?${NC}"; then
+    if [ -n "$f" ] && [ -f "$VENTOY_MNT$f" ] && confirm "${YELLOW}$(t '¿Borrar también sus cambios guardados (persistencia, %s)?' "$(du -h "$VENTOY_MNT$f" | cut -f1)")${NC}"; then
         rm -f -- "$VENTOY_MNT$f"
     fi
     ventoy_conf_set alias "$img" ""
     ventoy_conf_set persist "$img" ""
     ventoy_write_json
     sync
-    log_success "Quitada: $img"
+    log_success "$(t 'Quitada: %s' "$img")"
 }
 
 # 3. Ver, comprobar y quitar las imágenes del USB
@@ -1691,44 +1691,44 @@ ventoy_manage() {
     ventoy_pick_and_mount || return
     while true; do
         mapfile -t imgs < <(ventoy_list_images)
-        echo -e "\n${CYAN}💿 Sistemas en el USB:${NC}"
+        echo -e "\n${CYAN}💿 $(t 'Sistemas en el USB:')${NC}"
         if [ ${#imgs[@]} -eq 0 ]; then
-            echo -e "   ${YELLOW}(ninguno todavía: agrégalos con la opción 2)${NC}"
+            echo -e "   ${YELLOW}($(t 'ninguno todavía: agrégalos con la opción 2)')${NC}"
         fi
         i=1
         for img in "${imgs[@]}"; do
             printf "  ${CYAN}%2d)${NC} %s  ${YELLOW}(%s)${NC}%s\n" "$i" "$img" "$(du -h "$VENTOY_MNT$img" | cut -f1)" \
-                "$(grep -q "^persist|$img|" "$VENTOY_MNT/ventoy/linux-ultimate-tools.conf" 2>/dev/null && echo "  💾 con persistencia")"
+                "$(grep -q "^persist|$img|" "$VENTOY_MNT/ventoy/linux-ultimate-tools.conf" 2>/dev/null && echo "  💾 $(t 'con persistencia')")"
             i=$((i + 1))
         done
         echo -e "   Libre: ${GREEN}$(df -h --output=avail "$VENTOY_MNT" | tail -1 | tr -d ' ')${NC}"
-        echo -e "\n  ${CYAN}c)${NC} Comprobar que todas estén enteras (con su suma oficial)"
-        echo -e "  ${CYAN}q)${NC} Quitar una"
-        echo -e "  ${CYAN}0)${NC} Volver"
-        read -r -p "🔢 Opción: " choice
+        echo -e "\n  ${CYAN}$(t 'c)')${NC} $(t 'Comprobar que todas estén enteras (con su suma oficial)')"
+        echo -e "  ${CYAN}$(t 'q)')${NC} $(t 'Quitar una')"
+        echo -e "  ${CYAN}0)${NC} $(t 'Volver')"
+        read -r -p "🔢 $(t 'Opción:') " choice
         case $choice in
             c|C)
                 ok=0 bad=0 unknown=0
                 for img in "${imgs[@]}"; do
                     echo -e "\n   ${BOLD}$img${NC}"
                     if ! usb_known_sum "$VENTOY_MNT$img"; then
-                        echo -e "   ${YELLOW}? Sin suma conocida: no se puede comprobar${NC}"
+                        echo -e "   ${YELLOW}? $(t 'Sin suma conocida: no se puede comprobar')${NC}"
                         unknown=$((unknown + 1))
                         continue
                     fi
                     expected=$USB_KNOWN_SUM
                     got=$(usb_hash_of "$VENTOY_MNT$img" ${#expected})
                     if [ "${got,,}" = "${expected,,}" ]; then
-                        echo -e "   ${GREEN}✓ Entera${NC} ($USB_SUM_SRC)"
+                        echo -e "   ${GREEN}✓ $(t 'Entera')${NC} ($USB_SUM_SRC)"
                         ok=$((ok + 1))
                     else
-                        echo -e "   ${RED}✗ DAÑADA: no coincide con la suma oficial ($USB_SUM_SRC). Quítala y vuelve a agregarla${NC}"
+                        echo -e "   ${RED}✗ $(t 'DAÑADA: no coincide con la suma oficial (%s). Quítala y vuelve a agregarla' "$USB_SUM_SRC")${NC}"
                         bad=$((bad + 1))
                     fi
                 done
-                echo -e "\n   Enteras: ${GREEN}$ok${NC} · dañadas: ${RED}$bad${NC} · sin suma: ${YELLOW}$unknown${NC}" ;;
+                echo -e "\n   $(t 'Enteras:') ${GREEN}$ok${NC} · $(t 'dañadas:') ${RED}$bad${NC} · $(t 'sin suma:') ${YELLOW}$unknown${NC}" ;;
             q|Q)
-                read -r -p "🔢 ¿Cuál quitar? (número, 0 = volver): " i
+                read -r -p "🔢 $(t '¿Cuál quitar? (número, 0 = volver):') " i
                 [[ "$i" =~ ^[0-9]+$ ]] && [ "$i" -ge 1 ] && [ "$i" -le ${#imgs[@]} ] || continue
                 submenu_run ventoy_remove_image "${imgs[$((i - 1))]}" ;;
             *) return 0 ;;
@@ -1757,35 +1757,35 @@ ventoy_persistence() {
         [ -n "$(ventoy_persistence_kind "$img")" ] && cands+=("$img")
     done
     if [ ${#cands[@]} -eq 0 ]; then
-        log_warning "Ninguna ISO del USB admite persistencia con Ventoy de forma sencilla"
-        echo -e "   Funciona con Ubuntu y sus sabores, Linux Mint, Zorin, Pop!_OS, KDE neon, Debian live, LMDE y Kali live."
+        log_warning "$(t 'Ninguna ISO del USB admite persistencia con Ventoy de forma sencilla')"
+        echo -e "   $(t 'Funciona con Ubuntu y sus sabores, Linux Mint, Zorin, Pop!_OS, KDE neon, Debian live, LMDE y Kali live.')"
         return 1
     fi
-    echo -e "\n${CYAN}💾 ¿A cuál le guardo los cambios?${NC}"
+    echo -e "\n${CYAN}💾 $(t '¿A cuál le guardo los cambios?')${NC}"
     i=1
     for img in "${cands[@]}"; do
         printf "  ${CYAN}%d)${NC} %s\n" "$i" "$img"
         i=$((i + 1))
     done
-    echo -e "  ${CYAN}0)${NC} Volver"
-    read -r -p "🔢 Opción: " choice
+    echo -e "  ${CYAN}0)${NC} $(t 'Volver')"
+    read -r -p "🔢 $(t 'Opción:') " choice
     [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#cands[@]} ] || return 1
     img=${cands[$((choice - 1))]}
     kind=$(ventoy_persistence_kind "$img")
     dat="/persistence/$(basename "${img%.*}").dat"
     if [ -f "$VENTOY_MNT$dat" ]; then
-        log_warning "Ya tiene persistencia ($(du -h "$VENTOY_MNT$dat" | cut -f1)): para cambiar el tamaño, quítala con la opción 3 y vuelve a crearla"
+        log_warning "$(t 'Ya tiene persistencia (%s): para cambiar el tamaño, quítala con la opción 3 y vuelve a crearla' "$(du -h "$VENTOY_MNT$dat" | cut -f1)")"
         return 1
     fi
     free=$(( $(df -PB1 "$VENTOY_MNT" | awk 'NR == 2 {print $4}') / 1048576 ))
-    echo -e "\n${CYAN}Tamaño para los cambios${NC} (libre: ${free} MB):"
-    echo -e "  ${CYAN}1)${NC} 2 GB   ${CYAN}2)${NC} 4 GB   ${CYAN}3)${NC} 8 GB   ${CYAN}4)${NC} 16 GB"
-    read -r -p "🔢 Opción [2]: " choice
+    echo -e "\n${CYAN}$(t 'Tamaño para los cambios')${NC} ($(t 'libre: %s MB):' "${free}")"
+    echo -e "  ${CYAN}1)${NC} $(t '2 GB')   ${CYAN}2)${NC} $(t '4 GB')   ${CYAN}3)${NC} $(t '8 GB')   ${CYAN}4)${NC} $(t '16 GB')"
+    read -r -p "🔢 $(t 'Opción [2]:') " choice
     case ${choice:-2} in
         1) size=2048 ;; 2) size=4096 ;; 3) size=8192 ;; 4) size=16384 ;; *) return 1 ;;
     esac
     if [ "$size" -gt $((free - 100)) ]; then
-        log_error "No entra: necesita ${size} MB y quedan ${free} MB"
+        log_error "$(t 'No entra: necesita %s MB y quedan %s MB' "${size}" "${free}")"
         return 1
     fi
     if [ "$kind" = casper ]; then
@@ -1794,20 +1794,20 @@ ventoy_persistence() {
         label=persistence opts=(-c persistence.conf)
     fi
     mkdir -p "$VENTOY_MNT/persistence"
-    echo -e "${BLUE}💾 Creando el archivo de persistencia (${size} MB, puede tardar unos minutos)...${NC}"
+    echo -e "${BLUE}💾 $(t 'Creando el archivo de persistencia (%s MB, puede tardar unos minutos)...' "${size}")${NC}"
     if ! ventoy_run CreatePersistentImg.sh -s "$size" -t ext4 -l "$label" "${opts[@]}" -o "$VENTOY_MNT$dat" > /dev/null \
         || ! [ -f "$VENTOY_MNT$dat" ]; then
         rm -f -- "$VENTOY_MNT$dat"
-        log_error "No se pudo crear la persistencia"
+        log_error "$(t 'No se pudo crear la persistencia')"
         return 1
     fi
     sync
     ventoy_conf_set persist "$img" "$dat"
     if ventoy_write_json; then
-        log_success "Listo: $img guardará los cambios en $dat"
-        echo -e "${CYAN}💡 Al arrancar, Ventoy pregunta si usar la persistencia: elige $(basename "$dat").${NC}"
+        log_success "$(t 'Listo: %s guardará los cambios en %s' "$img" "$dat")"
+        echo -e "${CYAN}💡 $(t 'Al arrancar, Ventoy pregunta si usar la persistencia: elige %s.' "$(basename "$dat")")${NC}"
     else
-        echo -e "${CYAN}   Agrega a tu ventoy.json: \"persistence\": [{ \"image\": \"$img\", \"backend\": \"$dat\" }]${NC}"
+        echo -e "${CYAN}   $(t 'Agrega a tu ventoy.json: "persistence": [{ "image": "%s", "backend": "%s" }]' "$img" "$dat")${NC}"
     fi
 }
 #@@ ventoy_update
@@ -1816,29 +1816,29 @@ ventoy_persistence() {
 ventoy_update() {
     local info old new
     ventoy_get_tool || return 1
-    echo -e "\n${CYAN}USB con Ventoy:${NC}"
+    echo -e "\n${CYAN}$(t 'USB con Ventoy:')${NC}"
     if [ -z "$(ventoy_candidates)" ] && [ -n "$(usb_candidates)" ]; then
-        log_error "Ningún USB conectado tiene Ventoy"
+        log_error "$(t 'Ningún USB conectado tiene Ventoy')"
         return 1
     fi
     usb_pick_device 0 ventoy_candidates || return
     info=$(ventoy_run Ventoy2Disk.sh -l "$USB_DEV" 2>/dev/null)
     old=$(grep 'Ventoy Version in Disk' <<< "$info" | cut -d: -f2 | tr -d ' ')
     new=$(cat "$VENTOY_TOOL/ventoy/version" 2>/dev/null)
-    echo -e "   En el USB: ${YELLOW}${old:-?}${NC} · última: ${GREEN}$new${NC}"
+    echo -e "   $(t 'En el USB:') ${YELLOW}${old:-?}${NC} · $(t 'última:') ${GREEN}$new${NC}"
     if [ -n "$old" ] && [ "$old" = "$new" ]; then
-        log_success "Ya tiene la última versión de Ventoy"
+        log_success "$(t 'Ya tiene la última versión de Ventoy')"
         return 0
     fi
-    confirm "${CYAN}¿Actualizar Ventoy? Las ISO y tus archivos del USB no se tocan${NC}" || return 0
+    confirm "${CYAN}$(t '¿Actualizar Ventoy? Las ISO y tus archivos del USB no se tocan')${NC}" || return 0
     usb_unmount_dev "$USB_DEV" || return 1
     printf 'y\n' | ventoy_run Ventoy2Disk.sh -u "$USB_DEV" | grep -v '^$' | sed 's/^/   /'
     sleep 2
     info=$(ventoy_run Ventoy2Disk.sh -l "$USB_DEV" 2>/dev/null)
     if grep -q "Ventoy Version in Disk: *$new" <<< "$info"; then
-        log_success "Ventoy actualizado a $new"
+        log_success "$(t 'Ventoy actualizado a %s' "$new")"
     else
-        log_error "No se pudo actualizar (detalles en $VENTOY_TOOL/log.txt)"
+        log_error "$(t 'No se pudo actualizar (detalles en %s/log.txt)' "$VENTOY_TOOL")"
         return 1
     fi
 }
@@ -1849,18 +1849,18 @@ ventoy_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        box_title "║        🧰 VENTOY: VARIOS SISTEMAS EN UN SOLO USB                 ║"
+        box_title "$(box_line "🧰 $(t 'VENTOY: VARIOS SISTEMAS EN UN SOLO USB')")"
         echo -e "${NC}"
-        echo -e "Ventoy se instala una vez en el USB. Después los sistemas se copian como archivos y,"
-        echo -e "al arrancar, eliges cuál probar o instalar. Puede guardar los cambios del live (persistencia)."
-        echo -e "${YELLOW}Ventoy es de longpanda (ventoy.net, GPL-3.0): se baja de su sitio oficial y se verifica.${NC}\n"
-        echo -e "  ${BLUE}1)${NC} 🧰 Instalar Ventoy en un USB (lo borra)"
-        echo -e "  ${BLUE}2)${NC} ➕ Agregar sistemas (descargarlos directo al USB o copiar ISOs)"
-        echo -e "  ${BLUE}3)${NC} 💿 Ver, comprobar y quitar los sistemas del USB"
-        echo -e "  ${BLUE}4)${NC} 💾 Guardar los cambios del live (persistencia)"
-        echo -e "  ${BLUE}5)${NC} 🔄 Actualizar Ventoy en el USB (no borra los sistemas)"
-        echo -e "  ${BLUE}0)${NC} 🔙 Volver\n"
-        read -r -p "📌 Opción (0-5): " option
+        echo -e "$(t 'Ventoy se instala una vez en el USB. Después los sistemas se copian como archivos y,')"
+        echo -e "$(t 'al arrancar, eliges cuál probar o instalar. Puede guardar los cambios del live (persistencia).')"
+        echo -e "${YELLOW}$(t 'Ventoy es de longpanda (ventoy.net, GPL-3.0): se baja de su sitio oficial y se verifica.')${NC}\n"
+        echo -e "  ${BLUE}1)${NC} 🧰 $(t 'Instalar Ventoy en un USB (lo borra)')"
+        echo -e "  ${BLUE}2)${NC} ➕ $(t 'Agregar sistemas (descargarlos directo al USB o copiar ISOs)')"
+        echo -e "  ${BLUE}3)${NC} 💿 $(t 'Ver, comprobar y quitar los sistemas del USB')"
+        echo -e "  ${BLUE}4)${NC} 💾 $(t 'Guardar los cambios del live (persistencia)')"
+        echo -e "  ${BLUE}5)${NC} 🔄 $(t 'Actualizar Ventoy en el USB (no borra los sistemas)')"
+        echo -e "  ${BLUE}0)${NC} 🔙 $(t 'Volver')\n"
+        read -r -p "📌 $(t 'Opción (0-5):') " option
         case $option in
             1) submenu_run ventoy_install ;;
             2) submenu_run ventoy_add ;;

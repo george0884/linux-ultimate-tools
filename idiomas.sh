@@ -12,7 +12,7 @@ xgettext --language=Shell --keyword=t --from-code=UTF-8 --sort-by-file --no-wrap
     --msgid-bugs-address=https://github.com/george0884/linux-ultimate-tools/issues \
     -o "$carpeta/linux-ultimate-tools.pot" partes/*.sh 2> >(grep -v "is deprecated" >&2)
 # Solo textos de verdad: xgettext también agarra pedazos sueltos donde aparece la palabra t (awk -v t=..., local t)
-msggrep --no-wrap -K -E -e '[[:alpha:]]{2}' -o "$carpeta/linux-ultimate-tools.pot" "$carpeta/linux-ultimate-tools.pot"
+msggrep --no-wrap -K -E -e '[[:alpha:]]{2}' -e '^F[0-9]+, F[0-9]+' -o "$carpeta/linux-ultimate-tools.pot" "$carpeta/linux-ultimate-tools.pot"
 # y a veces se confunde con "$$" y junta código de varias líneas: los textos del script no tienen saltos de línea
 awk 'BEGIN { RS = ""; ORS = "\n\n" } NR == 1 || $0 !~ /\nmsgid ""\n"/' "$carpeta/linux-ultimate-tools.pot" > "$carpeta/.pot" &&
     mv "$carpeta/.pot" "$carpeta/linux-ultimate-tools.pot"
