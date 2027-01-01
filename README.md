@@ -4,13 +4,19 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.29.2-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.30.0-7aa2f7.svg)](CHANGELOG.md)
 [![Web](https://img.shields.io/badge/Web-george0884.github.io-bb9af7.svg)](https://george0884.github.io/linux-ultimate-tools)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
 [![Debian](https://img.shields.io/badge/Debian-12%2B%20(beta)-A81D33?logo=debian&logoColor=white)](https://www.debian.org/)
 [![Arch](https://img.shields.io/badge/Arch-beta-1793D1?logo=archlinux&logoColor=white)](https://archlinux.org/)
+
+[Web con demostración](https://george0884.github.io/linux-ultimate-tools/#demo) ·
+[Instalar](#-instalación) ·
+[Descargas](https://github.com/george0884/linux-ultimate-tools/releases/latest) ·
+[Cambios](CHANGELOG.md) ·
+[Traducir](TRANSLATING.md)
 
 </div>
 
@@ -1317,6 +1323,20 @@ Las contribuciones son bienvenidas. Puedes:
 1. Reportar errores en [Issues](https://github.com/george0884/linux-ultimate-tools/issues)
 2. Sugerir nuevos programas para incluir en la lista opcional
 3. Mejorar la documentación
+4. Traducirlo a tu idioma: se hace con un solo archivo y sin saber programar ([TRANSLATING.md](TRANSLATING.md), en inglés)
+
+### 🌐 Idiomas
+
+El script está en español y también en **inglés**. Elige el idioma del sistema (si es uno que no está traducido, el
+inglés); se cambia con la opción **L) 🌐 Idioma / Language** del menú principal, que queda guardada, o al abrirlo:
+
+```bash
+./ubuntu-ultimate-tools.sh --idioma en
+```
+
+Cada idioma es un archivo en `idiomas/` (`en.po` es el inglés) y `armar.sh` lo mete adentro de los scripts, que siguen
+siendo un solo archivo. La traducción va por partes: por ahora están el menú principal, la cabecera y la despedida;
+lo que falta se ve en español. `bash idiomas.sh` pone al día los idiomas cuando cambian los textos.
 
 ### 🧩 Cómo está organizado el código
 
@@ -1390,13 +1410,15 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
 
 ## 🔖 Versiones
 
-Versión actual: **3.29.2** (2026-12-30). Todos los cambios, contados por versión, están en
+Versión actual: **3.30.0** (2027-01-01). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 
 ---
 
 ## 📄 Licencia
+
+[GNU AGPL v3](LICENSE) (o posterior) © 2026 Oldtheone
 
 Este proyecto está bajo la licencia **GNU AGPL v3** (o posterior). Ver el archivo [LICENSE](LICENSE).
 

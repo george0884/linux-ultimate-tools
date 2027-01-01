@@ -110,6 +110,7 @@ pre code { background: none; padding: 0; }
 footer { margin-top: 56px; padding: 28px 20px; border-top: 1px solid var(--borde); text-align: center; color: var(--tenue); }
 footer p { margin: 6px 0; }
 footer .junto { white-space: nowrap; }
+footer .copyright { font-size: .85em; }
 
 /* El mate escondido */
 .mate {
@@ -156,3 +157,22 @@ footer .junto { white-space: nowrap; }
   .barra { padding: 10px 14px; }
   .barra nav a[href="#capturas"], .barra nav a[href="#funciones"] { display: none; }
 }
+
+/* Demostración del menú (demo.js) */
+.demo { border: 1px solid var(--borde); border-radius: 12px; overflow: hidden; box-shadow: 0 12px 40px rgba(0, 0, 0, .35); }
+.demo-barra { background: var(--fondo2); color: var(--tenue); font-size: .85em; padding: 8px 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.demo-barra span { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; background: #f7768e; vertical-align: -1px; }
+.demo-barra span:nth-child(2) { background: #e0af68; }
+.demo-barra span:nth-child(3) { background: #9ece6a; margin-right: 10px; }
+.demo-terminal { background: #16161e; max-height: 620px; overflow: auto; padding: 14px 16px 16px; cursor: text;
+  font-family: ui-monospace, "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", monospace; font-size: 14px; line-height: 1.4; }
+.demo-pantalla { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; white-space: pre; font: inherit; color: var(--texto); }
+.demo-linea { display: flex; align-items: baseline; margin-top: 4px; white-space: pre; }
+.demo-linea input { flex: 1; min-width: 4ch; background: transparent; border: 0; outline: 0; color: var(--texto); font: inherit; caret-color: var(--verde); padding: 0; }
+.demo-aviso { min-height: 1.4em; white-space: pre-wrap; }
+.demo-op { cursor: pointer; border-radius: 3px; }
+.demo-op:hover { background: rgba(122, 162, 247, .14); }
+.demo-terminal .r { color: #f7768e; } .demo-terminal .g { color: var(--verde); } .demo-terminal .y { color: #e0af68; }
+.demo-terminal .bl { color: var(--azul); } .demo-terminal .p { color: var(--violeta); } .demo-terminal .c { color: var(--cian); }
+.demo-terminal .b { font-weight: 700; } .demo-terminal .d { opacity: .55; }
+@media (max-width: 700px) { .demo-terminal { font-size: 10px; max-height: 520px; padding: 10px; } }

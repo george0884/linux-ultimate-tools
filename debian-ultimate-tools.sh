@@ -10,6 +10,7 @@
 # Autor: Oldtheone — Old The One Deluxe (@george0884), Argentina 🇦🇷 🧉
 # Repositorio: https://github.com/george0884/linux-ultimate-tools
 # Web: https://george0884.github.io/linux-ultimate-tools
+# Copyright © 2026 Oldtheone
 # Licencia: GNU AGPL v3 o posterior (ver archivo LICENSE)
 # Créditos del software que instala o usa: ver CREDITOS.md
 # SPDX-License-Identifier: AGPL-3.0-or-later
@@ -55,8 +56,155 @@ SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.29.2"
-UT_VERSION_DATE="2026-12-30"
+UT_VERSION="3.30.0"
+UT_VERSION_DATE="2027-01-01"
+
+# Idiomas. El script está escrito en español y cada idioma es un archivo en idiomas/ (en.po es el inglés); armar.sh
+# los mete en la tabla UT_TEXTOS (pieza datos_idiomas). t 'texto' escribe la traducción; con más argumentos el texto
+# es una plantilla de printf: t 'Se liberaron %s' "$tam". Lo que falte traducir se ve en inglés y, si tampoco está
+# en inglés, en español. Para traducir: TRANSLATING.md.
+UT_LANG=es
+UT_LANG_ARG=""
+declare -A UT_LANG_NAMES=([es]="Español" [en]="English" [pt]="Português" [fr]="Français" [de]="Deutsch" [it]="Italiano")
+t() {
+    local s=$1
+    [ "$UT_LANG" = es ] || s=${UT_TEXTOS["$UT_LANG|$1"]:-${UT_TEXTOS["en|$1"]:-$1}}
+    shift
+    if [ $# -gt 0 ]; then
+        # shellcheck disable=SC2059  # la plantilla es el texto traducido
+        printf -- "$s" "$@"
+    else
+        printf '%s' "$s"
+    fi
+}
+# Idiomas que se pueden elegir: el español y los que tienen su archivo en idiomas/
+ut_languages() { echo es "${UT_IDIOMAS[@]}"; }
+# El idioma a usar: el elegido con --idioma, el guardado en la opción «Idioma», o el del sistema. Con el sistema en
+# un idioma sin traducción se usa el inglés; sin idioma (C, POSIX: servidores, contenedores) queda el español.
+ut_language_init() {
+    local code base v saved="" langs
+    langs=" $(ut_languages) "
+    [ -f "$STATE_DIR/idioma" ] && saved=$(<"$STATE_DIR/idioma")
+    for code in "$UT_LANG_ARG" "$saved"; do
+        [ -n "$code" ] && [[ "$langs" == *" $code "* ]] && { UT_LANG=$code; return 0; }
+    done
+    for v in ${LANGUAGE//:/ } "${LC_ALL:-}" "${LC_MESSAGES:-}" "${LANG:-}"; do
+        code=${v%%.*}; code=${code%%@*}
+        case $code in ""|C|POSIX) continue ;; esac
+        base=${code%%_*}
+        [[ "$langs" == *" $code "* ]] && { UT_LANG=$code; return 0; }
+        [[ "$langs" == *" $base "* ]] && { UT_LANG=$base; return 0; }
+        UT_LANG=en; return 0
+    done
+    UT_LANG=es
+}
+# Opción «L» del menú principal (siempre dice Idioma / Language, para quien no entienda el idioma en que está)
+language_menu() {
+    local codes i option
+    read -r -a codes <<< "$(ut_languages)"
+    echo -e "\n${CYAN}🌐 Idioma / Language${NC}\n"
+    for i in "${!codes[@]}"; do
+        printf "  ${CYAN}%2d)${NC} %s%s\n" $((i + 1)) "${UT_LANG_NAMES[${codes[$i]}]:-${codes[$i]}}" \
+            "$([ "${codes[$i]}" = "$UT_LANG" ] && echo "  ✓")"
+    done
+    echo -e "\n  ${CYAN} 0)${NC} $(t '↩️ Volver')\n"
+    read -r -p "🔢 $(t 'Opción (0-%s): ' "${#codes[@]}")" option
+    if [[ "$option" =~ ^[0-9]+$ ]] && [ "$option" -ge 1 ] && [ "$option" -le "${#codes[@]}" ]; then
+        UT_LANG=${codes[$((option - 1))]}
+        mkdir -p "$STATE_DIR" && echo "$UT_LANG" > "$STATE_DIR/idioma"
+    fi
+}
+# Una línea del recuadro del título, con el texto centrado (para que una traducción más larga o más corta no lo rompa)
+box_line() {
+    # Se cuentan letras, no bytes, aunque el idioma del sistema no esté instalado («ó» ocupa un lugar)
+    local LC_ALL=C.UTF-8 text=$1 width=66 left
+    left=$(( (width - ${#text}) / 2 ))
+    [ "$left" -lt 0 ] && left=0
+    printf '║%*s%s%*s║' "$left" '' "$text" "$((width - left - ${#text} > 0 ? width - left - ${#text} : 0))" ''
+}
+
+# Traducciones: salen de idiomas/*.po (se cambian ahí y se corre "bash armar.sh"; guía en TRANSLATING.md)
+UT_IDIOMAS=(en)
+declare -A UT_TEXTOS=(
+    ['en|Transformación y Optimización Extrema']='Extreme Transformation and Optimization'
+    ['en|Detectado:']='Detected:'
+    ['en|Log activo:']='Active log:'
+    ['en|%s está basado en Ubuntu: usa ubuntu-ultimate-tools.sh, que tiene todo.']='%s is based on Ubuntu: use ubuntu-ultimate-tools.sh, which has everything.'
+    ['en|Aquí está disponible el menú de arranque (GRUB y EFI), que sirve en cualquier Linux.']='Here you get the boot menu (GRUB and EFI), which works on any Linux.'
+    ['en|En %s está disponible el menú de arranque (GRUB y EFI), que sirve en']='On %s you get the boot menu (GRUB and EFI), which works on'
+    ['en|Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE. El resto del script es para Arch.']='Ubuntu, Debian, Arch, Manjaro, Fedora and openSUSE. The rest of the script is for Arch.'
+    ['en|¿Qué deseas hacer?']='What do you want to do?'
+    ['en|🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB']='🔧 BOOT: repair GRUB/EFI, boot order and default system, rescue from USB'
+    ['en|💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails']='💿 SYSTEMS AND USB: download ISOs, make an install USB, Ventoy and Tails'
+    ['en|🔌 Apagar / Reiniciar sistema']='🔌 Shut down / Restart'
+    ['en|❌ Salir']='❌ Exit'
+    ['en|Opción (0-%s): ']='Option (0-%s): '
+    ['en|Opción inválida']='Invalid option'
+    ['en|🔄 ACTUALIZAR SISTEMA (actualizar paquetes o subir de versión)']='🔄 UPDATE SYSTEM (update packages or upgrade the release)'
+    ['en|🛡️ AUDITORÍA DE SEGURIDAD (Lynis, linaudit y registro)']='🛡️ SECURITY AUDIT (Lynis, linaudit and log)'
+    ['en|📊 Información del sistema y hardware']='📊 System and hardware information'
+    ['en|🚮 Eliminar aplicaciones preinstaladas']='🚮 Remove preinstalled apps'
+    ['en|🧹 Quitar accesos directos (escritorio y panel)']='🧹 Remove shortcuts (desktop and panel)'
+    ['en|📦 Instalar software opcional']='📦 Install optional software'
+    ['en|💻 Instalar Alacritty (terminal GPU, con colores Tokyo Night)']='💻 Install Alacritty (GPU terminal, with Tokyo Night colors)'
+    ['en|🎨 TEMA DEL ESCRITORIO: Tokyo Night completo (Plasma o GNOME)']='🎨 DESKTOP THEME: full Tokyo Night (Plasma or GNOME)'
+    ['en|🩹 Deshacer optimizaciones / quitar programas']='🩹 Undo optimizations / remove programs'
+    ['en|⏪ Revertir a la instalación original']='⏪ Revert to the original install'
+    ['en|🔩 Configurar sistema (multilib, servidores, descargas en paralelo)']='🔩 Configure system (multilib, mirrors, parallel downloads)'
+    ['en|🎮 GPU y drivers (NVIDIA/AMD/Intel)']='🎮 GPU and drivers (NVIDIA/AMD/Intel)'
+    ['en|🐧 Kernel (linux, LTS, Zen; en Manjaro con mhwd-kernel)']='🐧 Kernel (linux, LTS, Zen; mhwd-kernel on Manjaro)'
+    ['en|💾 Optimizar Memoria RAM (automático)']='💾 Optimize RAM (automatic)'
+    ['en|🌐 Red, DNS y firmware']='🌐 Network, DNS and firmware'
+    ['en|🔌 Periféricos: impresoras, escáneres, cámaras, Bluetooth, mandos...']='🔌 Peripherals: printers, scanners, cameras, Bluetooth, gamepads...'
+    ['en|🔋 Energía y rendimiento']='🔋 Power and performance'
+    ['en|🌐 Web del proyecto y repositorio (abre la web en el navegador)']='🌐 Project website and repository (opens the site in the browser)'
+    ['en|Versión beta: los perfiles automáticos llegan en una próxima versión.']='Beta version: automatic profiles are coming in a future release.'
+    ['en|Software libre con licencia GNU AGPL v3 o posterior, sin ninguna garantía.']='Free software under the GNU AGPL v3 or later, with no warranty.'
+    ['en|↩️ Volver']='↩️ Back'
+    ['en|Hecho en Argentina por Oldtheone']='Made in Argentina by Oldtheone'
+    ['en|🎄 ¡Feliz Nochebuena! Que la pases lindo con los tuyos']='🎄 Merry Christmas Eve! Enjoy it with your loved ones'
+    ['en|🎄 ¡Feliz Navidad!']='🎄 Merry Christmas!'
+    ['en|🥂 ¡Feliz fin de año! Que el %s venga con todo']='🥂 Happy New Year'\''s Eve! May %s be a great one'
+    ['en|🎆 ¡Feliz Año Nuevo %s!']='🎆 Happy New Year %s!'
+    ['en|🇦🇷 ¡Feliz 9 de Julio, Día de la Independencia Argentina!']='🇦🇷 Happy July 9th, Argentina'\''s Independence Day!'
+    ['en|🇦🇷 2 de Abril: homenaje a los veteranos y caídos en Malvinas · Las Malvinas son argentinas']='🇦🇷 April 2nd: tribute to the veterans and the fallen of the Malvinas · The Malvinas are Argentine'
+    ['en|🧉 ¡Feliz Día Nacional del Mate! Guarda que no se hierva el agua']='🧉 Happy National Mate Day! Don'\''t let the water boil'
+    ['en|🇦🇷 ¡Feliz 25 de Mayo!']='🇦🇷 Happy May 25th!'
+    ['en|🇦🇷 Homenaje al Gral. Martín Miguel de Güemes']='🇦🇷 Tribute to General Martín Miguel de Güemes'
+    ['en|🇦🇷 Día de la Bandera · Homenaje al Gral. Manuel Belgrano']='🇦🇷 Flag Day · Tribute to General Manuel Belgrano'
+    ['en|🇦🇷 Homenaje al Gral. José de San Martín']='🇦🇷 Tribute to General José de San Martín'
+    ['en|🇦🇷 Día de la Soberanía Nacional']='🇦🇷 National Sovereignty Day'
+    ['en|🇦🇷 24 de Marzo: Día Nacional de la Memoria por la Verdad y la Justicia']='🇦🇷 March 24th: National Day of Remembrance for Truth and Justice'
+    ['en|¡Gracias por usar Linux Ultimate Tools!']='Thanks for using Linux Ultimate Tools!'
+    ['en|¡Nos vemos! Que la PC te ande joya']='See you! May your PC run great'
+    ['en|¡Chau, che! Cualquier cosa, acá estamos']='Bye, che! We'\''re here if you need anything'
+    ['en|¡Listo! Andá a cebarte unos mates, que la compu quedó al día']='Done! Go brew yourself some mate, the computer is up to date'
+    ['en|¡Hasta la próxima! No te olvides de apagar la pava']='Until next time! Don'\''t forget to turn off the kettle'
+    ['en|¡Nos vemos! Que la PC vuele']='See you! May your PC fly'
+    ['en|¡Abrazo grande! Volvé cuando quieras']='Big hug! Come back anytime'
+    ['en|¡Feliz Navidad! 🎄 Gracias por usar Linux Ultimate Tools']='Merry Christmas! 🎄 Thanks for using Linux Ultimate Tools'
+    ['en|¡Feliz %s! 🥂 Nos vemos el año que viene']='Happy %s! 🥂 See you next year'
+    ['en|¡Feliz Año Nuevo %s! 🎆 Que sea un gran año']='Happy New Year %s! 🎆 Make it a great one'
+    ['en|¿Te sirvió? Dale una ⭐ en %s']='Found it useful? Give it a ⭐ at %s'
+    ['en|La ventana se cierra sola en unos segundos (Enter para cerrarla ya)']='This window closes by itself in a few seconds (Enter to close it now)'
+    ['en|Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE. El resto del script es para Debian.']='Ubuntu, Debian, Arch, Manjaro, Fedora and openSUSE. The rest of the script is for Debian.'
+    ['en|🔩 Configurar sistema (contrib/non-free, backports, manuales)']='🔩 Configure system (contrib/non-free, backports, manuals)'
+    ['en|🐧 Kernel (oficial, backports, Liquorix, XanMod)']='🐧 Kernel (official, backports, Liquorix, XanMod)'
+    ['en|Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE, y descargar sistemas y crear un USB.']='Ubuntu, Debian, Arch, Manjaro, Fedora and openSUSE, plus downloading systems and making a USB.'
+    ['en|El resto del script es para Ubuntu.']='The rest of the script is for Ubuntu.'
+    ['en|🗂️ Orígenes del software: repositorios de Ubuntu (main, universe...) y servidor']='🗂️ Software sources: Ubuntu repositories (main, universe...) and mirror'
+    ['en|💥 ELIMINACIÓN NUCLEAR DE SNAP']='💥 NUCLEAR SNAP REMOVAL'
+    ['en|📦 Instalar software opcional o un ESCRITORIO (KDE, GNOME, Xfce...)']='📦 Install optional software or a DESKTOP (KDE, GNOME, Xfce...)'
+    ['en|📥 Reinstalar Snap']='📥 Reinstall Snap'
+    ['en|⏪ Revertir a distribución original']='⏪ Revert to the original distribution'
+    ['en|🔩 Configurar sistema (meta-paquete, manuales, Rolling Release solo Kubuntu)']='🔩 Configure system (meta-package, manuals, Rolling Release Kubuntu only)'
+    ['en|🔩 Configurar sistema (meta-paquete y manuales)']='🔩 Configure system (meta-package and manuals)'
+    ['en|🎮 Optimizar GPU (NVIDIA/AMD/Intel)']='🎮 Optimize GPU (NVIDIA/AMD/Intel)'
+    ['en|🐧 Kernel: Liquorix, XanMod, oficial o el más nuevo de kernel.org']='🐧 Kernel: Liquorix, XanMod, official or the newest from kernel.org'
+    ['en|🌐 Red, DNS y drivers']='🌐 Network, DNS and drivers'
+    ['en|🚀 PERFILES AUTOMÁTICOS (gaming, productividad...)']='🚀 AUTOMATIC PROFILES (gaming, productivity...)'
+    ['en|(no aplica en %s)']='(not available on %s)'
+)
 
 # Orígenes externos: salen de origenes.conf (se cambian ahí y se corre "bash armar.sh")
 declare -A ORIGEN=(
@@ -199,7 +347,7 @@ log_info() { log "${BLUE}ℹ $1${NC}"; }
 log_success() { log "${GREEN}✓ $(criollo_prefix)$1${NC}"; }
 
 # Firma del creador: al pie del menú principal y en --version
-ut_signature() { echo -e "  \033[2m🧉 Hecho en Argentina por Oldtheone · github.com/george0884\033[0m"; }
+ut_signature() { echo -e "  \033[2m🧉 $(t 'Hecho en Argentina por Oldtheone') · github.com/george0884\033[0m"; }
 
 # ¿La PC está en la zona horaria de Argentina? (para las fechas patrias que solo se ven ahí)
 ut_in_argentina() {
@@ -218,53 +366,53 @@ ut_special_day() {
     # Navidad y Año Nuevo, para todos: la fecha y el año salen de la hora local (la zona horaria del
     # equipo), así el saludo cambia a medianoche donde esté cada uno, y el año se calcula solo
     case $today in
-        12-24) echo "🎄 ¡Feliz Nochebuena! Que la pases lindo con los tuyos"; return ;;
-        12-25) echo "🎄 ¡Feliz Navidad!"; return ;;
-        12-31) echo "🥂 ¡Feliz fin de año! Que el $((year + 1)) venga con todo"; return ;;
-        01-01) echo "🎆 ¡Feliz Año Nuevo $year!"; return ;;
+        12-24) t '🎄 ¡Feliz Nochebuena! Que la pases lindo con los tuyos'; echo; return ;;
+        12-25) t '🎄 ¡Feliz Navidad!'; echo; return ;;
+        12-31) t '🥂 ¡Feliz fin de año! Que el %s venga con todo' $((year + 1)); echo; return ;;
+        01-01) t '🎆 ¡Feliz Año Nuevo %s!' "$year"; echo; return ;;
     esac
     case $today in
-        07-09) echo "🇦🇷 ¡Feliz 9 de Julio, Día de la Independencia Argentina!"; return ;;
-        04-02) echo "🇦🇷 2 de Abril: homenaje a los veteranos y caídos en Malvinas · Las Malvinas son argentinas"; return ;;
-        11-30) echo "🧉 ¡Feliz Día Nacional del Mate! Guarda que no se hierva el agua"; return ;;
+        07-09) t '🇦🇷 ¡Feliz 9 de Julio, Día de la Independencia Argentina!'; echo; return ;;
+        04-02) t '🇦🇷 2 de Abril: homenaje a los veteranos y caídos en Malvinas · Las Malvinas son argentinas'; echo; return ;;
+        11-30) t '🧉 ¡Feliz Día Nacional del Mate! Guarda que no se hierva el agua'; echo; return ;;
     esac
-    [ "$(date +%-j)" = 256 ] && { echo "💻 ¡Feliz Día del Programador!"; return; }
+    [ "$(date +%-j)" = 256 ] && { t '💻 ¡Feliz Día del Programador!'; echo; return; }
     ut_in_argentina || return 0
     case $today in
-        05-25) echo "🇦🇷 ¡Feliz 25 de Mayo!" ;;
-        06-17) echo "🇦🇷 Homenaje al Gral. Martín Miguel de Güemes" ;;
-        06-20) echo "🇦🇷 Día de la Bandera · Homenaje al Gral. Manuel Belgrano" ;;
-        08-17) echo "🇦🇷 Homenaje al Gral. José de San Martín" ;;
-        11-20) echo "🇦🇷 Día de la Soberanía Nacional" ;;
-        03-24) echo "🇦🇷 24 de Marzo: Día Nacional de la Memoria por la Verdad y la Justicia" ;;
+        05-25) t '🇦🇷 ¡Feliz 25 de Mayo!'; echo ;;
+        06-17) t '🇦🇷 Homenaje al Gral. Martín Miguel de Güemes'; echo ;;
+        06-20) t '🇦🇷 Día de la Bandera · Homenaje al Gral. Manuel Belgrano'; echo ;;
+        08-17) t '🇦🇷 Homenaje al Gral. José de San Martín'; echo ;;
+        11-20) t '🇦🇷 Día de la Soberanía Nacional'; echo ;;
+        03-24) t '🇦🇷 24 de Marzo: Día Nacional de la Memoria por la Verdad y la Justicia'; echo ;;
     esac
 }
 
 # Despedida al salir con 0: una frase distinta cada vez, y el pedido de la estrella
 ut_goodbye() {
     local phrases=(
-        "¡Gracias por usar Linux Ultimate Tools!"
-        "¡Nos vemos! Que la PC te ande joya"
-        "¡Chau, che! Cualquier cosa, acá estamos"
-        "¡Listo! Andá a cebarte unos mates, que la compu quedó al día"
-        "¡Hasta la próxima! No te olvides de apagar la pava"
-        "¡Nos vemos! Que la PC vuele"
-        "¡Abrazo grande! Volvé cuando quieras"
+        "$(t '¡Gracias por usar Linux Ultimate Tools!')"
+        "$(t '¡Nos vemos! Que la PC te ande joya')"
+        "$(t '¡Chau, che! Cualquier cosa, acá estamos')"
+        "$(t '¡Listo! Andá a cebarte unos mates, que la compu quedó al día')"
+        "$(t '¡Hasta la próxima! No te olvides de apagar la pava')"
+        "$(t '¡Nos vemos! Que la PC vuele')"
+        "$(t '¡Abrazo grande! Volvé cuando quieras')"
     )
     # En las fiestas, la despedida es el saludo del día (con la hora local, como la cabecera)
     local year
     year=$(date +%Y)
     case $(date +%m-%d) in
-        12-24|12-25) phrases=("¡Feliz Navidad! 🎄 Gracias por usar Linux Ultimate Tools") ;;
-        12-31) phrases=("¡Feliz $((year + 1))! 🥂 Nos vemos el año que viene") ;;
-        01-01) phrases=("¡Feliz Año Nuevo $year! 🎆 Que sea un gran año") ;;
+        12-24|12-25) phrases=("$(t '¡Feliz Navidad! 🎄 Gracias por usar Linux Ultimate Tools')") ;;
+        12-31) phrases=("$(t '¡Feliz %s! 🥂 Nos vemos el año que viene' $((year + 1)))") ;;
+        01-01) phrases=("$(t '¡Feliz Año Nuevo %s! 🎆 Que sea un gran año' "$year")") ;;
     esac
     echo -e "\n${GREEN}✅ ${phrases[RANDOM % ${#phrases[@]}]}${NC} 🧉"
-    echo -e "  \033[2m¿Te sirvió? Dale una ⭐ en github.com/george0884/linux-ultimate-tools\033[0m"
+    echo -e "  \033[2m$(t '¿Te sirvió? Dale una ⭐ en %s' github.com/george0884/linux-ultimate-tools)\033[0m"
     # Abierto desde el menú de aplicaciones, la ventana se cierra al salir: se espera para que se lea
     if [ "${UT_DESDE_MENU:-}" = 1 ] && [ -t 0 ]; then
         echo ""
-        read -r -t 8 -p "  La ventana se cierra sola en unos segundos (Enter para cerrarla ya)" || true
+        read -r -t 8 -p "  $(t 'La ventana se cierra sola en unos segundos (Enter para cerrarla ya)')" || true
         echo ""
     fi
 }
@@ -380,12 +528,12 @@ box_title() {
 print_header() {
     clear
     echo -e "${CYAN}${BOLD}"
-    box_title "║              LINUX ULTIMATE TOOLS  ·  DEBIAN (BETA)              ║" "║              Transformación y Optimización Extrema               ║"
+    box_title "║              LINUX ULTIMATE TOOLS  ·  DEBIAN (BETA)              ║" "$(box_line "$(t 'Transformación y Optimización Extrema')")"
     echo -e "${NC}"
     local version
     version=$(os_release_value VERSION_ID)
-    echo -e "${GREEN}🐧 Detectado: ${FLAVOR_NAME}${version:+ $version} · ${DESKTOP_NAME}${NC}"
-    echo -e "${YELLOW}📁 Log activo: $LOG_FILE${NC}"
+    echo -e "${GREEN}🐧 $(t 'Detectado:') ${FLAVOR_NAME}${version:+ $version} · ${DESKTOP_NAME}${NC}"
+    echo -e "${YELLOW}📁 $(t 'Log activo:') $LOG_FILE${NC}"
     echo -e "${CYAN}🔖 Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE})${NC}"
     local special
     special=$(ut_special_day)
@@ -664,7 +812,7 @@ system_update_menu() {
         echo -e "${NC}"
         echo -e "${GREEN}🐧 Sistema: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
         echo -e "  ${GREEN}1)${NC} 🔄 Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)"
-        echo -e "  ${GREEN}2)${NC} ⬆️  Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
+        echo -e "  ${GREEN}2)${NC} ⬆️ Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
         echo -e "\n  ${GREEN}0)${NC} 🔙 Volver"
         echo ""
         read -r -p "📌 Opción (0-2): " option
@@ -12205,27 +12353,29 @@ boot_only_menu() {
     while true; do
         print_header
         if ubuntu_based; then
-            echo -e "${CYAN}ℹ ${BOOT_DISTRO} está basado en Ubuntu: usa ubuntu-ultimate-tools.sh, que tiene todo.${NC}"
-            echo -e "${CYAN}  Aquí está disponible el menú de arranque (GRUB y EFI), que sirve en cualquier Linux.${NC}\n"
+            echo -e "${CYAN}ℹ $(t '%s está basado en Ubuntu: usa ubuntu-ultimate-tools.sh, que tiene todo.' "$BOOT_DISTRO")${NC}"
+            echo -e "${CYAN}  $(t 'Aquí está disponible el menú de arranque (GRUB y EFI), que sirve en cualquier Linux.')${NC}\n"
         else
-            echo -e "${CYAN}ℹ En ${BOOT_DISTRO} está disponible el menú de arranque (GRUB y EFI), que sirve en${NC}"
-            echo -e "${CYAN}  Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE. El resto del script es para Debian.${NC}\n"
+            echo -e "${CYAN}ℹ $(t 'En %s está disponible el menú de arranque (GRUB y EFI), que sirve en' "$BOOT_DISTRO")${NC}"
+            echo -e "${CYAN}  $(t 'Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE. El resto del script es para Debian.')${NC}\n"
         fi
-        echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
-        echo -e "  ${CYAN} 1)${NC} 🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
+        echo -e "${CYAN}📌 $(t '¿Qué deseas hacer?')${NC}\n"
+        echo -e "  ${CYAN} 1)${NC} $(t '🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB')"
         echo ""
-        echo -e "  ${CYAN} 2)${NC} 💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails"
+        echo -e "  ${CYAN} 2)${NC} $(t '💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails')"
         echo ""
-        echo -e "  ${CYAN} 3)${NC} 🔌 Apagar / Reiniciar sistema"
-        echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
+        echo -e "  ${CYAN} 3)${NC} $(t '🔌 Apagar / Reiniciar sistema')"
+        echo -e "\n  ${CYAN} L)${NC} 🌐 Idioma / Language"
+        echo -e "  ${CYAN} 0)${NC} $(t '❌ Salir')"
         echo ""
-        read -r -p "🔢 Opción (0-3): " option
+        read -r -p "🔢 $(t 'Opción (0-%s): ' 3)" option
         case $option in
             1|18) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
             2|19) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
             3|21) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
+            l|L) language_menu ;;
             0) ut_goodbye; exit 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1 ;;
         esac
     done
 }
@@ -14056,38 +14206,39 @@ main_menu() {
     $BOOT_ONLY && boot_only_menu
     while true; do
         print_header
-        echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
-        echo -e "  ${CYAN} 1)${NC} 🔄 ACTUALIZAR SISTEMA (actualizar paquetes o subir de versión)"
-        echo -e "  ${CYAN} 2)${NC} 🛡️ AUDITORÍA DE SEGURIDAD (Lynis, linaudit y registro)"
-        echo -e "  ${CYAN} 3)${NC} 📊 Información del sistema y hardware"
+        echo -e "${CYAN}📌 $(t '¿Qué deseas hacer?')${NC}\n"
+        echo -e "  ${CYAN} 1)${NC} $(t '🔄 ACTUALIZAR SISTEMA (actualizar paquetes o subir de versión)')"
+        echo -e "  ${CYAN} 2)${NC} $(t '🛡️ AUDITORÍA DE SEGURIDAD (Lynis, linaudit y registro)')"
+        echo -e "  ${CYAN} 3)${NC} $(t '📊 Información del sistema y hardware')"
         echo ""
-        echo -e "  ${CYAN} 4)${NC} 🚮 Eliminar aplicaciones preinstaladas"
-        echo -e "  ${CYAN} 5)${NC} 🧹 Quitar accesos directos (escritorio y panel)"
+        echo -e "  ${CYAN} 4)${NC} $(t '🚮 Eliminar aplicaciones preinstaladas')"
+        echo -e "  ${CYAN} 5)${NC} $(t '🧹 Quitar accesos directos (escritorio y panel)')"
         echo ""
-        echo -e "  ${CYAN} 6)${NC} 📦 Instalar software opcional"
-        echo -e "  ${CYAN} 7)${NC} 💻 Instalar Alacritty (terminal GPU, con colores Tokyo Night)"
-        echo -e "  ${CYAN} 8)${NC} 🎨 TEMA DEL ESCRITORIO: Tokyo Night completo (Plasma o GNOME)"
-        echo -e "  ${CYAN} 9)${NC} 🩹 Deshacer optimizaciones / quitar programas"
-        echo -e "  ${CYAN}10)${NC} ⏪ Revertir a la instalación original"
+        echo -e "  ${CYAN} 6)${NC} $(t '📦 Instalar software opcional')"
+        echo -e "  ${CYAN} 7)${NC} $(t '💻 Instalar Alacritty (terminal GPU, con colores Tokyo Night)')"
+        echo -e "  ${CYAN} 8)${NC} $(t '🎨 TEMA DEL ESCRITORIO: Tokyo Night completo (Plasma o GNOME)')"
+        echo -e "  ${CYAN} 9)${NC} $(t '🩹 Deshacer optimizaciones / quitar programas')"
+        echo -e "  ${CYAN}10)${NC} $(t '⏪ Revertir a la instalación original')"
         echo ""
-        echo -e "  ${CYAN}11)${NC} 🔩 Configurar sistema (contrib/non-free, backports, manuales)"
-        echo -e "  ${CYAN}12)${NC} 🎮 GPU y drivers (NVIDIA/AMD/Intel)"
-        echo -e "  ${CYAN}13)${NC} 🐧 Kernel (oficial, backports, Liquorix, XanMod)"
-        echo -e "  ${CYAN}14)${NC} 💾 Optimizar Memoria RAM (automático)"
-        echo -e "  ${CYAN}15)${NC} 🌐 Red, DNS y firmware"
-        echo -e "  ${CYAN}16)${NC} 🔌 Periféricos: impresoras, escáneres, cámaras, Bluetooth, mandos..."
-        echo -e "  ${CYAN}17)${NC} 🔋 Energía y rendimiento"
-        echo -e "  ${CYAN}18)${NC} 🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
+        echo -e "  ${CYAN}11)${NC} $(t '🔩 Configurar sistema (contrib/non-free, backports, manuales)')"
+        echo -e "  ${CYAN}12)${NC} $(t '🎮 GPU y drivers (NVIDIA/AMD/Intel)')"
+        echo -e "  ${CYAN}13)${NC} $(t '🐧 Kernel (oficial, backports, Liquorix, XanMod)')"
+        echo -e "  ${CYAN}14)${NC} $(t '💾 Optimizar Memoria RAM (automático)')"
+        echo -e "  ${CYAN}15)${NC} $(t '🌐 Red, DNS y firmware')"
+        echo -e "  ${CYAN}16)${NC} $(t '🔌 Periféricos: impresoras, escáneres, cámaras, Bluetooth, mandos...')"
+        echo -e "  ${CYAN}17)${NC} $(t '🔋 Energía y rendimiento')"
+        echo -e "  ${CYAN}18)${NC} $(t '🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB')"
         echo ""
-        echo -e "  ${CYAN}19)${NC} 💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails"
+        echo -e "  ${CYAN}19)${NC} $(t '💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails')"
         echo ""
-        echo -e "  ${CYAN}20)${NC} 🌐 Web del proyecto y repositorio (abre la web en el navegador)"
-        echo -e "  ${CYAN}21)${NC} 🔌 Apagar / Reiniciar sistema"
-        echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
-        echo -e "\n${YELLOW}ℹ Versión beta: los perfiles automáticos llegan en una próxima versión.${NC}"
+        echo -e "  ${CYAN}20)${NC} $(t '🌐 Web del proyecto y repositorio (abre la web en el navegador)')"
+        echo -e "  ${CYAN}21)${NC} $(t '🔌 Apagar / Reiniciar sistema')"
+        echo -e "\n  ${CYAN} L)${NC} 🌐 Idioma / Language"
+        echo -e "  ${CYAN} 0)${NC} $(t '❌ Salir')"
+        echo -e "\n${YELLOW}ℹ $(t 'Versión beta: los perfiles automáticos llegan en una próxima versión.')${NC}"
         echo ""
         ut_signature
-        read -r -p "🔢 Opción (0-21): " option
+        read -r -p "🔢 $(t 'Opción (0-%s): ' 21)" option
 
         case $option in
             1) ( MENU_SUBSHELL=1; system_update_menu ) ;;
@@ -14116,8 +14267,9 @@ main_menu() {
                 exit 0
                 ;;
             mate|🧉) ( MENU_SUBSHELL=1; mate_easter_egg ) ;;
+            l|L) language_menu ;;
             *)
-                echo -e "${RED}❌ Opción inválida${NC}"
+                echo -e "${RED}❌ $(t 'Opción inválida')${NC}"
                 sleep 1
                 ;;
         esac
@@ -14503,7 +14655,8 @@ fi
 case ${1:-} in
     -v|--version) echo "Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE}) · $(basename "$0") (beta)"
         echo "Hecho en Argentina 🇦🇷 por Oldtheone · https://github.com/george0884/linux-ultimate-tools"
-        echo "Web: https://george0884.github.io/linux-ultimate-tools"; exit 0 ;;
+        echo "Web: https://george0884.github.io/linux-ultimate-tools"
+        echo "© 2026 Oldtheone. $(t 'Software libre con licencia GNU AGPL v3 o posterior, sin ninguna garantía.')"; exit 0 ;;
     # Prueba que se encuentren las ISOs de la opción de crear USB (sin bajarlas). La usa el control semanal
     --probar-descargas) usb_test_all; exit $? ;;
 esac
@@ -14513,12 +14666,17 @@ if [ "$EUID" -eq 0 ] && [ "${UT_EN_CHROOT:-}" != 1 ] && ! is_live_session; then
     exit 1
 fi
 UT_ARGS=("$@")   # para volver a abrirse igual después de actualizarse
+# El idioma va primero, para que hasta la ayuda y los errores salgan en el elegido
+for ((i = 1; i < $#; i++)); do [[ "${!i}" == --idioma || "${!i}" == --lang ]] && { j=$((i + 1)); UT_LANG_ARG=${!j}; }; done
+ut_language_init
 NOTICE_OK=false
 case ${1:-} in
     -h|--ayuda) echo "Uso: ${UT_COMANDO:-$0} [--entiendo]   (menú interactivo; versión beta para Debian y derivadas)"
                 echo "  --entiendo   No mostrar el aviso del primer uso (si ya lo leíste)"
+                echo "  --idioma XX  Idioma: es, en... (--lang en también sirve)"
                 echo "  --version    Muestra la versión"; exit 0 ;;
     --entiendo) NOTICE_OK=true ;;
+    --idioma|--lang) shift ;;   # ya se leyó antes, en ut_language_init
     "") ;;
     *) echo -e "${RED}❌ Opción desconocida: $1${NC} (en la beta no hay perfiles automáticos)"; exit 1 ;;
 esac

@@ -19,6 +19,7 @@
   <a class="marca" href="#inicio"><img src="icono.svg" alt="" width="28" height="28"> Linux Ultimate Tools</a>
   <nav>
     <a href="#funciones">Qué hace</a>
+    <a href="#demo">Demo</a>
     <a href="#instalar">Instalar</a>
     <a href="#capturas">Capturas</a>
     <a href="https://github.com/george0884/linux-ultimate-tools">GitHub</a>
@@ -36,6 +37,7 @@
     <b>Todo cambio se puede deshacer.</b></p>
     <div class="botones">
       <a class="boton principal" href="#instalar">📥 Instalar</a>
+      <a class="boton" href="#demo">▶ Probar sin instalar</a>
       <a class="boton" href="https://github.com/george0884/linux-ultimate-tools">Ver el código en GitHub</a>
     </div>
     <ul class="distros">
@@ -48,6 +50,21 @@
   <a class="portada-imagen" href="capturas/01-menu-principal.png">
     <img src="capturas/01-menu-principal.png" alt="Menú principal de Linux Ultimate Tools en una terminal" width="938" height="874">
   </a>
+</section>
+
+<section id="demo">
+  <h2>Pruébalo sin instalar</h2>
+  <p class="intro">El menú de verdad, acá mismo: escribe un número y Enter, o toca una opción. Con <b>L</b> se cambia
+  el idioma y con <b>0</b> se sale. Son las pantallas reales del script; los datos del equipo son de ejemplo y no se
+  ejecuta nada.</p>
+  <div class="demo">
+    <div class="demo-barra"><span></span><span></span><span></span> usuario@kubuntu: ~ — ./ubuntu-ultimate-tools.sh</div>
+    <div class="demo-terminal" id="demo-terminal" role="application" aria-label="Demostración del menú de Linux Ultimate Tools">
+      <pre class="demo-pantalla">Para la demostración hace falta JavaScript. Mientras tanto, mira las capturas más abajo.</pre>
+      <label class="demo-linea" hidden><span class="demo-pregunta"></span><input type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Opción"></label>
+      <div class="demo-aviso" aria-live="polite"></div>
+    </div>
+  </div>
 </section>
 
 <section id="funciones">
@@ -178,6 +195,7 @@ bash arch-ultimate-tools.sh</code></pre>
      Hecho en Argentina por <a href="https://github.com/george0884">Oldtheone</a> ·
      <span class="junto">✈️ <a href="https://t.me/The_One_Ultimate_X">@The_One_Ultimate_X</a></span> ·
      <span class="junto">💬 <a href="https://t.me/GNULinuxGrupo">Grupo de Telegram</a></span></p>
+  <p class="copyright">© 2026 Oldtheone. Software libre con licencia <a href="https://github.com/george0884/linux-ultimate-tools/blob/main/LICENSE">GNU AGPL v3</a>. <a href="https://github.com/george0884/linux-ultimate-tools/blob/main/CREDITOS.md">Créditos y licencias</a> de lo que instala.</p>
   <div class="mate-terminal" id="mate-terminal" hidden>
     <div class="mate-titulo"><span></span><span></span><span></span> linux-ultimate-tools — mate</div>
     <div class="mate-pantalla" id="mate-pantalla" role="status" aria-live="polite"></div>
@@ -189,9 +207,11 @@ bash arch-ultimate-tools.sh</code></pre>
      <a href="https://github.com/george0884/linux-ultimate-tools/blob/main/LICENSE">Licencia AGPL v3</a></p>
 </footer>
 
+<script src="demo-pantallas.js"></script>
+<script src="demo.js"></script>
 <script>
 // Botón «Copiar» en cada bloque de comandos (sin él, la página funciona igual)
-document.querySelectorAll('pre').forEach(function (pre) {
+document.querySelectorAll('pre:not(.demo-pantalla)').forEach(function (pre) {
   var code = pre.querySelector('code');
   if (!navigator.clipboard || !code) return;
   var b = document.createElement('button');

@@ -4,8 +4,73 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.29.2"
-UT_VERSION_DATE="2026-12-30"
+UT_VERSION="3.30.0"
+UT_VERSION_DATE="2027-01-01"
+#@@ idioma
+
+# Idiomas. El script está escrito en español y cada idioma es un archivo en idiomas/ (en.po es el inglés); armar.sh
+# los mete en la tabla UT_TEXTOS (pieza datos_idiomas). t 'texto' escribe la traducción; con más argumentos el texto
+# es una plantilla de printf: t 'Se liberaron %s' "$tam". Lo que falte traducir se ve en inglés y, si tampoco está
+# en inglés, en español. Para traducir: TRANSLATING.md.
+UT_LANG=es
+UT_LANG_ARG=""
+declare -A UT_LANG_NAMES=([es]="Español" [en]="English" [pt]="Português" [fr]="Français" [de]="Deutsch" [it]="Italiano")
+t() {
+    local s=$1
+    [ "$UT_LANG" = es ] || s=${UT_TEXTOS["$UT_LANG|$1"]:-${UT_TEXTOS["en|$1"]:-$1}}
+    shift
+    if [ $# -gt 0 ]; then
+        # shellcheck disable=SC2059  # la plantilla es el texto traducido
+        printf -- "$s" "$@"
+    else
+        printf '%s' "$s"
+    fi
+}
+# Idiomas que se pueden elegir: el español y los que tienen su archivo en idiomas/
+ut_languages() { echo es "${UT_IDIOMAS[@]}"; }
+# El idioma a usar: el elegido con --idioma, el guardado en la opción «Idioma», o el del sistema. Con el sistema en
+# un idioma sin traducción se usa el inglés; sin idioma (C, POSIX: servidores, contenedores) queda el español.
+ut_language_init() {
+    local code base v saved="" langs
+    langs=" $(ut_languages) "
+    [ -f "$STATE_DIR/idioma" ] && saved=$(<"$STATE_DIR/idioma")
+    for code in "$UT_LANG_ARG" "$saved"; do
+        [ -n "$code" ] && [[ "$langs" == *" $code "* ]] && { UT_LANG=$code; return 0; }
+    done
+    for v in ${LANGUAGE//:/ } "${LC_ALL:-}" "${LC_MESSAGES:-}" "${LANG:-}"; do
+        code=${v%%.*}; code=${code%%@*}
+        case $code in ""|C|POSIX) continue ;; esac
+        base=${code%%_*}
+        [[ "$langs" == *" $code "* ]] && { UT_LANG=$code; return 0; }
+        [[ "$langs" == *" $base "* ]] && { UT_LANG=$base; return 0; }
+        UT_LANG=en; return 0
+    done
+    UT_LANG=es
+}
+# Opción «L» del menú principal (siempre dice Idioma / Language, para quien no entienda el idioma en que está)
+language_menu() {
+    local codes i option
+    read -r -a codes <<< "$(ut_languages)"
+    echo -e "\n${CYAN}🌐 Idioma / Language${NC}\n"
+    for i in "${!codes[@]}"; do
+        printf "  ${CYAN}%2d)${NC} %s%s\n" $((i + 1)) "${UT_LANG_NAMES[${codes[$i]}]:-${codes[$i]}}" \
+            "$([ "${codes[$i]}" = "$UT_LANG" ] && echo "  ✓")"
+    done
+    echo -e "\n  ${CYAN} 0)${NC} $(t '↩️ Volver')\n"
+    read -r -p "🔢 $(t 'Opción (0-%s): ' "${#codes[@]}")" option
+    if [[ "$option" =~ ^[0-9]+$ ]] && [ "$option" -ge 1 ] && [ "$option" -le "${#codes[@]}" ]; then
+        UT_LANG=${codes[$((option - 1))]}
+        mkdir -p "$STATE_DIR" && echo "$UT_LANG" > "$STATE_DIR/idioma"
+    fi
+}
+# Una línea del recuadro del título, con el texto centrado (para que una traducción más larga o más corta no lo rompa)
+box_line() {
+    # Se cuentan letras, no bytes, aunque el idioma del sistema no esté instalado («ó» ocupa un lugar)
+    local LC_ALL=C.UTF-8 text=$1 width=66 left
+    left=$(( (width - ${#text}) / 2 ))
+    [ "$left" -lt 0 ] && left=0
+    printf '║%*s%s%*s║' "$left" '' "$text" "$((width - left - ${#text} > 0 ? width - left - ${#text} : 0))" ''
+}
 #@@ origen
 
 # Un origen externo de la tabla ORIGEN (sale de origenes.conf), con sus "{nombre}" completados:
@@ -41,7 +106,7 @@ log_success() { log "${GREEN}✓ $(criollo_prefix)$1${NC}"; }
 #@@ ut_signature
 
 # Firma del creador: al pie del menú principal y en --version
-ut_signature() { echo -e "  \033[2m🧉 Hecho en Argentina por Oldtheone · github.com/george0884\033[0m"; }
+ut_signature() { echo -e "  \033[2m🧉 $(t 'Hecho en Argentina por Oldtheone') · github.com/george0884\033[0m"; }
 #@@ ut_in_argentina
 
 # ¿La PC está en la zona horaria de Argentina? (para las fechas patrias que solo se ven ahí)
@@ -62,25 +127,25 @@ ut_special_day() {
     # Navidad y Año Nuevo, para todos: la fecha y el año salen de la hora local (la zona horaria del
     # equipo), así el saludo cambia a medianoche donde esté cada uno, y el año se calcula solo
     case $today in
-        12-24) echo "🎄 ¡Feliz Nochebuena! Que la pases lindo con los tuyos"; return ;;
-        12-25) echo "🎄 ¡Feliz Navidad!"; return ;;
-        12-31) echo "🥂 ¡Feliz fin de año! Que el $((year + 1)) venga con todo"; return ;;
-        01-01) echo "🎆 ¡Feliz Año Nuevo $year!"; return ;;
+        12-24) t '🎄 ¡Feliz Nochebuena! Que la pases lindo con los tuyos'; echo; return ;;
+        12-25) t '🎄 ¡Feliz Navidad!'; echo; return ;;
+        12-31) t '🥂 ¡Feliz fin de año! Que el %s venga con todo' $((year + 1)); echo; return ;;
+        01-01) t '🎆 ¡Feliz Año Nuevo %s!' "$year"; echo; return ;;
     esac
     case $today in
-        07-09) echo "🇦🇷 ¡Feliz 9 de Julio, Día de la Independencia Argentina!"; return ;;
-        04-02) echo "🇦🇷 2 de Abril: homenaje a los veteranos y caídos en Malvinas · Las Malvinas son argentinas"; return ;;
-        11-30) echo "🧉 ¡Feliz Día Nacional del Mate! Guarda que no se hierva el agua"; return ;;
+        07-09) t '🇦🇷 ¡Feliz 9 de Julio, Día de la Independencia Argentina!'; echo; return ;;
+        04-02) t '🇦🇷 2 de Abril: homenaje a los veteranos y caídos en Malvinas · Las Malvinas son argentinas'; echo; return ;;
+        11-30) t '🧉 ¡Feliz Día Nacional del Mate! Guarda que no se hierva el agua'; echo; return ;;
     esac
-    [ "$(date +%-j)" = 256 ] && { echo "💻 ¡Feliz Día del Programador!"; return; }
+    [ "$(date +%-j)" = 256 ] && { t '💻 ¡Feliz Día del Programador!'; echo; return; }
     ut_in_argentina || return 0
     case $today in
-        05-25) echo "🇦🇷 ¡Feliz 25 de Mayo!" ;;
-        06-17) echo "🇦🇷 Homenaje al Gral. Martín Miguel de Güemes" ;;
-        06-20) echo "🇦🇷 Día de la Bandera · Homenaje al Gral. Manuel Belgrano" ;;
-        08-17) echo "🇦🇷 Homenaje al Gral. José de San Martín" ;;
-        11-20) echo "🇦🇷 Día de la Soberanía Nacional" ;;
-        03-24) echo "🇦🇷 24 de Marzo: Día Nacional de la Memoria por la Verdad y la Justicia" ;;
+        05-25) t '🇦🇷 ¡Feliz 25 de Mayo!'; echo ;;
+        06-17) t '🇦🇷 Homenaje al Gral. Martín Miguel de Güemes'; echo ;;
+        06-20) t '🇦🇷 Día de la Bandera · Homenaje al Gral. Manuel Belgrano'; echo ;;
+        08-17) t '🇦🇷 Homenaje al Gral. José de San Martín'; echo ;;
+        11-20) t '🇦🇷 Día de la Soberanía Nacional'; echo ;;
+        03-24) t '🇦🇷 24 de Marzo: Día Nacional de la Memoria por la Verdad y la Justicia'; echo ;;
     esac
 }
 #@@ ut_goodbye
@@ -88,28 +153,28 @@ ut_special_day() {
 # Despedida al salir con 0: una frase distinta cada vez, y el pedido de la estrella
 ut_goodbye() {
     local phrases=(
-        "¡Gracias por usar Linux Ultimate Tools!"
-        "¡Nos vemos! Que la PC te ande joya"
-        "¡Chau, che! Cualquier cosa, acá estamos"
-        "¡Listo! Andá a cebarte unos mates, que la compu quedó al día"
-        "¡Hasta la próxima! No te olvides de apagar la pava"
-        "¡Nos vemos! Que la PC vuele"
-        "¡Abrazo grande! Volvé cuando quieras"
+        "$(t '¡Gracias por usar Linux Ultimate Tools!')"
+        "$(t '¡Nos vemos! Que la PC te ande joya')"
+        "$(t '¡Chau, che! Cualquier cosa, acá estamos')"
+        "$(t '¡Listo! Andá a cebarte unos mates, que la compu quedó al día')"
+        "$(t '¡Hasta la próxima! No te olvides de apagar la pava')"
+        "$(t '¡Nos vemos! Que la PC vuele')"
+        "$(t '¡Abrazo grande! Volvé cuando quieras')"
     )
     # En las fiestas, la despedida es el saludo del día (con la hora local, como la cabecera)
     local year
     year=$(date +%Y)
     case $(date +%m-%d) in
-        12-24|12-25) phrases=("¡Feliz Navidad! 🎄 Gracias por usar Linux Ultimate Tools") ;;
-        12-31) phrases=("¡Feliz $((year + 1))! 🥂 Nos vemos el año que viene") ;;
-        01-01) phrases=("¡Feliz Año Nuevo $year! 🎆 Que sea un gran año") ;;
+        12-24|12-25) phrases=("$(t '¡Feliz Navidad! 🎄 Gracias por usar Linux Ultimate Tools')") ;;
+        12-31) phrases=("$(t '¡Feliz %s! 🥂 Nos vemos el año que viene' $((year + 1)))") ;;
+        01-01) phrases=("$(t '¡Feliz Año Nuevo %s! 🎆 Que sea un gran año' "$year")") ;;
     esac
     echo -e "\n${GREEN}✅ ${phrases[RANDOM % ${#phrases[@]}]}${NC} 🧉"
-    echo -e "  \033[2m¿Te sirvió? Dale una ⭐ en github.com/george0884/linux-ultimate-tools\033[0m"
+    echo -e "  \033[2m$(t '¿Te sirvió? Dale una ⭐ en %s' github.com/george0884/linux-ultimate-tools)\033[0m"
     # Abierto desde el menú de aplicaciones, la ventana se cierra al salir: se espera para que se lea
     if [ "${UT_DESDE_MENU:-}" = 1 ] && [ -t 0 ]; then
         echo ""
-        read -r -t 8 -p "  La ventana se cierra sola en unos segundos (Enter para cerrarla ya)" || true
+        read -r -t 8 -p "  $(t 'La ventana se cierra sola en unos segundos (Enter para cerrarla ya)')" || true
         echo ""
     fi
 }
@@ -4375,7 +4440,7 @@ system_update_menu() {
         echo -e "${NC}"
         echo -e "${GREEN}🐧 Sistema: ${BOLD}$(os_release_value PRETTY_NAME)${NC}\n"
         echo -e "  ${GREEN}1)${NC} 🔄 Actualizar paquetes (lo de todos los días: arreglos de seguridad y programas)"
-        echo -e "  ${GREEN}2)${NC} ⬆️  Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
+        echo -e "  ${GREEN}2)${NC} ⬆️ Subir de versión (dist-upgrade: p. ej. de una versión a la siguiente)"
         echo -e "\n  ${GREEN}0)${NC} 🔙 Volver"
         echo ""
         read -r -p "📌 Opción (0-2): " option

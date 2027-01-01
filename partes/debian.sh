@@ -13,6 +13,7 @@
 # Autor: Oldtheone — Old The One Deluxe (@george0884), Argentina 🇦🇷 🧉
 # Repositorio: https://github.com/george0884/linux-ultimate-tools
 # Web: https://george0884.github.io/linux-ultimate-tools
+# Copyright © 2026 Oldtheone
 # Licencia: GNU AGPL v3 o posterior (ver archivo LICENSE)
 # Créditos del software que instala o usa: ver CREDITOS.md
 # SPDX-License-Identifier: AGPL-3.0-or-later
@@ -56,7 +57,8 @@ BOLD='\033[1m'
 # Variables de estado
 SELECTED_APPS=()
 SELECTED_OPTIONAL=()
-#@parte comun: datos_version
+#@parte comun: datos_version idioma
+#@parte idiomas: datos_idiomas
 #@parte origenes: datos_origenes
 #@parte comun: origen
 #@parte comun: log log_info log_success ut_signature ut_in_argentina ut_special_day ut_goodbye open_repo criollo_on criollo_prefix criollo_tip mate_easter_egg log_error log_warning log_title box_title
@@ -64,12 +66,12 @@ SELECTED_OPTIONAL=()
 print_header() {
     clear
     echo -e "${CYAN}${BOLD}"
-    box_title "║              LINUX ULTIMATE TOOLS  ·  DEBIAN (BETA)              ║" "║              Transformación y Optimización Extrema               ║"
+    box_title "║              LINUX ULTIMATE TOOLS  ·  DEBIAN (BETA)              ║" "$(box_line "$(t 'Transformación y Optimización Extrema')")"
     echo -e "${NC}"
     local version
     version=$(os_release_value VERSION_ID)
-    echo -e "${GREEN}🐧 Detectado: ${FLAVOR_NAME}${version:+ $version} · ${DESKTOP_NAME}${NC}"
-    echo -e "${YELLOW}📁 Log activo: $LOG_FILE${NC}"
+    echo -e "${GREEN}🐧 $(t 'Detectado:') ${FLAVOR_NAME}${version:+ $version} · ${DESKTOP_NAME}${NC}"
+    echo -e "${YELLOW}📁 $(t 'Log activo:') $LOG_FILE${NC}"
     echo -e "${CYAN}🔖 Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE})${NC}"
     local special
     special=$(ut_special_day)
@@ -3649,27 +3651,29 @@ boot_only_menu() {
     while true; do
         print_header
         if ubuntu_based; then
-            echo -e "${CYAN}ℹ ${BOOT_DISTRO} está basado en Ubuntu: usa ubuntu-ultimate-tools.sh, que tiene todo.${NC}"
-            echo -e "${CYAN}  Aquí está disponible el menú de arranque (GRUB y EFI), que sirve en cualquier Linux.${NC}\n"
+            echo -e "${CYAN}ℹ $(t '%s está basado en Ubuntu: usa ubuntu-ultimate-tools.sh, que tiene todo.' "$BOOT_DISTRO")${NC}"
+            echo -e "${CYAN}  $(t 'Aquí está disponible el menú de arranque (GRUB y EFI), que sirve en cualquier Linux.')${NC}\n"
         else
-            echo -e "${CYAN}ℹ En ${BOOT_DISTRO} está disponible el menú de arranque (GRUB y EFI), que sirve en${NC}"
-            echo -e "${CYAN}  Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE. El resto del script es para Debian.${NC}\n"
+            echo -e "${CYAN}ℹ $(t 'En %s está disponible el menú de arranque (GRUB y EFI), que sirve en' "$BOOT_DISTRO")${NC}"
+            echo -e "${CYAN}  $(t 'Ubuntu, Debian, Arch, Manjaro, Fedora y openSUSE. El resto del script es para Debian.')${NC}\n"
         fi
-        echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
-        echo -e "  ${CYAN} 1)${NC} 🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
+        echo -e "${CYAN}📌 $(t '¿Qué deseas hacer?')${NC}\n"
+        echo -e "  ${CYAN} 1)${NC} $(t '🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB')"
         echo ""
-        echo -e "  ${CYAN} 2)${NC} 💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails"
+        echo -e "  ${CYAN} 2)${NC} $(t '💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails')"
         echo ""
-        echo -e "  ${CYAN} 3)${NC} 🔌 Apagar / Reiniciar sistema"
-        echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
+        echo -e "  ${CYAN} 3)${NC} $(t '🔌 Apagar / Reiniciar sistema')"
+        echo -e "\n  ${CYAN} L)${NC} 🌐 Idioma / Language"
+        echo -e "  ${CYAN} 0)${NC} $(t '❌ Salir')"
         echo ""
-        read -r -p "🔢 Opción (0-3): " option
+        read -r -p "🔢 $(t 'Opción (0-%s): ' 3)" option
         case $option in
             1|18) ( MENU_SUBSHELL=1; grub_repair_menu ) ;;
             2|19) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
             3|21) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
+            l|L) language_menu ;;
             0) ut_goodbye; exit 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1 ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1 ;;
         esac
     done
 }
@@ -3679,38 +3683,39 @@ main_menu() {
     $BOOT_ONLY && boot_only_menu
     while true; do
         print_header
-        echo -e "${CYAN}📌 ¿Qué deseas hacer?${NC}\n"
-        echo -e "  ${CYAN} 1)${NC} 🔄 ACTUALIZAR SISTEMA (actualizar paquetes o subir de versión)"
-        echo -e "  ${CYAN} 2)${NC} 🛡️ AUDITORÍA DE SEGURIDAD (Lynis, linaudit y registro)"
-        echo -e "  ${CYAN} 3)${NC} 📊 Información del sistema y hardware"
+        echo -e "${CYAN}📌 $(t '¿Qué deseas hacer?')${NC}\n"
+        echo -e "  ${CYAN} 1)${NC} $(t '🔄 ACTUALIZAR SISTEMA (actualizar paquetes o subir de versión)')"
+        echo -e "  ${CYAN} 2)${NC} $(t '🛡️ AUDITORÍA DE SEGURIDAD (Lynis, linaudit y registro)')"
+        echo -e "  ${CYAN} 3)${NC} $(t '📊 Información del sistema y hardware')"
         echo ""
-        echo -e "  ${CYAN} 4)${NC} 🚮 Eliminar aplicaciones preinstaladas"
-        echo -e "  ${CYAN} 5)${NC} 🧹 Quitar accesos directos (escritorio y panel)"
+        echo -e "  ${CYAN} 4)${NC} $(t '🚮 Eliminar aplicaciones preinstaladas')"
+        echo -e "  ${CYAN} 5)${NC} $(t '🧹 Quitar accesos directos (escritorio y panel)')"
         echo ""
-        echo -e "  ${CYAN} 6)${NC} 📦 Instalar software opcional"
-        echo -e "  ${CYAN} 7)${NC} 💻 Instalar Alacritty (terminal GPU, con colores Tokyo Night)"
-        echo -e "  ${CYAN} 8)${NC} 🎨 TEMA DEL ESCRITORIO: Tokyo Night completo (Plasma o GNOME)"
-        echo -e "  ${CYAN} 9)${NC} 🩹 Deshacer optimizaciones / quitar programas"
-        echo -e "  ${CYAN}10)${NC} ⏪ Revertir a la instalación original"
+        echo -e "  ${CYAN} 6)${NC} $(t '📦 Instalar software opcional')"
+        echo -e "  ${CYAN} 7)${NC} $(t '💻 Instalar Alacritty (terminal GPU, con colores Tokyo Night)')"
+        echo -e "  ${CYAN} 8)${NC} $(t '🎨 TEMA DEL ESCRITORIO: Tokyo Night completo (Plasma o GNOME)')"
+        echo -e "  ${CYAN} 9)${NC} $(t '🩹 Deshacer optimizaciones / quitar programas')"
+        echo -e "  ${CYAN}10)${NC} $(t '⏪ Revertir a la instalación original')"
         echo ""
-        echo -e "  ${CYAN}11)${NC} 🔩 Configurar sistema (contrib/non-free, backports, manuales)"
-        echo -e "  ${CYAN}12)${NC} 🎮 GPU y drivers (NVIDIA/AMD/Intel)"
-        echo -e "  ${CYAN}13)${NC} 🐧 Kernel (oficial, backports, Liquorix, XanMod)"
-        echo -e "  ${CYAN}14)${NC} 💾 Optimizar Memoria RAM (automático)"
-        echo -e "  ${CYAN}15)${NC} 🌐 Red, DNS y firmware"
-        echo -e "  ${CYAN}16)${NC} 🔌 Periféricos: impresoras, escáneres, cámaras, Bluetooth, mandos..."
-        echo -e "  ${CYAN}17)${NC} 🔋 Energía y rendimiento"
-        echo -e "  ${CYAN}18)${NC} 🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB"
+        echo -e "  ${CYAN}11)${NC} $(t '🔩 Configurar sistema (contrib/non-free, backports, manuales)')"
+        echo -e "  ${CYAN}12)${NC} $(t '🎮 GPU y drivers (NVIDIA/AMD/Intel)')"
+        echo -e "  ${CYAN}13)${NC} $(t '🐧 Kernel (oficial, backports, Liquorix, XanMod)')"
+        echo -e "  ${CYAN}14)${NC} $(t '💾 Optimizar Memoria RAM (automático)')"
+        echo -e "  ${CYAN}15)${NC} $(t '🌐 Red, DNS y firmware')"
+        echo -e "  ${CYAN}16)${NC} $(t '🔌 Periféricos: impresoras, escáneres, cámaras, Bluetooth, mandos...')"
+        echo -e "  ${CYAN}17)${NC} $(t '🔋 Energía y rendimiento')"
+        echo -e "  ${CYAN}18)${NC} $(t '🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB')"
         echo ""
-        echo -e "  ${CYAN}19)${NC} 💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails"
+        echo -e "  ${CYAN}19)${NC} $(t '💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails')"
         echo ""
-        echo -e "  ${CYAN}20)${NC} 🌐 Web del proyecto y repositorio (abre la web en el navegador)"
-        echo -e "  ${CYAN}21)${NC} 🔌 Apagar / Reiniciar sistema"
-        echo -e "\n  ${CYAN} 0)${NC} ❌ Salir"
-        echo -e "\n${YELLOW}ℹ Versión beta: los perfiles automáticos llegan en una próxima versión.${NC}"
+        echo -e "  ${CYAN}20)${NC} $(t '🌐 Web del proyecto y repositorio (abre la web en el navegador)')"
+        echo -e "  ${CYAN}21)${NC} $(t '🔌 Apagar / Reiniciar sistema')"
+        echo -e "\n  ${CYAN} L)${NC} 🌐 Idioma / Language"
+        echo -e "  ${CYAN} 0)${NC} $(t '❌ Salir')"
+        echo -e "\n${YELLOW}ℹ $(t 'Versión beta: los perfiles automáticos llegan en una próxima versión.')${NC}"
         echo ""
         ut_signature
-        read -r -p "🔢 Opción (0-21): " option
+        read -r -p "🔢 $(t 'Opción (0-%s): ' 21)" option
 
         case $option in
             1) ( MENU_SUBSHELL=1; system_update_menu ) ;;
@@ -3739,8 +3744,9 @@ main_menu() {
                 exit 0
                 ;;
             mate|🧉) ( MENU_SUBSHELL=1; mate_easter_egg ) ;;
+            l|L) language_menu ;;
             *)
-                echo -e "${RED}❌ Opción inválida${NC}"
+                echo -e "${RED}❌ $(t 'Opción inválida')${NC}"
                 sleep 1
                 ;;
         esac
@@ -3809,7 +3815,8 @@ fi
 case ${1:-} in
     -v|--version) echo "Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE}) · $(basename "$0") (beta)"
         echo "Hecho en Argentina 🇦🇷 por Oldtheone · https://github.com/george0884/linux-ultimate-tools"
-        echo "Web: https://george0884.github.io/linux-ultimate-tools"; exit 0 ;;
+        echo "Web: https://george0884.github.io/linux-ultimate-tools"
+        echo "© 2026 Oldtheone. $(t 'Software libre con licencia GNU AGPL v3 o posterior, sin ninguna garantía.')"; exit 0 ;;
     # Prueba que se encuentren las ISOs de la opción de crear USB (sin bajarlas). La usa el control semanal
     --probar-descargas) usb_test_all; exit $? ;;
 esac
@@ -3819,12 +3826,17 @@ if [ "$EUID" -eq 0 ] && [ "${UT_EN_CHROOT:-}" != 1 ] && ! is_live_session; then
     exit 1
 fi
 UT_ARGS=("$@")   # para volver a abrirse igual después de actualizarse
+# El idioma va primero, para que hasta la ayuda y los errores salgan en el elegido
+for ((i = 1; i < $#; i++)); do [[ "${!i}" == --idioma || "${!i}" == --lang ]] && { j=$((i + 1)); UT_LANG_ARG=${!j}; }; done
+ut_language_init
 NOTICE_OK=false
 case ${1:-} in
     -h|--ayuda) echo "Uso: ${UT_COMANDO:-$0} [--entiendo]   (menú interactivo; versión beta para Debian y derivadas)"
                 echo "  --entiendo   No mostrar el aviso del primer uso (si ya lo leíste)"
+                echo "  --idioma XX  Idioma: es, en... (--lang en también sirve)"
                 echo "  --version    Muestra la versión"; exit 0 ;;
     --entiendo) NOTICE_OK=true ;;
+    --idioma|--lang) shift ;;   # ya se leyó antes, en ut_language_init
     "") ;;
     *) echo -e "${RED}❌ Opción desconocida: $1${NC} (en la beta no hay perfiles automáticos)"; exit 1 ;;
 esac
