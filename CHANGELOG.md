@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.32.1](#3321--2027-01-01) | 2027-01-01 | La demo de la web abre todos los submenús | 2 | | |
 | [3.32.0](#3320--2027-01-01) | 2027-01-01 | Arranque y Sistemas y USB en inglés; la web en los buscadores | 5 | | |
 | [3.31.0](#3310--2027-01-01) | 2027-01-01 | Actualizar y el aviso del primer uso en inglés; la web en inglés | 4 | | |
 | [3.30.0](#3300--2027-01-01) | 2027-01-01 | En inglés y preparado para más idiomas; demo en la web | 5 | | |
@@ -92,6 +93,21 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 ## Sin publicar
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
+
+## [3.32.1] — 2027-01-01
+
+**La demo de la web abre todos los submenús.**
+
+2 cambios
+
+- **La demo de la web muestra todas las opciones**: antes 12 opciones del menú principal (como el 8, el software
+  opcional) salían con un candado y no se podían ver. Ahora las 25 abren su pantalla real, y 34 submenús de segundo
+  nivel también (por ejemplo Sistemas y USB → Ventoy, Arranque → las guías, Kernel → los oficiales o los perfiles
+  automáticos). En las listas se marcan y desmarcan programas escribiendo los números o tocándolos, y las preguntas
+  se responden con s/n (o tocando el botón); con 0 se vuelve al menú anterior. Sigue sin ejecutarse nada.
+- **En «Deshacer» (opción 12 → 1), los números de los otros menús estaban viejos** («kernel (14), distribución
+  original (11), Snap (9)...», de cuando el menú tenía menos opciones). Ahora se calculan solos con el menú de cada
+  distribución (en Ubuntu: kernel 16, distribución original 13, Snap 11, accesos directos 7, red 18 y energía 20).
 
 ## [3.32.0] — 2027-01-01
 
