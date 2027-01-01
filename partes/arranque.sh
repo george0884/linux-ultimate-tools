@@ -71,7 +71,7 @@ grub_entry_path() {
 ensure_grub_saved() {
     grep -Eq '^GRUB_DEFAULT="?saved"?$' /etc/default/grub && return 0
     set_grub_default saved
-    run "No se pudo regenerar el menú" grub_update || return 1
+    run "$(t 'No se pudo regenerar el menú')" grub_update || return 1
     return 2
 }
 #@@ datos_boot_root
@@ -585,7 +585,7 @@ uefi_put_first() {
     local id="$1" order rest
     order=$(LC_ALL=C sudo efibootmgr 2>/dev/null | sed -n 's/^BootOrder: //p')
     rest=$(tr ',' '\n' <<< "$order" | grep -vix "$id" | paste -sd, -)
-    run "No se pudo cambiar el orden de arranque" sudo efibootmgr -o "$id${rest:+,$rest}"
+    run "$(t 'No se pudo cambiar el orden de arranque')" sudo efibootmgr -o "$id${rest:+,$rest}"
 }
 
 # ¿GRUB arranca solo Windows? (GRUB_DEFAULT apunta a su entrada, o es "saved" y lo último fue Windows)
@@ -623,7 +623,7 @@ grub_normal_repair() {
             log_error "$(t 'La partición EFI no está montada (revisa la opción 5)')"
             ok=false
         else
-            run_visible "Falló la instalación de GRUB" grub_install_uefi || ok=false
+            run_visible "$(t 'Falló la instalación de GRUB')" grub_install_uefi || ok=false
         fi
     else
         local root_dev boot_disk
@@ -635,12 +635,12 @@ grub_normal_repair() {
             ok=false
         else
             echo -e "${PURPLE}🔄 $(t 'Reparando GRUB en modo BIOS (disco: /dev/%s)...' "$boot_disk")${NC}"
-            run_visible "Falló la instalación de GRUB" grub_install_bios "/dev/$boot_disk" || ok=false
+            run_visible "$(t 'Falló la instalación de GRUB')" grub_install_bios "/dev/$boot_disk" || ok=false
         fi
     fi
 
     echo -e "${PURPLE}🔄 $(t 'Regenerando configuración (%s)...' "${GRUB_REGEN[*]}")${NC}"
-    run_visible "No se pudo regenerar el menú" grub_update || ok=false
+    run_visible "$(t 'No se pudo regenerar el menú')" grub_update || ok=false
 
     if $ok; then
         log_success "$(t 'GRUB reparado correctamente')"
@@ -684,8 +684,8 @@ grub_reinstall_to_disk() {
         return 0
     fi
 
-    if run_visible "Falló la instalación de GRUB" grub_install_bios "$target_disk" \
-        && run_visible "No se pudo regenerar el menú" grub_update; then
+    if run_visible "$(t 'Falló la instalación de GRUB')" grub_install_bios "$target_disk" \
+        && run_visible "$(t 'No se pudo regenerar el menú')" grub_update; then
         log_success "$(t 'GRUB instalado en %s' "$target_disk")"
     fi
     echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
@@ -740,50 +740,48 @@ guide_my_commands() {
 
 grub_prompt_guide() {
     grub_guide_header "📖 $(t 'ARRANQUE MANUAL DESDE '\''grub>'\''')"
-    echo -e "Si al encender aparece ${BOLD}grub>${NC}, GRUB funciona pero no encuentra su menú."
+    echo -e "$(t 'Si al encender aparece %s, GRUB funciona pero no encuentra su menú.' "${BOLD}grub>${NC}")"
     echo -e "$(t 'Desde ahí se puede arrancar escribiendo unos comandos.') ${BOLD}TAB${NC} $(t 'autocompleta.')\n"
     guide_my_commands prompt
-    cat << 'EOF'
-CAMINO RÁPIDO: QUE GRUB BUSQUE SOLO DÓNDE ESTÁ TU SISTEMA
-  Escribe estas 2 líneas. La primera busca la partición que tiene el menú:
-    search --no-floppy --file --set=root /boot/grub/grub.cfg
-    configfile /boot/grub/grub.cfg
-  • Si aparece el menú de siempre: elige tu sistema y ve al PASO FINAL.
-  • Si dice "no such device": puede que /boot esté en su propia partición
-    que uses btrfs o una distro con "grub2". Prueba cambiando /boot/grub/grub.cfg
-    (en las 2 líneas) por:
-        /grub/grub.cfg              (/boot en partición aparte)
-        /@/boot/grub/grub.cfg       (btrfs, como Ubuntu o Fedora)
-        /boot/grub2/grub.cfg        (Fedora, openSUSE)
-  • Si tienes DOS Linux instalados, puede encontrar el otro primero:
-    usa el CAMINO MANUAL.
-
-CAMINO MANUAL: BUSCAR LA PARTICIÓN A MANO
-  1. Lista los discos y particiones:
-        ls
-     Verás algo como: (hd0) (hd0,gpt1) (hd0,gpt2) ...  (o msdos1, msdos2)
-  2. Mira cada una hasta encontrar la de tu sistema (muestra boot/, etc/, home/...):
-        ls (hd0,gpt2)/
-     Con "ls (hd0,gpt2)" (sin la barra) GRUB dice el tipo (ext*) y el tamaño.
-  3. Arranca con ella (cambia hd0,gpt2 por la tuya):
-        set root=(hd0,gpt2)
-        linux /boot/vmlinuz root=/dev/sda2 ro
-        initrd /boot/initrd.img
-        boot
-     • Los nombres del kernel cambian según la distro (TAB los autocompleta):
-         Ubuntu y Debian:  /boot/vmlinuz           /boot/initrd.img
-         Arch y Manjaro:   /boot/vmlinuz-linux     /boot/initramfs-linux.img
-                           (en Manjaro: vmlinuz-6.x-x86_64 e initramfs-6.x-x86_64.img)
-         Fedora:           /boot/vmlinuz-<versión> /boot/initramfs-<versión>.img
-     • root= usa el nombre de LINUX, no el de GRUB: (hd0,gpt2) suele ser
-       /dev/sda2 (SATA) o /dev/nvme0n1p2 (NVMe). Si te equivocas, verás
-       "(initramfs)": reinicia y prueba con el otro nombre.
-     • Con /boot en partición aparte: usa esa partición y quita "/boot":
-       linux /vmlinuz ...  e  initrd /initrd.img
-
-PASO FINAL: YA DENTRO DEL SISTEMA (repararlo de forma permanente)
-  Ejecuta este script → ARRANQUE → 2 (REPARACIÓN RÁPIDA) o → 3 (COMPLETA).
-EOF
+    echo "$(t 'CAMINO RÁPIDO: QUE GRUB BUSQUE SOLO DÓNDE ESTÁ TU SISTEMA')"
+    echo "  $(t 'Escribe estas 2 líneas. La primera busca la partición que tiene el menú:')"
+    echo '    search --no-floppy --file --set=root /boot/grub/grub.cfg'
+    echo '    configfile /boot/grub/grub.cfg'
+    echo "  $(t '• Si aparece el menú de siempre: elige tu sistema y ve al PASO FINAL.')"
+    echo "  $(t '• Si dice "no such device": puede que /boot esté en su propia partición')"
+    echo "    $(t 'que uses btrfs o una distro con "grub2". Prueba cambiando /boot/grub/grub.cfg')"
+    echo "    $(t '(en las 2 líneas) por:')"
+    echo "        $(t '/grub/grub.cfg              (/boot en partición aparte)')"
+    echo "        $(t '/@/boot/grub/grub.cfg       (btrfs, como Ubuntu o Fedora)')"
+    echo '        /boot/grub2/grub.cfg        (Fedora, openSUSE)'
+    echo "  $(t '• Si tienes DOS Linux instalados, puede encontrar el otro primero:')"
+    echo "    $(t 'usa el CAMINO MANUAL.')"
+    echo ""
+    echo "$(t 'CAMINO MANUAL: BUSCAR LA PARTICIÓN A MANO')"
+    echo "  $(t '1. Lista los discos y particiones:')"
+    echo '        ls'
+    echo "     $(t 'Verás algo como: (hd0) (hd0,gpt1) (hd0,gpt2) ...  (o msdos1, msdos2)')"
+    echo "  $(t '2. Mira cada una hasta encontrar la de tu sistema (muestra boot/, etc/, home/...):')"
+    echo '        ls (hd0,gpt2)/'
+    echo "     $(t 'Con "ls (hd0,gpt2)" (sin la barra) GRUB dice el tipo (ext*) y el tamaño.')"
+    echo "  $(t '3. Arranca con ella (cambia hd0,gpt2 por la tuya):')"
+    echo '        set root=(hd0,gpt2)'
+    echo '        linux /boot/vmlinuz root=/dev/sda2 ro'
+    echo '        initrd /boot/initrd.img'
+    echo '        boot'
+    echo "     $(t '• Los nombres del kernel cambian según la distro (TAB los autocompleta):')"
+    echo "         $(t 'Ubuntu y Debian:  /boot/vmlinuz           /boot/initrd.img')"
+    echo "         $(t 'Arch y Manjaro:   /boot/vmlinuz-linux     /boot/initramfs-linux.img')"
+    echo "                           $(t '(en Manjaro: vmlinuz-6.x-x86_64 e initramfs-6.x-x86_64.img)')"
+    echo "         $(t 'Fedora:           /boot/vmlinuz-<versión> /boot/initramfs-<versión>.img')"
+    echo "     $(t '• root= usa el nombre de LINUX, no el de GRUB: (hd0,gpt2) suele ser')"
+    echo "       $(t '/dev/sda2 (SATA) o /dev/nvme0n1p2 (NVMe). Si te equivocas, verás')"
+    echo "       $(t '"(initramfs)": reinicia y prueba con el otro nombre.')"
+    echo "     $(t '• Con /boot en partición aparte: usa esa partición y quita "/boot":')"
+    echo "       $(t 'linux /vmlinuz ...  e  initrd /initrd.img')"
+    echo ""
+    echo "$(t 'PASO FINAL: YA DENTRO DEL SISTEMA (repararlo de forma permanente)')"
+    echo "  $(t 'Ejecuta este script → ARRANQUE → 2 (REPARACIÓN RÁPIDA) o → 3 (COMPLETA).')"
     echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
     read -r
 }
@@ -791,37 +789,35 @@ EOF
 
 grub_rescue_guide() {
     grub_guide_header "🆘 $(t 'GUÍA PARA '\''grub rescue>'\''')"
-    echo -e "${BOLD}grub rescue>${NC} significa que GRUB arrancó pero no encuentra ni sus propios"
-    echo -e "$(t 'archivos. Es un modo muy limitado: solo existen') ${BOLD}ls${NC}, ${BOLD}set${NC} e ${BOLD}insmod${NC}"
+    echo -e "$(t '%s significa que GRUB arrancó pero no encuentra ni sus propios' "${BOLD}grub rescue>${NC}")"
+    echo -e "$(t 'archivos. Es un modo muy limitado: solo existen %s, %s e %s' "${BOLD}ls${NC}" "${BOLD}set${NC}" "${BOLD}insmod${NC}")"
     echo -e "($(t 'no puede buscar solo). Hay que decirle dónde está su carpeta.')\n"
     guide_my_commands rescue
-    cat << 'EOF'
-PASO 1: VER LAS PARTICIONES
-    ls
-  Verás algo como: (hd0) (hd0,gpt1) (hd0,gpt2) (hd0,gpt3)
-
-PASO 2: ENCONTRAR LA QUE TIENE GRUB
-  Prueba cada una hasta que una muestre archivos (grub.cfg, fonts, x86_64-efi...):
-    ls (hd0,gpt2)/boot/grub
-  • "unknown filesystem": esa no es (suele ser la EFI o la de Windows), sigue.
-  • /boot en partición aparte:  ls (hd0,gpt3)/grub
-  • btrfs:                       ls (hd0,gpt2)/@/boot/grub
-  • Fedora, openSUSE:            ls (hd0,gpt2)/boot/grub2
-
-PASO 3: CARGAR GRUB (cambia hd0,gpt2 y la ruta por las que encontraste)
-    set prefix=(hd0,gpt2)/boot/grub
-    set root=(hd0,gpt2)
-    insmod normal
-    normal
-  Aparece el menú de siempre (o "grub>": entonces sigue la guía 11).
-
-PASO 4: YA DENTRO DEL SISTEMA
-  Ejecuta este script → ARRANQUE → 2 (REPARACIÓN RÁPIDA) o → 3 (COMPLETA).
-
-SI "insmod normal" FALLA
-  Los archivos de GRUB están dañados: arranca desde un USB de tu distribución
-  y usa la opción 12 (reparación automática desde Live USB).
-EOF
+    echo "$(t 'PASO 1: VER LAS PARTICIONES')"
+    echo '    ls'
+    echo "  $(t 'Verás algo como: (hd0) (hd0,gpt1) (hd0,gpt2) (hd0,gpt3)')"
+    echo ""
+    echo "$(t 'PASO 2: ENCONTRAR LA QUE TIENE GRUB')"
+    echo "  $(t 'Prueba cada una hasta que una muestre archivos (grub.cfg, fonts, x86_64-efi...):')"
+    echo '    ls (hd0,gpt2)/boot/grub'
+    echo "  $(t '• "unknown filesystem": esa no es (suele ser la EFI o la de Windows), sigue.')"
+    echo "  $(t '• /boot en partición aparte:  ls (hd0,gpt3)/grub')"
+    echo '  • btrfs:                       ls (hd0,gpt2)/@/boot/grub'
+    echo '  • Fedora, openSUSE:            ls (hd0,gpt2)/boot/grub2'
+    echo ""
+    echo "$(t 'PASO 3: CARGAR GRUB (cambia hd0,gpt2 y la ruta por las que encontraste)')"
+    echo '    set prefix=(hd0,gpt2)/boot/grub'
+    echo '    set root=(hd0,gpt2)'
+    echo '    insmod normal'
+    echo '    normal'
+    echo "  $(t 'Aparece el menú de siempre (o "grub>": entonces sigue la guía 11).')"
+    echo ""
+    echo "$(t 'PASO 4: YA DENTRO DEL SISTEMA')"
+    echo "  $(t 'Ejecuta este script → ARRANQUE → 2 (REPARACIÓN RÁPIDA) o → 3 (COMPLETA).')"
+    echo ""
+    echo "$(t 'SI "insmod normal" FALLA')"
+    echo "  $(t 'Los archivos de GRUB están dañados: arranca desde un USB de tu distribución')"
+    echo "  $(t 'y usa la opción 12 (reparación automática desde Live USB).')"
     echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
     read -r
 }
@@ -829,61 +825,59 @@ EOF
 
 grub_live_guide() {
     grub_guide_header "📖 $(t 'REPARACIÓN MANUAL DESDE LIVE USB')"
-    cat << 'EOF'
-Arranca desde un USB de instalación de tu distribución ("Probar Ubuntu", el Live
-de Debian, el USB de Arch o de Manjaro, el Live de Fedora...) y abre una terminal.
-La opción 12 de este menú hace todo esto automáticamente.
-
-1. IDENTIFICAR LA PARTICIÓN DEL SISTEMA (y la EFI, si el equipo es UEFI)
-    sudo fdisk -l            (o: lsblk -f)
-  • Sistema: la partición ext4/btrfs/xfs grande (ej: /dev/sda2)
-  • EFI: la partición FAT32 de ~100-1000 MB "EFI System" (ej: /dev/sda1)
-  • ¿UEFI o BIOS? Si existe /sys/firmware/efi, es UEFI.
-
-2. MONTAR EL SISTEMA
-    sudo mount /dev/sda2 /mnt
-    sudo mount /dev/sda1 /mnt/boot/efi            (solo UEFI)
-  • La partición EFI va donde la monta tu sistema: mira /mnt/etc/fstab
-    (Ubuntu, Debian y Fedora: /boot/efi · Arch y Manjaro: a veces /boot o /efi)
-  • btrfs: sudo mount -o subvol=@ /dev/sda2 /mnt   (Fedora: subvol=root)
-  • Cifrado (LUKS): sudo cryptsetup open /dev/sda3 cripta
-                    sudo vgchange -ay   y monta el volumen que aparezca
-  • /boot separado: sudo mount /dev/sdaX /mnt/boot (antes que la EFI)
-
-3. PREPARAR EL ENTORNO PARA EL CHROOT
-    for d in dev dev/pts proc sys run; do sudo mount --bind /$d /mnt/$d; done
-    sudo mount -t efivarfs efivarfs /mnt/sys/firmware/efi/efivars   (solo UEFI)
-  (En el USB de Arch o Manjaro, arch-chroot / manjaro-chroot hace este paso solo.)
-
-4. ENTRAR AL SISTEMA DAÑADO
-    sudo chroot /mnt
-
-5. REINSTALAR GRUB Y REGENERAR EL MENÚ (dentro del chroot)
-  Ubuntu y Debian:
-    grub-install --target=x86_64-efi --efi-directory=/boot/efi     (UEFI)
-    grub-install --target=i386-pc /dev/sda                          (BIOS: el DISCO)
-    update-grub
-  Arch y Manjaro (cambia /boot/efi por donde esté la EFI):
-    grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=GRUB
-    grub-mkconfig -o /boot/grub/grub.cfg
-  Fedora (en UEFI no se usa grub2-install):
-    dnf reinstall shim-x64 grub2-efi-x64                            (UEFI)
-    grub2-install /dev/sda                                          (BIOS)
-    grub2-mkconfig -o /boot/grub2/grub.cfg
-  openSUSE:
-    shim-install --config-file=/boot/grub2/grub.cfg                 (UEFI)
-    grub2-mkconfig -o /boot/grub2/grub.cfg
-
-  Si grub-install falla por archivos que faltan, reinstala GRUB (necesita internet):
-    Ubuntu/Debian:  apt install --reinstall grub-efi-amd64-signed shim-signed  (BIOS: grub-pc)
-    Arch/Manjaro:   pacman -S grub efibootmgr
-    Fedora:         dnf reinstall grub2-efi-x64 shim-x64 grub2-tools         (BIOS: grub2-pc)
-
-6. SALIR, DESMONTAR Y REINICIAR
-    exit
-    sudo umount -R /mnt      (desmonta todo lo de /mnt de una vez)
-    reboot
-EOF
+    echo "$(t 'Arranca desde un USB de instalación de tu distribución ("Probar Ubuntu", el Live')"
+    echo "$(t 'de Debian, el USB de Arch o de Manjaro, el Live de Fedora...) y abre una terminal.')"
+    echo "$(t 'La opción 12 de este menú hace todo esto automáticamente.')"
+    echo ""
+    echo "$(t '1. IDENTIFICAR LA PARTICIÓN DEL SISTEMA (y la EFI, si el equipo es UEFI)')"
+    echo "    $(t 'sudo fdisk -l            (o: lsblk -f)')"
+    echo "  $(t '• Sistema: la partición ext4/btrfs/xfs grande (ej: /dev/sda2)')"
+    echo "  $(t '• EFI: la partición FAT32 de ~100-1000 MB "EFI System" (ej: /dev/sda1)')"
+    echo "  $(t '• ¿UEFI o BIOS? Si existe /sys/firmware/efi, es UEFI.')"
+    echo ""
+    echo "$(t '2. MONTAR EL SISTEMA')"
+    echo '    sudo mount /dev/sda2 /mnt'
+    echo "    $(t 'sudo mount /dev/sda1 /mnt/boot/efi            (solo UEFI)')"
+    echo "  $(t '• La partición EFI va donde la monta tu sistema: mira /mnt/etc/fstab')"
+    echo "    $(t '(Ubuntu, Debian y Fedora: /boot/efi · Arch y Manjaro: a veces /boot o /efi)')"
+    echo "  $(t '• btrfs: sudo mount -o subvol=@ /dev/sda2 /mnt   (Fedora: subvol=root)')"
+    echo "  $(t '• Cifrado (LUKS): sudo cryptsetup open /dev/sda3 cripta')"
+    echo "                    $(t 'sudo vgchange -ay   y monta el volumen que aparezca')"
+    echo "  $(t '• /boot separado: sudo mount /dev/sdaX /mnt/boot (antes que la EFI)')"
+    echo ""
+    echo "$(t '3. PREPARAR EL ENTORNO PARA EL CHROOT')"
+    echo '    for d in dev dev/pts proc sys run; do sudo mount --bind /$d /mnt/$d; done'
+    echo "    $(t 'sudo mount -t efivarfs efivarfs /mnt/sys/firmware/efi/efivars   (solo UEFI)')"
+    echo "  $(t '(En el USB de Arch o Manjaro, arch-chroot / manjaro-chroot hace este paso solo.)')"
+    echo ""
+    echo "$(t '4. ENTRAR AL SISTEMA DAÑADO')"
+    echo '    sudo chroot /mnt'
+    echo ""
+    echo "$(t '5. REINSTALAR GRUB Y REGENERAR EL MENÚ (dentro del chroot)')"
+    echo "  $(t 'Ubuntu y Debian:')"
+    echo '    grub-install --target=x86_64-efi --efi-directory=/boot/efi     (UEFI)'
+    echo "    $(t 'grub-install --target=i386-pc /dev/sda                          (BIOS: el DISCO)')"
+    echo '    update-grub'
+    echo "  $(t 'Arch y Manjaro (cambia /boot/efi por donde esté la EFI):')"
+    echo '    grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=GRUB'
+    echo "    $(t 'grub-mkconfig -o /boot/grub/grub.cfg')"
+    echo "  $(t 'Fedora (en UEFI no se usa grub2-install):')"
+    echo '    dnf reinstall shim-x64 grub2-efi-x64                            (UEFI)'
+    echo '    grub2-install /dev/sda                                          (BIOS)'
+    echo "    $(t 'grub2-mkconfig -o /boot/grub2/grub.cfg')"
+    echo '  openSUSE:'
+    echo '    shim-install --config-file=/boot/grub2/grub.cfg                 (UEFI)'
+    echo "    $(t 'grub2-mkconfig -o /boot/grub2/grub.cfg')"
+    echo ""
+    echo "  $(t 'Si grub-install falla por archivos que faltan, reinstala GRUB (necesita internet):')"
+    echo '    Ubuntu/Debian:  apt install --reinstall grub-efi-amd64-signed shim-signed  (BIOS: grub-pc)'
+    echo '    Arch/Manjaro:   pacman -S grub efibootmgr'
+    echo '    Fedora:         dnf reinstall grub2-efi-x64 shim-x64 grub2-tools         (BIOS: grub2-pc)'
+    echo ""
+    echo "$(t '6. SALIR, DESMONTAR Y REINICIAR')"
+    echo '    exit'
+    echo "    $(t 'sudo umount -R /mnt      (desmonta todo lo de /mnt de una vez)')"
+    echo '    reboot'
     echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
     read -r
 }
@@ -914,14 +908,14 @@ partition_probe() {
     local dev="$1" fs="$2" mnt own=false mopts=ro name osr probe_users=() u
     mnt=$(findmnt -nro TARGET -S "$dev" 2>/dev/null | head -n1)
     if [ -z "$mnt" ]; then
-        mnt=$(mktemp -d) || { echo "?|no se pudo revisar"; return 0; }
+        mnt=$(mktemp -d) || { echo "?|$(t 'no se pudo revisar')"; return 0; }
         own=true
         case $fs in ext*) mopts=ro,noload ;; xfs) mopts=ro,norecovery ;; esac
         if [ "$fs" = btrfs ]; then
             sudo mount -o ro,subvol=@ "$dev" "$mnt" 2>/dev/null || sudo mount -o ro "$dev" "$mnt" 2>/dev/null
         else
             sudo mount -o "$mopts" "$dev" "$mnt" 2>/dev/null
-        fi || { rmdir "$mnt"; echo "?|no se pudo revisar (¿dañada o cifrada?)"; return 0; }
+        fi || { rmdir "$mnt"; echo "?|$(t 'no se pudo revisar (¿dañada o cifrada?)')"; return 0; }
     fi
     if [ -f "$mnt/etc/fstab" ] && [ -d "$mnt/boot" ]; then
         name=""
@@ -930,16 +924,16 @@ partition_probe() {
             [ -f "$osr" ] && ! [ -L "$osr" ] && name=$(sed -n 's/^PRETTY_NAME="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$osr" | head -n1)
             [ -n "$name" ] && break
         done
-        echo "sistema|${name:-Linux (sin nombre)}"
+        echo "sistema|${name:-$(t 'Linux (sin nombre)')}"
     else
         for u in "$mnt"/*/; do
             [ -d "$u/.config" ] || [ -d "$u/.local" ] || [ -f "$u/.bashrc" ] || continue
             u=${u%/}; probe_users+=("${u##*/}")
         done
         if [ ${#probe_users[@]} -gt 0 ]; then
-            echo "home|carpetas de usuario: ${probe_users[*]}"
+            echo "home|$(t 'carpetas de usuario: %s' "${probe_users[*]}")"
         else
-            echo "datos|sin sistema ni carpetas de usuario"
+            echo "datos|$(t 'sin sistema ni carpetas de usuario')"
         fi
     fi
     if $own; then
@@ -971,16 +965,16 @@ live_chroot_run() {
     sudo mkdir -p "$RESCUE_MNT"
     if [ "$fs" = btrfs ]; then
         sudo mount -o subvol=@ "$dev" "$RESCUE_MNT" 2>> "$LOG_FILE" || sudo mount -o subvol=root "$dev" "$RESCUE_MNT" 2>> "$LOG_FILE" \
-            || run "No se pudo montar $dev" sudo mount "$dev" "$RESCUE_MNT" || return 1
+            || run "$(t 'No se pudo montar %s' "$dev")" sudo mount "$dev" "$RESCUE_MNT" || return 1
     else
-        run "No se pudo montar $dev" sudo mount "$dev" "$RESCUE_MNT" || return 1
+        run "$(t 'No se pudo montar %s' "$dev")" sudo mount "$dev" "$RESCUE_MNT" || return 1
     fi
     # /boot y la partición EFI, como los monta el sistema (su fstab)
     for mp in /boot /boot/efi /efi; do
         spec=$(awk -v m="$mp" '$1 !~ /^#/ && $2 == m {print $1; exit}' "$RESCUE_MNT/etc/fstab")
         [ -n "$spec" ] || continue
         sudo mkdir -p "$RESCUE_MNT$mp"
-        run "No se pudo montar $mp ($spec)" sudo mount "$spec" "$RESCUE_MNT$mp" || { rescue_umount; return 1; }
+        run "$(t 'No se pudo montar %s (%s)' "$mp" "$spec")" sudo mount "$spec" "$RESCUE_MNT$mp" || { rescue_umount; return 1; }
     done
     boot_detect "$RESCUE_MNT"
     if $uefi && [ "$(findmnt -no FSTYPE "$RESCUE_MNT$ESP_DIR" 2>/dev/null)" != vfat ]; then
@@ -988,7 +982,7 @@ live_chroot_run() {
         [ -n "$esp" ] && sudo mkdir -p "$RESCUE_MNT$ESP_DIR" && sudo mount "$esp" "$RESCUE_MNT$ESP_DIR" 2>> "$LOG_FILE"
     fi
     for d in dev dev/pts proc sys run; do
-        run "No se pudo montar /$d" sudo mount --bind "/$d" "$RESCUE_MNT/$d" || { rescue_umount; return 1; }
+        run "$(t 'No se pudo montar /%s' "$d")" sudo mount --bind "/$d" "$RESCUE_MNT/$d" || { rescue_umount; return 1; }
     done
     $uefi && sudo mount -t efivarfs efivarfs "$RESCUE_MNT/sys/firmware/efi/efivars" 2>> "$LOG_FILE"
     # Para bajar paquetes desde adentro (si hace falta reinstalar GRUB)
@@ -1032,9 +1026,9 @@ rescue_umount() {
 rescue_grub_install() {
     local uefi="$1" disk="$2"
     if $uefi; then
-        run_visible "Falló la instalación de GRUB" grub_install_uefi
+        run_visible "$(t 'Falló la instalación de GRUB')" grub_install_uefi
     else
-        run_visible "Falló la instalación de GRUB" grub_install_bios "$disk"
+        run_visible "$(t 'Falló la instalación de GRUB')" grub_install_bios "$disk"
     fi
 }
 #@@ set_grub_var
@@ -1111,12 +1105,12 @@ grub_default_entry_menu() {
         entry=${entries[$((choice - 1))]}
         if [[ "$entry" == bls:* ]]; then
             entry=${entry#bls:}
-            run "No se pudo cambiar el sistema por defecto" sudo grubby --set-default-index="${entry%%|*}" \
+            run "$(t 'No se pudo cambiar el sistema por defecto')" sudo grubby --set-default-index="${entry%%|*}" \
                 && log_success "$(t 'Por defecto: %s' "${entry#*|}")"
         else
             ensure_grub_saved
             [ $? -eq 1 ] && return 1
-            run "No se pudo cambiar el sistema por defecto" grub_set_default "${entry%%|*}" \
+            run "$(t 'No se pudo cambiar el sistema por defecto')" grub_set_default "${entry%%|*}" \
                 && log_success "$(t 'Por defecto: %s' "${entry#*|}")"
         fi
     fi
@@ -1135,7 +1129,7 @@ grub_default_entry_menu() {
         else
             set_grub_var GRUB_TIMEOUT_STYLE menu
         fi
-        run_visible "No se pudo regenerar el menú" grub_update \
+        run_visible "$(t 'No se pudo regenerar el menú')" grub_update \
             && log_success "$(t 'El menú de GRUB espera %s segundos' "$choice")"
     fi
 }
@@ -1153,7 +1147,7 @@ grub_os_prober_toggle() {
         if confirm "${PURPLE}$(t '¿Desactivarla? (los otros sistemas desaparecerán del menú)')${NC}"; then
             sudo rm -f "$GRUB_OTHERS_FIRST"
             set_grub_var GRUB_DISABLE_OS_PROBER true
-            run_visible "No se pudo regenerar el menú" grub_update && log_success "$(t 'Detección de otros sistemas desactivada')"
+            run_visible "$(t 'No se pudo regenerar el menú')" grub_update && log_success "$(t 'Detección de otros sistemas desactivada')"
         fi
         return 0
     fi
@@ -1172,7 +1166,7 @@ grub_os_prober_toggle() {
     else
         log_warning "$(t 'No se encontró otro sistema (si está en otro disco, conéctalo y vuelve a intentarlo)')"
     fi
-    run_visible "No se pudo regenerar el menú" grub_update && log_success "$(t 'Detección activada')"
+    run_visible "$(t 'No se pudo regenerar el menú')" grub_update && log_success "$(t 'Detección activada')"
     echo -e "${YELLOW}ℹ $(t 'Si el menú no aparece al encender, usa la opción 6 para darle unos segundos')${NC}"
 }
 #@@ uefi_boot_order_menu
@@ -1200,8 +1194,8 @@ uefi_boot_order_menu() {
         i=$((i + 1))
         num=${entry%%|*}
         printf "  ${PURPLE}[%2s]${NC} %s %s" "$i" "$num" "${entry#*|}"
-        [ "$num" = "$current" ] && printf " ${GREEN}(arrancado ahora)${NC}"
-        [ "$num" = "${order%%,*}" ] && printf " ${CYAN}(primero)${NC}"
+        [ "$num" = "$current" ] && printf " ${GREEN}%s${NC}" "$(t '(arrancado ahora)')"
+        [ "$num" = "${order%%,*}" ] && printf " ${CYAN}%s${NC}" "$(t '(primero)')"
         echo ""
     done
     echo -e "\n  ${PURPLE}[ 0]${NC} 🔙 $(t 'Volver sin cambiar nada')"
@@ -1223,11 +1217,11 @@ uefi_boot_order_menu() {
             local new_order
             new_order=$(tr ',' '\n' <<< "$order" | grep -vix "$num" | paste -sd, -)
             new_order="$num${new_order:+,$new_order}"
-            run "No se pudo cambiar el orden" sudo efibootmgr -o "$new_order" \
+            run "$(t 'No se pudo cambiar el orden')" sudo efibootmgr -o "$new_order" \
                 && log_success "$(t 'Primero: %s (orden: %s)' "${entry#*|}" "$new_order")"
             ;;
         2)
-            run "No se pudo programar el próximo arranque" sudo efibootmgr -n "$num" \
+            run "$(t 'No se pudo programar el próximo arranque')" sudo efibootmgr -n "$num" \
                 && log_success "$(t 'El próximo arranque será: %s' "${entry#*|}")"
             confirm "${PURPLE}$(t '¿Reiniciar ahora?')${NC}" && sudo reboot
             ;;
@@ -1297,11 +1291,11 @@ uefi_cleanup_menu() {
         case $state in
             en-uso) echo -e "  ${GREEN}✓ $name${NC}  ($(t 'con esta arrancaste ahora: se queda)')"; continue ;;
             windows) echo -e "  ${GREEN}✓ $name${NC}  ($(t 'Windows: se queda)')"; continue ;;
-            vieja-particion) label="$name  ⚠ VIEJA: su partición ya no existe" ;;
-            vieja-archivo) label="$name  ⚠ VIEJA: su archivo $path ya no está" ;;
-            repetida) label="$name  ⚠ REPETIDA: igual a otra entrada" ;;
-            otro-disco) label="$name  (en otro disco: $path)" ;;
-            *) label="$name  ($path existe; quítala si ese sistema ya no está)" ;;
+            vieja-particion) label="$name  ⚠ $(t 'VIEJA: su partición ya no existe')" ;;
+            vieja-archivo) label="$name  ⚠ $(t 'VIEJA: su archivo %s ya no está' "$path")" ;;
+            repetida) label="$name  ⚠ $(t 'REPETIDA: igual a otra entrada')" ;;
+            otro-disco) label="$name  ($(t 'en otro disco: %s' "$path"))" ;;
+            *) label="$name  ($(t '%s existe; quítala si ese sistema ya no está' "$path"))" ;;
         esac
         entries+=("$num|$label")
     done
@@ -1324,7 +1318,7 @@ uefi_cleanup_menu() {
     for num in "${CHOSEN[@]}"; do
         line=$(printf '%s\n' "${info[@]}" | grep "^$num|")
         IFS='|' read -r _ name uuid path state <<< "$line"
-        if run "No se pudo quitar la entrada $num" sudo efibootmgr -b "$num" -B; then
+        if run "$(t 'No se pudo quitar la entrada %s' "$num")" sudo efibootmgr -b "$num" -B; then
             echo -e "  ${GREEN}✓ $(t 'Quitada: %s' "$name")${NC}"
             # Carpeta de esa entrada en la partición EFI de este equipo (p. ej. EFI/debian)
             f=$(cut -d/ -f1-2 <<< "${path#/}")
@@ -1349,7 +1343,7 @@ uefi_cleanup_menu() {
         if confirm "${YELLOW}$(t '¿Borrar también la carpeta %s de la partición EFI? (queda una copia en el respaldo)' "$d")${NC}"; then
             sudo tar -czf "$backup.${d##*/}.tar.gz" -C "$(dirname "$real")" "$(basename "$real")" 2>> "$LOG_FILE" \
                 && sudo chown "$(id -u):$(id -g)" "$backup.${d##*/}.tar.gz" \
-                && run "No se pudo borrar $d" sudo rm -r -- "${real:?}" \
+                && run "$(t 'No se pudo borrar %s' "$d")" sudo rm -r -- "${real:?}" \
                 && echo -e "  ${GREEN}✓ $(t 'Carpeta borrada: %s (copia en %s.%s.tar.gz)' "$d" "$backup" "${d##*/}")${NC}"
         fi
     done
@@ -1381,10 +1375,10 @@ esp_check_repair() {
 esp_fsck() {
     local dev="$1"
     command -v fsck.vfat &> /dev/null || boot_pkg_install dosfstools || return 1
-    run "No se pudo desmontar $ESP_DIR (¿la está usando otro programa?)" sudo umount "$ESP_DIR" || return 1
+    run "$(t 'No se pudo desmontar %s (¿la está usando otro programa?)' "$ESP_DIR")" sudo umount "$ESP_DIR" || return 1
     sudo fsck.vfat -a "$dev" 2>&1 | tee -a "$LOG_FILE"
     local rc=${PIPESTATUS[0]}
-    run "No se pudo volver a montar $ESP_DIR" sudo mount "$ESP_DIR" || return 1
+    run "$(t 'No se pudo volver a montar %s' "$ESP_DIR")" sudo mount "$ESP_DIR" || return 1
     # fsck: 0 = sin errores, 1 = errores corregidos, más = quedaron errores
     case $rc in
         0) log_success "$(t 'Partición EFI sin errores')" ;;
@@ -1609,7 +1603,7 @@ boot_verbose_on() {
     fi
     # Fedora y openSUSE con BLS: cada kernel guarda sus parámetros, se cambian con grubby
     if [ -n "$removed" ] && grub_uses_bls && command -v grubby &> /dev/null; then
-        run "No se pudieron cambiar los parámetros de los kernels" sudo grubby --update-kernel=ALL --remove-args="$removed" \
+        run "$(t 'No se pudieron cambiar los parámetros de los kernels')" sudo grubby --update-kernel=ALL --remove-args="$removed" \
             && echo "bls_quitados=$removed" >> "$BOOT_VERBOSE_STATE"
     fi
     regen_grub || return 1
@@ -1633,7 +1627,7 @@ boot_verbose_off() {
         grep -qs '^orig_linux=' "$BOOT_VERBOSE_STATE" && set_grub_var GRUB_CMDLINE_LINUX "$(grub_quote "$orig_lin")"
     fi
     if [ -n "$bls" ] && command -v grubby &> /dev/null; then
-        run "No se pudieron restaurar los parámetros de los kernels" sudo grubby --update-kernel=ALL --args="$bls"
+        run "$(t 'No se pudieron restaurar los parámetros de los kernels')" sudo grubby --update-kernel=ALL --args="$bls"
     fi
     rm -f "$BOOT_VERBOSE_STATE"
     regen_grub && log_success "$(t 'Pantalla de carga restaurada: el arranque vuelve a como estaba')"
@@ -1703,7 +1697,7 @@ boot_nomodeset_on() {
     fi
     # Fedora y openSUSE con BLS: cada kernel guarda sus parámetros
     if grub_uses_bls && command -v grubby &> /dev/null; then
-        run "No se pudo agregar nomodeset a los kernels" sudo grubby --update-kernel=ALL --args=nomodeset
+        run "$(t 'No se pudo agregar nomodeset a los kernels')" sudo grubby --update-kernel=ALL --args=nomodeset
     fi
     regen_grub || return 1
     log_success "$(t 'Modo seguro de video activado: arranca con video básico, sin el driver de la placa')"
@@ -1722,7 +1716,7 @@ boot_nomodeset_off() {
         [ "$new" != "$(xargs <<< "$cur")" ] && set_grub_var "$var" "$(grub_quote "$new")"
     done
     if grub_uses_bls && command -v grubby &> /dev/null; then
-        run "No se pudo quitar nomodeset de los kernels" sudo grubby --update-kernel=ALL --remove-args=nomodeset
+        run "$(t 'No se pudo quitar nomodeset de los kernels')" sudo grubby --update-kernel=ALL --remove-args=nomodeset
     fi
     regen_grub && log_success "$(t 'Modo seguro de video quitado: vuelve a arrancar con el driver de la placa')"
 }
@@ -1767,9 +1761,9 @@ boot_kernels() {
 boot_initramfs_rebuild() {
     echo -e "${PURPLE}🔄 $(t 'Rearmando el initramfs de los kernels...')${NC}"
     case $BOOT_FAMILY in
-        debian) run_visible "No se pudo rearmar el initramfs" sudo update-initramfs -u -k all ;;
-        fedora|suse) run_visible "No se pudo rearmar el initramfs" sudo dracut --force --regenerate-all ;;
-        arch) run_visible "No se pudo rearmar el initramfs" sudo mkinitcpio -P ;;
+        debian) run_visible "$(t 'No se pudo rearmar el initramfs')" sudo update-initramfs -u -k all ;;
+        fedora|suse) run_visible "$(t 'No se pudo rearmar el initramfs')" sudo dracut --force --regenerate-all ;;
+        arch) run_visible "$(t 'No se pudo rearmar el initramfs')" sudo mkinitcpio -P ;;
     esac
 }
 #@@ boot_nvidia_rebuild
@@ -1780,7 +1774,7 @@ boot_nvidia_rebuild() {
     if [ "$BOOT_FAMILY" = fedora ] && command -v akmods &> /dev/null; then
         for k in $(boot_kernels); do
             echo -e "\n${PURPLE}🔧 $(t 'Kernel %s' "$k")${NC}"
-            if run_visible "No se pudo compilar el driver para $k" sudo akmods --force --kernels "$k"; then ok=$((ok + 1)); else fail=$((fail + 1)); fi
+            if run_visible "$(t 'No se pudo compilar el driver para %s' "$k")" sudo akmods --force --kernels "$k"; then ok=$((ok + 1)); else fail=$((fail + 1)); fi
         done
     elif command -v dkms &> /dev/null && dkms status 2>/dev/null | grep -qi nvidia; then
         for k in $(boot_kernels); do
@@ -1790,7 +1784,7 @@ boot_nvidia_rebuild() {
                 fail=$((fail + 1))
                 continue
             fi
-            if run_visible "No se pudo compilar el driver para $k" sudo dkms autoinstall -k "$k"; then ok=$((ok + 1)); else fail=$((fail + 1)); fi
+            if run_visible "$(t 'No se pudo compilar el driver para %s' "$k")" sudo dkms autoinstall -k "$k"; then ok=$((ok + 1)); else fail=$((fail + 1)); fi
         done
     else
         case $BOOT_FAMILY in
@@ -1821,10 +1815,10 @@ boot_nvidia_remove() {
     echo -e "${PURPLE}$(t 'Se quitan:')${NC} ${pkgs[*]}"
     confirm "${YELLOW}$(t '¿Quitar el driver de NVIDIA? El equipo va a usar el driver libre (nouveau); después lo puedes volver a instalar')${NC}" || return 0
     case $BOOT_FAMILY in
-        debian) run_visible "No se pudo quitar el driver" sudo apt-get purge -y "${pkgs[@]}" || return 1 ;;
-        fedora) run_visible "No se pudo quitar el driver" sudo dnf remove -y "${pkgs[@]}" || return 1 ;;
-        suse) run_visible "No se pudo quitar el driver" sudo zypper --non-interactive remove "${pkgs[@]}" || return 1 ;;
-        arch) run_visible "No se pudo quitar el driver" sudo pacman -Rns --noconfirm "${pkgs[@]}" || return 1 ;;
+        debian) run_visible "$(t 'No se pudo quitar el driver')" sudo apt-get purge -y "${pkgs[@]}" || return 1 ;;
+        fedora) run_visible "$(t 'No se pudo quitar el driver')" sudo dnf remove -y "${pkgs[@]}" || return 1 ;;
+        suse) run_visible "$(t 'No se pudo quitar el driver')" sudo zypper --non-interactive remove "${pkgs[@]}" || return 1 ;;
+        arch) run_visible "$(t 'No se pudo quitar el driver')" sudo pacman -Rns --noconfirm "${pkgs[@]}" || return 1 ;;
         *) log_error "$(t 'No sé quitar paquetes en %s' "$BOOT_DISTRO")"; return 1 ;;
     esac
     # Bloqueos de nouveau que quedaron sueltos (hechos a mano o por otros programas): se apagan, no se borran
@@ -1860,14 +1854,14 @@ boot_video_menu() {
     echo -e "   $(t 'el driver no se armó para el kernel nuevo y la pantalla queda negra o trabada.')"
     echo -e "   ${CYAN}💡 $(t 'Para un solo arranque: en el menú de GRUB pulsa '\''e'\'', agrega '\''nomodeset'\'' al final de la línea')${NC}"
     echo -e "   ${CYAN}   $(t 'que empieza con '\''linux'\'' y pulsa Ctrl+X.')${NC}\n"
-    echo -e "   Placa NVIDIA: $($nv && echo "${GREEN}sí${NC}" || echo "no detectada")"
+    echo -e "   $(t 'Placa NVIDIA:') $($nv && echo "${GREEN}$(t 'sí')${NC}" || t 'no detectada')"
     if [ -n "$pkgs" ]; then
-        echo -e "   Driver de NVIDIA instalado: ${GREEN}sí${NC} ($(wc -w <<< "$pkgs") paquetes)"
+        echo -e "   $(t 'Driver de NVIDIA instalado:') ${GREEN}$(t 'sí')${NC} ($(t '%s paquetes' "$(wc -w <<< "$pkgs")"))"
     else
         echo -e "   $(t 'Driver de NVIDIA instalado: no')"
     fi
     if $has_grub; then
-        echo -e "   Modo seguro de video: $(boot_nomodeset_active && echo "${YELLOW}activado${NC}" || echo "no")"
+        echo -e "   $(t 'Modo seguro de video:') $(boot_nomodeset_active && echo "${YELLOW}$(t 'activado')${NC}" || echo "no")"
     fi
     echo ""
     if $has_grub; then
@@ -1989,11 +1983,11 @@ grub_customize_menu() {
 
 # Quita rEFInd (versiones anteriores del script podían instalarlo) y vuelve a GRUB
 remove_refind() {
-    run "No se pudo desinstalar rEFInd" boot_pkg_remove refind && forget_installed refind
+    run "$(t 'No se pudo desinstalar rEFInd')" boot_pkg_remove refind && forget_installed refind
     # Su entrada UEFI y sus archivos en la partición EFI no se borran con el paquete
     local num
     for num in $(LC_ALL=C efibootmgr 2>/dev/null | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} \{1,\}rEFInd.*/\1/p'); do
-        run "No se pudo quitar la entrada UEFI de rEFInd" sudo efibootmgr -b "$num" -B
+        run "$(t 'No se pudo quitar la entrada UEFI de rEFInd')" sudo efibootmgr -b "$num" -B
     done
     sudo rm -rf "$ESP_DIR/EFI/refind"
     log_success "$(t 'rEFInd quitado')"
@@ -2013,7 +2007,7 @@ uefi_distro_first() {
     [ -n "$num" ] || return 0
     [ "${order%%,*}" = "$num" ] && return 0
     new_order=$(tr ',' '\n' <<< "$order" | grep -vix "$num" | paste -sd, -)
-    run "No se pudo cambiar el orden de arranque" sudo efibootmgr -o "$num${new_order:+,$new_order}"
+    run "$(t 'No se pudo cambiar el orden de arranque')" sudo efibootmgr -o "$num${new_order:+,$new_order}"
 }
 #@@ grub_full_repair
 
@@ -2025,7 +2019,7 @@ grub_full_repair() {
     echo -e "${PURPLE}📋 $(t 'Se hará, en orden:')${NC}"
     $uefi && echo -e "  • $(t 'Verificar y reparar la partición EFI')"
     echo -e "  • $(t 'Reinstalar los paquetes de GRUB: %s' "$(grub_packages "$($uefi && echo uefi || echo bios)")")"
-    echo -e "  • Reinstalar GRUB en $($uefi && echo "la partición EFI" || echo "el disco del sistema")"
+    echo -e "  • $($uefi && t 'Reinstalar GRUB en la partición EFI' || t 'Reinstalar GRUB en el disco del sistema')"
     echo -e "  • $(t 'Regenerar el menú de arranque')"
     $uefi && echo -e "  • $(t 'Poner %s primero en el orden de arranque UEFI' "${BOOT_DISTRO}")"
     $uefi && echo -e "  • $(t 'Arranque de respaldo UEFI (se pregunta; si ya está, se actualiza)')"
@@ -2041,10 +2035,10 @@ grub_full_repair() {
     if $uefi; then
         step=$((step + 1)); echo -e "\n${PURPLE}[$(t '%s/%s] Partición EFI...' "$step" "$total")${NC}"
         if findmnt "$ESP_DIR" > /dev/null 2>&1; then
-            esp_fsck "$(findmnt -no SOURCE "$ESP_DIR")" || failed+=("partición EFI")
+            esp_fsck "$(findmnt -no SOURCE "$ESP_DIR")" || failed+=("$(t 'partición EFI')")
         else
             log_error "$(t 'No hay partición EFI montada (en /boot/efi, /efi ni /boot)')"
-            failed+=("partición EFI")
+            failed+=("$(t 'partición EFI')")
         fi
     fi
 
@@ -2052,39 +2046,39 @@ grub_full_repair() {
     local pkgs=()
     read -r -a pkgs <<< "$(grub_packages "$($uefi && echo uefi || echo bios)")"
     if [ ${#pkgs[@]} -gt 0 ]; then
-        run_visible "No se pudieron reinstalar los paquetes de GRUB" boot_pkg_reinstall "${pkgs[@]}" \
-            || failed+=("paquetes de GRUB")
+        run_visible "$(t 'No se pudieron reinstalar los paquetes de GRUB')" boot_pkg_reinstall "${pkgs[@]}" \
+            || failed+=("$(t 'paquetes de GRUB')")
     else
         log_warning "$(t 'No sé qué paquetes de GRUB usa %s: se reinstala solo GRUB' "${BOOT_DISTRO}")"
     fi
 
     step=$((step + 1)); echo -e "\n${PURPLE}[$(t '%s/%s] Reinstalando GRUB...' "$step" "$total")${NC}"
     if $uefi; then
-        run_visible "Falló la instalación de GRUB" grub_install_uefi || failed+=("instalar GRUB")
+        run_visible "$(t 'Falló la instalación de GRUB')" grub_install_uefi || failed+=("$(t 'instalar GRUB')")
     else
         disk=$(lsblk -rnso NAME,TYPE "$(findmnt -no SOURCE /)" 2>/dev/null | awk '$2 == "disk" {print $1; exit}')
         if [ -n "$disk" ]; then
-            run_visible "Falló la instalación de GRUB" grub_install_bios "/dev/$disk" || failed+=("instalar GRUB")
+            run_visible "$(t 'Falló la instalación de GRUB')" grub_install_bios "/dev/$disk" || failed+=("$(t 'instalar GRUB')")
         else
             log_error "$(t 'No se pudo detectar el disco del sistema (usa la opción 4)')"
-            failed+=("instalar GRUB")
+            failed+=("$(t 'instalar GRUB')")
         fi
     fi
 
     step=$((step + 1)); echo -e "\n${PURPLE}[$(t '%s/%s] Regenerando el menú...' "$step" "$total")${NC}"
-    run_visible "No se pudo regenerar el menú" grub_update || failed+=("regenerar el menú")
+    run_visible "$(t 'No se pudo regenerar el menú')" grub_update || failed+=("$(t 'regenerar el menú')")
 
     if $uefi; then
         step=$((step + 1)); echo -e "\n${PURPLE}[$(t '%s/%s] Orden de arranque UEFI...' "$step" "$total")${NC}"
-        uefi_distro_first || failed+=("orden UEFI")
+        uefi_distro_first || failed+=("$(t 'orden UEFI')")
         step=$((step + 1)); echo -e "\n${PURPLE}[$(t '%s/%s] Arranque de respaldo UEFI...' "$step" "$total")${NC}"
         if [ "$(uefi_fallback_state)" = nuestro ]; then
-            install_uefi_fallback || failed+=("arranque de respaldo")
+            install_uefi_fallback || failed+=("$(t 'arranque de respaldo')")
         elif [ "$(uefi_fallback_state)" = vacio ]; then
             echo -e "${CYAN}ℹ $(t 'Si la BIOS pierde la entrada de %s (al actualizarla o resetearla), la PC no arranca.' "${BOOT_DISTRO}")${NC}"
             echo -e "${CYAN}  $(t 'El arranque de respaldo lo evita: arranca igual por la ruta de emergencia.')${NC}"
             if confirm "${PURPLE}$(t '¿Instalar el arranque de respaldo? (recomendado)')${NC}"; then
-                install_uefi_fallback || failed+=("arranque de respaldo")
+                install_uefi_fallback || failed+=("$(t 'arranque de respaldo')")
             fi
         else
             echo -e "${CYAN}ℹ $(t 'La ruta de respaldo la usa otro sistema: no se toca (opción 17 para más detalles)')${NC}"
@@ -2098,11 +2092,11 @@ grub_full_repair() {
         log_success "$(t 'El menú de GRUB tiene %s entradas' "$entry_count")"
     else
         log_error "$(t 'El menú de GRUB quedó vacío')"
-        failed+=("comprobación")
+        failed+=("$(t 'comprobación')")
     fi
     if $uefi && ! LC_ALL=C efibootmgr 2>/dev/null | grep -qiE "^Boot[0-9A-F]{4}\*? +($EFI_ID|$BOOT_DISTRO)"; then
         log_error "$(t 'No hay entrada UEFI de %s (carpeta %s)' "${BOOT_DISTRO}" "$EFI_ID")"
-        failed+=("entrada UEFI")
+        failed+=("$(t 'entrada UEFI')")
     fi
     if [ -f "$RESCUE_CARD" ]; then
         rescue_card_refresh && log_success "$(t 'Tarjeta de rescate actualizada (%s)' "$RESCUE_CARD")"
@@ -2219,18 +2213,16 @@ rescue_card_menu() {
         echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"; read -r
         return 0
     fi
-    cat << 'EXPL'
-Cuando GRUB se rompe, en lugar del menú aparece "grub>" o "grub rescue>" y hay
-que escribir comandos con el nombre exacto de TU disco. Ahí no se puede abrir
-este script ni buscar en internet desde la PC.
-
-Esta tarjeta trae esos comandos ya calculados para esta PC. Guárdala ahora,
-mientras todo funciona:
-  📷 sácale una FOTO con el celular (es lo más seguro: la tienes siempre),
-  💾 y cópiala al USB junto con este script (opción de abajo).
-Se guarda también en tu carpeta personal y en la partición EFI, y se actualiza
-sola cada vez que el script cambia GRUB.
-EXPL
+    echo "$(t 'Cuando GRUB se rompe, en lugar del menú aparece "grub>" o "grub rescue>" y hay')"
+    echo "$(t 'que escribir comandos con el nombre exacto de TU disco. Ahí no se puede abrir')"
+    echo "$(t 'este script ni buscar en internet desde la PC.')"
+    echo ""
+    echo "$(t 'Esta tarjeta trae esos comandos ya calculados para esta PC. Guárdala ahora,')"
+    echo "$(t 'mientras todo funciona:')"
+    echo "  $(t '📷 sácale una FOTO con el celular (es lo más seguro: la tienes siempre),')"
+    echo "  $(t '💾 y cópiala al USB junto con este script (opción de abajo).')"
+    echo "$(t 'Se guarda también en tu carpeta personal y en la partición EFI, y se actualiza')"
+    echo "$(t 'sola cada vez que el script cambia GRUB.')"
     echo ""
     if ! rescue_card_write; then
         log_error "$(t 'No se pudieron leer los datos del arranque (¿falta %s?). Usa el diagnóstico (opción 1)' "$GRUB_DIR")"
@@ -2293,7 +2285,7 @@ install_uefi_fallback() {
         if [ "$state" = vacio ]; then
             local shim=shim-x64
             [ "$BOOT_FAMILY" = suse ] && shim=shim
-            run_visible "No se pudo reinstalar $shim" boot_pkg_reinstall "$shim" || return 1
+            run_visible "$(t 'No se pudo reinstalar %s' "$shim")" boot_pkg_reinstall "$shim" || return 1
             [ "$(uefi_fallback_state)" = sistema ] && log_success "$(t 'Arranque de respaldo repuesto por %s' "${BOOT_DISTRO}")" \
                 || log_warning "$(t 'El paquete %s no puso la ruta de respaldo: revisa la partición EFI (opción 5)' "$shim")"
             return 0
@@ -2376,24 +2368,22 @@ uefi_fallback_menu() {
         echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"; read -r
         return 1
     fi
-    cat << 'EXPL'
-El firmware (la BIOS UEFI) guarda una lista de sistemas para arrancar. A veces
-esa lista se borra: al actualizar la BIOS, al quitar la pila, al cambiar el disco
-de PC o por un reseteo. Entonces la PC dice "no hay sistema" o va directo a
-Windows, aunque tu sistema y GRUB estén perfectos.
-
-El arranque de respaldo es una copia del arranque de tu sistema en la "ruta de
-emergencia" (\EFI\BOOT\BOOTX64.EFI), la que el firmware prueba cuando no
-encuentra nada en su lista. Si la entrada se borra, la PC arranca igual por esa
-ruta (y en Ubuntu, Debian y Fedora la entrada se vuelve a crear sola).
-
-  • Con Secure Boot usa los mismos archivos firmados de tu distribución.
-    (En Arch y Manjaro GRUB no viene firmado: con Secure Boot no arranca.)
-  • Se actualiza solo con cada actualización de GRUB (apt o pacman).
-  • Fedora y openSUSE ya lo traen: el script solo lo comprueba.
-  • Si esa ruta la usa Windows, se pregunta antes (Windows sigue arrancando
-    con su propia entrada y desde el menú de GRUB).
-EXPL
+    echo "$(t 'El firmware (la BIOS UEFI) guarda una lista de sistemas para arrancar. A veces')"
+    echo "$(t 'esa lista se borra: al actualizar la BIOS, al quitar la pila, al cambiar el disco')"
+    echo "$(t 'de PC o por un reseteo. Entonces la PC dice "no hay sistema" o va directo a')"
+    echo "$(t 'Windows, aunque tu sistema y GRUB estén perfectos.')"
+    echo ""
+    echo "$(t 'El arranque de respaldo es una copia del arranque de tu sistema en la "ruta de')"
+    echo "$(t 'emergencia" (\EFI\BOOT\BOOTX64.EFI), la que el firmware prueba cuando no')"
+    echo "$(t 'encuentra nada en su lista. Si la entrada se borra, la PC arranca igual por esa')"
+    echo "$(t 'ruta (y en Ubuntu, Debian y Fedora la entrada se vuelve a crear sola).')"
+    echo ""
+    echo "  $(t '• Con Secure Boot usa los mismos archivos firmados de tu distribución.')"
+    echo "    $(t '(En Arch y Manjaro GRUB no viene firmado: con Secure Boot no arranca.)')"
+    echo "  $(t '• Se actualiza solo con cada actualización de GRUB (apt o pacman).')"
+    echo "  $(t '• Fedora y openSUSE ya lo traen: el script solo lo comprueba.')"
+    echo "  $(t '• Si esa ruta la usa Windows, se pregunta antes (Windows sigue arrancando')"
+    echo "    $(t 'con su propia entrada y desde el menú de GRUB).')"
     local state
     state=$(uefi_fallback_state)
     echo ""

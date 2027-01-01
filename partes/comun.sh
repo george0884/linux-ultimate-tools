@@ -4,7 +4,7 @@
 #@@ datos_version
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.32.1"
+UT_VERSION="3.33.0"
 UT_VERSION_DATE="2027-01-01"
 #@@ idioma
 
@@ -51,7 +51,7 @@ ut_language_init() {
 language_menu() {
     local codes i option
     read -r -a codes <<< "$(ut_languages)"
-    echo -e "\n${CYAN}🌐 Idioma / Language${NC}\n"
+    echo -e "\n${CYAN}🌐 $(t 'Idioma / Language')${NC}\n"
     for i in "${!codes[@]}"; do
         printf "  ${CYAN}%2d)${NC} %s%s\n" $((i + 1)) "${UT_LANG_NAMES[${codes[$i]}]:-${codes[$i]}}" \
             "$([ "${codes[$i]}" = "$UT_LANG" ] && echo "  ✓")"
@@ -81,7 +81,7 @@ box_line() {
 origen() {
     local v="${ORIGEN[$1]-}" kv
     if [ -z "$v" ]; then
-        echo "✗ Falta el origen \"$1\" en el script (avísanos en el repositorio)" >&2
+        echo "✗ $(t 'Falta el origen "%s" en el script (avísanos en el repositorio)' "$1")" >&2
         return 1
     fi
     shift
@@ -188,17 +188,17 @@ ut_goodbye() {
 # qrencode, también un código QR de la web para abrirla desde el celular
 open_repo() {
     local url="https://george0884.github.io/linux-ultimate-tools"
-    echo -e "\n${CYAN}🌐 Web del proyecto:${NC} ${BOLD}$url${NC}"
-    echo -e "${CYAN}📦 Repositorio (código, novedades y errores):${NC} https://github.com/george0884/linux-ultimate-tools"
-    echo -e "${CYAN}💬 Grupo de Telegram:${NC} https://t.me/GNULinuxGrupo"
+    echo -e "\n${CYAN}🌐 $(t 'Web del proyecto:')${NC} ${BOLD}$url${NC}"
+    echo -e "${CYAN}📦 $(t 'Repositorio (código, novedades y errores):')${NC} https://github.com/george0884/linux-ultimate-tools"
+    echo -e "${CYAN}💬 $(t 'Grupo de Telegram:')${NC} https://t.me/GNULinuxGrupo"
     if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open > /dev/null; then
         setsid xdg-open "$url" > /dev/null 2>&1 < /dev/null &
-        echo -e "${GREEN}✓ Abriendo en el navegador...${NC}"
+        echo -e "${GREEN}✓ $(t 'Abriendo en el navegador...')${NC}"
     else
-        echo -e "${YELLOW}ℹ No hay un escritorio en esta sesión: abrí los enlaces en tu navegador.${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No hay un escritorio en esta sesión: abrí los enlaces en tu navegador.')${NC}"
         command -v qrencode > /dev/null && qrencode -t ANSIUTF8 "$url"
     fi
-    echo -e "  \033[2mEn la web, cómo instalarlo; en el repositorio, el manual y los avisos de errores (Issues). ¡Y dale una ⭐!\033[0m"
+    echo -e "  \033[2m$(t 'En la web, cómo instalarlo; en el repositorio, el manual y los avisos de errores (Issues). ¡Y dale una ⭐!')\033[0m"
     pause
 }
 #@@ criollo_on
@@ -237,7 +237,7 @@ mate_easter_egg() {
     echo "        ( ("
     echo "         ) )"
     echo "      .______."
-    echo "      |      |]    Calentando el agua..."
+    echo "      |      |]    $(t 'Calentando el agua...')"
     echo "      \\      /"
     echo "       \`----´"
     echo -e "${NC}"
@@ -252,19 +252,19 @@ mate_easter_egg() {
     done
     echo ""
     if $hot; then
-        echo -e "\n  ${RED}💨 ¡Uh, se hirvió el agua! Se te lavó el mate.${NC}"
-        echo -e "  Tirá la yerba y empezá de nuevo 🧉"
+        echo -e "\n  ${RED}💨 $(t '¡Uh, se hirvió el agua! Se te lavó el mate.')${NC}"
+        echo -e "  $(t 'Tirá la yerba y empezá de nuevo 🧉')"
     else
         echo -e "\n  ${GREEN}🧉 ${frases[RANDOM % ${#frases[@]}]}${NC}"
-        echo -e "  El mate está servido."
+        echo -e "  $(t 'El mate está servido.')"
     fi
     mkdir -p "$STATE_DIR"
     if [ -f "$file" ]; then
         rm -f "$file"
-        echo -e "\n  Tono criollo: ${BOLD}APAGADO${NC}  (escribe \"mate\" de nuevo para prenderlo)"
+        echo -e "\n  $(t 'Tono criollo:') ${BOLD}$(t 'APAGADO')${NC}  $(t '(escribe "mate" de nuevo para prenderlo)')"
     else
         touch "$file"
-        echo -e "\n  Tono criollo: ${BOLD}ACTIVADO${NC}  (escribe \"mate\" de nuevo para apagarlo)"
+        echo -e "\n  $(t 'Tono criollo:') ${BOLD}$(t 'ACTIVADO')${NC}  $(t '(escribe "mate" de nuevo para apagarlo)')"
     fi
     echo ""
     pause
@@ -274,11 +274,11 @@ mate_easter_egg() {
 # Después de instalar tor: que quede corriendo y explicar para qué sirve
 tor_service_started() {
     if [ -d /run/systemd/system ]; then
-        run "No se pudo iniciar el servicio tor" sudo systemctl enable --now tor
+        run "$(t 'No se pudo iniciar el servicio tor')" sudo systemctl enable --now tor
     fi
-    log_success "Tor instalado y corriendo"
-    echo -e "${CYAN}ℹ Los programas que lo usen se conectan por SOCKS5 a ${BOLD}127.0.0.1:9050${NC}${CYAN} (por ejemplo: torsocks programa).${NC}"
-    echo -e "${CYAN}  Para navegar de forma anónima usa Tor Browser, que trae su propio Tor.${NC}"
+    log_success "$(t 'Tor instalado y corriendo')"
+    echo -e "${CYAN}ℹ $(t 'Los programas que lo usen se conectan por SOCKS5 a') ${BOLD}127.0.0.1:9050${NC}${CYAN} $(t '(por ejemplo: torsocks programa).')${NC}"
+    echo -e "${CYAN}  $(t 'Para navegar de forma anónima usa Tor Browser, que trae su propio Tor.')${NC}"
 }
 #@@ log_error
 log_error() { log "${RED}✗ $1${NC}"; }
@@ -347,7 +347,7 @@ confirm() {
         sleep 1
         exit 2
     fi
-    [[ "$response" =~ ^([sSyY]|[sS][iI]|[sS]í|[sS]Í)$ ]]
+    [[ "$response" =~ ^([sSyY]|[sS][iI]|[sS]í|[sS]Í|[yY][eE][sS])$ ]]
 }
 #@@ submenu_run
 
@@ -550,7 +550,7 @@ run_visible() {
     "$@" 2>&1 | tee -a "$LOG_FILE"
     local rc=${PIPESTATUS[0]}
     if [ "$rc" -ne 0 ]; then
-        log_error "$desc (código $rc). Detalles en: $LOG_FILE"
+        log_error "$(t '%s (código %s). Detalles en: %s' "$desc" "$rc" "$LOG_FILE")"
     fi
     return "$rc"
 }
@@ -585,7 +585,7 @@ flatpak_install() {
 # Aplica un parámetro sysctl y lo deja persistente sin duplicar líneas
 set_sysctl() {
     local key="$1" value="$2"
-    run "No se pudo aplicar $key=$value" sudo sysctl -w "$key=$value"
+    run "$(t 'No se pudo aplicar %s=%s' "$key" "$value")" sudo sysctl -w "$key=$value"
     # Versiones anteriores añadían líneas repetidas en /etc/sysctl.conf
     sudo sed -i "/^${key//./\\.}=/d" /etc/sysctl.conf 2>/dev/null
     sudo touch "$SYSCTL_FILE"
@@ -661,9 +661,9 @@ checklist_tool() {
     if ! $AUTO_MODE && [ ! -f "$STATE_DIR/dialog-preguntado" ]; then
         mkdir -p "$STATE_DIR"
         touch "$STATE_DIR/dialog-preguntado"
-        echo -e "${CYAN}ℹ Las listas con casillas se ven mejor con 'dialog': resalta la línea donde está el cursor${NC}" >&2
-        echo -e "${CYAN}  (~300 KB, de los repositorios oficiales; se quita en $(menu_n deshacer) → 1).${NC}" >&2
-        if confirm "${CYAN}¿Instalar dialog?${NC}" >&2; then
+        echo -e "${CYAN}ℹ $(t 'Las listas con casillas se ven mejor con '\''dialog'\'': resalta la línea donde está el cursor')${NC}" >&2
+        echo -e "${CYAN}  (~$(t '300 KB, de los repositorios oficiales; se quita en %s → 1).' "$(menu_n deshacer)")${NC}" >&2
+        if confirm "${CYAN}$(t '¿Instalar dialog?')${NC}" >&2; then
             if declare -F apt_install_recorded > /dev/null; then
                 { apt_update; apt_install_recorded dialog; } >&2
             else
@@ -673,6 +673,14 @@ checklist_tool() {
         fi
     fi
     command -v whiptail &> /dev/null && echo whiptail
+}
+#@@ t_item
+
+# Traduce la descripción de un elemento de una lista ("🦊 Firefox (...)"), también con " (ya instalado)" al final
+t_item() {
+    local s=$1 suf=""
+    [[ "$s" == *" (ya instalado)" ]] && { s=${s% (ya instalado)}; suf=" $(t '(ya instalado)')"; }
+    printf '%s%s' "$(t "$s")" "$suf"
 }
 #@@ checklist_select
 
@@ -688,6 +696,18 @@ checklist_select() {
     shift 2
     local entries=("$@") args=() entry name desc status i=0 input num tool="" has_sys=false width
     CHOSEN=()
+    # Las listas se arman en español: las descripciones se traducen al mostrarlas
+    if [ "$UT_LANG" != es ]; then
+        local k on sys
+        for k in "${!entries[@]}"; do
+            entry=${entries[$k]} on="" sys=""
+            [[ "$entry" == *"|"* ]] || continue
+            [[ "$entry" == *"|ON" ]] && { on="|ON"; entry=${entry%|ON}; }
+            desc=${entry#*|}
+            [[ "$desc" == SYS::* ]] && { sys="SYS::"; desc=${desc#SYS::}; }
+            entries[k]="${entry%%|*}|$sys$(t_item "$desc")$on"
+        done
+    fi
     width=$(tput cols 2>/dev/null || echo 80)
 
     [ -t 0 ] && [ -t 1 ] && [ "${LISTAS:-}" != numeros ] && tool=$(checklist_tool)
@@ -719,7 +739,7 @@ checklist_select() {
             # Sin el emoji inicial: se calcula mal su ancho y descuadra la lista
             [[ "$desc" == *" "* ]] && [[ "${desc%% *}" != *[A-Za-z0-9]* ]] && desc=${desc#* }
             if $sysmark; then
-                if [ "$tool" = dialog ]; then desc="\\Z1⚠ SISTEMA\\Zn $desc"; else desc="⚠ SISTEMA: $desc"; fi
+                if [ "$tool" = dialog ]; then desc="\\Z1⚠ $(t 'SISTEMA')\\Zn $desc"; else desc="⚠ $(t 'SISTEMA'): $desc"; fi
             fi
             # whiptail no se adapta: se recorta al ancho de ahora. dialog se ajusta solo (también al
             # agrandar o achicar la ventana), así que solo se limita a algo razonable
@@ -739,21 +759,21 @@ checklist_select() {
             local rc_file
             rc_file=$(mktemp)
             printf '%s\n' "$DIALOG_RC" > "$rc_file"
-            $has_sys && text="$text\n\Z1⚠ SISTEMA\Zn = herramienta del sistema o de tu distribución: quítala solo si sabes que no la usas"
+            $has_sys && text="$text\n\Z1⚠ $(t 'SISTEMA')\Zn = $(t 'herramienta del sistema o de tu distribución: quítala solo si sabes que no la usas')"
             # --no-mouse: con el ratón activado, en Termux tocar la pantalla ya no abre el teclado
-            out=$(DIALOGRC="${DIALOGRC:-$rc_file}" NCURSES_NO_UTF8_ACS=1 dialog --no-mouse --colors --title " $title " --ok-label "Aceptar" --cancel-label "Cancelar" \
+            out=$(DIALOGRC="${DIALOGRC:-$rc_file}" NCURSES_NO_UTF8_ACS=1 dialog --no-mouse --colors --title " $title " --ok-label "$(t 'Aceptar')" --cancel-label "$(t 'Cancelar')" \
                 --separate-output ${notags:+--no-tags} \
-                --checklist "$text\n\nEspacio: marcar/desmarcar · Flechas: moverse · Enter: aceptar" \
+                --checklist "$text\n\n$(t 'Espacio: marcar/desmarcar · Flechas: moverse · Enter: aceptar')" \
                 0 0 0 "${args[@]}" 3>&1 1>&2 2>&3)
             local rc=$?
             rm -f "$rc_file"
             [ $rc -eq 0 ] || return 1
         else
-            $has_sys && text="$text\n⚠ SISTEMA = herramienta del sistema o de tu distribución: quítala solo si sabes que no la usas"
+            $has_sys && text="$text\n⚠ $(t 'SISTEMA') = $(t 'herramienta del sistema o de tu distribución: quítala solo si sabes que no la usas')"
             out=$(NEWT_COLORS="${NEWT_COLORS:-$WHIPTAIL_COLORS}" \
-                whiptail --title "$title" --ok-button "Aceptar" --cancel-button "Cancelar" \
+                whiptail --title "$title" --ok-button "$(t 'Aceptar')" --cancel-button "$(t 'Cancelar')" \
                 --separate-output ${notags:+--notags} \
-                --checklist "$text\n\nEspacio: marcar/desmarcar · Flechas: moverse · Enter: aceptar" \
+                --checklist "$text\n\n$(t 'Espacio: marcar/desmarcar · Flechas: moverse · Enter: aceptar')" \
                 "$h" "$w" "$lh" "${args[@]}" 3>&1 1>&2 2>&3) || return 1
         fi
         [ -n "$out" ] && mapfile -t CHOSEN <<< "$out"
@@ -765,7 +785,7 @@ checklist_select() {
         i=$((i + 1))
         status=" "
         [[ "$entry" == *"|ON" ]] && { status="x"; entry=${entry%|ON}; }
-        [[ "${entry#*|}" == SYS::* ]] && entry="${entry%%|*}|⚠ SISTEMA: ${entry#*|SYS::}"
+        [[ "${entry#*|}" == SYS::* ]] && entry="${entry%%|*}|⚠ $(t 'SISTEMA'): ${entry#*|SYS::}"
         if [ "$width" -lt 70 ]; then
             # Pantalla angosta: solo la descripción, recortada para que no se parta en dos renglones
             desc=${entry#*|}
@@ -777,8 +797,8 @@ checklist_select() {
             printf "  ${CYAN}[%2s]${NC} [%s] %-22s - %s\n" "$i" "$status" "${entry%%|*}" "${entry#*|}"
         fi
     done
-    echo -e "\n${CYAN}([x] = marcado ahora; escribe todos los que quieras dejar marcados; 0 o Enter = volver)${NC}"
-    read -r -p "🔢 Números separados por espacio: " input
+    echo -e "\n${CYAN}([$(t 'x] = marcado ahora; escribe todos los que quieras dejar marcados; 0 o Enter = volver)')${NC}"
+    read -r -p "🔢 $(t 'Números separados por espacio:') " input
     # Sin respuesta (o 0) no se cambia nada (no significa "desmarcar todo")
     [ -n "${input// /}" ] && [ "${input// /}" != 0 ] || return 1
     for num in $input; do
@@ -796,7 +816,7 @@ has_desktop() { [ "$FLAVOR" != server ]; }
 desktop_only() {
     local needed="$1" what="$2"
     [[ " $needed " == *" $DESKTOP "* ]] && return 0
-    log_warning "$what no está disponible en $FLAVOR_NAME ($DESKTOP_NAME)"
+    log_warning "$(t '%s no está disponible en %s (%s)' "$what" "$FLAVOR_NAME" "$DESKTOP_NAME")"
     return 1
 }
 #@@ print_pkgs_described
@@ -879,7 +899,7 @@ detected_app_entries() {
         done
         [ ${#desc} -gt 55 ] && desc="${desc:0:54}…"
         seen[$pkg]=1
-        echo "$pkg|🔎 ${name:-$pkg}${desc:+ — $desc} (detectada)"
+        echo "$pkg|🔎 ${name:-$pkg}${desc:+ — $desc} $(t '(detectada)')"
     done < <(desktop_file_owners)
 }
 #@@ flatpak_app_entries
@@ -900,10 +920,10 @@ remove_flatpak_apps() {
     for id in "$@"; do
         where=$(flatpak list --app --columns=application,installation 2>/dev/null | awk -v a="$id" '$1 == a {print $2; exit}')
         if [ "$where" = user ]; then
-            run "No se pudo quitar $id" flatpak uninstall -y --noninteractive --user "$id"
+            run "$(t 'No se pudo quitar %s' "$id")" flatpak uninstall -y --noninteractive --user "$id"
         else
-            run "No se pudo quitar $id" sudo flatpak uninstall -y --noninteractive --system "$id"
-        fi && echo -e "  ${GREEN}✓ Eliminado: $id (Flatpak)${NC}"
+            run "$(t 'No se pudo quitar %s' "$id")" sudo flatpak uninstall -y --noninteractive --system "$id"
+        fi && echo -e "  ${GREEN}✓ $(t 'Eliminado: %s (Flatpak)' "$id")${NC}"
     done
     # Runtimes que ya no usa ninguna app
     sudo flatpak uninstall -y --noninteractive --unused >> "$LOG_FILE" 2>&1
@@ -964,12 +984,12 @@ nvidia_generation() {
 
 nvidia_generation_label() {
     case $1 in
-        blackwell) echo "Blackwell (serie RTX 50): solo funciona el driver abierto, 570 o más nuevo" ;;
-        ada)       echo "Ada (serie RTX 40): driver abierto (recomendado) o propietario" ;;
-        ampere)    echo "Ampere (serie RTX 30): driver abierto (recomendado) o propietario" ;;
-        turing)    echo "Turing (RTX 20 / GTX 16): driver abierto o propietario" ;;
-        vieja)     echo "anterior a la GTX 16 (Pascal o más vieja): solo el driver propietario, el abierto no la soporta" ;;
-        *)         echo "no se pudo saber la generación" ;;
+        blackwell) echo "$(t 'Blackwell (serie RTX 50): solo funciona el driver abierto, 570 o más nuevo')" ;;
+        ada)       echo "$(t 'Ada (serie RTX 40): driver abierto (recomendado) o propietario')" ;;
+        ampere)    echo "$(t 'Ampere (serie RTX 30): driver abierto (recomendado) o propietario')" ;;
+        turing)    echo "$(t 'Turing (RTX 20 / GTX 16): driver abierto o propietario')" ;;
+        vieja)     echo "$(t 'anterior a la GTX 16 (Pascal o más vieja): solo el driver propietario, el abierto no la soporta')" ;;
+        *)         echo "$(t 'no se pudo saber la generación')" ;;
     esac
 }
 
@@ -984,11 +1004,11 @@ nvidia_driver_in_use() {
         nvidia)
             ver=$(cat /sys/module/nvidia/version 2>/dev/null)
             lic=$(modinfo -F license nvidia 2>/dev/null)
-            if [[ "$lic" == *MIT* ]]; then lic=" (abierto)"; else lic=" (propietario)"; fi
-            echo "NVIDIA ${ver}${lic}"
+            if [[ "$lic" == *MIT* ]]; then lic=" $(t '(abierto)')"; else lic=" $(t '(propietario)')"; fi
+            echo "$(t 'NVIDIA %s%s' "${ver}" "${lic}")"
             ;;
-        nouveau) echo "nouveau (libre, sin aceleración completa)" ;;
-        "") echo "ninguno" ;;
+        nouveau) echo "$(t 'nouveau (libre, sin aceleración completa)')" ;;
+        "") echo "$(t 'ninguno')" ;;
         *) echo "$drv" ;;
     esac
 }
@@ -999,27 +1019,27 @@ nvidia_driver_working() { command -v nvidia-smi &> /dev/null && nvidia-smi -L &>
 nvidia_status() {
     local gen
     gen=$(nvidia_generation)
-    echo -e "${PURPLE}🎮 Tarjeta:${NC} $(nvidia_gpu_name)"
-    echo -e "${PURPLE}🧬 Generación:${NC} $(nvidia_generation_label "$gen")"
-    echo -e "${PURPLE}🔧 Driver en uso:${NC} $(nvidia_driver_in_use)"
+    echo -e "${PURPLE}🎮 $(t 'Tarjeta:')${NC} $(nvidia_gpu_name)"
+    echo -e "${PURPLE}🧬 $(t 'Generación:')${NC} $(nvidia_generation_label "$gen")"
+    echo -e "${PURPLE}🔧 $(t 'Driver en uso:')${NC} $(nvidia_driver_in_use)"
     if declare -F secure_boot_enabled > /dev/null && secure_boot_enabled; then
-        echo -e "${PURPLE}🔒 Secure Boot:${NC} activo (el módulo de NVIDIA tiene que estar firmado)"
+        echo -e "${PURPLE}🔒 $(t 'Secure Boot:')${NC} $(t 'activo (el módulo de NVIDIA tiene que estar firmado)')"
     fi
 }
 
 # Modo persistente: la tarjeta queda lista y no se reinicializa en cada uso (menos demora al abrir juegos)
 nvidia_persistence() {
     if ! nvidia_driver_working; then
-        log_warning "El driver de NVIDIA no está funcionando: instálalo y reinicia antes"
+        log_warning "$(t 'El driver de NVIDIA no está funcionando: instálalo y reinicia antes')"
         return 1
     fi
     if systemctl list-unit-files nvidia-persistenced.service &> /dev/null \
         && systemctl list-unit-files nvidia-persistenced.service | grep -q nvidia-persistenced; then
-        run "No se pudo activar nvidia-persistenced" sudo systemctl enable --now nvidia-persistenced \
-            && log_success "Modo persistente activado (servicio nvidia-persistenced: sigue activo al reiniciar)"
+        run "$(t 'No se pudo activar nvidia-persistenced')" sudo systemctl enable --now nvidia-persistenced \
+            && log_success "$(t 'Modo persistente activado (servicio nvidia-persistenced: sigue activo al reiniciar)')"
     else
-        run "No se pudo activar el modo persistente" sudo nvidia-smi -pm 1 \
-            && log_success "Modo persistente activado (hasta reiniciar)"
+        run "$(t 'No se pudo activar el modo persistente')" sudo nvidia-smi -pm 1 \
+            && log_success "$(t 'Modo persistente activado (hasta reiniciar)')"
     fi
 }
 
@@ -1034,10 +1054,10 @@ nvidia_secure_boot_mok() {
         if sudo mokutil --test-key "$pub" 2>/dev/null | grep -qi 'already enrolled'; then
             return 0
         fi
-        log_warning "Secure Boot está activo: hay que registrar la clave que firma el módulo de NVIDIA"
-        echo -e "${YELLOW}  Ahora pide una contraseña nueva (la usas una sola vez). Al reiniciar aparece una pantalla${NC}"
-        echo -e "${YELLOW}  azul (MOK Manager): elige 'Enroll MOK' → 'Continue' → 'Yes', escribe esa contraseña y reinicia.${NC}"
-        sudo mokutil --import "$pub" || log_warning "No se registró la clave: el driver no va a cargar con Secure Boot activo"
+        log_warning "$(t 'Secure Boot está activo: hay que registrar la clave que firma el módulo de NVIDIA')"
+        echo -e "${YELLOW}  $(t 'Ahora pide una contraseña nueva (la usas una sola vez). Al reiniciar aparece una pantalla')${NC}"
+        echo -e "${YELLOW}  $(t 'azul (MOK Manager): elige '\''Enroll MOK'\'' → '\''Continue'\'' → '\''Yes'\'', escribe esa contraseña y reinicia.')${NC}"
+        sudo mokutil --import "$pub" || log_warning "$(t 'No se registró la clave: el driver no va a cargar con Secure Boot activo')"
         return 0
     done
 }
@@ -1051,18 +1071,18 @@ optimize_gpu_menu() {
     while true; do
         clear
         echo -e "${PURPLE}${BOLD}"
-        box_title "║                    🎮 OPTIMIZACIÓN DE GPU                        ║"
+        box_title "$(box_line "🎮 $(t 'OPTIMIZACIÓN DE GPU')")"
         echo -e "${NC}"
 
-        echo -e "\n${PURPLE}🎮 Selecciona tu tarjeta gráfica:${NC}\n"
-        echo -e "  ${PURPLE}1)${NC} NVIDIA - Elegir e instalar el driver"
-        echo -e "  ${PURPLE}2)${NC} AMD   - Optimización completa"
-        echo -e "  ${PURPLE}3)${NC} Intel - Optimización completa"
-        echo -e "  ${PURPLE}4)${NC} Detectar automáticamente y optimizar"
-        echo -e "  ${PURPLE}5)${NC} 🔁 Reinstalar los controladores (video, Wi-Fi y firmware) y probar"
-        echo -e "\n  ${PURPLE}0)${NC} 🔙 Volver"
+        echo -e "\n${PURPLE}🎮 $(t 'Selecciona tu tarjeta gráfica:')${NC}\n"
+        echo -e "  ${PURPLE}1)${NC} $(t 'NVIDIA - Elegir e instalar el driver')"
+        echo -e "  ${PURPLE}2)${NC} $(t 'AMD   - Optimización completa')"
+        echo -e "  ${PURPLE}3)${NC} $(t 'Intel - Optimización completa')"
+        echo -e "  ${PURPLE}4)${NC} $(t 'Detectar automáticamente y optimizar')"
+        echo -e "  ${PURPLE}5)${NC} 🔁 $(t 'Reinstalar los controladores (video, Wi-Fi y firmware) y probar')"
+        echo -e "\n  ${PURPLE}0)${NC} 🔙 $(t 'Volver')"
         echo ""
-        read -r -p "📌 Opción (0-5): " gpu_option
+        read -r -p "📌 $(t 'Opción (0-5):') " gpu_option
 
         case $gpu_option in
             1) submenu_run optimize_nvidia ;;
@@ -1071,7 +1091,7 @@ optimize_gpu_menu() {
             4) submenu_run auto_detect_gpu ;;
             5) submenu_run reinstall_system_drivers ;;
             0) return 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1; continue ;;
         esac
         menu_pause
         return 0
@@ -1080,8 +1100,8 @@ optimize_gpu_menu() {
 #@@ enable_trim
 
 enable_trim() {
-    run "No se pudo habilitar fstrim.timer" sudo systemctl enable --now fstrim.timer \
-        && log_success "TRIM automático semanal habilitado"
+    run "$(t 'No se pudo habilitar fstrim.timer')" sudo systemctl enable --now fstrim.timer \
+        && log_success "$(t 'TRIM automático semanal habilitado')"
 }
 #@@ datos_swapfile
 
@@ -1111,7 +1131,7 @@ swap_summary() {
     out=$(swapon --noheadings --show=NAME,TYPE,SIZE 2>/dev/null | awk '{
         kind = ($1 ~ /^\/dev\/zram/) ? "ZRAM" : ($2 == "file" ? "archivo " $1 : "partición " $1)
         printf "%s%s (%s)", sep, $3, kind; sep = " + " }')
-    echo "${out:-ninguno}"
+    echo "${out:-$(t 'ninguno')}"
 }
 #@@ ram_swappiness_auto
 
@@ -1120,21 +1140,21 @@ swap_summary() {
 ram_swappiness_auto() {
     if zram_swap_active; then
         set_sysctl vm.swappiness 100
-        echo -e "  ${GREEN}✓ swappiness=100: con ZRAM conviene usar la memoria comprimida antes que el disco${NC}"
+        echo -e "  ${GREEN}✓ $(t 'swappiness=100: con ZRAM conviene usar la memoria comprimida antes que el disco')${NC}"
     elif disk_swap_active; then
         set_sysctl vm.swappiness 10
-        echo -e "  ${GREEN}✓ swappiness=10: el swap en disco se usa solo cuando la RAM se llena${NC}"
+        echo -e "  ${GREEN}✓ $(t 'swappiness=10: el swap en disco se usa solo cuando la RAM se llena')${NC}"
     else
-        echo -e "  ${CYAN}ℹ No hay swap: swappiness no se cambia (sin swap no tiene efecto).${NC}"
-        echo -e "  ${CYAN}  Puedes crear un archivo swap o activar ZRAM en Optimizar RAM (opción $(menu_n ram)).${NC}"
+        echo -e "  ${CYAN}ℹ $(t 'No hay swap: swappiness no se cambia (sin swap no tiene efecto).')${NC}"
+        echo -e "  ${CYAN}  $(t 'Puedes crear un archivo swap o activar ZRAM en Optimizar RAM (opción %s).' "$(menu_n ram)")${NC}"
     fi
 }
 #@@ apply_ram_tweaks
 
 apply_ram_tweaks() {
-    echo -e "${YELLOW}🔧 Ajustando el uso de la memoria...${NC}"
+    echo -e "${YELLOW}🔧 $(t 'Ajustando el uso de la memoria...')${NC}"
     set_sysctl vm.vfs_cache_pressure 50
-    echo -e "  ${GREEN}✓ Caché de archivos optimizada (vfs_cache_pressure=50)${NC}"
+    echo -e "  ${GREEN}✓ $(t 'Caché de archivos optimizada (vfs_cache_pressure=50)')${NC}"
     ram_swappiness_auto
 }
 #@@ suggest_swap_gb
@@ -1153,54 +1173,54 @@ suggest_swap_gb() {
 
 create_swapfile() {
     local fs gb suggested free_gb current_gb=0
-    echo -e "${YELLOW}💽 ARCHIVO SWAP${NC}\n"
-    echo -e "   El swap es espacio del disco que se usa como RAM extra cuando la memoria se llena."
-    echo -e "   Sin swap, si se llena la RAM el sistema cierra programas de golpe. Para hibernar hace falta"
-    echo -e "   al menos tanto swap como RAM.\n"
+    echo -e "${YELLOW}💽 $(t 'ARCHIVO SWAP')${NC}\n"
+    echo -e "   $(t 'El swap es espacio del disco que se usa como RAM extra cuando la memoria se llena.')"
+    echo -e "   $(t 'Sin swap, si se llena la RAM el sistema cierra programas de golpe. Para hibernar hace falta')"
+    echo -e "   $(t 'al menos tanto swap como RAM.')\n"
     fs=$(findmnt -no FSTYPE / 2>/dev/null)
     case $fs in
-        zfs) log_error "ZFS no admite archivo swap: usa ZRAM (opción 4 de este menú)"; return 1 ;;
+        zfs) log_error "$(t 'ZFS no admite archivo swap: usa ZRAM (opción 4 de este menú)')"; return 1 ;;
     esac
     if [ -f "$SWAPFILE" ]; then
         current_gb=$(( $(stat -c %s "$SWAPFILE") / 1073741824 ))
-        echo -e "   Ya hay un archivo swap de ${BOLD}${current_gb} GB${NC} en $SWAPFILE: se puede cambiar su tamaño.\n"
+        echo -e "   $(t 'Ya hay un archivo swap de') ${BOLD}$(t '%s GB' "${current_gb}")${NC} $(t 'en %s: se puede cambiar su tamaño.' "$SWAPFILE")\n"
     fi
     suggested=$(suggest_swap_gb)
-    read -r -p "📏 Tamaño en GB [Enter = $suggested, 0 = volver]: " gb
+    read -r -p "📏 $(t 'Tamaño en GB [Enter = %s, 0 = volver]:' "$suggested") " gb
     gb=${gb:-$suggested}
     [ "$gb" = 0 ] && return 0
     if ! [[ "$gb" =~ ^[0-9]+$ ]] || [ "$gb" -lt 1 ] || [ "$gb" -gt 512 ]; then
-        log_error "Tamaño no válido: escribe un número de GB entre 1 y 512"
+        log_error "$(t 'Tamaño no válido: escribe un número de GB entre 1 y 512')"
         return 1
     fi
     free_gb=$(( $(df -P --block-size=1G / | awk 'NR == 2 {print $4}') + current_gb ))
     if [ "$free_gb" -lt $((gb + 2)) ]; then
-        log_error "No hay espacio: hacen falta $((gb + 2)) GB libres en / (hay $free_gb GB)"
+        log_error "$(t 'No hay espacio: hacen falta %s GB libres en / (hay %s GB)' "$((gb + 2))" "$free_gb")"
         return 1
     fi
-    confirm "${YELLOW}¿Crear un archivo swap de $gb GB en $SWAPFILE?${NC}" || return 0
+    confirm "${YELLOW}$(t '¿Crear un archivo swap de %s GB en %s?' "$gb" "$SWAPFILE")${NC}" || return 0
 
     # Solo se apaga y se borra este archivo, nunca otras particiones swap ni la ZRAM
     if [ -f "$SWAPFILE" ]; then
-        swapfile_active && { run "No se pudo desactivar el swap actual (¿poca RAM libre?)" sudo swapoff "$SWAPFILE" || return 1; }
+        swapfile_active && { run "$(t 'No se pudo desactivar el swap actual (¿poca RAM libre?)')" sudo swapoff "$SWAPFILE" || return 1; }
         sudo rm -f -- "$SWAPFILE"
     fi
-    echo -e "${BLUE}⏳ Creando $SWAPFILE ($gb GB)...${NC}"
+    echo -e "${BLUE}⏳ $(t 'Creando %s (%s GB)...' "$SWAPFILE" "$gb")${NC}"
     if [ "$fs" = btrfs ]; then
         # En btrfs el archivo no puede tener copia en escritura (sin esto no funciona como swap)
         if sudo btrfs filesystem mkswapfile --help &> /dev/null; then
-            run "No se pudo crear el archivo swap" sudo btrfs filesystem mkswapfile --size "${gb}g" "$SWAPFILE" || return 1
+            run "$(t 'No se pudo crear el archivo swap')" sudo btrfs filesystem mkswapfile --size "${gb}g" "$SWAPFILE" || return 1
         else
             sudo truncate -s 0 "$SWAPFILE" && sudo chattr +C "$SWAPFILE" \
-                && run "No se pudo crear el archivo swap" sudo fallocate -l "${gb}G" "$SWAPFILE" || return 1
+                && run "$(t 'No se pudo crear el archivo swap')" sudo fallocate -l "${gb}G" "$SWAPFILE" || return 1
         fi
     elif ! sudo fallocate -l "${gb}G" "$SWAPFILE" 2>> "$LOG_FILE"; then
         # Algunos sistemas de archivos no admiten fallocate: se escribe con dd
-        run_visible "No se pudo crear el archivo swap" sudo dd if=/dev/zero of="$SWAPFILE" bs=1M count=$((gb * 1024)) status=progress || return 1
+        run_visible "$(t 'No se pudo crear el archivo swap')" sudo dd if=/dev/zero of="$SWAPFILE" bs=1M count=$((gb * 1024)) status=progress || return 1
     fi
     sudo chmod 600 "$SWAPFILE"
-    run "No se pudo preparar el swap" sudo mkswap "$SWAPFILE" || return 1
-    run "No se pudo activar el swap" sudo swapon "$SWAPFILE" || return 1
+    run "$(t 'No se pudo preparar el swap')" sudo mkswap "$SWAPFILE" || return 1
+    run "$(t 'No se pudo activar el swap')" sudo swapon "$SWAPFILE" || return 1
     # fstab: copia una sola vez y solo se agrega la línea de /swapfile si no está
     [ -f "$FSTAB_BACKUP" ] || sudo cp -p /etc/fstab "$FSTAB_BACKUP"
     if ! grep -qE "^[[:space:]]*${SWAPFILE}[[:space:]]" /etc/fstab; then
@@ -1208,59 +1228,59 @@ create_swapfile() {
     fi
     mkdir -p "$STATE_DIR"
     echo "$(date '+%Y-%m-%d %H:%M')|${gb}G" > "$STATE_DIR/swapfile.txt"
-    log_success "Archivo swap de $gb GB activo (se mantiene al reiniciar)"
+    log_success "$(t 'Archivo swap de %s GB activo (se mantiene al reiniciar)' "$gb")"
     ram_swappiness_auto
 }
 #@@ remove_swapfile
 
 remove_swapfile() {
     if [ ! -f "$SWAPFILE" ]; then
-        echo -e "${YELLOW}ℹ No hay archivo swap en $SWAPFILE${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No hay archivo swap en %s' "$SWAPFILE")${NC}"
         return 0
     fi
     if [ ! -f "$STATE_DIR/swapfile.txt" ]; then
-        echo -e "${YELLOW}⚠ $SWAPFILE no lo creó este script (puede ser el de tu distribución)${NC}"
+        echo -e "${YELLOW}⚠ $(t '%s no lo creó este script (puede ser el de tu distribución)' "$SWAPFILE")${NC}"
     fi
     local used avail
     used=$(swapon --noheadings --bytes --show=NAME,USED 2>/dev/null | awk -v f="$SWAPFILE" '$1 == f {print $2}')
     avail=$(awk '/MemAvailable/ {print $2 * 1024}' /proc/meminfo)
     if [ -n "$used" ] && [ "$used" -gt "$avail" ]; then
-        log_error "El swap tiene más datos ($(numfmt --to=iec "$used")) que la RAM libre: cierra programas antes"
+        log_error "$(t 'El swap tiene más datos (%s) que la RAM libre: cierra programas antes' "$(numfmt --to=iec "$used")")"
         return 1
     fi
-    confirm "${RED}¿Quitar el archivo swap $SWAPFILE?${NC}" || return 0
-    swapfile_active && { run "No se pudo desactivar el swap" sudo swapoff "$SWAPFILE" || return 1; }
+    confirm "${RED}$(t '¿Quitar el archivo swap %s?' "$SWAPFILE")${NC}" || return 0
+    swapfile_active && { run "$(t 'No se pudo desactivar el swap')" sudo swapoff "$SWAPFILE" || return 1; }
     [ -f "$FSTAB_BACKUP" ] || sudo cp -p /etc/fstab "$FSTAB_BACKUP"
     # Solo la línea de /swapfile: las particiones swap quedan como estaban
     sudo sed -i "\\#^[[:space:]]*${SWAPFILE}[[:space:]]#d" /etc/fstab
     sudo rm -f -- "$SWAPFILE"
     rm -f "$STATE_DIR/swapfile.txt"
-    log_success "Archivo swap quitado"
+    log_success "$(t 'Archivo swap quitado')"
     ram_swappiness_auto
 }
 #@@ swappiness_manual
 
 swappiness_manual() {
     local value
-    echo -e "${YELLOW}🎚 swappiness: cuánto prefiere el sistema usar el swap${NC}"
-    echo -e "   Ahora: ${BOLD}$(cat /proc/sys/vm/swappiness)${NC} · Swap: $(swap_summary)"
-    echo -e "   10 = solo cuando la RAM se llena · 60 = lo normal · 100 o más = con ZRAM\n"
-    read -r -p "🔢 Nuevo valor (0 a 200; Enter = volver): " value
+    echo -e "${YELLOW}🎚 $(t 'swappiness: cuánto prefiere el sistema usar el swap')${NC}"
+    echo -e "   $(t 'Ahora:') ${BOLD}$(cat /proc/sys/vm/swappiness)${NC} · $(t 'Swap: %s' "$(swap_summary)")"
+    echo -e "   $(t '10 = solo cuando la RAM se llena · 60 = lo normal · 100 o más = con ZRAM')\n"
+    read -r -p "🔢 $(t 'Nuevo valor (0 a 200; Enter = volver):') " value
     [ -n "$value" ] || return 0
     if ! [[ "$value" =~ ^[0-9]+$ ]] || [ "$value" -gt 200 ]; then
-        log_error "Valor no válido"
+        log_error "$(t 'Valor no válido')"
         return 1
     fi
-    set_sysctl vm.swappiness "$value" && log_success "swappiness=$value (se mantiene al reiniciar)"
+    set_sysctl vm.swappiness "$value" && log_success "$(t 'swappiness=%s (se mantiene al reiniciar)' "$value")"
 }
 #@@ ram_status
 
 ram_status() {
-    echo -e "${YELLOW}📊 Memoria${NC}"
+    echo -e "${YELLOW}📊 $(t 'Memoria')${NC}"
     free -h | sed 's/^/   /'
-    echo -e "\n${YELLOW}💽 Swap${NC}"
-    swapon --show 2>/dev/null | sed 's/^/   /' | grep . || echo "   (ninguno)"
-    echo -e "\n   swappiness=$(cat /proc/sys/vm/swappiness) · vfs_cache_pressure=$(cat /proc/sys/vm/vfs_cache_pressure)"
+    echo -e "\n${YELLOW}💽 $(t 'Swap')${NC}"
+    swapon --show 2>/dev/null | sed 's/^/   /' | grep . || echo "   $(t '(ninguno)')"
+    echo -e "\n   $(t 'swappiness=%s · vfs_cache_pressure=%s' "$(cat /proc/sys/vm/swappiness)" "$(cat /proc/sys/vm/vfs_cache_pressure)")"
 }
 #@@ disable_zram_auto
 
@@ -1273,19 +1293,19 @@ optimize_ram_menu() {
     while true; do
         clear
         echo -e "${YELLOW}${BOLD}"
-        box_title "║                    💾 MEMORIA RAM Y SWAP                         ║"
+        box_title "$(box_line "💾 $(t 'MEMORIA RAM Y SWAP')")"
         echo -e "${NC}"
         ram=$(free -m | awk '/^Mem:/ {printf "%.1f", $2 / 1024}')
-        echo -e "${YELLOW}📊 RAM: ${ram} GB · Swap: $(swap_summary) · swappiness=$(cat /proc/sys/vm/swappiness)${NC}\n"
-        echo -e "  ${YELLOW}1)${NC} Optimizar automáticamente (caché, y swappiness según el swap que tengas)"
-        echo -e "  ${YELLOW}2)${NC} Crear archivo swap o cambiar su tamaño ($SWAPFILE)"
-        echo -e "  ${YELLOW}3)${NC} Quitar el archivo swap"
-        echo -e "  ${YELLOW}4)${NC} Activar ZRAM (swap comprimida en la RAM: rápida, ideal con poca memoria)"
-        echo -e "  ${YELLOW}5)${NC} Desactivar ZRAM"
-        echo -e "  ${YELLOW}6)${NC} Ajustar swappiness a mano"
-        echo -e "  ${YELLOW}7)${NC} Ver el estado de la RAM y el swap"
-        echo -e "\n  ${YELLOW}0)${NC} 🔙 Volver\n"
-        read -r -p "📌 Opción (0-7): " option
+        echo -e "${YELLOW}📊 $(t 'RAM: %s GB · Swap: %s · swappiness=%s' "${ram}" "$(swap_summary)" "$(cat /proc/sys/vm/swappiness)")${NC}\n"
+        echo -e "  ${YELLOW}1)${NC} $(t 'Optimizar automáticamente (caché, y swappiness según el swap que tengas)')"
+        echo -e "  ${YELLOW}2)${NC} $(t 'Crear archivo swap o cambiar su tamaño (%s)' "$SWAPFILE")"
+        echo -e "  ${YELLOW}3)${NC} $(t 'Quitar el archivo swap')"
+        echo -e "  ${YELLOW}4)${NC} $(t 'Activar ZRAM (swap comprimida en la RAM: rápida, ideal con poca memoria)')"
+        echo -e "  ${YELLOW}5)${NC} $(t 'Desactivar ZRAM')"
+        echo -e "  ${YELLOW}6)${NC} $(t 'Ajustar swappiness a mano')"
+        echo -e "  ${YELLOW}7)${NC} $(t 'Ver el estado de la RAM y el swap')"
+        echo -e "\n  ${YELLOW}0)${NC} 🔙 $(t 'Volver')\n"
+        read -r -p "📌 $(t 'Opción (0-7):') " option
         case $option in
             1) submenu_run apply_ram_tweaks ;;
             2) submenu_run create_swapfile ;;
@@ -1295,7 +1315,7 @@ optimize_ram_menu() {
             6) submenu_run swappiness_manual ;;
             7) submenu_run ram_status ;;
             0) return 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1; continue ;;
         esac
         menu_pause
     done
@@ -1423,7 +1443,7 @@ theme_install_pkgs() {
 # Íconos Papirus-Dark (repositorios oficiales): combinan con Tokyo Night
 tokyo_icons_ready() {
     [ -d /usr/share/icons/Papirus-Dark ] && return 0
-    echo -e "${BLUE}🖼 Instalando los íconos Papirus...${NC}"
+    echo -e "${BLUE}🖼 $(t 'Instalando los íconos Papirus...')${NC}"
     theme_install_pkgs papirus-icon-theme && [ -d /usr/share/icons/Papirus-Dark ]
 }
 #@@ tokyo_night_wallpaper
@@ -1473,30 +1493,30 @@ desktop_theme_menu() {
     while true; do
         clear
         echo -e "${PURPLE}${BOLD}"
-        box_title "║                🎨 TEMA DEL ESCRITORIO: TOKYO NIGHT               ║"
+        box_title "$(box_line "🎨 $(t 'TEMA DEL ESCRITORIO: TOKYO NIGHT')")"
         echo -e "${NC}"
         case $DESKTOP in
-            kde) echo -e "Para ${BOLD}KDE Plasma${NC}: colores (ventanas, panel y apps GTK), íconos Papirus-Dark,"
-                 echo -e "fondo de pantalla y de la pantalla de bloqueo, y perfil de Konsole." ;;
-            gnome) echo -e "Para ${BOLD}GNOME${NC}: tema GTK (ventanas y apps de GNOME), apps Qt, íconos Papirus-Dark,"
-                   echo -e "fondo de pantalla y perfil de GNOME Terminal." ;;
-            *) echo -e "${YELLOW}ℹ El tema completo es para KDE Plasma y GNOME (este escritorio: ${DESKTOP_NAME:-ninguno}).${NC}"
-               echo -e "${YELLOW}  La terminal Alacritty ya trae los colores Tokyo Night (opción $(menu_n alacritty)).${NC}" ;;
+            kde) echo -e "$(t 'Para') ${BOLD}$(t 'KDE Plasma')${NC}: $(t 'colores (ventanas, panel y apps GTK), íconos Papirus-Dark,')"
+                 echo -e "$(t 'fondo de pantalla y de la pantalla de bloqueo, y perfil de Konsole.')" ;;
+            gnome) echo -e "$(t 'Para') ${BOLD}$(t 'GNOME')${NC}: $(t 'tema GTK (ventanas y apps de GNOME), apps Qt, íconos Papirus-Dark,')"
+                   echo -e "$(t 'fondo de pantalla y perfil de GNOME Terminal.')" ;;
+            *) echo -e "${YELLOW}ℹ $(t 'El tema completo es para KDE Plasma y GNOME (este escritorio: %s).' "${DESKTOP_NAME:-$(t 'ninguno')}")${NC}"
+               echo -e "${YELLOW}  $(t 'La terminal Alacritty ya trae los colores Tokyo Night (opción %s).' "$(menu_n alacritty)")${NC}" ;;
         esac
         if tokyo_theme_active; then
-            echo -e "\nEstado: ${GREEN}Tokyo Night aplicado${NC}"
+            echo -e "\n$(t 'Estado:') ${GREEN}$(t 'Tokyo Night aplicado')${NC}"
         else
-            echo -e "\nEstado: ${YELLOW}tema de siempre${NC}"
+            echo -e "\n$(t 'Estado:') ${YELLOW}$(t 'tema de siempre')${NC}"
         fi
-        echo -e "\n  ${PURPLE}1)${NC} 🎨 Aplicar Tokyo Night completo"
-        echo -e "  ${PURPLE}2)${NC} ↩  Volver al tema que tenías antes"
-        echo -e "  ${PURPLE}0)${NC} 🔙 Volver\n"
-        read -r -p "📌 Opción (0-2): " option
+        echo -e "\n  ${PURPLE}1)${NC} 🎨 $(t 'Aplicar Tokyo Night completo')"
+        echo -e "  ${PURPLE}2)${NC} ↩  $(t 'Volver al tema que tenías antes')"
+        echo -e "  ${PURPLE}0)${NC} 🔙 $(t 'Volver')\n"
+        read -r -p "📌 $(t 'Opción (0-2):') " option
         case $option in
             1) submenu_run apply_tokyo_night_full ;;
             2) submenu_run restore_theme ;;
             0|"") return 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1; continue ;;
         esac
         menu_pause
     done
@@ -1507,14 +1527,14 @@ apply_tokyo_night_full() {
     case $DESKTOP in
         kde) install_tokyo_night_theme ;;
         gnome) install_tokyo_night_gnome ;;
-        *) log_error "El tema completo es para KDE Plasma y GNOME"; return 1 ;;
+        *) log_error "$(t 'El tema completo es para KDE Plasma y GNOME')"; return 1 ;;
     esac
 }
 #@@ install_tokyo_night_theme
 
 install_tokyo_night_theme() {
     local before kwrite kread current tool wall icons prev
-    echo -e "${CYAN}🎨 Aplicando Tokyo Night a KDE Plasma...${NC}"
+    echo -e "${CYAN}🎨 $(t 'Aplicando Tokyo Night a KDE Plasma...')${NC}"
     theme_session_env
     kwrite=$(command -v kwriteconfig6 || command -v kwriteconfig5)
     kread=$(command -v kreadconfig6 || command -v kreadconfig5)
@@ -1524,11 +1544,11 @@ install_tokyo_night_theme() {
     [ "$before" != TokyoNight ] && save_theme_value kde-colores "${before:-BreezeLight}"
     write_tokyo_night_colors
     if command -v plasma-apply-colorscheme &> /dev/null \
-        && run "No se pudo aplicar el esquema de colores" plasma-apply-colorscheme TokyoNight; then
-        log_success "Colores Tokyo Night aplicados a Plasma"
+        && run "$(t 'No se pudo aplicar el esquema de colores')" plasma-apply-colorscheme TokyoNight; then
+        log_success "$(t 'Colores Tokyo Night aplicados a Plasma')"
     elif [ -n "$kwrite" ]; then
         "$kwrite" --file kdeglobals --group General --key ColorScheme TokyoNight
-        log_warning "Colores Tokyo Night elegidos: se ven del todo al volver a iniciar sesión"
+        log_warning "$(t 'Colores Tokyo Night elegidos: se ven del todo al volver a iniciar sesión')"
     fi
 
     # Íconos
@@ -1537,13 +1557,13 @@ install_tokyo_night_theme() {
         [ "$icons" != Papirus-Dark ] && save_theme_value kde-iconos "${icons:-breeze}"
         tool=$(ls /usr/lib/*/libexec/plasma-changeicons /usr/libexec/plasma-changeicons /usr/lib/libexec/plasma-changeicons 2>/dev/null | head -1)
         if [ -n "$tool" ] && "$tool" Papirus-Dark >> "$LOG_FILE" 2>&1; then
-            log_success "Íconos Papirus-Dark aplicados"
+            log_success "$(t 'Íconos Papirus-Dark aplicados')"
         elif [ -n "$kwrite" ]; then
             "$kwrite" --file kdeglobals --group Icons --key Theme Papirus-Dark
-            log_success "Íconos Papirus-Dark elegidos (se ven del todo al volver a iniciar sesión)"
+            log_success "$(t 'Íconos Papirus-Dark elegidos (se ven del todo al volver a iniciar sesión)')"
         fi
     else
-        log_warning "No se pudieron instalar los íconos Papirus: quedan los de siempre"
+        log_warning "$(t 'No se pudieron instalar los íconos Papirus: quedan los de siempre')"
     fi
 
     # Fondo de pantalla y de la pantalla de bloqueo
@@ -1552,15 +1572,15 @@ install_tokyo_night_theme() {
     [ -n "$prev" ] && [[ "$prev" != *tokyo-night-ultimate-tools* ]] && save_theme_value kde-fondo "$prev"
     if command -v plasma-apply-wallpaperimage &> /dev/null \
         && plasma-apply-wallpaperimage "$wall" >> "$LOG_FILE" 2>&1; then
-        log_success "Fondo de pantalla Tokyo Night aplicado"
+        log_success "$(t 'Fondo de pantalla Tokyo Night aplicado')"
     else
-        echo -e "${CYAN}ℹ Fondo de pantalla: clic derecho en el escritorio → Configurar escritorio → $wall${NC}"
+        echo -e "${CYAN}ℹ $(t 'Fondo de pantalla: clic derecho en el escritorio → Configurar escritorio → %s' "$wall")${NC}"
     fi
     if [ -n "$kwrite" ]; then
         prev=$([ -n "$kread" ] && "$kread" --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image)
         [[ "$prev" != *tokyo-night-ultimate-tools* ]] && save_theme_value kde-fondo-bloqueo "${prev:--}"
         "$kwrite" --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file://$wall" \
-            && log_success "Fondo de la pantalla de bloqueo Tokyo Night"
+            && log_success "$(t 'Fondo de la pantalla de bloqueo Tokyo Night')"
     fi
 
     # Konsole: perfil Tokyo Night como predeterminado (si ya usas otro, se pregunta)
@@ -1568,13 +1588,13 @@ install_tokyo_night_theme() {
     write_tokyo_night_konsole
     current=$(sed -n 's/^DefaultProfile=//p' "$HOME/.config/konsolerc" 2>/dev/null)
     if [ -n "$kwrite" ] && { [ -z "$current" ] || [ "$current" = "TokyoNight.profile" ] \
-        || confirm "${CYAN}Konsole usa el perfil '$current'. ¿Cambiarlo por Tokyo Night?${NC}"; }; then
+        || confirm "${CYAN}$(t 'Konsole usa el perfil '\''%s'\''. ¿Cambiarlo por Tokyo Night?' "$current")${NC}"; }; then
         "$kwrite" --file konsolerc --group "Desktop Entry" --key DefaultProfile TokyoNight.profile \
-            && log_success "Konsole usará Tokyo Night en las ventanas nuevas"
+            && log_success "$(t 'Konsole usará Tokyo Night en las ventanas nuevas')"
     else
-        echo -e "${CYAN}ℹ En Konsole: Configuración → Gestionar perfiles → Tokyo Night${NC}"
+        echo -e "${CYAN}ℹ $(t 'En Konsole: Configuración → Gestionar perfiles → Tokyo Night')${NC}"
     fi
-    echo -e "${CYAN}ℹ Para volver al tema anterior: opción $(menu_n tema) → 2 (o $(menu_n revertir), Revertir)${NC}"
+    echo -e "${CYAN}ℹ $(t 'Para volver al tema anterior: opción %s → 2 (o %s, Revertir)' "$(menu_n tema)" "$(menu_n revertir)")${NC}"
 }
 #@@ datos_tokyo_gtk
 # Tema GTK Tokyo Night de Fausto-Korpsvart (GPL-3.0): se baja de su repositorio oficial y se instala
@@ -1590,7 +1610,7 @@ TOKYO_QT_ENV="$HOME/.config/environment.d/60-ultimate-tools-qt.conf"
 # Tokyo Night para GNOME: tema GTK (ventanas y apps de GNOME), modo oscuro y perfil de GNOME Terminal
 install_tokyo_night_gnome() {
     local tmp f ok=false wall
-    echo -e "${CYAN}🎨 Aplicando Tokyo Night a GNOME...${NC}"
+    echo -e "${CYAN}🎨 $(t 'Aplicando Tokyo Night a GNOME...')${NC}"
     theme_session_env
     # Lo que necesita su instalador para armar el tema
     if command -v apt-get &> /dev/null; then
@@ -1611,7 +1631,7 @@ install_tokyo_night_gnome() {
     fi
     if ! [ -f "$tmp/src/themes/install.sh" ]; then
         rm -rf -- "$tmp"
-        log_error "No se pudo bajar el tema Tokyo Night (¿hay internet?)"
+        log_error "$(t 'No se pudo bajar el tema Tokyo Night (¿hay internet?)')"
         return 1
     fi
     # Si ya tenías tu propio estilo para las apps nuevas de GNOME, se guarda una copia
@@ -1621,32 +1641,32 @@ install_tokyo_night_gnome() {
             mv "$HOME/.config/gtk-4.0/$f" "$HOME/.config/gtk-4.0/$f.antes-de-ultimate-tools"
         fi
     done
-    echo -e "${BLUE}🔧 Armando el tema (un minuto)...${NC}"
+    echo -e "${BLUE}🔧 $(t 'Armando el tema (un minuto)...')${NC}"
     ( cd "$tmp/src/themes" && bash ./install.sh -c dark -l ) >> "$LOG_FILE" 2>&1 \
         && [ -d "$HOME/.themes/$TOKYO_GTK_NAME" ] && ok=true
     rm -rf -- "$tmp"
     if ! $ok; then
-        log_error "No se pudo instalar el tema Tokyo Night (detalles en $LOG_FILE)"
+        log_error "$(t 'No se pudo instalar el tema Tokyo Night (detalles en %s)' "$LOG_FILE")"
         return 1
     fi
     save_theme_value gnome-estilo "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)"
     save_theme_value gnome-tema "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null)"
     gsettings set org.gnome.desktop.interface color-scheme prefer-dark 2>/dev/null
-    run "No se pudo aplicar el tema" gsettings set org.gnome.desktop.interface gtk-theme "$TOKYO_GTK_NAME" || return 1
-    log_success "Tema Tokyo Night aplicado (las apps abiertas lo toman al volver a abrirlas)"
+    run "$(t 'No se pudo aplicar el tema')" gsettings set org.gnome.desktop.interface gtk-theme "$TOKYO_GTK_NAME" || return 1
+    log_success "$(t 'Tema Tokyo Night aplicado (las apps abiertas lo toman al volver a abrirlas)')"
     if tokyo_icons_ready; then
         save_theme_value gnome-iconos "$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null)"
-        gsettings set org.gnome.desktop.interface icon-theme Papirus-Dark && log_success "Íconos Papirus-Dark aplicados"
+        gsettings set org.gnome.desktop.interface icon-theme Papirus-Dark && log_success "$(t 'Íconos Papirus-Dark aplicados')"
     fi
     wall=$(tokyo_night_wallpaper)
     save_theme_value gnome-fondo "$(gsettings get org.gnome.desktop.background picture-uri 2>/dev/null)"
     save_theme_value gnome-fondo-oscuro "$(gsettings get org.gnome.desktop.background picture-uri-dark 2>/dev/null)"
     gsettings set org.gnome.desktop.background picture-uri "file://$wall" 2>/dev/null
     gsettings set org.gnome.desktop.background picture-uri-dark "file://$wall" 2>/dev/null \
-        && log_success "Fondo de pantalla Tokyo Night aplicado"
+        && log_success "$(t 'Fondo de pantalla Tokyo Night aplicado')"
     tokyo_night_qt
     tokyo_night_gnome_terminal
-    echo -e "${CYAN}ℹ Para volver al tema anterior: opción $(menu_n tema) → 2 (o $(menu_n revertir), Revertir)${NC}"
+    echo -e "${CYAN}ℹ $(t 'Para volver al tema anterior: opción %s → 2 (o %s, Revertir)' "$(menu_n tema)" "$(menu_n revertir)")${NC}"
 }
 #@@ tokyo_night_qt
 
@@ -1660,14 +1680,14 @@ tokyo_night_qt() {
     # Si ya elegiste otro tema para Qt (qt5ct, Kvantum...), no se toca
     for f in "$HOME"/.config/environment.d/*.conf; do
         [ -f "$f" ] && [ "$f" != "$TOKYO_QT_ENV" ] && grep -q '^QT_QPA_PLATFORMTHEME=' "$f" && {
-            echo -e "${YELLOW}ℹ Ya elegiste un tema para las apps Qt en $f: no se cambia${NC}"
+            echo -e "${YELLOW}ℹ $(t 'Ya elegiste un tema para las apps Qt en %s: no se cambia' "$f")${NC}"
             return 0
         }
     done
     mkdir -p "$(dirname "$TOKYO_QT_ENV")"
     printf '%s\n' "# Linux Ultimate Tools (tema Tokyo Night): las apps Qt usan los colores del tema GTK" \
         "QT_QPA_PLATFORMTHEME=gtk3" > "$TOKYO_QT_ENV"
-    log_success "Las apps Qt (VLC, qBittorrent...) usarán los colores Tokyo Night desde el próximo inicio de sesión"
+    log_success "$(t 'Las apps Qt (VLC, qBittorrent...) usarán los colores Tokyo Night desde el próximo inicio de sesión')"
 }
 #@@ tokyo_night_gnome_terminal
 
@@ -1676,7 +1696,7 @@ tokyo_night_gnome_terminal() {
     local list uuid base
     if ! command -v gnome-terminal &> /dev/null || ! command -v dconf &> /dev/null; then
         command -v ptyxis &> /dev/null \
-            && echo -e "${CYAN}ℹ En la terminal Ptyxis: Preferencias → Perfiles → elige una paleta oscura${NC}"
+            && echo -e "${CYAN}ℹ $(t 'En la terminal Ptyxis: Preferencias → Perfiles → elige una paleta oscura')${NC}"
         return 0
     fi
     list=$(gsettings get org.gnome.Terminal.ProfilesList list 2>/dev/null)
@@ -1702,7 +1722,7 @@ tokyo_night_gnome_terminal() {
     fi
     save_theme_value gnome-terminal-perfil "$(gsettings get org.gnome.Terminal.ProfilesList default 2>/dev/null)"
     gsettings set org.gnome.Terminal.ProfilesList default "'$uuid'" \
-        && log_success "GNOME Terminal usará Tokyo Night en las ventanas nuevas"
+        && log_success "$(t 'GNOME Terminal usará Tokyo Night en las ventanas nuevas')"
 }
 #@@ gnome_dark_mode
 
@@ -1711,12 +1731,12 @@ gnome_dark_mode() {
     local theme
     save_theme_value gnome-estilo "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)"
     save_theme_value gnome-tema "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null)"
-    run "No se pudo activar el modo oscuro" gsettings set org.gnome.desktop.interface color-scheme prefer-dark || return 1
+    run "$(t 'No se pudo activar el modo oscuro')" gsettings set org.gnome.desktop.interface color-scheme prefer-dark || return 1
     theme=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'")
     if [[ "$theme" == Yaru* && "$theme" != *-dark ]]; then
         gsettings set org.gnome.desktop.interface gtk-theme "${theme}-dark"
     fi
-    log_success "Modo oscuro de GNOME activado"
+    log_success "$(t 'Modo oscuro de GNOME activado')"
 }
 #@@ android_tools_installed
 
@@ -1728,7 +1748,7 @@ enough_space() {
     local dir="$1" need="$2" free
     free=$(df -BG --output=avail "$dir" 2>/dev/null | tail -1 | tr -dc '0-9')
     [ -z "$free" ] || [ "$free" -ge "$need" ] && return 0
-    log_error "Hace falta unos $need GB libres en $dir y hay $free GB"
+    log_error "$(t 'Hace falta unos %s GB libres en %s y hay %s GB' "$need" "$dir" "$free")"
     return 1
 }
 #@@ check_sum
@@ -1757,22 +1777,22 @@ android_sdk_packages() {
 
 # El emulador de Android necesita la virtualización del procesador (KVM)
 check_kvm() {
-    echo -e "${BLUE}🖥️ Emulador de Android: comprobando la virtualización (KVM)...${NC}"
+    echo -e "${BLUE}🖥️ $(t 'Emulador de Android: comprobando la virtualización (KVM)...')${NC}"
     if ! grep -Eqw 'vmx|svm' /proc/cpuinfo; then
-        log_warning "Tu procesador no tiene virtualización: el emulador no funcionará. Prueba en tu celular por USB."
+        log_warning "$(t 'Tu procesador no tiene virtualización: el emulador no funcionará. Prueba en tu celular por USB.')"
         return 0
     fi
     if [ ! -e /dev/kvm ]; then
-        log_warning "La virtualización está APAGADA en la BIOS: el emulador será muy lento o no abrirá"
-        echo -e "${YELLOW}  Actívala al encender (Supr, F2 o F10): busca 'Intel VT-x', 'Virtualization Technology'${NC}"
-        echo -e "${YELLOW}  o en AMD 'SVM Mode', ponla en Enabled, guarda y reinicia.${NC}"
+        log_warning "$(t 'La virtualización está APAGADA en la BIOS: el emulador será muy lento o no abrirá')"
+        echo -e "${YELLOW}  $(t 'Actívala al encender (Supr, F2 o F10): busca '\''Intel VT-x'\'', '\''Virtualization Technology'\''')${NC}"
+        echo -e "${YELLOW}  $(t 'o en AMD '\''SVM Mode'\'', ponla en Enabled, guarda y reinicia.')${NC}"
         return 0
     fi
     if getent group kvm > /dev/null && ! id -nG | grep -qw kvm; then
-        run "No se pudo dar permiso para KVM" sudo usermod -aG kvm "$USER" \
-            && log_success "Permiso para el emulador listo (cierra sesión y vuelve a entrar)"
+        run "$(t 'No se pudo dar permiso para KVM')" sudo usermod -aG kvm "$USER" \
+            && log_success "$(t 'Permiso para el emulador listo (cierra sesión y vuelve a entrar)')"
     else
-        log_success "La virtualización está activa: el emulador irá rápido"
+        log_success "$(t 'La virtualización está activa: el emulador irá rápido')"
     fi
 }
 #@@ flatpak_latest_branch
@@ -1788,15 +1808,15 @@ remove_flatpak_sdks() {
     local refs=()
     [ -f "$FLATPAK_SDK_LIST" ] && mapfile -t refs < "$FLATPAK_SDK_LIST"
     if [ ${#refs[@]} -eq 0 ]; then
-        echo -e "${YELLOW}ℹ No hay SDK de Flatpak instalados por el script${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No hay SDK de Flatpak instalados por el script')${NC}"
         return 0
     fi
     printf "  ${RED}•${NC} %s\n" "${refs[@]}"
-    confirm "${RED}¿Quitar estos SDK de Flatpak?${NC}" || return 0
-    run "No se pudieron quitar los SDK" sudo flatpak uninstall -y --noninteractive --system "${refs[@]}"
+    confirm "${RED}$(t '¿Quitar estos SDK de Flatpak?')${NC}" || return 0
+    run "$(t 'No se pudieron quitar los SDK')" sudo flatpak uninstall -y --noninteractive --system "${refs[@]}"
     sudo flatpak uninstall -y --noninteractive --system --unused >> "$LOG_FILE" 2>&1
     rm -f "$FLATPAK_SDK_LIST"
-    log_success "SDK de Flatpak quitados (Flatpak y flatpak-builder se quitan en 'Ver y quitar PROGRAMAS')"
+    log_success "$(t 'SDK de Flatpak quitados (Flatpak y flatpak-builder se quitan en '\''Ver y quitar PROGRAMAS'\'')')"
 }
 #@@ make_backup
 
@@ -1811,15 +1831,15 @@ make_backup() {
     # Nunca se pisa un respaldo anterior
     [ -e "$file.tar.gz" ] && file="$file-$$-$RANDOM"
     file="$file.tar.gz"
-    echo -e "${BLUE}💾 Guardando respaldo de: $*${NC}"
+    echo -e "${BLUE}💾 $(t 'Guardando respaldo de: %s' "$*")${NC}"
     if sudo tar -czf "$file" -C / "${paths[@]}" 2>> "$LOG_FILE"; then
         sudo chown "$(id -u):$(id -g)" "$file"
-        log_success "Respaldo guardado: $file ($(du -h "$file" | cut -f1))"
+        log_success "$(t 'Respaldo guardado: %s (%s)' "$file" "$(du -h "$file" | cut -f1)")"
         LAST_BACKUP="$file"
         return 0
     fi
     sudo rm -f "$file"
-    log_error "No se pudo guardar el respaldo de $name"
+    log_error "$(t 'No se pudo guardar el respaldo de %s' "$name")"
     return 1
 }
 #@@ docker_installed
@@ -1830,7 +1850,7 @@ docker_installed() { command -v docker &> /dev/null; }
 # Tamaño ocupado por Docker (imágenes, contenedores, volúmenes)
 docker_usage() {
     sudo docker system df 2>/dev/null | sed 's/^/   /'
-    sudo du -sh /var/lib/docker 2>/dev/null | awk '{print "   Total en disco: " $1}'
+    sudo du -sh /var/lib/docker 2>/dev/null | awk -v fmt="$(t 'Total en disco: %s')" '{printf "   " fmt "\n", $1}'
 }
 #@@ remove_docker
 
@@ -1838,23 +1858,23 @@ docker_usage() {
 # Nuclear: además todos los datos, la configuración y el grupo, con respaldo antes.
 remove_docker() {
     if ! docker_installed && ! sudo test -d /var/lib/docker; then
-        echo -e "${YELLOW}ℹ Docker no está instalado${NC}"
+        echo -e "${YELLOW}ℹ $(t 'Docker no está instalado')${NC}"
         return 0
     fi
-    echo -e "${RED}🐳 Quitar Docker${NC}\n"
+    echo -e "${RED}🐳 $(t 'Quitar Docker')${NC}\n"
     docker_usage
     echo ""
-    echo -e "  ${RED}1)${NC} 📦 Quitar los programas y CONSERVAR imágenes, contenedores y volúmenes"
-    echo -e "        (si lo reinstalas, todo vuelve a estar)"
-    echo -e "  ${RED}2)${NC} 💥 ELIMINACIÓN NUCLEAR: programas + TODOS los datos + configuración + grupo"
-    echo -e "        (antes se guarda un respaldo de la configuración y, si quieres, de tus volúmenes)"
-    echo -e "  ${RED}0)${NC} 🔙 Volver sin cambiar nada"
+    echo -e "  ${RED}1)${NC} 📦 $(t 'Quitar los programas y CONSERVAR imágenes, contenedores y volúmenes')"
+    echo -e "        $(t '(si lo reinstalas, todo vuelve a estar)')"
+    echo -e "  ${RED}2)${NC} 💥 $(t 'ELIMINACIÓN NUCLEAR: programas + TODOS los datos + configuración + grupo')"
+    echo -e "        $(t '(antes se guarda un respaldo de la configuración y, si quieres, de tus volúmenes)')"
+    echo -e "  ${RED}0)${NC} 🔙 $(t 'Volver sin cambiar nada')"
     local choice
-    read -r -p "📌 Opción (0-2): " choice
+    read -r -p "📌 $(t 'Opción (0-2):') " choice
     case $choice in
         1) docker_remove_programs ;;
         2) docker_nuclear ;;
-        *) echo -e "${YELLOW}ℹ No se cambió nada${NC}" ;;
+        *) echo -e "${YELLOW}ℹ $(t 'No se cambió nada')${NC}" ;;
     esac
 }
 #@@ update_external_programs
@@ -1875,12 +1895,12 @@ update_external_programs() {
         [ -d "$d" ] || continue
         any=true
         case $d in
-            "$SEAMONKEY_DIR") name="SeaMonkey"; how="Ayuda → Acerca de SeaMonkey" ;;
-            *) name="Android Studio"; how="Ayuda → Buscar actualizaciones" ;;
+            "$SEAMONKEY_DIR") name="SeaMonkey"; how="$(t 'Ayuda → Acerca de SeaMonkey')" ;;
+            *) name="Android Studio"; how="$(t 'Ayuda → Buscar actualizaciones')" ;;
         esac
         # Instalado como root: su actualizador no podía escribir. Se pasa a tu usuario (una sola vez)
         if [ "$(stat -c %U "$d")" != "$(id -un)" ] || [ -n "$(find "$d" ! -user "$(id -un)" -print -quit 2>/dev/null)" ]; then
-            run "No se pudo pasar $d a tu usuario" sudo chown -R "$me" "$d" \
+            run "$(t 'No se pudo pasar %s a tu usuario' "$d")" sudo chown -R "$me" "$d" \
                 && echo -e "  ${GREEN}✓ $(t '%s: ahora se actualiza solo (%s)' "$name" "$how")${NC}"
         else
             echo -e "  ${GREEN}✓ $(t '%s: se actualiza solo desde su menú (%s)' "$name" "$how")${NC}"
@@ -1949,27 +1969,27 @@ seamonkey_installed() { [ -x "$SEAMONKEY_DIR/seamonkey" ]; }
 #@@ install_seamonkey
 
 install_seamonkey() {
-    echo -e "${BLUE}🐒 SeaMonkey (navegador, correo, editor HTML y chat, de la comunidad de Mozilla)${NC}"
+    echo -e "${BLUE}🐒 $(t 'SeaMonkey (navegador, correo, editor HTML y chat, de la comunidad de Mozilla)')${NC}"
     if seamonkey_installed; then
-        echo -e "  ${GREEN}✓ Ya está instalado en $SEAMONKEY_DIR${NC}"
+        echo -e "  ${GREEN}✓ $(t 'Ya está instalado en %s' "$SEAMONKEY_DIR")${NC}"
         return 0
     fi
-    [ "$(uname -m)" = x86_64 ] || { log_error "SeaMonkey publica versiones solo para PC de 64 bits (x86_64)"; return 1; }
-    echo -e "${CYAN}ℹ No está en los repositorios de ninguna distribución: se baja la versión oficial de${NC}"
-    echo -e "${CYAN}  seamonkey-project.org a $SEAMONKEY_DIR (se quita en $(menu_n deshacer) → 1)${NC}"
+    [ "$(uname -m)" = x86_64 ] || { log_error "$(t 'SeaMonkey publica versiones solo para PC de 64 bits (x86_64)')"; return 1; }
+    echo -e "${CYAN}ℹ $(t 'No está en los repositorios de ninguna distribución: se baja la versión oficial de')${NC}"
+    echo -e "${CYAN}  $(t 'seamonkey-project.org a %s (se quita en %s → 1)' "$SEAMONKEY_DIR" "$(menu_n deshacer)")${NC}"
     local page url root rel tmp sums expected got algo
-    page=$(curl -fsSL -m 30 "$SEAMONKEY_PAGE") || { log_error "No se pudo leer $SEAMONKEY_PAGE"; return 1; }
+    page=$(curl -fsSL -m 30 "$SEAMONKEY_PAGE") || { log_error "$(t 'No se pudo leer %s' "$SEAMONKEY_PAGE")"; return 1; }
     # Preferir la versión en castellano; si no, la en inglés
     url=$(grep -oE 'https?://[^"'"'"' ]+linux-x86_64/es-ES/[^"'"'"' ]+\.tar\.(bz2|xz)' <<< "$page" | head -1)
     [ -n "$url" ] || url=$(grep -oE 'https?://[^"'"'"' ]+linux-x86_64/en-US/[^"'"'"' ]+\.tar\.(bz2|xz)' <<< "$page" | head -1)
     if [ -z "$url" ]; then
-        log_error "No se encontró la descarga para Linux en $SEAMONKEY_PAGE (puede haber cambiado la página)"
+        log_error "$(t 'No se encontró la descarga para Linux en %s (puede haber cambiado la página)' "$SEAMONKEY_PAGE")"
         return 1
     fi
     echo -e "   ${GREEN}$(basename "$url")${NC}"
     tmp=$(mktemp -d)
     if ! curl -fL --progress-bar -o "$tmp/seamonkey.tar" "$url"; then
-        log_error "No se pudo descargar SeaMonkey"
+        log_error "$(t 'No se pudo descargar SeaMonkey')"
         rm -rf -- "$tmp"
         return 1
     fi
@@ -1988,18 +2008,18 @@ install_seamonkey() {
     if [ -n "$expected" ]; then
         got=$(sha${algo}sum "$tmp/seamonkey.tar" | awk '{print $1}')
         if [ "$got" != "$expected" ]; then
-            log_error "La descarga no coincide con la suma oficial (SHA-$algo): no se instala"
+            log_error "$(t 'La descarga no coincide con la suma oficial (SHA-%s): no se instala' "$algo")"
             rm -rf -- "$tmp"
             return 1
         fi
-        echo -e "   ${GREEN}✓ Verificada con la suma oficial (SHA-$algo)${NC}"
+        echo -e "   ${GREEN}✓ $(t 'Verificada con la suma oficial (SHA-%s)' "$algo")${NC}"
     else
-        log_warning "SeaMonkey no publica una suma de verificación para esta versión: se bajó por HTTPS de su sitio"
-        confirm "${YELLOW}¿Instalarla igualmente?${NC}" || { rm -rf -- "$tmp"; return 1; }
+        log_warning "$(t 'SeaMonkey no publica una suma de verificación para esta versión: se bajó por HTTPS de su sitio')"
+        confirm "${YELLOW}$(t '¿Instalarla igualmente?')${NC}" || { rm -rf -- "$tmp"; return 1; }
     fi
     sudo mkdir -p "$SEAMONKEY_DIR" \
         && sudo tar -xf "$tmp/seamonkey.tar" -C "$SEAMONKEY_DIR" --strip-components=1 --no-same-owner \
-        || { log_error "No se pudo descomprimir SeaMonkey"; rm -rf -- "$tmp"; return 1; }
+        || { log_error "$(t 'No se pudo descomprimir SeaMonkey')"; rm -rf -- "$tmp"; return 1; }
     rm -rf -- "$tmp"
     # A nombre de tu usuario, para que su propio actualizador pueda escribir
     sudo chown -R "$(id -un):$(id -gn)" "$SEAMONKEY_DIR"
@@ -2013,8 +2033,8 @@ install_seamonkey() {
         "$SEAMONKEY_DIR/seamonkey" "$icon" | sudo tee /usr/local/share/applications/seamonkey.desktop > /dev/null
     mkdir -p "$STATE_DIR"
     echo "$(date '+%Y-%m-%d %H:%M')|$(basename "$url")" > "$STATE_DIR/seamonkey.txt"
-    log_success "SeaMonkey instalado (menú del escritorio o 'seamonkey' en la terminal)"
-    echo -e "${CYAN}ℹ Se actualiza solo desde su menú Ayuda → Acerca de SeaMonkey${NC}"
+    log_success "$(t 'SeaMonkey instalado (menú del escritorio o '\''seamonkey'\'' en la terminal)')"
+    echo -e "${CYAN}ℹ $(t 'Se actualiza solo desde su menú Ayuda → Acerca de SeaMonkey')${NC}"
 }
 #@@ remove_seamonkey
 
@@ -2023,7 +2043,7 @@ remove_seamonkey() {
     [ "$SEAMONKEY_DIR" = /opt/seamonkey ] && sudo rm -rf -- /opt/seamonkey
     sudo rm -f /usr/local/bin/seamonkey /usr/local/share/applications/seamonkey.desktop
     rm -f "$STATE_DIR/seamonkey.txt"
-    log_success "SeaMonkey quitado (tu perfil en ~/.mozilla/seamonkey no se toca)"
+    log_success "$(t 'SeaMonkey quitado (tu perfil en ~/.mozilla/seamonkey no se toca)')"
 }
 #@@ restore_theme
 
@@ -2039,7 +2059,7 @@ restore_theme() {
                 tool=$(ls /usr/lib/*/libexec/plasma-changeicons /usr/libexec/plasma-changeicons /usr/lib/libexec/plasma-changeicons 2>/dev/null | head -1)
                 { [ -n "$tool" ] && "$tool" "$value" >> "$LOG_FILE" 2>&1; } \
                     || { [ -n "$kwrite" ] && "$kwrite" --file kdeglobals --group Icons --key Theme "$value"; }
-                log_success "Íconos restaurados ($value)"
+                log_success "$(t 'Íconos restaurados (%s)' "$value")"
             fi
             value=$(theme_value kde-fondo)
             if [ -n "$value" ] && command -v plasma-apply-wallpaperimage &> /dev/null; then
@@ -2055,10 +2075,10 @@ restore_theme() {
             fi
             if [ "$(kde_color_scheme)" = TokyoNight ]; then
                 value=$(theme_value kde-colores)
-                run "No se pudieron restaurar los colores de Plasma" plasma-apply-colorscheme "${value:-BreezeLight}" \
-                    && log_success "Colores de Plasma restaurados (${value:-BreezeLight})"
+                run "$(t 'No se pudieron restaurar los colores de Plasma')" plasma-apply-colorscheme "${value:-BreezeLight}" \
+                    && log_success "$(t 'Colores de Plasma restaurados (%s)' "${value:-BreezeLight}")"
             else
-                echo -e "  ${GREEN}✓ Plasma no usa Tokyo Night${NC}"
+                echo -e "  ${GREEN}✓ $(t 'Plasma no usa Tokyo Night')${NC}"
             fi
             if [ -n "$kwrite" ] && grep -qs '^DefaultProfile=TokyoNight.profile' "$HOME/.config/konsolerc"; then
                 value=$(theme_value konsole-perfil)
@@ -2067,7 +2087,7 @@ restore_theme() {
                 else
                     "$kwrite" --file konsolerc --group "Desktop Entry" --key DefaultProfile --delete
                 fi
-                log_success "Konsole vuelve a su perfil anterior"
+                log_success "$(t 'Konsole vuelve a su perfil anterior')"
             fi
             rm -f "$HOME/.local/share/color-schemes/TokyoNight.colors" \
                 "$HOME/.local/share/konsole/TokyoNight.colorscheme" "$HOME/.local/share/konsole/TokyoNight.profile"
@@ -2086,9 +2106,9 @@ restore_theme() {
                 done
                 value=$(theme_value gnome-terminal-perfil)
                 [ -n "$value" ] && gsettings set org.gnome.Terminal.ProfilesList default "$value" 2>/dev/null
-                log_success "Tema de GNOME restaurado"
+                log_success "$(t 'Tema de GNOME restaurado')"
             else
-                echo -e "  ${GREEN}✓ El script no cambió el tema de GNOME${NC}"
+                echo -e "  ${GREEN}✓ $(t 'El script no cambió el tema de GNOME')${NC}"
             fi
             # Tema Tokyo Night: los enlaces de las apps nuevas de GNOME y el tema en ~/.themes
             local f
@@ -2101,14 +2121,14 @@ restore_theme() {
             done
             if [ -f "$TOKYO_QT_ENV" ]; then
                 rm -f "$TOKYO_QT_ENV"
-                log_success "Las apps Qt vuelven a su aspecto anterior (desde el próximo inicio de sesión)"
+                log_success "$(t 'Las apps Qt vuelven a su aspecto anterior (desde el próximo inicio de sesión)')"
             fi
             if compgen -G "$HOME/.themes/Tokyonight*" > /dev/null; then
                 rm -rf -- "$HOME"/.themes/Tokyonight*
-                log_success "Tema Tokyo Night quitado"
+                log_success "$(t 'Tema Tokyo Night quitado')"
             fi
             ;;
-        *) echo -e "  ${GREEN}✓ El script no cambia el tema de ${DESKTOP_NAME}${NC}" ;;
+        *) echo -e "  ${GREEN}✓ $(t 'El script no cambia el tema de %s' "${DESKTOP_NAME}")${NC}" ;;
     esac
     rm -f "$THEME_BACKUP" "$HOME/.local/share/wallpapers/tokyo-night-ultimate-tools.svg"
 }
@@ -2121,30 +2141,30 @@ restore_theme() {
 shutdown_menu() {
     clear
     echo -e "${YELLOW}${BOLD}"
-    box_title "║                    🔌 APAGAR / REINICIAR SISTEMA                 ║"
+    box_title "$(box_line "🔌 $(t 'APAGAR / REINICIAR SISTEMA')")"
     echo -e "${NC}"
 
-    echo -e "\n${YELLOW}📋 Opciones:${NC}\n"
-    echo -e "  ${YELLOW}1)${NC} Apagar sistema ahora"
-    echo -e "  ${YELLOW}2)${NC} Reiniciar sistema ahora"
-    echo -e "\n  ${YELLOW}0)${NC} 🔙 Volver"
+    echo -e "\n${YELLOW}📋 $(t 'Opciones:')${NC}\n"
+    echo -e "  ${YELLOW}1)${NC} $(t 'Apagar sistema ahora')"
+    echo -e "  ${YELLOW}2)${NC} $(t 'Reiniciar sistema ahora')"
+    echo -e "\n  ${YELLOW}0)${NC} 🔙 $(t 'Volver')"
     echo ""
-    read -r -p "📌 Opción (0-2): " power_option
+    read -r -p "📌 $(t 'Opción (0-2):') " power_option
 
     case $power_option in
         1)
-            echo -e "\n${RED}🔴 Apagando el sistema...${NC}"
+            echo -e "\n${RED}🔴 $(t 'Apagando el sistema...')${NC}"
             sudo shutdown -h now
             ;;
         2)
-            echo -e "\n${GREEN}🟢 Reiniciando el sistema...${NC}"
+            echo -e "\n${GREEN}🟢 $(t 'Reiniciando el sistema...')${NC}"
             sudo reboot
             ;;
         0)
             return 0
             ;;
         *)
-            echo -e "${RED}❌ Opción inválida${NC}"
+            echo -e "${RED}❌ $(t 'Opción inválida')${NC}"
             sleep 1
             ;;
     esac
@@ -2212,18 +2232,18 @@ remove_desktop_shortcuts() {
     local dir items=() item i=0 input selected=() kind
     dir=$(desktop_dir)
     if [ -z "$dir" ]; then
-        log_warning "No se encontró la carpeta del escritorio"
+        log_warning "$(t 'No se encontró la carpeta del escritorio')"
         return 1
     fi
 
     mapfile -t items < <(find "$dir" -mindepth 1 -maxdepth 1 ! -name '.*' -printf '%f\n' | sort)
     if [ ${#items[@]} -eq 0 ]; then
-        echo -e "${YELLOW}ℹ No hay accesos en $dir${NC}"
-        echo -e "${YELLOW}  Si aún ves íconos, son widgets: clic derecho sobre ellos → Eliminar${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No hay accesos en %s' "$dir")${NC}"
+        echo -e "${YELLOW}  $(t 'Si aún ves íconos, son widgets: clic derecho sobre ellos → Eliminar')${NC}"
         return 0
     fi
 
-    echo -e "${CYAN}📁 Contenido de $dir:${NC}\n"
+    echo -e "${CYAN}📁 $(t 'Contenido de %s:' "$dir")${NC}\n"
     for item in "${items[@]}"; do
         i=$((i + 1))
         kind="archivo"
@@ -2232,10 +2252,10 @@ remove_desktop_shortcuts() {
         [ -d "$dir/$item" ] && kind="carpeta"
         printf "  ${CYAN}[%2s]${NC} %-40s ${YELLOW}(%s)${NC}\n" "$i" "$item" "$kind"
     done
-    echo -e "\n${CYAN}📝 Números separados por espacio, 't' = todos los accesos directos (.desktop y enlaces), 0 o Enter = volver${NC}"
-    read -r -p "🔢 Quitar: " input
+    echo -e "\n${CYAN}📝 $(t 'Números separados por espacio, '\''t'\'' = todos los accesos directos (.desktop y enlaces), 0 o Enter = volver')${NC}"
+    read -r -p "🔢 $(t 'Quitar:') " input
     if [ -z "${input// /}" ] || [ "${input// /}" = 0 ]; then
-        echo -e "${YELLOW}ℹ No se quitó nada${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No se quitó nada')${NC}"
         return 0
     fi
 
@@ -2249,18 +2269,18 @@ remove_desktop_shortcuts() {
         done
     fi
     if [ ${#selected[@]} -eq 0 ]; then
-        echo -e "${YELLOW}ℹ No seleccionaste nada${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No seleccionaste nada')${NC}"
         return 0
     fi
 
     # Se mueven a una copia de seguridad en lugar de borrarlos, para poder restaurarlos
     mkdir -p "$SHORTCUTS_BACKUP/escritorio"
     for item in "${selected[@]}"; do
-        if run "No se pudo quitar $item" mv --backup=numbered "$dir/$item" "$SHORTCUTS_BACKUP/escritorio/"; then
-            echo -e "  ${GREEN}✓ Quitado: $item${NC}"
+        if run "$(t 'No se pudo quitar %s' "$item")" mv --backup=numbered "$dir/$item" "$SHORTCUTS_BACKUP/escritorio/"; then
+            echo -e "  ${GREEN}✓ $(t 'Quitado: %s' "$item")${NC}"
         fi
     done
-    echo -e "${CYAN}ℹ Guardados en $SHORTCUTS_BACKUP/escritorio (se restauran con 'Revertir')${NC}"
+    echo -e "${CYAN}ℹ $(t 'Guardados en %s/escritorio (se restauran con '\''Revertir'\'')' "$SHORTCUTS_BACKUP")${NC}"
 }
 #@@ remove_gnome_favorites
 
@@ -2269,27 +2289,27 @@ remove_gnome_favorites() {
     local current
     current=$(gsettings get org.gnome.shell favorite-apps 2>/dev/null)
     if [ -z "$current" ] || [ "$current" = "@as []" ] || [ "$current" = "[]" ]; then
-        echo -e "${YELLOW}ℹ No hay apps fijadas en el dock${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No hay apps fijadas en el dock')${NC}"
         return 0
     fi
-    echo -e "${CYAN}📌 Apps fijadas en el dock:${NC}"
+    echo -e "${CYAN}📌 $(t 'Apps fijadas en el dock:')${NC}"
     tr -d "[]'" <<< "$current" | tr ',' '\n' | sed 's/^ *//; s/\.desktop$//; s/^/  • /'
     echo ""
-    confirm "${CYAN}¿Quitar todas las apps fijadas del dock?${NC}" || return 0
+    confirm "${CYAN}$(t '¿Quitar todas las apps fijadas del dock?')${NC}" || return 0
     mkdir -p "$SHORTCUTS_BACKUP"
     [ -f "$GNOME_FAVORITES_BACKUP" ] || echo "$current" > "$GNOME_FAVORITES_BACKUP"
-    run "No se pudo cambiar el dock" gsettings set org.gnome.shell favorite-apps "[]" \
-        && log_success "Apps fijadas quitadas del dock"
+    run "$(t 'No se pudo cambiar el dock')" gsettings set org.gnome.shell favorite-apps "[]" \
+        && log_success "$(t 'Apps fijadas quitadas del dock')"
 }
 #@@ restore_gnome_favorites
 
 restore_gnome_favorites() {
     if [ ! -f "$GNOME_FAVORITES_BACKUP" ]; then
-        echo -e "  ${YELLOW}ℹ No hay copia del dock guardada${NC}"
+        echo -e "  ${YELLOW}ℹ $(t 'No hay copia del dock guardada')${NC}"
         return 0
     fi
-    run "No se pudo restaurar el dock" gsettings set org.gnome.shell favorite-apps "$(cat "$GNOME_FAVORITES_BACKUP")" \
-        && rm -f "$GNOME_FAVORITES_BACKUP" && log_success "Dock restaurado"
+    run "$(t 'No se pudo restaurar el dock')" gsettings set org.gnome.shell favorite-apps "$(cat "$GNOME_FAVORITES_BACKUP")" \
+        && rm -f "$GNOME_FAVORITES_BACKUP" && log_success "$(t 'Dock restaurado')"
 }
 #@@ remove_panel_launchers
 
@@ -2297,34 +2317,34 @@ remove_panel_launchers() {
     case $DESKTOP in
         gnome) remove_gnome_favorites; return ;;
         kde) ;;
-        *) log_warning "Quitar las apps fijadas del panel solo está disponible en KDE Plasma y GNOME"; return 0 ;;
+        *) log_warning "$(t 'Quitar las apps fijadas del panel solo está disponible en KDE Plasma y GNOME')"; return 0 ;;
     esac
     local applets launchers kwrite
     mapfile -t applets < <(taskmanager_applets)
     if [ ${#applets[@]} -eq 0 ]; then
-        log_warning "No se encontró la barra de tareas de Plasma en $PLASMA_APPLETSRC"
+        log_warning "$(t 'No se encontró la barra de tareas de Plasma en %s' "$PLASMA_APPLETSRC")"
         return 1
     fi
     kwrite=$(command -v kwriteconfig6 || command -v kwriteconfig5)
     if [ -z "$kwrite" ]; then
-        log_error "No se encontró kwriteconfig6/kwriteconfig5"
+        log_error "$(t 'No se encontró kwriteconfig6/kwriteconfig5')"
         return 1
     fi
 
     launchers=$(grep '^launchers=' "$PLASMA_APPLETSRC" | cut -d= -f2- | tr ',' '\n' | sed '/^$/d')
-    echo -e "${CYAN}📌 Aplicaciones fijadas en el panel:${NC}"
+    echo -e "${CYAN}📌 $(t 'Aplicaciones fijadas en el panel:')${NC}"
     if [ -n "$launchers" ]; then
         sed 's/^/  • /' <<< "$launchers"
     else
-        echo -e "  • (las predeterminadas de Plasma: Discover, Dolphin, navegador...)"
+        echo -e "  • $(t '(las predeterminadas de Plasma: Discover, Dolphin, navegador...)')"
     fi
     echo ""
-    confirm "${CYAN}¿Quitar todas las aplicaciones fijadas del panel?${NC}" || return 0
+    confirm "${CYAN}$(t '¿Quitar todas las aplicaciones fijadas del panel?')${NC}" || return 0
 
     mkdir -p "$SHORTCUTS_BACKUP"
     [ -f "$SHORTCUTS_BACKUP/panel-appletsrc" ] || cp "$PLASMA_APPLETSRC" "$SHORTCUTS_BACKUP/panel-appletsrc"
 
-    echo -e "${CYAN}🔄 Reiniciando el escritorio (la pantalla parpadeará)...${NC}"
+    echo -e "${CYAN}🔄 $(t 'Reiniciando el escritorio (la pantalla parpadeará)...')${NC}"
     stop_plasmashell
     local entry ids
     for entry in "${applets[@]}"; do
@@ -2334,7 +2354,7 @@ remove_panel_launchers() {
             --group "${ids[1]}" --group Configuration --group General --key launchers ""
     done
     start_plasmashell
-    log_success "Aplicaciones fijadas quitadas del panel"
+    log_success "$(t 'Aplicaciones fijadas quitadas del panel')"
 }
 #@@ restore_desktop_shortcuts
 
@@ -2344,11 +2364,11 @@ restore_desktop_shortcuts() {
     [ -n "$dir" ] || dir="$HOME/Desktop"
     if [ -d "$src" ] && [ -n "$(ls -A "$src")" ]; then
         mkdir -p "$dir"
-        run "No se pudieron restaurar los íconos del escritorio" mv -n "$src"/* "$dir/" \
-            && log_success "Íconos del escritorio restaurados"
+        run "$(t 'No se pudieron restaurar los íconos del escritorio')" mv -n "$src"/* "$dir/" \
+            && log_success "$(t 'Íconos del escritorio restaurados')"
         rmdir "$src" 2>/dev/null
     else
-        echo -e "  ${YELLOW}ℹ No hay íconos del escritorio guardados${NC}"
+        echo -e "  ${YELLOW}ℹ $(t 'No hay íconos del escritorio guardados')${NC}"
     fi
 }
 #@@ restore_panel_launchers
@@ -2357,13 +2377,13 @@ restore_panel_launchers() {
     [ -f "$GNOME_FAVORITES_BACKUP" ] && restore_gnome_favorites
     local backup="$SHORTCUTS_BACKUP/panel-appletsrc"
     if [ ! -f "$backup" ]; then
-        echo -e "  ${YELLOW}ℹ No hay copia del panel guardada${NC}"
+        echo -e "  ${YELLOW}ℹ $(t 'No hay copia del panel guardada')${NC}"
         return 0
     fi
     stop_plasmashell
     if cp "$backup" "$PLASMA_APPLETSRC"; then
         rm -f "$backup"
-        log_success "Panel restaurado"
+        log_success "$(t 'Panel restaurado')"
     fi
     start_plasmashell
 }
@@ -2375,30 +2395,30 @@ restore_all_shortcuts() { restore_desktop_shortcuts; restore_panel_launchers; }
 
 remove_shortcuts_menu() {
     if ! has_desktop; then
-        log_warning "Los accesos directos necesitan un escritorio (este sistema no tiene)"
+        log_warning "$(t 'Los accesos directos necesitan un escritorio (este sistema no tiene)')"
         pause
         return 0
     fi
     while true; do
         clear
         echo -e "${CYAN}${BOLD}"
-        box_title "║                    🧹 QUITAR ACCESOS DIRECTOS                    ║"
+        box_title "$(box_line "🧹 $(t 'QUITAR ACCESOS DIRECTOS')")"
         echo -e "${NC}"
 
-        echo -e "\n${CYAN}📋 Opciones:${NC}\n"
-        echo -e "  ${CYAN}1)${NC} Íconos del escritorio"
-        echo -e "  ${CYAN}2)${NC} Aplicaciones fijadas en el panel o el dock"
-        echo -e "  ${CYAN}3)${NC} Restaurar los accesos quitados"
-        echo -e "\n  ${CYAN}0)${NC} 🔙 Volver"
+        echo -e "\n${CYAN}📋 $(t 'Opciones:')${NC}\n"
+        echo -e "  ${CYAN}1)${NC} $(t 'Íconos del escritorio')"
+        echo -e "  ${CYAN}2)${NC} $(t 'Aplicaciones fijadas en el panel o el dock')"
+        echo -e "  ${CYAN}3)${NC} $(t 'Restaurar los accesos quitados')"
+        echo -e "\n  ${CYAN}0)${NC} 🔙 $(t 'Volver')"
         echo ""
-        read -r -p "📌 Opción (0-3): " shortcut_option
+        read -r -p "📌 $(t 'Opción (0-3):') " shortcut_option
 
         case $shortcut_option in
             1) submenu_run remove_desktop_shortcuts ;;
             2) submenu_run remove_panel_launchers ;;
             3) submenu_run restore_all_shortcuts ;;
             0) return 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1; continue ;;
         esac
         menu_pause
     done
@@ -2422,7 +2442,7 @@ dns_provider_field() {
 measure_dns() {
     local entry name ip avg best=999999
     FASTEST_DNS=""
-    echo -e "${BLUE}⏱ Midiendo latencia de cada DNS...${NC}"
+    echo -e "${BLUE}⏱ $(t 'Midiendo latencia de cada DNS...')${NC}"
     for entry in "${DNS_PROVIDERS[@]}"; do
         name=${entry%%|*}
         ip=$(cut -d'|' -f2 <<< "$entry" | cut -d' ' -f1 | cut -d'#' -f1)
@@ -2434,7 +2454,7 @@ measure_dns() {
                 FASTEST_DNS=$name
             fi
         else
-            printf "  %-18s %8s\n" "$name" "sin respuesta"
+            printf "  %-18s %8s\n" "$name" "$(t 'sin respuesta')"
         fi
     done
     [ -n "$FASTEST_DNS" ]
@@ -2443,10 +2463,10 @@ measure_dns() {
 
 set_fastest_dns() {
     if ! measure_dns; then
-        log_error "Ningún DNS respondió (¿hay conexión a internet?)"
+        log_error "$(t 'Ningún DNS respondió (¿hay conexión a internet?)')"
         return 1
     fi
-    echo -e "${GREEN}🏆 Más rápido: $FASTEST_DNS${NC}"
+    echo -e "${GREEN}🏆 $(t 'Más rápido: %s' "$FASTEST_DNS")${NC}"
     set_dns "$FASTEST_DNS"
 }
 #@@ bbr_algorithm
@@ -2473,9 +2493,9 @@ enable_bbr() {
     if ! algo=$(bbr_algorithm); then
         if ! sudo modprobe tcp_bbr >> "$LOG_FILE" 2>&1 || ! algo=$(bbr_algorithm); then
             if [ ! -d "/lib/modules/$kernel/kernel" ]; then
-                log_error "Faltan los módulos del kernel en uso ($kernel): reinicia y vuelve a intentarlo"
+                log_error "$(t 'Faltan los módulos del kernel en uso (%s): reinicia y vuelve a intentarlo' "$kernel")"
             else
-                log_error "El kernel $kernel no incluye BBR (disponibles: $(cat /proc/sys/net/ipv4/tcp_available_congestion_control 2>/dev/null))"
+                log_error "$(t 'El kernel %s no incluye BBR (disponibles: %s)' "$kernel" "$(cat /proc/sys/net/ipv4/tcp_available_congestion_control 2>/dev/null)")"
             fi
             return 1
         fi
@@ -2486,7 +2506,7 @@ enable_bbr() {
     fi
     set_sysctl net.core.default_qdisc fq
     set_sysctl net.ipv4.tcp_congestion_control "$algo"
-    log_success "TCP BBR activado ($algo)"
+    log_success "$(t 'TCP BBR activado (%s)' "$algo")"
 }
 #@@ disable_bbr
 
@@ -2494,30 +2514,30 @@ disable_bbr() {
     sudo rm -f "$BBR_MODULES_FILE"
     sudo sed -i '/^net\.core\.default_qdisc/d; /^net\.ipv4\.tcp_congestion_control/d' "$SYSCTL_FILE" 2>/dev/null
     # Valores por defecto de Ubuntu
-    run "No se pudo restaurar TCP" sudo sysctl -w net.ipv4.tcp_congestion_control=cubic net.core.default_qdisc=fq_codel \
-        && log_success "TCP vuelve a la configuración por defecto (cubic)"
+    run "$(t 'No se pudo restaurar TCP')" sudo sysctl -w net.ipv4.tcp_congestion_control=cubic net.core.default_qdisc=fq_codel \
+        && log_success "$(t 'TCP vuelve a la configuración por defecto (cubic)')"
 }
 #@@ disable_wifi_powersave
 
 # El ahorro de energía del Wi-Fi causa picos de latencia y microcortes
 disable_wifi_powersave() {
     printf '[connection]\nwifi.powersave = 2\n' | sudo tee "$NM_WIFI_CONF" > /dev/null
-    run "No se pudo recargar NetworkManager" sudo systemctl reload NetworkManager \
-        && log_success "Ahorro de energía del Wi-Fi desactivado (se aplica al reconectar)"
+    run "$(t 'No se pudo recargar NetworkManager')" sudo systemctl reload NetworkManager \
+        && log_success "$(t 'Ahorro de energía del Wi-Fi desactivado (se aplica al reconectar)')"
 }
 #@@ enable_wifi_powersave
 
 enable_wifi_powersave() {
     sudo rm -f "$NM_WIFI_CONF"
-    run "No se pudo recargar NetworkManager" sudo systemctl reload NetworkManager \
-        && log_success "Ahorro de energía del Wi-Fi restaurado"
+    run "$(t 'No se pudo recargar NetworkManager')" sudo systemctl reload NetworkManager \
+        && log_success "$(t 'Ahorro de energía del Wi-Fi restaurado')"
 }
 #@@ toggle_bbr
 
 # Opción 16 → 4: activa BBR, o lo desactiva si ya está activo
 toggle_bbr() {
     if [[ "$(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null)" == bbr* ]]; then
-        confirm "${BLUE}BBR ya está activo. ¿Desactivarlo?${NC}" && disable_bbr
+        confirm "${BLUE}$(t 'BBR ya está activo. ¿Desactivarlo?')${NC}" && disable_bbr
     else
         enable_bbr
     fi
@@ -2527,7 +2547,7 @@ toggle_bbr() {
 # Opción 16 → 5: quita el ahorro de energía del Wi-Fi, o lo restaura si ya estaba quitado
 toggle_wifi_powersave() {
     if [ -f "$NM_WIFI_CONF" ]; then
-        confirm "${BLUE}El ahorro del Wi-Fi ya está desactivado. ¿Restaurarlo?${NC}" && enable_wifi_powersave
+        confirm "${BLUE}$(t 'El ahorro del Wi-Fi ya está desactivado. ¿Restaurarlo?')${NC}" && enable_wifi_powersave
     else
         disable_wifi_powersave
     fi
@@ -2538,23 +2558,23 @@ network_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        box_title "║                    🌐 RED, DNS Y DRIVERS                         ║"
+        box_title "$(box_line "🌐 $(t 'RED, DNS Y DRIVERS')")"
         echo -e "${NC}"
 
-        echo -e "${BLUE}🌐 DNS actual: ${BOLD}$(current_dns)${NC}"
-        echo -e "${BLUE}📶 TCP: $(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null)${NC}"
-        echo -e "${YELLOW}ℹ Un DNS rápido acelera el inicio de cada página; no aumenta los Mbps contratados${NC}\n"
-        echo -e "  ${BLUE}1)${NC} Elegir DNS (Cloudflare, Google, Quad9, AdGuard)"
-        echo -e "  ${BLUE}2)${NC} Medir qué DNS es más rápido desde tu conexión y usarlo"
-        echo -e "  ${BLUE}3)${NC} Restaurar DNS automático (el del router)"
-        echo -e "  ${BLUE}4)${NC} Activar/desactivar TCP BBR (mejor velocidad en Wi-Fi y conexiones inestables)"
-        echo -e "  ${BLUE}5)${NC} Activar/desactivar ahorro de energía del Wi-Fi (menos latencia y cortes)"
-        echo -e "  ${BLUE}6)${NC} Drivers: detectar e instalar los recomendados (GPU, Wi-Fi...)"
-        echo -e "  ${BLUE}7)${NC} Actualizar firmware (BIOS, SSD...)"
-        echo -e "  ${BLUE}8)${NC} 🔁 Reinstalar los controladores (video, Wi-Fi y firmware) y probar"
-        echo -e "\n  ${BLUE}0)${NC} 🔙 Volver"
+        echo -e "${BLUE}🌐 $(t 'DNS actual:') ${BOLD}$(current_dns)${NC}"
+        echo -e "${BLUE}📶 $(t 'TCP: %s' "$(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null)")${NC}"
+        echo -e "${YELLOW}ℹ $(t 'Un DNS rápido acelera el inicio de cada página; no aumenta los Mbps contratados')${NC}\n"
+        echo -e "  ${BLUE}1)${NC} $(t 'Elegir DNS (Cloudflare, Google, Quad9, AdGuard)')"
+        echo -e "  ${BLUE}2)${NC} $(t 'Medir qué DNS es más rápido desde tu conexión y usarlo')"
+        echo -e "  ${BLUE}3)${NC} $(t 'Restaurar DNS automático (el del router)')"
+        echo -e "  ${BLUE}4)${NC} $(t 'Activar/desactivar TCP BBR (mejor velocidad en Wi-Fi y conexiones inestables)')"
+        echo -e "  ${BLUE}5)${NC} $(t 'Activar/desactivar ahorro de energía del Wi-Fi (menos latencia y cortes)')"
+        echo -e "  ${BLUE}6)${NC} $(t 'Drivers: detectar e instalar los recomendados (GPU, Wi-Fi...)')"
+        echo -e "  ${BLUE}7)${NC} $(t 'Actualizar firmware (BIOS, SSD...)')"
+        echo -e "  ${BLUE}8)${NC} 🔁 $(t 'Reinstalar los controladores (video, Wi-Fi y firmware) y probar')"
+        echo -e "\n  ${BLUE}0)${NC} 🔙 $(t 'Volver')"
         echo ""
-        read -r -p "📌 Opción (0-8): " net_option
+        read -r -p "📌 $(t 'Opción (0-8):') " net_option
 
         case $net_option in
             1)
@@ -2562,18 +2582,18 @@ network_menu() {
                 echo ""
                 for entry in "${DNS_PROVIDERS[@]}"; do
                     i=$((i + 1))
-                    echo -e "  ${BLUE}${i})${NC} $(cut -d'|' -f3 <<< "$entry")"
+                    echo -e "  ${BLUE}${i})${NC} $(t_item "$(cut -d'|' -f3 <<< "$entry")")"
                 done
-                echo -e "  ${BLUE}0)${NC} 🔙 Volver"
-                echo -e "\n${YELLOW}⚠ Si usas una VPN de trabajo con nombres internos, puede que necesites el DNS automático${NC}"
-                read -r -p "📌 Proveedor: " choice
+                echo -e "  ${BLUE}0)${NC} 🔙 $(t 'Volver')"
+                echo -e "\n${YELLOW}⚠ $(t 'Si usas una VPN de trabajo con nombres internos, puede que necesites el DNS automático')${NC}"
+                read -r -p "📌 $(t 'Proveedor:') " choice
                 if [ -z "$choice" ] || [ "$choice" = 0 ]; then
                     continue
                 elif [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#DNS_PROVIDERS[@]} ]; then
                     entry=${DNS_PROVIDERS[$((choice - 1))]}
                     submenu_run set_dns "${entry%%|*}"
                 else
-                    log_error "Opción inválida"
+                    log_error "$(t 'Opción inválida')"
                 fi
                 ;;
             2) submenu_run set_fastest_dns ;;
@@ -2584,7 +2604,7 @@ network_menu() {
             7) submenu_run update_firmware ;;
             8) submenu_run reinstall_system_drivers ;;
             0) return 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1; continue ;;
         esac
         menu_pause
     done
@@ -2606,7 +2626,7 @@ current_power_profile() {
     elif command -v powerprofilesctl &> /dev/null; then
         powerprofilesctl get 2>/dev/null
     else
-        echo "desconocido"
+        echo "$(t 'desconocido')"
     fi
 }
 #@@ power_profiles_available
@@ -2624,8 +2644,8 @@ set_gaming_power() {
         set_power_profile performance
         return
     fi
-    log_warning "Tu equipo no ofrece el perfil de energía 'rendimiento' (depende de la CPU y la BIOS)"
-    echo -e "  ${YELLOW}ℹ No hace falta: GameMode pone la CPU al máximo automáticamente mientras juegas${NC}"
+    log_warning "$(t 'Tu equipo no ofrece el perfil de energía '\''rendimiento'\'' (depende de la CPU y la BIOS)')"
+    echo -e "  ${YELLOW}ℹ $(t 'No hace falta: GameMode pone la CPU al máximo automáticamente mientras juegas')${NC}"
 }
 #@@ enable_power_saving
 
@@ -2647,8 +2667,8 @@ baloo_cmd() {
 # Baloo indexa todos los archivos para la búsqueda: consume CPU, disco y batería
 disable_baloo() {
     local cmd
-    cmd=$(baloo_cmd) || { echo -e "  ${YELLOW}ℹ Baloo no está instalado${NC}"; return 0; }
-    run "No se pudo desactivar Baloo" "$cmd" disable && log_success "Indexador de archivos Baloo desactivado"
+    cmd=$(baloo_cmd) || { echo -e "  ${YELLOW}ℹ $(t 'Baloo no está instalado')${NC}"; return 0; }
+    run "$(t 'No se pudo desactivar Baloo')" "$cmd" disable && log_success "$(t 'Indexador de archivos Baloo desactivado')"
 }
 #@@ gnome_indexer_unit
 
@@ -2683,10 +2703,10 @@ disable_indexer() {
     if baloo_cmd > /dev/null; then
         disable_baloo
     elif unit=$(gnome_indexer_unit); then
-        run "No se pudo desactivar el indexador" systemctl --user mask --now "$unit" \
-            && log_success "Indexador de archivos desactivado (${unit%%-*})"
+        run "$(t 'No se pudo desactivar el indexador')" systemctl --user mask --now "$unit" \
+            && log_success "$(t 'Indexador de archivos desactivado (%s)' "${unit%%-*}")"
     else
-        echo -e "  ${YELLOW}ℹ No hay indexador de archivos activo en ${DESKTOP_NAME}${NC}"
+        echo -e "  ${YELLOW}ℹ $(t 'No hay indexador de archivos activo en %s' "${DESKTOP_NAME}")${NC}"
     fi
 }
 #@@ enable_indexer
@@ -2696,19 +2716,19 @@ enable_indexer() {
     if baloo_cmd > /dev/null; then
         enable_baloo
     elif unit=$(gnome_indexer_unit); then
-        run "No se pudo activar el indexador" systemctl --user unmask "$unit" \
+        run "$(t 'No se pudo activar el indexador')" systemctl --user unmask "$unit" \
             && systemctl --user start "$unit" 2>> "$LOG_FILE"
-        log_success "Indexador de archivos activado (${unit%%-*})"
+        log_success "$(t 'Indexador de archivos activado (%s)' "${unit%%-*}")"
     else
-        echo -e "  ${YELLOW}ℹ No hay indexador de archivos en ${DESKTOP_NAME}${NC}"
+        echo -e "  ${YELLOW}ℹ $(t 'No hay indexador de archivos en %s' "${DESKTOP_NAME}")${NC}"
     fi
 }
 #@@ enable_baloo
 
 enable_baloo() {
     local cmd
-    cmd=$(baloo_cmd) || { log_error "Baloo no está instalado"; return 1; }
-    run "No se pudo activar Baloo" "$cmd" enable && log_success "Indexador de archivos Baloo activado"
+    cmd=$(baloo_cmd) || { log_error "$(t 'Baloo no está instalado')"; return 1; }
+    run "$(t 'No se pudo activar Baloo')" "$cmd" enable && log_success "$(t 'Indexador de archivos Baloo activado')"
 }
 #@@ enable_steam_play
 
@@ -2718,23 +2738,23 @@ enable_steam_play() {
     local cfg tmp
     cfg="$(steam_dir)/config/config.vdf"
     if [ ! -f "$cfg" ]; then
-        log_info "Abre Steam una vez e inicia sesión. Proton ya está activo para los juegos verificados;"
-        log_info "para todos: Steam → Configuración → Compatibilidad → 'Activar Steam Play para todos los demás títulos'"
-        log_info "(o, con Steam cerrado, usa la opción $(menu_n energia) → 6 y se activa solo)"
+        log_info "$(t 'Abre Steam una vez e inicia sesión. Proton ya está activo para los juegos verificados;')"
+        log_info "$(t 'para todos: Steam → Configuración → Compatibilidad → '\''Activar Steam Play para todos los demás títulos'\''')"
+        log_info "$(t '(o, con Steam cerrado, usa la opción %s → 6 y se activa solo)' "$(menu_n energia)")"
         return 0
     fi
     if pgrep -x steam &> /dev/null; then
-        log_warning "Steam está abierto: ciérralo y usa la opción $(menu_n energia) → 6 para activar Proton en todos los juegos"
+        log_warning "$(t 'Steam está abierto: ciérralo y usa la opción %s → 6 para activar Proton en todos los juegos' "$(menu_n energia)")"
         return 0
     fi
     tmp=$(mktemp)
     if steam_play_vdf < "$cfg" > "$tmp"; then
         cp "$cfg" "$cfg.bak"
         mv "$tmp" "$cfg"
-        log_success "Proton activado para todos los juegos (Proton Experimental; copia en config.vdf.bak)"
+        log_success "$(t 'Proton activado para todos los juegos (Proton Experimental; copia en config.vdf.bak)')"
     else
         rm -f "$tmp"
-        log_info "Steam ya tiene elegida una versión de Proton para todos los juegos: no se cambia"
+        log_info "$(t 'Steam ya tiene elegida una versión de Proton para todos los juegos: no se cambia')"
     fi
 }
 #@@ steam_play_vdf
@@ -2787,20 +2807,20 @@ remove_proton_ge() {
     [ -f "$PROTON_GE_LIST" ] && mapfile -t dirs < <(sort -u "$PROTON_GE_LIST")
     mapfile -t dirs < <(for d in "${dirs[@]}"; do [ -d "$d" ] && [[ "$(basename "$d")" == GE-Proton* ]] && echo "$d"; done)
     if [ ${#dirs[@]} -eq 0 ]; then
-        echo -e "${YELLOW}ℹ No hay versiones de Proton-GE instaladas por el script${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No hay versiones de Proton-GE instaladas por el script')${NC}"
         rm -f "$PROTON_GE_LIST"
         return 0
     fi
     printf "  ${RED}•${NC} %s\n" "${dirs[@]##*/}"
-    confirm "${RED}¿Quitar estas versiones de Proton-GE? Los juegos que las usen vuelven al Proton oficial${NC}" || return 0
+    confirm "${RED}$(t '¿Quitar estas versiones de Proton-GE? Los juegos que las usen vuelven al Proton oficial')${NC}" || return 0
     rm -rf "${dirs[@]}"
     rm -f "$PROTON_GE_LIST"
-    log_success "Proton-GE quitado"
+    log_success "$(t 'Proton-GE quitado')"
 }
 #@@ install_tlp_confirm
 
 # Opción 17 → 4
-install_tlp_confirm() { confirm "${YELLOW}¿Instalar TLP?${NC}" && install_tlp; }
+install_tlp_confirm() { confirm "${YELLOW}$(t '¿Instalar TLP?')${NC}" && install_tlp; }
 #@@ toggle_indexer
 
 # Opción 17 → 5: desactiva el indexador de archivos, o lo vuelve a activar
@@ -2818,10 +2838,10 @@ install_gaming_set() {
     install_gaming_tools
     if steam_installed; then
         enable_steam_play
-    elif has_desktop && confirm "${YELLOW}¿Instalar Steam (incluye Proton para juegos de Windows)?${NC}"; then
+    elif has_desktop && confirm "${YELLOW}$(t '¿Instalar Steam (incluye Proton para juegos de Windows)?')${NC}"; then
         install_steam
     fi
-    if has_desktop && confirm "${YELLOW}¿Instalar Proton-GE (versión de la comunidad, más compatible)?${NC}"; then
+    if has_desktop && confirm "${YELLOW}$(t '¿Instalar Proton-GE (versión de la comunidad, más compatible)?')${NC}"; then
         install_proton_ge
     fi
 }
@@ -2831,21 +2851,21 @@ power_menu() {
     while true; do
         clear
         echo -e "${YELLOW}${BOLD}"
-        box_title "║                    🔋 ENERGÍA Y RENDIMIENTO                      ║"
+        box_title "$(box_line "🔋 $(t 'ENERGÍA Y RENDIMIENTO')")"
         echo -e "${NC}"
 
-        echo -e "${YELLOW}⚡ Perfil actual: ${BOLD}$(current_power_profile)${NC}"
-        is_laptop && echo -e "${YELLOW}💻 Portátil detectado${NC}"
+        echo -e "${YELLOW}⚡ $(t 'Perfil actual:') ${BOLD}$(current_power_profile)${NC}"
+        is_laptop && echo -e "${YELLOW}💻 $(t 'Portátil detectado')${NC}"
         echo ""
-        echo -e "  ${YELLOW}1)${NC} Rendimiento máximo"
-        echo -e "  ${YELLOW}2)${NC} Equilibrado"
-        echo -e "  ${YELLOW}3)${NC} Ahorro de energía"
-        echo -e "  ${YELLOW}4)${NC} TLP: ahorro avanzado de batería para portátiles"
-        echo -e "  ${YELLOW}5)${NC} Activar/desactivar el indexador de archivos (Baloo / Tracker)"
-        echo -e "  ${YELLOW}6)${NC} Herramientas de juego (GameMode, MangoHud, Steam y Proton)"
-        echo -e "\n  ${YELLOW}0)${NC} 🔙 Volver"
+        echo -e "  ${YELLOW}1)${NC} $(t 'Rendimiento máximo')"
+        echo -e "  ${YELLOW}2)${NC} $(t 'Equilibrado')"
+        echo -e "  ${YELLOW}3)${NC} $(t 'Ahorro de energía')"
+        echo -e "  ${YELLOW}4)${NC} $(t 'TLP: ahorro avanzado de batería para portátiles')"
+        echo -e "  ${YELLOW}5)${NC} $(t 'Activar/desactivar el indexador de archivos (Baloo / Tracker)')"
+        echo -e "  ${YELLOW}6)${NC} $(t 'Herramientas de juego (GameMode, MangoHud, Steam y Proton)')"
+        echo -e "\n  ${YELLOW}0)${NC} 🔙 $(t 'Volver')"
         echo ""
-        read -r -p "📌 Opción (0-6): " power_option
+        read -r -p "📌 $(t 'Opción (0-6):') " power_option
 
         case $power_option in
             1) submenu_run set_power_profile performance ;;
@@ -2855,7 +2875,7 @@ power_menu() {
             5) submenu_run toggle_indexer ;;
             6) submenu_run install_gaming_set ;;
             0) return 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1; continue ;;
         esac
         menu_pause
     done
@@ -2876,24 +2896,24 @@ sysctl_default() {
 
 restore_sysctl_defaults() {
     if [ ! -s "$SYSCTL_FILE" ]; then
-        echo -e "  ${GREEN}✓ No hay ajustes del sistema cambiados por el script${NC}"
+        echo -e "  ${GREEN}✓ $(t 'No hay ajustes del sistema cambiados por el script')${NC}"
         return 0
     fi
     local key value def
-    echo -e "${YELLOW}📋 Ajustes que vuelven a su valor original:${NC}"
+    echo -e "${YELLOW}📋 $(t 'Ajustes que vuelven a su valor original:')${NC}"
     while read -r key _ value; do
         [ -n "$key" ] || continue
         if def=$(sysctl_default "$key"); then
             sudo sysctl -w "$key=$def" >> "$LOG_FILE" 2>&1
             echo -e "  • $key: $value → $def"
         else
-            echo -e "  • $key: $value → valor de fábrica (al reiniciar)"
+            echo -e "  • $(t '%s: %s → valor de fábrica (al reiniciar)' "$key" "$value")"
         fi
     done < "$SYSCTL_FILE"
     sudo rm -f "$SYSCTL_FILE" "$BBR_MODULES_FILE"
     # Vuelve a aplicar los valores que definen Ubuntu y los demás paquetes
-    run "No se pudieron recargar los ajustes del sistema" sudo sysctl --system \
-        && log_success "Ajustes del sistema restaurados"
+    run "$(t 'No se pudieron recargar los ajustes del sistema')" sudo sysctl --system \
+        && log_success "$(t 'Ajustes del sistema restaurados')"
 }
 #@@ datos_info_quiet
 
@@ -2930,31 +2950,36 @@ cpu_temperature() {
 
 info_summary() {
     local temp
-    info_title "RESUMEN"
-    echo "  Sistema:    $(os_release_value PRETTY_NAME) · ${FLAVOR_NAME} (${DESKTOP_NAME}, sesión ${XDG_SESSION_TYPE:-sin escritorio})"
-    echo "  Kernel:     $(uname -r)"
-    echo "  Encendido:  $(LC_ALL=C uptime -p | sed -e 's/^up //' -e 's/weeks/semanas/; s/week/semana/' \
-        -e 's/days/días/; s/day/día/; s/hours/horas/; s/hour/hora/; s/minutes/minutos/; s/minute/minuto/')"
-    echo "  CPU:        $(LC_ALL=C lscpu | sed -n 's/^Model name: *//p' | head -1) ($(nproc) hilos)"
+    info_title "$(t 'RESUMEN')"
+    echo "  $(t 'Sistema:    %s · %s (%s, sesión %s)' "$(os_release_value PRETTY_NAME)" "${FLAVOR_NAME}" "${DESKTOP_NAME}" "${XDG_SESSION_TYPE:-$(t 'sin escritorio')}")"
+    echo "  $(t 'Kernel:     %s' "$(uname -r)")"
+    local up
+    up=$(LC_ALL=C uptime -p | sed -e 's/^up //')
+    [ "$UT_LANG" = es ] && up=$(sed -e 's/weeks/semanas/; s/week/semana/' \
+        -e 's/days/días/; s/day/día/; s/hours/horas/; s/hour/hora/; s/minutes/minutos/; s/minute/minuto/' <<< "$up")
+    echo "  $(t 'Encendido:  %s' "$up")"
+    echo "  $(t 'CPU:        %s (%s hilos)' "$(LC_ALL=C lscpu | sed -n 's/^Model name: *//p' | head -1)" "$(nproc)")"
     LC_ALL=C lspci 2>/dev/null | grep -Ei 'vga|3d controller|display controller' | sed 's/^[^ ]* [^:]*: /  GPU:        /'
-    free -h | awk '/^Mem:/ {print "  RAM:        " $3 " en uso de " $2} /^Swap:/ {print "  Swap/ZRAM:  " $3 " en uso de " $2}'
+    free -h | awk -v fmt="$(t '%s en uso de %s')" '/^Mem:/ {printf "  RAM:        " fmt "\n", $3, $2} /^Swap:/ {printf "  Swap/ZRAM:  " fmt "\n", $3, $2}'
     df -h / | awk 'NR == 2 {print "  Disco (/):  " $3 " en uso de " $2 " (" $5 ")"}'
-    temp=$(cpu_temperature) && echo "  Temp. CPU:  $temp"
+    temp=$(cpu_temperature) && echo "  $(t 'Temp. CPU:  %s' "$temp")"
 }
 #@@ info_cpu_ram
 
 info_cpu_ram() {
     info_title "CPU"
     LC_ALL=C lscpu | grep -E '^(Model name|CPU\(s\)|Thread\(s\) per core|Core\(s\) per socket|CPU max MHz|CPU min MHz|L3 cache|Virtualization):' \
-        | sed -e 's/^Model name:/Modelo:/' -e 's/^CPU(s):/Hilos:/' -e 's/^Thread(s) per core:/Hilos por núcleo:/' \
-              -e 's/^Core(s) per socket:/Núcleos:/' -e 's/^CPU max MHz:/Frecuencia máxima (MHz):/' \
-              -e 's/^CPU min MHz:/Frecuencia mínima (MHz):/' -e 's/^L3 cache:/Caché L3:/' -e 's/^Virtualization:/Virtualización:/' \
+        | sed -e "s/^Model name:/$(t 'Modelo:')/" -e "s/^CPU(s):/$(t 'Hilos:')/" -e "s/^Thread(s) per core:/$(t 'Hilos por núcleo:')/" \
+              -e "s/^Core(s) per socket:/$(t 'Núcleos:')/" -e "s/^CPU max MHz:/$(t 'Frecuencia máxima (MHz):')/" \
+              -e "s/^CPU min MHz:/$(t 'Frecuencia mínima (MHz):')/" -e "s/^L3 cache:/$(t 'Caché L3:')/" \
+              -e "s/^Virtualization:/$(t 'Virtualización:')/" \
               -e 's/  */ /g; s/^/  /'
-    info_title "MEMORIA RAM"
-    free -h | awk '/^Mem:/ {print "  Total " $2 " · en uso " $3 " · disponible " $7}'
+    info_title "$(t 'MEMORIA RAM')"
+    free -h | awk -v fmt="$(t 'Total %s · en uso %s · disponible %s')" '/^Mem:/ {printf "  " fmt "\n", $2, $3, $7}'
     if command -v dmidecode &> /dev/null; then
         # Un bloque "Memory Device" por ranura de la placa
-        LC_ALL=C sudo dmidecode -t memory 2>/dev/null | awk -F': ' '
+        LC_ALL=C sudo dmidecode -t memory 2>/dev/null | awk -F': ' -v vacia="$(t 'Ranura %-12s vacía')" \
+            -v llena="$(t 'Ranura %-12s %s %s a %s (%s)')" '
             /^Memory Device/ { if (slot != "") out(); size = type = speed = maker = slot = ""; next }
             /^\tSize:/ { size = $2 }
             /^\tType:/ { type = $2 }
@@ -2963,8 +2988,8 @@ info_cpu_ram() {
             /^\tManufacturer:/ { maker = $2 }
             /^\tLocator:/ { slot = $2 }
             function out() {
-                if (size ~ /No Module|^$/) printf "  Ranura %-12s vacía\n", slot
-                else printf "  Ranura %-12s %s %s a %s (%s)\n", slot, size, type, speed, maker
+                if (size ~ /No Module|^$/) printf "  " vacia "\n", slot
+                else printf "  " llena "\n", slot, size, type, speed, maker
             }
             END { if (slot != "") out() }'
     fi
@@ -2972,20 +2997,20 @@ info_cpu_ram() {
 #@@ info_gpu
 
 info_gpu() {
-    info_title "TARJETA GRÁFICA"
+    info_title "$(t 'TARJETA GRÁFICA')"
     LC_ALL=C lspci -k 2>/dev/null | awk '
         /^[^\t]/ { show = ($0 ~ /VGA|3D controller|Display controller/) }
         show && /^[^\t]/ { sub(/^[^ ]+ [^:]+: /, ""); print "  " $0 }
         show && /Kernel driver in use/ { sub(/.*: /, ""); print "    Driver en uso: " $0 }'
     if LC_ALL=C lspci -k 2>/dev/null | grep -A3 -i nvidia | grep -q 'driver in use: nouveau'; then
-        echo "  ⚠ La NVIDIA usa el driver libre 'nouveau': para juegos instala el de NVIDIA (opción $(menu_n red) → 6)"
+        echo "  ⚠ $(t 'La NVIDIA usa el driver libre '\''nouveau'\'': para juegos instala el de NVIDIA (opción %s → 6)' "$(menu_n red)")"
     fi
 }
 #@@ info_temps
 
 info_temps() {
     local dir name file label value found=false
-    info_title "TEMPERATURAS Y VENTILADORES"
+    info_title "$(t 'TEMPERATURAS Y VENTILADORES')"
     for dir in /sys/class/hwmon/hwmon*; do
         name=$(cat "$dir/name" 2>/dev/null) || continue
         for file in "$dir"/temp*_input "$dir"/fan*_input; do
@@ -3000,71 +3025,72 @@ info_temps() {
             found=true
         done
     done
-    $found || echo "  No hay sensores disponibles"
+    $found || echo "  $(t 'No hay sensores disponibles')"
 }
 #@@ info_network
 
 info_network() {
     local iface speed
-    info_title "RED"
+    info_title "$(t 'RED')"
     ip -br addr 2>/dev/null | grep -v '^lo ' | sed 's/^/  /'
-    echo "  Salida a internet por: $(ip route show default 2>/dev/null | awk '{print $5; exit}')"
+    echo "  $(t 'Salida a internet por: %s' "$(ip route show default 2>/dev/null | awk '{print $5; exit}')")"
     for iface in /sys/class/net/*; do
         speed=$(cat "$iface/speed" 2>/dev/null) || continue
-        [ "${speed:-0}" -gt 0 ] 2>/dev/null && echo "  Velocidad del enlace de ${iface##*/}: $speed Mb/s"
+        [ "${speed:-0}" -gt 0 ] 2>/dev/null && echo "  $(t 'Velocidad del enlace de %s: %s Mb/s' "${iface##*/}" "$speed")"
     done
     if command -v nmcli &> /dev/null; then
-        LC_ALL=C nmcli -t -f ACTIVE,SSID,SIGNAL,RATE,SECURITY dev wifi 2>/dev/null | awk -F: '$1 == "yes" {
-            print "  Wi-Fi conectado: " $2 " · señal " $3 "% · " $4 " · " $5 }'
+        LC_ALL=C nmcli -t -f ACTIVE,SSID,SIGNAL,RATE,SECURITY dev wifi 2>/dev/null \
+            | awk -F: -v red="$(t 'Wi-Fi conectado:')" -v senal="$(t 'señal')" '$1 == "yes" {
+                print "  " red " " $2 " · " senal " " $3 "% · " $4 " · " $5 }'
     fi
-    echo "  DNS: $(current_dns) · TCP: $(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null)"
+    echo "  $(t 'DNS: %s · TCP: %s' "$(current_dns)" "$(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null)")"
 }
 #@@ info_battery
 
 info_battery() {
     local bat full design health found=false
-    info_title "BATERÍA"
+    info_title "$(t 'BATERÍA')"
     for bat in /sys/class/power_supply/BAT*; do
         [ -d "$bat" ] || continue
         found=true
         full=$(cat "$bat/energy_full" 2>/dev/null || cat "$bat/charge_full" 2>/dev/null)
         design=$(cat "$bat/energy_full_design" 2>/dev/null || cat "$bat/charge_full_design" 2>/dev/null)
         echo "  ${bat##*/}: $(cat "$bat/manufacturer" 2>/dev/null) $(cat "$bat/model_name" 2>/dev/null)"
-        echo "    Carga: $(cat "$bat/capacity" 2>/dev/null)% · estado: $(cat "$bat/status" 2>/dev/null)"
+        echo "    $(t 'Carga: %s%% · estado: %s' "$(cat "$bat/capacity" 2>/dev/null)" "$(cat "$bat/status" 2>/dev/null)")"
         if [ -n "$full" ] && [ -n "$design" ] && [ "$design" -gt 0 ]; then
             health=$((full * 100 / design))
-            echo "    Salud: ${health}% de la capacidad original"
+            echo "    $(t 'Salud: %s%% de la capacidad original' "${health}")"
         fi
-        [ -f "$bat/cycle_count" ] && echo "    Ciclos de carga: $(cat "$bat/cycle_count")"
+        [ -f "$bat/cycle_count" ] && echo "    $(t 'Ciclos de carga: %s' "$(cat "$bat/cycle_count")")"
     done
-    $found || echo "  No hay batería (equipo de escritorio)"
+    $found || echo "  $(t 'No hay batería (equipo de escritorio)')"
 }
 #@@ info_usb
 
 info_usb() {
-    info_title "USB Y PERIFÉRICOS"
+    info_title "$(t 'USB Y PERIFÉRICOS')"
     if command -v lsusb &> /dev/null; then
         lsusb | sed 's/^Bus [0-9]* Device [0-9]*: ID [0-9a-f:]* /  /' | grep -vi 'root hub'
     else
-        echo "  (usbutils no está instalado)"
+        echo "  $(t '(usbutils no está instalado)')"
     fi
 }
 #@@ info_diagnostics
 
 info_diagnostics() {
-    info_title "SERVICIOS QUE FALLARON"
+    info_title "$(t 'SERVICIOS QUE FALLARON')"
     { LC_ALL=C systemctl --failed --no-legend --plain 2>/dev/null; LC_ALL=C systemctl --user --failed --no-legend --plain 2>/dev/null; } \
-        | sed 's/^/  /' | grep . || echo "  Ninguno"
-    info_title "ERRORES DEL ÚLTIMO ARRANQUE (los 15 más recientes)"
-    LC_ALL=C sudo journalctl -b -p err --no-pager -q 2>/dev/null | tail -15 | cut -c1-160 | sed 's/^/  /' | grep . || echo "  Ninguno"
-    info_title "TIEMPO DE ARRANQUE"
+        | sed 's/^/  /' | grep . || echo "  $(t 'Ninguno')"
+    info_title "$(t 'ERRORES DEL ÚLTIMO ARRANQUE (los 15 más recientes)')"
+    LC_ALL=C sudo journalctl -b -p err --no-pager -q 2>/dev/null | tail -15 | cut -c1-160 | sed 's/^/  /' | grep . || echo "  $(t 'Ninguno')"
+    info_title "$(t 'TIEMPO DE ARRANQUE')"
     LC_ALL=C systemd-analyze 2>/dev/null | head -1 | sed 's/^/  /'
-    echo "  Lo que más tarda:"
+    echo "  $(t 'Lo que más tarda:')"
     LC_ALL=C systemd-analyze blame 2>/dev/null | head -8 | sed 's/^ */    /'
-    info_title "PROCESOS QUE MÁS CONSUMEN"
-    echo "  Por CPU:"
+    info_title "$(t 'PROCESOS QUE MÁS CONSUMEN')"
+    echo "  $(t 'Por CPU:')"
     ps -eo pid,comm,%cpu,%mem --sort=-%cpu | head -6 | sed 's/^/    /'
-    echo "  Por memoria:"
+    echo "  $(t 'Por memoria:')"
     ps -eo pid,comm,%cpu,%mem --sort=-%mem | head -6 | sed 's/^/    /'
 }
 #@@ privacy_filter
@@ -3075,25 +3101,25 @@ privacy_filter() {
     local host
     host=$(hostname)
     sed -E \
-        -e 's/(Serial( Number)?|serial)( *[:=] *).*/\1\3(oculto)/' \
+        -e "s/(Serial( Number)?|serial)( *[:=] *).*/\\1\\3$(t '(oculto)')/" \
         -e 's/([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}/XX:XX:XX:XX:XX:XX/g' \
         -e 's/\b([0-9]{1,3}\.){3}[0-9]{1,3}(\/[0-9]+)?\b/x.x.x.x/g' \
         -e 's/\b([0-9a-fA-F]{0,4}:){3,7}[0-9a-fA-F]{1,4}(\/[0-9]+)?\b/x:x:x:x/g' \
-        -e 's/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/uuid-oculto/g' \
-        -e 's/(Wi-Fi conectado: )[^·]*/\1(oculta) /' \
-        -e "s/\\b${USER}\\b/usuario/g" \
-        -e "s/\\b${host}\\b/equipo/g"
+        -e "s/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/$(t 'uuid-oculto')/g" \
+        -e "s/($(t 'Wi-Fi conectado:') )[^·]*/\\1$(t '(oculta)') /" \
+        -e "s/\\b${USER}\\b/$(t 'usuario')/g" \
+        -e "s/\\b${host}\\b/$(t 'equipo')/g"
 }
 #@@ info_search
 
 info_search() {
     local report term
     report=$(mktemp)
-    echo -e "${CYAN}⏳ Reuniendo toda la información...${NC}"
+    echo -e "${CYAN}⏳ $(t 'Reuniendo toda la información...')${NC}"
     info_full_report > "$report" 2>/dev/null
     while true; do
         echo ""
-        read -r -p "🔎 Palabra a buscar (por ejemplo nvidia, temp, wifi, error; Enter = volver): " term
+        read -r -p "🔎 $(t 'Palabra a buscar (por ejemplo nvidia, temp, wifi, error; Enter = volver):') " term
         [ -n "$term" ] || break
         local matches
         # Solo en el contenido, no en los títulos de las secciones
@@ -3101,10 +3127,10 @@ info_search() {
             /^▶ / {sec = substr($0, 5); next}
             index(tolower($0), t) {print "[" sec "]\t" $0}' "$report")
         if [ -z "$matches" ]; then
-            echo -e "${YELLOW}  No aparece \"$term\"${NC}"
+            echo -e "${YELLOW}  $(t 'No aparece "%s"' "$term")${NC}"
             continue
         fi
-        echo -e "${GREEN}  $(wc -l <<< "$matches") resultados:${NC}"
+        echo -e "${GREEN}  $(t '%s resultados:' "$(wc -l <<< "$matches")")${NC}"
         local sec line
         while IFS=$'\t' read -r sec line; do
             printf "  ${CYAN}%s${NC} %s\n" "$sec" "$(GREP_COLORS='mt=01;33' grep --color=always -i -F -- "$term" <<< "${line# }")"
@@ -3117,19 +3143,19 @@ info_search() {
 info_save_report() {
     local file
     file="$HOME/informe-sistema-$(date +%Y%m%d-%H%M).txt"
-    echo -e "${CYAN}⏳ Reuniendo toda la información...${NC}"
+    echo -e "${CYAN}⏳ $(t 'Reuniendo toda la información...')${NC}"
     info_full_report 2>/dev/null | privacy_filter > "$file"
-    log_success "Informe guardado en: $file"
-    echo -e "${CYAN}ℹ Se ocultaron números de serie, MAC, IP, UUID, usuario, nombre del equipo y red Wi-Fi.${NC}"
-    echo -e "${CYAN}  Revísalo antes de compartirlo.${NC}"
+    log_success "$(t 'Informe guardado en: %s' "$file")"
+    echo -e "${CYAN}ℹ $(t 'Se ocultaron números de serie, MAC, IP, UUID, usuario, nombre del equipo y red Wi-Fi.')${NC}"
+    echo -e "${CYAN}  $(t 'Revísalo antes de compartirlo.')${NC}"
 }
 #@@ info_htop
 
 # Procesos en vivo: htop si está (o se ofrece instalar, ~400 KB); si no, top, que viene siempre
 info_htop() {
     if ! command -v htop &> /dev/null && ! $INFO_QUIET; then
-        echo -e "${CYAN}ℹ htop muestra los procesos en vivo con colores, la CPU por núcleo y la memoria (~400 KB).${NC}"
-        if confirm "${CYAN}¿Instalar htop? (se quita en $(menu_n deshacer) → 1)${NC}"; then
+        echo -e "${CYAN}ℹ $(t 'htop muestra los procesos en vivo con colores, la CPU por núcleo y la memoria (~400 KB).')${NC}"
+        if confirm "${CYAN}$(t '¿Instalar htop? (se quita en %s → 1)' "$(menu_n deshacer)")${NC}"; then
             if declare -F apt_install_recorded > /dev/null; then
                 apt_update
                 apt_install_recorded htop
@@ -3139,7 +3165,7 @@ info_htop() {
         fi
     fi
     $INFO_QUIET && return 0
-    echo -e "${CYAN}ℹ Para salir pulsa q (F9 cierra un proceso, F6 cambia el orden)${NC}"
+    echo -e "${CYAN}ℹ $(t 'Para salir pulsa q (F9 cierra un proceso, F6 cambia el orden)')${NC}"
     sleep 2
     if command -v htop &> /dev/null; then
         htop
@@ -3208,7 +3234,7 @@ install_sysmonitor() {
     fi
     tmp=$(mktemp -d)
     if ! sysmon_download "$tmp/sysmonitorpro.py"; then
-        log_error "No se pudo descargar SysMonitorPro de GitHub"
+        log_error "$(t 'No se pudo descargar SysMonitorPro de GitHub')"
         rm -rf -- "$tmp"
         return 1
     fi
@@ -3222,7 +3248,7 @@ install_sysmonitor() {
         | sudo tee /usr/local/share/applications/sysmonitorpro.desktop > /dev/null
     mkdir -p "$STATE_DIR"
     date '+%Y-%m-%d %H:%M' > "$STATE_DIR/sysmonitorpro.txt"
-    log_success "SysMonitorPro instalado: menú de aplicaciones o 'sysmonitor' en la terminal (se quita en $(menu_n deshacer) → 1)"
+    log_success "$(t 'SysMonitorPro instalado: menú de aplicaciones o '\''sysmonitor'\'' en la terminal (se quita en %s → 1)' "$(menu_n deshacer)")"
 }
 #@@ remove_sysmonitor
 
@@ -3233,7 +3259,7 @@ remove_sysmonitor() {
     grep -q 'Linux Ultimate Tools' /usr/local/bin/sysmonitor 2> /dev/null && sudo rm -f /usr/local/bin/sysmonitor
     sudo rm -f /usr/local/share/applications/sysmonitorpro.desktop
     rm -f "$STATE_DIR/sysmonitorpro.txt"
-    log_success "SysMonitorPro quitado (tu configuración en ~/.config/sysmonitorpro no se toca)"
+    log_success "$(t 'SysMonitorPro quitado (tu configuración en ~/.config/sysmonitorpro no se toca)')"
 }
 #@@ info_sysmonitor
 
@@ -3246,41 +3272,41 @@ info_sysmonitor() {
         if sysmon_installed; then
             tmp=$(mktemp -d)
             if sysmon_download "$tmp/sysmonitorpro.py" && ! cmp -s "$tmp/sysmonitorpro.py" "$SYSMON_DIR/sysmonitorpro.py" \
-                && confirm "${CYAN}Hay una versión nueva de SysMonitorPro. ¿Actualizarla?${NC}"; then
-                sudo install -m644 "$tmp/sysmonitorpro.py" "$SYSMON_DIR/sysmonitorpro.py" && log_success "SysMonitorPro actualizado"
+                && confirm "${CYAN}$(t 'Hay una versión nueva de SysMonitorPro. ¿Actualizarla?')${NC}"; then
+                sudo install -m644 "$tmp/sysmonitorpro.py" "$SYSMON_DIR/sysmonitorpro.py" && log_success "$(t 'SysMonitorPro actualizado')"
             fi
             rm -rf -- "$tmp"
         fi
-        echo -e "${CYAN}ℹ Para salir pulsa q${NC}"
+        echo -e "${CYAN}ℹ $(t 'Para salir pulsa q')${NC}"
         sleep 1
         sysmonitor
         return
     fi
-    command -v python3 &> /dev/null || { log_error "SysMonitorPro necesita Python 3"; return 1; }
-    echo -e "${CYAN}ℹ SysMonitorPro muestra en vivo CPU por núcleo, temperaturas, RAM, GPU, red, discos, procesos${NC}"
-    echo -e "${CYAN}  y los FPS de los juegos (con MangoHud). Es del mismo autor: github.com/george0884/sysmonitorpro${NC}\n"
-    echo -e "  ${CYAN}1)${NC} Usarlo ahora sin instalar (se baja a una carpeta temporal y se borra al salir)"
-    echo -e "  ${CYAN}2)${NC} Instalarlo (menú de aplicaciones y comando 'sysmonitor'; se quita en $(menu_n deshacer) → 1)"
-    echo -e "  ${CYAN}0)${NC} Volver"
-    read -r -p "📌 Opción (0-2): " option
+    command -v python3 &> /dev/null || { log_error "$(t 'SysMonitorPro necesita Python 3')"; return 1; }
+    echo -e "${CYAN}ℹ $(t 'SysMonitorPro muestra en vivo CPU por núcleo, temperaturas, RAM, GPU, red, discos, procesos')${NC}"
+    echo -e "${CYAN}  $(t 'y los FPS de los juegos (con MangoHud). Es del mismo autor: github.com/george0884/sysmonitorpro')${NC}\n"
+    echo -e "  ${CYAN}1)${NC} $(t 'Usarlo ahora sin instalar (se baja a una carpeta temporal y se borra al salir)')"
+    echo -e "  ${CYAN}2)${NC} $(t 'Instalarlo (menú de aplicaciones y comando '\''sysmonitor'\''; se quita en %s → 1)' "$(menu_n deshacer)")"
+    echo -e "  ${CYAN}0)${NC} $(t 'Volver')"
+    read -r -p "📌 $(t 'Opción (0-2):') " option
     case $option in
         1)
             tmp=$(mktemp -d)
             if ! sysmon_download "$tmp/sysmonitorpro.py"; then
-                log_error "No se pudo descargar SysMonitorPro de GitHub"
+                log_error "$(t 'No se pudo descargar SysMonitorPro de GitHub')"
                 rm -rf -- "$tmp"
                 return 1
             fi
             # psutil: el del sistema o el paquete oficial usado sin instalar
             if ! python3 -c 'import psutil' 2> /dev/null; then
-                echo -e "${CYAN}⏳ Bajando psutil (paquete oficial de tu distribución, sin instalarlo)...${NC}"
+                echo -e "${CYAN}⏳ $(t 'Bajando psutil (paquete oficial de tu distribución, sin instalarlo)...')${NC}"
                 if ! pp=$(sysmon_temp_psutil "$tmp") || [ -z "$pp" ]; then
-                    log_error "No se pudo bajar psutil: instálalo con la opción 2"
+                    log_error "$(t 'No se pudo bajar psutil: instálalo con la opción 2')"
                     rm -rf -- "$tmp"
                     return 1
                 fi
             fi
-            echo -e "${CYAN}ℹ Para salir pulsa q${NC}"
+            echo -e "${CYAN}ℹ $(t 'Para salir pulsa q')${NC}"
             sleep 1
             if [ -n "$pp" ]; then
                 PYTHONPATH="$pp${PYTHONPATH:+:$PYTHONPATH}" python3 "$tmp/sysmonitorpro.py"
@@ -3289,7 +3315,7 @@ info_sysmonitor() {
             fi
             rm -rf -- "$tmp"
             ;;
-        2) install_sysmonitor && { echo -e "${CYAN}ℹ Para salir pulsa q${NC}"; sleep 1; sysmonitor; } ;;
+        2) install_sysmonitor && { echo -e "${CYAN}ℹ $(t 'Para salir pulsa q')${NC}"; sleep 1; sysmonitor; } ;;
         *) return 0 ;;
     esac
 }
@@ -3521,7 +3547,7 @@ update_git_behind() {
     [ -z "${PROFILE:-}" ] && [ -t 0 ] || return 1
     [ "$(git -C "$here" rev-parse HEAD 2>/dev/null)" = "$sha" ] && return 1
     git -C "$here" cat-file -e "$sha^{commit}" 2>/dev/null && git -C "$here" merge-base --is-ancestor "$sha" HEAD 2>/dev/null && return 1
-    echo -e "${GREEN}${BOLD}⬆ Hay cambios nuevos en el repositorio${NC} ${GREEN}(sin versión nueva todavía: sigue la ${UT_VERSION})${NC}"
+    echo -e "${GREEN}${BOLD}⬆ $(t 'Hay cambios nuevos en el repositorio')${NC} ${GREEN}$(t '(sin versión nueva todavía: sigue la %s)' "${UT_VERSION}")${NC}"
     # Qué trae: lo que está en "Sin publicar" del registro de cambios de ese commit (los títulos)
     if command -v curl &> /dev/null; then
         { curl -fsSL --connect-timeout 4 -m 10 "https://raw.githubusercontent.com/$UT_REPO/$sha/CHANGELOG.md" 2>/dev/null \
@@ -3549,7 +3575,7 @@ update_with_git() {
     local here="$1" self="$2" remote="$3" want_sha="${4:-}" answer now before
     echo -e "${CYAN}ℹ $(t 'Este script está en una copia de git (%s): se actualiza con git pull' "$here")${NC}"
     if ! command -v git &> /dev/null; then
-        echo -e "${YELLOW}  git no está instalado: instálalo o baja el script de nuevo${NC}\n"
+        echo -e "${YELLOW}  $(t 'git no está instalado: instálalo o baja el script de nuevo')${NC}\n"
         return 0
     fi
     if [ -n "$(git -C "$here" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
@@ -3567,7 +3593,7 @@ update_with_git() {
     if [ -n "$want_sha" ]; then
         # Sin versión nueva: alcanza con que la copia haya avanzado
         if [ "$(git -C "$here" rev-parse HEAD 2>/dev/null)" = "$before" ] || ! bash -n "$self" 2>/dev/null; then
-            echo -e "${RED}❌ git pull no trajo los cambios (¿la copia está en otra rama?).${NC}"
+            echo -e "${RED}❌ $(t 'git pull no trajo los cambios (¿la copia está en otra rama?).')${NC}"
             echo -e "${YELLOW}   $(t 'Revisa con  git -C "%s" status  y sigue con lo que tienes' "$here")${NC}\n"
             return 0
         fi
@@ -3580,7 +3606,7 @@ update_with_git() {
         UT_SIN_ACTUALIZAR=1 exec bash "$self" "${UT_ARGS[@]}"
     fi
     if [ "$now" = "$UT_VERSION" ] || ! bash -n "$self" 2>/dev/null; then
-        echo -e "${RED}❌ git pull no trajo la versión nueva (¿la copia apunta a otra rama o hay cambios sin subir?).${NC}"
+        echo -e "${RED}❌ $(t 'git pull no trajo la versión nueva (¿la copia apunta a otra rama o hay cambios sin subir?).')${NC}"
         echo -e "${YELLOW}   $(t 'Revisa con  git -C "%s" status  y sigue con la %s' "$here" "${UT_VERSION}")${NC}\n"
         return 0
     fi
@@ -3599,18 +3625,18 @@ offer_right_script() {
     here=$(dirname "$(readlink -f "$0")")
     path="$here/$name"
     url="https://raw.githubusercontent.com/george0884/linux-ultimate-tools/main/$name"
-    echo -e "${YELLOW}🐧 Detecté ${BOLD}$(os_release_value PRETTY_NAME)${NC}${YELLOW}: el script para este sistema es ${BOLD}$name${NC}"
-    echo -e "${YELLOW}   Con este ($(basename "$0")) solo están el menú de arranque y descargar sistemas y crear un USB de instalación.${NC}\n"
+    echo -e "${YELLOW}🐧 $(t 'Detecté') ${BOLD}$(os_release_value PRETTY_NAME)${NC}${YELLOW}: $(t 'el script para este sistema es') ${BOLD}$name${NC}"
+    echo -e "${YELLOW}   $(t 'Con este (%s) solo están el menú de arranque y descargar sistemas y crear un USB de instalación.' "$(basename "$0")")${NC}\n"
     if [ -f "$path" ]; then
-        read -r -p "¿Abrir $name ahora? (s/n): " answer
+        read -r -p "$(t '¿Abrir %s ahora? (s/n):' "$name") " answer
     else
-        echo -e "${CYAN}   No está en esta carpeta. Se puede bajar del repositorio oficial del proyecto:${NC}"
+        echo -e "${CYAN}   $(t 'No está en esta carpeta. Se puede bajar del repositorio oficial del proyecto:')${NC}"
         echo -e "${CYAN}   $url${NC}"
         [ -w "$here" ] || path="$HOME/$name"
-        read -r -p "¿Descargarlo en $(dirname "$path") y abrirlo? (s/n): " answer
+        read -r -p "$(t '¿Descargarlo en %s y abrirlo? (s/n):' "$(dirname "$path")") " answer
         if [[ "$answer" =~ ^([sSyY]|[sS][iIíÍ])$ ]]; then
             if ! curl -fsSL -o "$path" "$url"; then
-                echo -e "${RED}❌ No se pudo descargar: sigue con este script${NC}\n"
+                echo -e "${RED}❌ $(t 'No se pudo descargar: sigue con este script')${NC}\n"
                 return 0
             fi
             chmod +x "$path"
@@ -3620,7 +3646,7 @@ offer_right_script() {
         # El aviso del primer uso ya se leyó en este script
         exec bash "$path" --entiendo
     fi
-    echo -e "${YELLOW}ℹ Sigues con $(basename "$0")${NC}\n"
+    echo -e "${YELLOW}ℹ $(t 'Sigues con %s' "$(basename "$0")")${NC}\n"
 }
 #@@ periph_available
 
@@ -3657,11 +3683,11 @@ periph_install() {
     for p in "$@"; do
         printf '%s\n' "${want[@]}" | grep -qx -- "$p" || missing+=("$p")
     done
-    [ ${#missing[@]} -gt 0 ] && echo -e "${YELLOW}ℹ No están en tus repositorios (se omiten): ${missing[*]}${NC}"
+    [ ${#missing[@]} -gt 0 ] && echo -e "${YELLOW}ℹ $(t 'No están en tus repositorios (se omiten): %s' "${missing[*]}")${NC}"
     # Reinstalar (opción 9): todos los que existan, estén o no instalados
     if [ "${PERIPH_REINSTALL:-false}" = true ]; then
         [ ${#want[@]} -gt 0 ] || return 0
-        echo -e "${BLUE}🔁 Reinstalando: ${want[*]}${NC}"
+        echo -e "${BLUE}🔁 $(t 'Reinstalando: %s' "${want[*]}")${NC}"
         pkgs_reinstall "${want[@]}"
         return
     fi
@@ -3671,10 +3697,10 @@ periph_install() {
         printf '%s\n' "${have[@]}" | grep -qx -- "$p" || new+=("$p")
     done
     if [ ${#new[@]} -eq 0 ]; then
-        echo -e "  ${GREEN}✓ Ya está todo instalado${NC}"
+        echo -e "  ${GREEN}✓ $(t 'Ya está todo instalado')${NC}"
         return 0
     fi
-    echo -e "${BLUE}📦 Instalando: ${new[*]}${NC}"
+    echo -e "${BLUE}📦 $(t 'Instalando: %s' "${new[*]}")${NC}"
     declare -F apt_update > /dev/null && apt_update
     theme_install_pkgs "${new[@]}"
 }
@@ -3683,9 +3709,9 @@ periph_install() {
 # Vuelve a instalar paquetes que ya están (por si se dañaron o se borró algún archivo)
 pkgs_reinstall() {
     if declare -F apt_install_recorded > /dev/null; then
-        run "No se pudieron reinstalar: $*" sudo apt-get install -y --reinstall "$@"
+        run "$(t 'No se pudieron reinstalar: %s' "$*")" sudo apt-get install -y --reinstall "$@"
     else
-        run "No se pudieron reinstalar: $*" sudo pacman -S --noconfirm "$@"
+        run "$(t 'No se pudieron reinstalar: %s' "$*")" sudo pacman -S --noconfirm "$@"
     fi
 }
 #@@ periph_result
@@ -3766,7 +3792,7 @@ periph_detect() {
         [ -e "$f" ] && PERIPH_BT+="Adaptador Bluetooth $(basename "$f")"$'\n'
     done
     for f in /dev/input/js*; do
-        [ -e "$f" ] && [ -z "$PERIPH_PAD" ] && PERIPH_PAD="Mando de juego ($(basename "$f"))"$'\n'
+        [ -e "$f" ] && [ -z "$PERIPH_PAD" ] && PERIPH_PAD="$(t 'Mando de juego (%s)' "$(basename "$f")")"$'\n'
     done
     return 0
 }
@@ -3781,23 +3807,23 @@ periph_show() {
             [ -n "$line" ] && echo -e "      $line"
         done <<< "$list"
     else
-        echo -e "  ${YELLOW}·${NC} $label: no se detectó"
+        echo -e "  ${YELLOW}·${NC} $(t '%s: no se detectó' "$label")"
     fi
 }
 #@@ periph_summary
 
 periph_summary() {
     periph_detect
-    echo -e "\n${CYAN}🔌 Conectado ahora:${NC}"
-    periph_show "Impresoras (USB)" "$PERIPH_PRINTER"
-    periph_show "Escáneres" "$PERIPH_SCANNER"
-    periph_show "Cámaras web" "$PERIPH_CAMERA"
-    periph_show "Cámaras de fotos y celulares (PTP)" "$PERIPH_PHOTO"
-    periph_show "Bluetooth" "$PERIPH_BT"
-    periph_show "Mandos de juego" "$PERIPH_PAD"
-    periph_show "Lector de huella" "$PERIPH_FINGER"
-    periph_show "Tabletas gráficas" "$PERIPH_TABLET"
-    echo -e "\n${CYAN}ℹ Las impresoras y escáneres de red (Wi-Fi) se buscan en las opciones 2 y 3.${NC}"
+    echo -e "\n${CYAN}🔌 $(t 'Conectado ahora:')${NC}"
+    periph_show "$(t 'Impresoras (USB)')" "$PERIPH_PRINTER"
+    periph_show "$(t 'Escáneres')" "$PERIPH_SCANNER"
+    periph_show "$(t 'Cámaras web')" "$PERIPH_CAMERA"
+    periph_show "$(t 'Cámaras de fotos y celulares (PTP)')" "$PERIPH_PHOTO"
+    periph_show "$(t 'Bluetooth')" "$PERIPH_BT"
+    periph_show "$(t 'Mandos de juego')" "$PERIPH_PAD"
+    periph_show "$(t 'Lector de huella')" "$PERIPH_FINGER"
+    periph_show "$(t 'Tabletas gráficas')" "$PERIPH_TABLET"
+    echo -e "\n${CYAN}ℹ $(t 'Las impresoras y escáneres de red (Wi-Fi) se buscan en las opciones 2 y 3.')${NC}"
 }
 #@@ periph_printers
 
@@ -3825,8 +3851,8 @@ periph_printers() {
     periph_install "${pkgs[@]}" || return 1
     sudo systemctl enable --now cups.service &> /dev/null || sudo systemctl enable --now cups.socket &> /dev/null
     getent group lpadmin > /dev/null && ! id -nG | grep -qw lpadmin \
-        && sudo usermod -aG lpadmin "$(id -un)" && log_success "Tu usuario puede administrar impresoras (grupo lpadmin)"
-    echo -e "\n${BLUE}🔍 Buscando impresoras (USB y de red, unos segundos)...${NC}"
+        && sudo usermod -aG lpadmin "$(id -un)" && log_success "$(t 'Tu usuario puede administrar impresoras (grupo lpadmin)')"
+    echo -e "\n${BLUE}🔍 $(t 'Buscando impresoras (USB y de red, unos segundos)...')${NC}"
     mapfile -t uris < <(sudo lpinfo --timeout 15 -v 2>/dev/null | awk '$2 ~ /^(usb|ipp|ipps|dnssd):/ {print $2}' | sort -u)
     # Las que ya están configuradas: "cola|dirección"
     local queues=() entries=() q quri found kind entry
@@ -3843,22 +3869,22 @@ periph_printers() {
         $found || entries+=("nueva||$uri")
     done
     if [ ${#entries[@]} -eq 0 ]; then
-        echo -e "${YELLOW}ℹ No encontré impresoras. Enciéndela y conéctala (USB o a tu misma red Wi-Fi) y vuelve a probar.${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No encontré impresoras. Enciéndela y conéctala (USB o a tu misma red Wi-Fi) y vuelve a probar.')${NC}"
         return 0
     fi
-    echo -e "\n${CYAN}🖨 Impresoras:${NC}"
+    echo -e "\n${CYAN}🖨 $(t 'Impresoras:')${NC}"
     i=1
     for entry in "${entries[@]}"; do
         IFS='|' read -r kind name uri <<< "$entry"
         if [ "$kind" = cola ]; then
-            printf "  ${CYAN}%d)${NC} %s ${GREEN}(ya configurada)${NC} — %s\n" "$i" "$name" "$(periph_queue_state "$name")"
+            printf "  ${CYAN}%d)${NC} %s ${GREEN}%s${NC} — %s\n" "$i" "$name" "$(t '(ya configurada)')" "$(periph_queue_state "$name")"
         else
-            printf "  ${CYAN}%d)${NC} %s ${YELLOW}(nueva)${NC}\n" "$i" "$(periph_uri_name "$uri")"
+            printf "  ${CYAN}%d)${NC} %s ${YELLOW}%s${NC}\n" "$i" "$(periph_uri_name "$uri")" "$(t '(nueva)')"
         fi
         i=$((i + 1))
     done
-    echo -e "  ${CYAN}0)${NC} Volver"
-    read -r -p "🔢 ¿Cuál preparo? " choice
+    echo -e "  ${CYAN}0)${NC} $(t 'Volver')"
+    read -r -p "🔢 $(t '¿Cuál preparo?') " choice
     [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#entries[@]} ] || return 2
     IFS='|' read -r kind name uri <<< "${entries[$((choice - 1))]}"
     if [ "$kind" = cola ]; then
@@ -3875,11 +3901,11 @@ periph_queue_state() {
     model=$(lpoptions -p "$q" 2>/dev/null | grep -o "printer-make-and-model='[^']*'" | cut -d"'" -f2)
     state=$(LC_ALL=C lpstat -p "$q" 2>/dev/null | head -1)
     case $state in
-        *disabled*) state="${RED}deshabilitada${NC}" ;;
-        *idle*|*printing*) state="lista" ;;
-        *) state="estado desconocido" ;;
+        *disabled*) state="${RED}$(t 'deshabilitada')${NC}" ;;
+        *idle*|*printing*) state="$(t 'lista')" ;;
+        *) state="$(t 'estado desconocido')" ;;
     esac
-    echo -e "${model:-sin controlador} · $state"
+    echo -e "${model:-$(t 'sin controlador')} · $state"
 }
 #@@ periph_printer_driver
 
@@ -3907,11 +3933,11 @@ periph_printer_add() {
     $ok || { sudo lpadmin -p "$name" -E -v "$uri" -m everywhere 2>>"$LOG_FILE" && ok=true; }
     $ok || { [ -n "$drv" ] && sudo lpadmin -p "$name" -E -v "$uri" -m "$drv" 2>>"$LOG_FILE" && ok=true; }
     if ! $ok; then
-        log_warning "No encontré un controlador para $model: agrégala en Configuración → Impresoras"
-        [[ "${model,,}" == hp* ]] && echo -e "${CYAN}  Para HP también sirve: sudo hp-setup -i${NC}"
+        log_warning "$(t 'No encontré un controlador para %s: agrégala en Configuración → Impresoras' "$model")"
+        [[ "${model,,}" == hp* ]] && echo -e "${CYAN}  $(t 'Para HP también sirve: sudo hp-setup -i')${NC}"
         return 1
     fi
-    log_success "Impresora agregada: $name ($(periph_queue_state "$name"))"
+    log_success "$(t 'Impresora agregada: %s (%s)' "$name" "$(periph_queue_state "$name")")"
     periph_printer_ready "$name"
 }
 #@@ periph_printer_fix
@@ -3925,10 +3951,10 @@ periph_printer_fix() {
     echo -e "\n   ${BOLD}$q${NC}: ${current:-sin controlador}"
     drv=$(periph_printer_driver "$model")
     if [ -n "$drv" ] && [[ "$current" != *hpcups* ]] && [[ "$drv" == *hpcups* || -z "$current" || "${current,,}" == *raw* || "${current,,}" == *everywhere* || "${current,,}" == *driverless* ]]; then
-        if confirm "${CYAN}¿Ponerle el controlador de su modelo ($(basename "$drv" .ppd))?${NC}"; then
+        if confirm "${CYAN}$(t '¿Ponerle el controlador de su modelo (%s)?' "$(basename "$drv" .ppd)")${NC}"; then
             sudo lpadmin -p "$q" -m "$drv" 2>>"$LOG_FILE" \
-                && log_success "Controlador actualizado: $(periph_queue_state "$q")" \
-                || log_warning "No se pudo cambiar el controlador (detalles en $LOG_FILE)"
+                && log_success "$(t 'Controlador actualizado: %s' "$(periph_queue_state "$q")")" \
+                || log_warning "$(t 'No se pudo cambiar el controlador (detalles en %s)' "$LOG_FILE")"
         fi
     fi
     periph_printer_ready "$q"
@@ -3941,37 +3967,37 @@ periph_printer_ready() {
     sudo cupsenable "$q" 2>/dev/null
     sudo cupsaccept "$q" 2>/dev/null
     if ! LC_ALL=C lpstat -d 2>/dev/null | grep -q "destination: $q\$" \
-        && confirm "${CYAN}¿Usarla como impresora predeterminada?${NC}"; then
-        sudo lpadmin -d "$q" 2>/dev/null && log_success "$q es la impresora predeterminada"
+        && confirm "${CYAN}$(t '¿Usarla como impresora predeterminada?')${NC}"; then
+        sudo lpadmin -d "$q" 2>/dev/null && log_success "$(t '%s es la impresora predeterminada' "$q")"
     fi
-    echo -e "\n${BLUE}🧪 Probando la impresora...${NC}"
+    echo -e "\n${BLUE}🧪 $(t 'Probando la impresora...')${NC}"
     if LC_ALL=C lpstat -p "$q" 2>/dev/null | grep -q disabled; then
-        periph_result fail "$q está deshabilitada: $(LC_ALL=C lpstat -p "$q" 2>/dev/null | tail -1 | sed 's/^[[:space:]]*//')"
+        periph_result fail "$(t '%s está deshabilitada: %s' "$q" "$(LC_ALL=C lpstat -p "$q" 2>/dev/null | tail -1 | sed 's/^[[:space:]]*//')")"
     elif ! LC_ALL=C lpstat -a "$q" 2>/dev/null | grep -q accepting; then
-        periph_result fail "$q no acepta trabajos"
+        periph_result fail "$(t '%s no acepta trabajos' "$q")"
     else
-        periph_result ok "$q está habilitada y acepta trabajos ($(periph_queue_state "$q"))"
+        periph_result ok "$(t '%s está habilitada y acepta trabajos (%s)' "$q" "$(periph_queue_state "$q")")"
     fi
-    if confirm "${CYAN}¿Imprimir una página de prueba?${NC}"; then
+    if confirm "${CYAN}$(t '¿Imprimir una página de prueba?')${NC}"; then
         local job i
         job=$(lp -d "$q" /usr/share/cups/data/testprint 2>/dev/null | grep -o "$q-[0-9]*")
         if [ -z "$job" ]; then
-            periph_result fail "No se pudo enviar la página de prueba"
+            periph_result fail "$(t 'No se pudo enviar la página de prueba')"
         else
-            echo -e "  Esperando a que la impresora la tome (hasta 60 s)..."
+            echo -e "  $(t 'Esperando a que la impresora la tome (hasta 60 s)...')"
             for i in $(seq 30); do
                 LC_ALL=C lpstat -W not-completed -o "$q" 2>/dev/null | grep -q "^$job " || break
                 sleep 2
             done
             if LC_ALL=C lpstat -W not-completed -o "$q" 2>/dev/null | grep -q "^$job "; then
-                periph_result fail "La página quedó en la cola: revisa que esté encendida, con papel y conectada ($(LC_ALL=C lpstat -p "$q" | tail -1 | sed 's/^[[:space:]]*//'))"
+                periph_result fail "$(t 'La página quedó en la cola: revisa que esté encendida, con papel y conectada (%s)' "$(LC_ALL=C lpstat -p "$q" | tail -1 | sed 's/^[[:space:]]*//')")"
             else
-                periph_result ok "La impresora recibió la página de prueba"
+                periph_result ok "$(t 'La impresora recibió la página de prueba')"
             fi
         fi
     fi
-    echo -e "${CYAN}💡 Chrome y otros programas la ven al volver a abrirlos: cierra Chrome del todo (también el ícono${NC}"
-    echo -e "${CYAN}   de la bandeja) y ábrelo; en Imprimir → Destino → Ver más.${NC}"
+    echo -e "${CYAN}💡 $(t 'Chrome y otros programas la ven al volver a abrirlos: cierra Chrome del todo (también el ícono')${NC}"
+    echo -e "${CYAN}   $(t 'de la bandeja) y ábrelo; en Imprimir → Destino → Ver más.')${NC}"
 }
 #@@ periph_uri_name
 
@@ -4001,24 +4027,24 @@ periph_scanners() {
         case $DESKTOP in kde) pkgs+=(skanpage) ;; *) pkgs+=(simple-scan) ;; esac
     fi
     periph_install "${pkgs[@]}" || return 1
-    echo -e "\n${BLUE}🔍 Buscando escáneres (USB y de red, unos segundos)...${NC}"
+    echo -e "\n${BLUE}🔍 $(t 'Buscando escáneres (USB y de red, unos segundos)...')${NC}"
     list=$(timeout 40 scanimage -L 2>/dev/null | grep -i 'device')
     if [ -n "$list" ]; then
-        echo -e "${GREEN}✓ Escáneres listos:${NC}"
+        echo -e "${GREEN}✓ $(t 'Escáneres listos:')${NC}"
         sed "s/^device \`\([^']*\)' is a /   • /" <<< "$list"
         local dev out
         dev=$(sed -n "1s/^device \`\([^']*\)'.*/\1/p" <<< "$list")
-        if [ -n "$dev" ] && confirm "${CYAN}¿Probar con un escaneo rápido (baja calidad, deja la tapa cerrada)?${NC}"; then
+        if [ -n "$dev" ] && confirm "${CYAN}$(t '¿Probar con un escaneo rápido (baja calidad, deja la tapa cerrada)?')${NC}"; then
             out="$HOME/escaneo-de-prueba.png"
             if timeout 120 scanimage -d "$dev" --resolution 75 --format=png -o "$out" 2>>"$LOG_FILE" && [ -s "$out" ]; then
-                periph_result ok "El escáner funciona: $out"
+                periph_result ok "$(t 'El escáner funciona: %s' "$out")"
             else
-                periph_result fail "El escaneo no salió (detalles en $LOG_FILE): revisa que esté encendido y libre"
+                periph_result fail "$(t 'El escaneo no salió (detalles en %s): revisa que esté encendido y libre' "$LOG_FILE")"
             fi
         fi
-        has_desktop && echo -e "${CYAN}💡 Para escanear: $([ "$DESKTOP" = kde ] && echo Skanpage || echo "Escáner de documentos")${NC}"
+        has_desktop && echo -e "${CYAN}💡 $(t 'Para escanear: %s' "$([ "$DESKTOP" = kde ] && echo Skanpage || echo "Escáner de documentos")")${NC}"
     else
-        echo -e "${YELLOW}ℹ No encontré escáneres. Enciéndelo y conéctalo (USB o a tu misma red) y vuelve a probar.${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No encontré escáneres. Enciéndelo y conéctalo (USB o a tu misma red) y vuelve a probar.')${NC}"
     fi
 }
 #@@ periph_cameras
@@ -4032,27 +4058,27 @@ periph_cameras() {
     fi
     periph_install "${pkgs[@]}" || return 1
     if [ -n "$PERIPH_CAMERA" ]; then
-        echo -e "\n${GREEN}✓ Cámaras web:${NC}"
+        echo -e "\n${GREEN}✓ $(t 'Cámaras web:')${NC}"
         v4l2-ctl --list-devices 2>/dev/null | sed 's/^/   /' | head -20
     else
-        echo -e "\n${YELLOW}ℹ No hay cámara web conectada${NC}"
+        echo -e "\n${YELLOW}ℹ $(t 'No hay cámara web conectada')${NC}"
     fi
     if command -v gphoto2 &> /dev/null && gphoto2 --auto-detect 2>/dev/null | tail -n +3 | grep -q .; then
-        echo -e "${GREEN}✓ Cámaras de fotos:${NC}"
+        echo -e "${GREEN}✓ $(t 'Cámaras de fotos:')${NC}"
         gphoto2 --auto-detect 2>/dev/null | tail -n +3 | sed 's/^/   /'
     fi
-    has_desktop && echo -e "${CYAN}💡 Para probar la cámara: $([ "$DESKTOP" = kde ] && echo Kamoso || echo guvcview)${NC}"
+    has_desktop && echo -e "${CYAN}💡 $(t 'Para probar la cámara: %s' "$([ "$DESKTOP" = kde ] && echo Kamoso || echo guvcview)")${NC}"
     # Prueba: tomar una imagen de la primera cámara
     local dev
     for dev in /dev/video*; do
         [ -e "$dev" ] || continue
         if command -v v4l2-ctl &> /dev/null \
             && timeout 15 v4l2-ctl -d "$dev" --stream-mmap --stream-count=1 --stream-to=/dev/null &> /dev/null; then
-            periph_result ok "La cámara $dev entrega imagen"
+            periph_result ok "$(t 'La cámara %s entrega imagen' "$dev")"
             return 0
         fi
     done
-    [ -n "$PERIPH_CAMERA" ] && periph_result fail "La cámara no entrega imagen (¿la usa otra app o tiene una tapa o tecla para apagarla?)"
+    [ -n "$PERIPH_CAMERA" ] && periph_result fail "$(t 'La cámara no entrega imagen (¿la usa otra app o tiene una tapa o tecla para apagarla?)')"
     return 0
 }
 #@@ periph_bluetooth
@@ -4064,20 +4090,20 @@ periph_bluetooth() {
     case $DESKTOP in kde|gnome|none|"") ;; *) pkgs+=(blueman) ;; esac
     periph_install "${pkgs[@]}" || return 1
     command -v rfkill &> /dev/null && sudo rfkill unblock bluetooth 2>/dev/null
-    run "No se pudo activar el servicio de Bluetooth" sudo systemctl enable --now bluetooth.service || return 1
+    run "$(t 'No se pudo activar el servicio de Bluetooth')" sudo systemctl enable --now bluetooth.service || return 1
     if ! compgen -G "/sys/class/bluetooth/hci*" > /dev/null; then
-        log_warning "Bluetooth activado, pero no se detecta un adaptador (¿está apagado en la BIOS o es un USB sin conectar?)"
+        log_warning "$(t 'Bluetooth activado, pero no se detecta un adaptador (¿está apagado en la BIOS o es un USB sin conectar?)')"
         return 0
     fi
     bluetoothctl power on &> /dev/null
-    log_success "Bluetooth listo y encendido: vincula tus dispositivos desde la configuración del escritorio"
+    log_success "$(t 'Bluetooth listo y encendido: vincula tus dispositivos desde la configuración del escritorio')"
     # Prueba: encendido y ve dispositivos cerca
     if bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; then
         local n
         n=$(timeout 12 bluetoothctl --timeout 8 scan on 2>/dev/null | grep -c 'NEW.*Device')
-        periph_result ok "Bluetooth encendido; encontró $n dispositivo(s) cerca"
+        periph_result ok "$(t 'Bluetooth encendido; encontró %s dispositivo(s) cerca' "$n")"
     else
-        periph_result fail "El adaptador no se encendió (rfkill list muestra si está bloqueado)"
+        periph_result fail "$(t 'El adaptador no se encendió (rfkill list muestra si está bloqueado)')"
     fi
 }
 #@@ periph_gamepads
@@ -4088,15 +4114,15 @@ periph_gamepads() {
         periph_install steam-devices || return 1
         sudo udevadm control --reload 2>/dev/null
         sudo udevadm trigger 2>/dev/null
-        log_success "Mandos listos (Xbox, PlayStation, Nintendo, 8BitDo, Steam Controller): desconéctalo y conéctalo"
+        log_success "$(t 'Mandos listos (Xbox, PlayStation, Nintendo, 8BitDo, Steam Controller): desconéctalo y conéctalo')"
     else
-        echo -e "${CYAN}ℹ En Arch los mandos funcionan con el kernel y las reglas vienen con Steam (opción $(menu_n software) o $(menu_n energia) → 6).${NC}"
+        echo -e "${CYAN}ℹ $(t 'En Arch los mandos funcionan con el kernel y las reglas vienen con Steam (opción %s o %s → 6).' "$(menu_n software)" "$(menu_n energia)")${NC}"
     fi
     # Prueba: el sistema lo ve como mando
     if grep -qE 'js[0-9]' /proc/bus/input/devices 2>/dev/null; then
-        periph_result ok "El sistema reconoce el mando: $(grep -B5 -E 'js[0-9]' /proc/bus/input/devices | sed -n 's/^N: Name="\(.*\)"/\1/p' | head -1)"
+        periph_result ok "$(t 'El sistema reconoce el mando: %s' "$(grep -B5 -E 'js[0-9]' /proc/bus/input/devices | sed -n 's/^N: Name="\(.*\)"/\1/p' | head -1)")"
     else
-        periph_result fail "No hay un mando conectado ahora (conéctalo por cable o vincúlalo por Bluetooth y vuelve a probar)"
+        periph_result fail "$(t 'No hay un mando conectado ahora (conéctalo por cable o vincúlalo por Bluetooth y vuelve a probar)')"
     fi
 }
 #@@ periph_fingerprint
@@ -4108,21 +4134,21 @@ periph_fingerprint() {
     periph_install "${pkgs[@]}" || return 1
     periph_detect
     [ -z "$PERIPH_FINGER" ] \
-        && echo -e "${YELLOW}ℹ No detecté un lector conocido. Si el tuyo no es compatible, fprintd no lo encontrará: https://fprint.freedesktop.org/supported-devices.html${NC}"
-    if confirm "${CYAN}¿Registrar tu huella ahora? (apoya el dedo varias veces cuando lo pida)${NC}"; then
-        fprintd-enroll "$USER" || log_warning "No se pudo registrar: prueba desde la configuración de usuarios del escritorio"
+        && echo -e "${YELLOW}ℹ $(t 'No detecté un lector conocido. Si el tuyo no es compatible, fprintd no lo encontrará: https://fprint.freedesktop.org/supported-devices.html')${NC}"
+    if confirm "${CYAN}$(t '¿Registrar tu huella ahora? (apoya el dedo varias veces cuando lo pida)')${NC}"; then
+        fprintd-enroll "$USER" || log_warning "$(t 'No se pudo registrar: prueba desde la configuración de usuarios del escritorio')"
     fi
-    if command -v pam-auth-update &> /dev/null && confirm "${CYAN}¿Usar la huella para iniciar sesión y para sudo?${NC}"; then
-        run "No se pudo activar la huella" sudo pam-auth-update --enable fprintd && log_success "Huella activada para iniciar sesión y sudo"
+    if command -v pam-auth-update &> /dev/null && confirm "${CYAN}$(t '¿Usar la huella para iniciar sesión y para sudo?')${NC}"; then
+        run "$(t 'No se pudo activar la huella')" sudo pam-auth-update --enable fprintd && log_success "$(t 'Huella activada para iniciar sesión y sudo')"
     fi
     # Prueba: huellas registradas
     if fprintd-list "$(id -un)" 2>/dev/null | grep -q ' - #'; then
-        periph_result ok "Huella registrada: $(fprintd-list "$(id -un)" 2>/dev/null | grep -c ' - #') dedo(s)"
-        confirm "${CYAN}¿Probarla ahora (apoya el dedo)?${NC}" && { fprintd-verify "$(id -un)" 2>/dev/null | tail -1; }
+        periph_result ok "$(t 'Huella registrada: %s dedo(s)' "$(fprintd-list "$(id -un)" 2>/dev/null | grep -c ' - #')")"
+        confirm "${CYAN}$(t '¿Probarla ahora (apoya el dedo)?')${NC}" && { fprintd-verify "$(id -un)" 2>/dev/null | tail -1; }
     elif fprintd-list "$(id -un)" 2>&1 | grep -qi 'no devices'; then
-        periph_result fail "fprintd no encuentra el lector: puede que no sea compatible"
+        periph_result fail "$(t 'fprintd no encuentra el lector: puede que no sea compatible')"
     else
-        periph_result fail "Todavía no hay huellas registradas"
+        periph_result fail "$(t 'Todavía no hay huellas registradas')"
     fi
 }
 #@@ periph_tablets
@@ -4134,12 +4160,12 @@ periph_tablets() {
     else
         periph_install libwacom xf86-input-wacom || return 1
     fi
-    log_success "Soporte de tabletas listo; la presión y los botones se ajustan en la configuración del escritorio (Tableta gráfica)"
+    log_success "$(t 'Soporte de tabletas listo; la presión y los botones se ajustan en la configuración del escritorio (Tableta gráfica)')"
     # Prueba: el sistema la ve como tableta
     if grep -qiE 'wacom|huion|xp-pen|ugtablet|tablet' /proc/bus/input/devices 2>/dev/null; then
-        periph_result ok "El sistema reconoce la tableta: $(grep -iE '^N: Name=.*(wacom|huion|xp-pen|ugtablet|tablet)' /proc/bus/input/devices | head -1 | sed 's/^N: Name=//; s/"//g')"
+        periph_result ok "$(t 'El sistema reconoce la tableta: %s' "$(grep -iE '^N: Name=.*(wacom|huion|xp-pen|ugtablet|tablet)' /proc/bus/input/devices | head -1 | sed 's/^N: Name=//; s/"//g')")"
     else
-        periph_result fail "No hay una tableta conectada ahora"
+        periph_result fail "$(t 'No hay una tableta conectada ahora')"
     fi
 }
 #@@ periph_install_detected
@@ -4148,19 +4174,19 @@ periph_tablets() {
 periph_install_detected() {
     local todo=() t
     periph_detect
-    [ -n "$PERIPH_PRINTER" ] && todo+=("Impresoras|periph_printers")
-    [ -n "$PERIPH_SCANNER" ] && todo+=("Escáneres|periph_scanners")
-    { [ -n "$PERIPH_CAMERA" ] || [ -n "$PERIPH_PHOTO" ]; } && todo+=("Cámaras|periph_cameras")
+    [ -n "$PERIPH_PRINTER" ] && todo+=("$(t 'Impresoras')|periph_printers")
+    [ -n "$PERIPH_SCANNER" ] && todo+=("$(t 'Escáneres')|periph_scanners")
+    { [ -n "$PERIPH_CAMERA" ] || [ -n "$PERIPH_PHOTO" ]; } && todo+=("$(t 'Cámaras')|periph_cameras")
     [ -n "$PERIPH_BT" ] && todo+=("Bluetooth|periph_bluetooth")
-    [ -n "$PERIPH_PAD" ] && todo+=("Mandos de juego|periph_gamepads")
-    [ -n "$PERIPH_FINGER" ] && todo+=("Lector de huella|periph_fingerprint")
-    [ -n "$PERIPH_TABLET" ] && todo+=("Tabletas gráficas|periph_tablets")
+    [ -n "$PERIPH_PAD" ] && todo+=("$(t 'Mandos de juego')|periph_gamepads")
+    [ -n "$PERIPH_FINGER" ] && todo+=("$(t 'Lector de huella')|periph_fingerprint")
+    [ -n "$PERIPH_TABLET" ] && todo+=("$(t 'Tabletas gráficas')|periph_tablets")
     if [ ${#todo[@]} -eq 0 ]; then
-        echo -e "${YELLOW}ℹ No detecté periféricos que necesiten algo. Conéctalos (y enciéndelos) y vuelve a probar.${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No detecté periféricos que necesiten algo. Conéctalos (y enciéndelos) y vuelve a probar.')${NC}"
         return 0
     fi
-    echo -e "${CYAN}Se va a preparar:${NC} $(printf '%s, ' "${todo[@]%%|*}" | sed 's/, $//')"
-    confirm "${CYAN}¿Continuar?${NC}" || return 2
+    echo -e "${CYAN}$(t 'Se va a preparar:')${NC} $(printf '%s, ' "${todo[@]%%|*}" | sed 's/, $//')"
+    confirm "${CYAN}$(t '¿Continuar?')${NC}" || return 2
     for t in "${todo[@]}"; do
         log_title "${t%%|*}"
         "${t#*|}"
@@ -4171,10 +4197,10 @@ periph_install_detected() {
 # Opción 9: reinstala los paquetes de un periférico, reinicia su servicio y lo vuelve a probar
 periph_reinstall() {
     local choice
-    echo -e "\n${CYAN}🔁 ¿Qué reinstalo?${NC}"
-    echo -e "  ${CYAN}1)${NC} Impresoras   ${CYAN}2)${NC} Escáneres   ${CYAN}3)${NC} Cámaras   ${CYAN}4)${NC} Bluetooth"
-    echo -e "  ${CYAN}5)${NC} Mandos       ${CYAN}6)${NC} Huella      ${CYAN}7)${NC} Tabletas  ${CYAN}0)${NC} Volver"
-    read -r -p "🔢 Opción: " choice
+    echo -e "\n${CYAN}🔁 $(t '¿Qué reinstalo?')${NC}"
+    echo -e "  ${CYAN}1)${NC} $(t 'Impresoras')   ${CYAN}2)${NC} $(t 'Escáneres')   ${CYAN}3)${NC} $(t 'Cámaras')   ${CYAN}4)${NC} $(t 'Bluetooth')"
+    echo -e "  ${CYAN}5)${NC} $(t 'Mandos')       ${CYAN}6)${NC} $(t 'Huella')      ${CYAN}7)${NC} $(t 'Tabletas')  ${CYAN}0)${NC} $(t 'Volver')"
+    read -r -p "🔢 $(t 'Opción:') " choice
     PERIPH_REINSTALL=true
     case $choice in
         1) periph_printers; sudo systemctl restart cups.service 2>/dev/null ;;
@@ -4202,13 +4228,13 @@ PERIPH_PKGS_TABLETS="libwacom-common xserver-xorg-input-wacom libwacom xf86-inpu
 # Opción 10: quitar impresoras, dispositivos Bluetooth vinculados, huellas o el soporte instalado
 periph_remove() {
     local choice
-    echo -e "\n${CYAN}🗑 ¿Qué quitas?${NC}"
-    echo -e "  ${CYAN}1)${NC} Impresoras configuradas"
-    echo -e "  ${CYAN}2)${NC} Dispositivos Bluetooth vinculados"
-    echo -e "  ${CYAN}3)${NC} Las huellas registradas (y dejar de usarlas para iniciar sesión)"
-    echo -e "  ${CYAN}4)${NC} El soporte que instaló el script (controladores y programas de periféricos)"
-    echo -e "  ${CYAN}0)${NC} Volver"
-    read -r -p "🔢 Opción: " choice
+    echo -e "\n${CYAN}🗑 $(t '¿Qué quitas?')${NC}"
+    echo -e "  ${CYAN}1)${NC} $(t 'Impresoras configuradas')"
+    echo -e "  ${CYAN}2)${NC} $(t 'Dispositivos Bluetooth vinculados')"
+    echo -e "  ${CYAN}3)${NC} $(t 'Las huellas registradas (y dejar de usarlas para iniciar sesión)')"
+    echo -e "  ${CYAN}4)${NC} $(t 'El soporte que instaló el script (controladores y programas de periféricos)')"
+    echo -e "  ${CYAN}0)${NC} $(t 'Volver')"
+    read -r -p "🔢 $(t 'Opción:') " choice
     case $choice in
         1) periph_remove_printers ;;
         2) periph_remove_bluetooth ;;
@@ -4225,18 +4251,18 @@ periph_remove_printers() {
         entries+=("${q%%|*}|$(periph_queue_state "${q%%|*}" | sed 's/\x1b\[[0-9;]*m//g')")
     done < <(LC_ALL=C lpstat -v 2>/dev/null | sed -n 's/^device for \([^:]*\): \(.*\)$/\1|\2/p')
     if [ ${#entries[@]} -eq 0 ]; then
-        echo -e "${YELLOW}ℹ No hay impresoras configuradas${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No hay impresoras configuradas')${NC}"
         return 0
     fi
-    checklist_select "Quitar impresoras" "Marca las impresoras que quieres QUITAR (la impresora no se toca, solo su configuración)" "${entries[@]}" || return 2
+    checklist_select "$(t 'Quitar impresoras')" "$(t 'Marca las impresoras que quieres QUITAR (la impresora no se toca, solo su configuración)')" "${entries[@]}" || return 2
     [ ${#CHOSEN[@]} -gt 0 ] || return 2
-    confirm "${YELLOW}¿Quitar ${CHOSEN[*]}?${NC}" || return 2
+    confirm "${YELLOW}$(t '¿Quitar %s?' "${CHOSEN[*]}")${NC}" || return 2
     for q in "${CHOSEN[@]}"; do
         if sudo lpadmin -x "$q" 2>>"$LOG_FILE"; then
             LC_ALL=C lpstat -v 2>/dev/null | grep -q "device for $q:" \
-                && periph_result fail "$q sigue configurada" || periph_result ok "$q quitada"
+                && periph_result fail "$(t '%s sigue configurada' "$q")" || periph_result ok "$(t '%s quitada' "$q")"
         else
-            periph_result fail "No se pudo quitar $q"
+            periph_result fail "$(t 'No se pudo quitar %s' "$q")"
         fi
     done
 }
@@ -4244,37 +4270,37 @@ periph_remove_printers() {
 
 periph_remove_bluetooth() {
     local entries=() line mac
-    command -v bluetoothctl &> /dev/null || { echo -e "${YELLOW}ℹ Bluetooth no está instalado${NC}"; return 0; }
+    command -v bluetoothctl &> /dev/null || { echo -e "${YELLOW}ℹ $(t 'Bluetooth no está instalado')${NC}"; return 0; }
     # bluetoothctl nuevo: "devices Paired"; el anterior: "paired-devices"
     while read -r _ mac line; do
         [ -n "$mac" ] && entries+=("$mac|$line")
     done < <({ bluetoothctl devices Paired 2>/dev/null || bluetoothctl paired-devices 2>/dev/null; } | grep '^Device ')
     if [ ${#entries[@]} -eq 0 ]; then
-        echo -e "${YELLOW}ℹ No hay dispositivos Bluetooth vinculados${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No hay dispositivos Bluetooth vinculados')${NC}"
         return 0
     fi
-    checklist_select "Quitar dispositivos Bluetooth" "Marca los que quieres DESVINCULAR (para usarlos de nuevo hay que volver a vincularlos)" "${entries[@]}" || return 2
+    checklist_select "$(t 'Quitar dispositivos Bluetooth')" "$(t 'Marca los que quieres DESVINCULAR (para usarlos de nuevo hay que volver a vincularlos)')" "${entries[@]}" || return 2
     [ ${#CHOSEN[@]} -gt 0 ] || return 2
     for mac in "${CHOSEN[@]}"; do
         if bluetoothctl remove "$mac" 2>/dev/null | grep -qi 'removed'; then
-            periph_result ok "Desvinculado: $mac"
+            periph_result ok "$(t 'Desvinculado: %s' "$mac")"
         else
-            periph_result fail "No se pudo desvincular $mac"
+            periph_result fail "$(t 'No se pudo desvincular %s' "$mac")"
         fi
     done
 }
 #@@ periph_remove_fingerprints
 
 periph_remove_fingerprints() {
-    command -v fprintd-delete &> /dev/null || { echo -e "${YELLOW}ℹ El lector de huella no está instalado${NC}"; return 0; }
-    confirm "${YELLOW}¿Borrar todas tus huellas registradas?${NC}" || return 2
+    command -v fprintd-delete &> /dev/null || { echo -e "${YELLOW}ℹ $(t 'El lector de huella no está instalado')${NC}"; return 0; }
+    confirm "${YELLOW}$(t '¿Borrar todas tus huellas registradas?')${NC}" || return 2
     # Primero se deja de pedir la huella al iniciar sesión y en sudo
     command -v pam-auth-update &> /dev/null && sudo pam-auth-update --disable fprintd 2>/dev/null
     fprintd-delete "$(id -un)" &> /dev/null
     if fprintd-list "$(id -un)" 2>/dev/null | grep -q ' - #'; then
-        periph_result fail "Quedaron huellas registradas"
+        periph_result fail "$(t 'Quedaron huellas registradas')"
     else
-        periph_result ok "Huellas borradas; ya no se piden para iniciar sesión ni para sudo"
+        periph_result ok "$(t 'Huellas borradas; ya no se piden para iniciar sesión ni para sudo')"
     fi
 }
 #@@ periph_remove_support
@@ -4282,30 +4308,30 @@ periph_remove_fingerprints() {
 # Los paquetes de periféricos que instaló el script (nunca los que traía el sistema)
 periph_remove_support() {
     local owned_pkgs=() entries=() p label extra=()
-    [ -s "$INSTALLED_LIST" ] || { echo -e "${YELLOW}ℹ El script no instaló soporte de periféricos${NC}"; return 0; }
+    [ -s "$INSTALLED_LIST" ] || { echo -e "${YELLOW}ℹ $(t 'El script no instaló soporte de periféricos')${NC}"; return 0; }
     for p in $PERIPH_PKGS_PRINTERS $PERIPH_PKGS_SCANNERS $PERIPH_PKGS_CAMERAS $PERIPH_PKGS_BT $PERIPH_PKGS_PADS $PERIPH_PKGS_FINGER $PERIPH_PKGS_TABLETS; do
         grep -qx -- "$p" "$INSTALLED_LIST" && [ -n "$(periph_installed "$p")" ] && owned_pkgs+=("$p")
     done
     if [ ${#owned_pkgs[@]} -eq 0 ]; then
-        echo -e "${YELLOW}ℹ El script no instaló soporte de periféricos (o ya se quitó)${NC}"
+        echo -e "${YELLOW}ℹ $(t 'El script no instaló soporte de periféricos (o ya se quitó)')${NC}"
         return 0
     fi
     for p in "${owned_pkgs[@]}"; do
-        case " $PERIPH_PKGS_PRINTERS " in *" $p "*) label="Impresoras" ;; *)
-        case " $PERIPH_PKGS_SCANNERS " in *" $p "*) label="Escáneres" ;; *)
-        case " $PERIPH_PKGS_CAMERAS " in *" $p "*) label="Cámaras" ;; *)
+        case " $PERIPH_PKGS_PRINTERS " in *" $p "*) label="$(t 'Impresoras')" ;; *)
+        case " $PERIPH_PKGS_SCANNERS " in *" $p "*) label="$(t 'Escáneres')" ;; *)
+        case " $PERIPH_PKGS_CAMERAS " in *" $p "*) label="$(t 'Cámaras')" ;; *)
         case " $PERIPH_PKGS_BT " in *" $p "*) label="Bluetooth" ;; *)
-        case " $PERIPH_PKGS_FINGER " in *" $p "*) label="Huella" ;; *)
-        case " $PERIPH_PKGS_TABLETS " in *" $p "*) label="Tabletas" ;; *) label="Mandos" ;; esac ;; esac ;; esac ;; esac ;; esac ;; esac
+        case " $PERIPH_PKGS_FINGER " in *" $p "*) label="$(t 'Huella')" ;; *)
+        case " $PERIPH_PKGS_TABLETS " in *" $p "*) label="$(t 'Tabletas')" ;; *) label="$(t 'Mandos')" ;; esac ;; esac ;; esac ;; esac ;; esac ;; esac
         entries+=("$p|$label: $(pkg_summary "$p" 2>/dev/null)")
     done
-    checklist_select "Quitar soporte de periféricos" "Marca lo que quieres DESINSTALAR (solo aparece lo que instaló el script)" "${entries[@]}" || return 2
+    checklist_select "$(t 'Quitar soporte de periféricos')" "$(t 'Marca lo que quieres DESINSTALAR (solo aparece lo que instaló el script)')" "${entries[@]}" || return 2
     [ ${#CHOSEN[@]} -gt 0 ] || return 2
     if declare -F apt_purge > /dev/null; then
         mapfile -t extra < <(LC_ALL=C apt-get -s purge "${CHOSEN[@]}" 2>/dev/null | awk '/^(Purg|Remv) / {print $2}' | grep -vxF -f <(printf '%s\n' "${CHOSEN[@]}"))
-        [ ${#extra[@]} -gt 0 ] && echo -e "${YELLOW}⚠ También se quitan porque dependen de ellos: ${extra[*]}${NC}"
+        [ ${#extra[@]} -gt 0 ] && echo -e "${YELLOW}⚠ $(t 'También se quitan porque dependen de ellos: %s' "${extra[*]}")${NC}"
     fi
-    confirm "${YELLOW}¿Desinstalar ${CHOSEN[*]}?${NC}" || return 2
+    confirm "${YELLOW}$(t '¿Desinstalar %s?' "${CHOSEN[*]}")${NC}" || return 2
     printf '%s\n' "${CHOSEN[@]}" | grep -qx 'fprintd\|libpam-fprintd' && command -v pam-auth-update &> /dev/null \
         && sudo pam-auth-update --disable fprintd 2>/dev/null
     if declare -F apt_purge > /dev/null; then
@@ -4315,7 +4341,7 @@ periph_remove_support() {
     fi
     forget_installed "${CHOSEN[@]}"
     for p in "${CHOSEN[@]}"; do
-        if [ -z "$(periph_installed "$p")" ]; then periph_result ok "Desinstalado: $p"; else periph_result fail "Sigue instalado: $p"; fi
+        if [ -z "$(periph_installed "$p")" ]; then periph_result ok "$(t 'Desinstalado: %s' "$p")"; else periph_result fail "$(t 'Sigue instalado: %s' "$p")"; fi
     done
 }
 #@@ peripherals_menu
@@ -4325,21 +4351,21 @@ peripherals_menu() {
     while true; do
         clear
         echo -e "${CYAN}${BOLD}"
-        box_title "║           🔌 PERIFÉRICOS: DETECTAR E INSTALAR                    ║"
+        box_title "$(box_line "🔌 $(t 'PERIFÉRICOS: DETECTAR E INSTALAR')")"
         echo -e "${NC}"
         periph_summary
-        echo -e "\n  ${CYAN}1)${NC} ✨ Preparar todo lo detectado"
-        echo -e "  ${CYAN}2)${NC} 📠 Impresoras (USB y de red): instalar y agregar"
-        echo -e "  ${CYAN}3)${NC} 📑 Escáneres (USB y de red)"
-        echo -e "  ${CYAN}4)${NC} 📷 Cámaras web y de fotos"
-        echo -e "  ${CYAN}5)${NC} 🔵 Bluetooth"
-        echo -e "  ${CYAN}6)${NC} 🎮 Mandos de juego"
-        echo -e "  ${CYAN}7)${NC} 👆 Lector de huella"
-        echo -e "  ${CYAN}8)${NC} 📝 Tabletas gráficas"
-        echo -e "  ${CYAN}9)${NC} 🔁 Reinstalar controladores (si algo dejó de andar) y probar"
-        echo -e "  ${CYAN}10)${NC} 🗑 Quitar: impresoras, dispositivos Bluetooth, huellas o el soporte instalado"
-        echo -e "  ${CYAN}0)${NC} 🔙 Volver\n"
-        read -r -p "📌 Opción (0-10): " option
+        echo -e "\n  ${CYAN}1)${NC} ✨ $(t 'Preparar todo lo detectado')"
+        echo -e "  ${CYAN}2)${NC} 📠 $(t 'Impresoras (USB y de red): instalar y agregar')"
+        echo -e "  ${CYAN}3)${NC} 📑 $(t 'Escáneres (USB y de red)')"
+        echo -e "  ${CYAN}4)${NC} 📷 $(t 'Cámaras web y de fotos')"
+        echo -e "  ${CYAN}5)${NC} 🔵 $(t 'Bluetooth')"
+        echo -e "  ${CYAN}6)${NC} 🎮 $(t 'Mandos de juego')"
+        echo -e "  ${CYAN}7)${NC} 👆 $(t 'Lector de huella')"
+        echo -e "  ${CYAN}8)${NC} 📝 $(t 'Tabletas gráficas')"
+        echo -e "  ${CYAN}9)${NC} 🔁 $(t 'Reinstalar controladores (si algo dejó de andar) y probar')"
+        echo -e "  ${CYAN}10)${NC} 🗑 $(t 'Quitar: impresoras, dispositivos Bluetooth, huellas o el soporte instalado')"
+        echo -e "  ${CYAN}0)${NC} 🔙 $(t 'Volver')\n"
+        read -r -p "📌 $(t 'Opción (0-10):') " option
         case $option in
             1) submenu_run periph_install_detected ;;
             2) submenu_run periph_printers ;;
@@ -4352,7 +4378,7 @@ peripherals_menu() {
             9) submenu_run periph_reinstall ;;
             10) submenu_run periph_remove ;;
             0|"") return 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1; continue ;;
         esac
         menu_pause
     done
@@ -4362,34 +4388,34 @@ peripherals_menu() {
 # Prueba de los controladores: qué usa cada placa de video y de red, y si el Wi-Fi está
 drivers_test() {
     local line dev drv ok=true
-    echo -e "\n${BLUE}🧪 Probando los controladores...${NC}"
+    echo -e "\n${BLUE}🧪 $(t 'Probando los controladores...')${NC}"
     if command -v lspci &> /dev/null; then
         while IFS= read -r line; do
             dev=$(sed 's/^[0-9a-f:.]* //' <<< "$line")
             drv=$(lspci -k -s "${line%% *}" 2>/dev/null | sed -n 's/.*Kernel driver in use: //p')
             if [ -n "$drv" ]; then
-                periph_result ok "${dev:0:60} → controlador $drv"
+                periph_result ok "$(t '%s → controlador %s' "${dev:0:60}" "$drv")"
             else
-                periph_result fail "${dev:0:60} → sin controlador en uso"
+                periph_result fail "$(t '%s → sin controlador en uso' "${dev:0:60}")"
                 ok=false
             fi
         done < <(lspci 2>/dev/null | grep -Ei 'vga|3d controller|display|network|wireless|ethernet')
     fi
     if lspci 2>/dev/null | grep -qi nvidia && command -v nvidia-smi &> /dev/null; then
         if nvidia-smi -L &> /dev/null; then
-            periph_result ok "NVIDIA responde: $(nvidia-smi -L 2>/dev/null | head -1)"
+            periph_result ok "$(t 'NVIDIA responde: %s' "$(nvidia-smi -L 2>/dev/null | head -1)")"
         else
-            periph_result fail "El driver de NVIDIA está instalado pero no responde: reinicia (y si sigue, revisa Secure Boot)"
+            periph_result fail "$(t 'El driver de NVIDIA está instalado pero no responde: reinicia (y si sigue, revisa Secure Boot)')"
             ok=false
         fi
     fi
     if compgen -G "/sys/class/net/*/wireless" > /dev/null; then
-        periph_result ok "Wi-Fi presente: $(basename "$(dirname "$(compgen -G "/sys/class/net/*/wireless" | head -1)")")"
+        periph_result ok "$(t 'Wi-Fi presente: %s' "$(basename "$(dirname "$(compgen -G "/sys/class/net/*/wireless" | head -1)")")")"
     elif lspci 2>/dev/null | grep -qiE 'network controller|wireless'; then
-        periph_result fail "Hay una placa Wi-Fi pero no aparece la interfaz: falta su firmware o hay que reiniciar"
+        periph_result fail "$(t 'Hay una placa Wi-Fi pero no aparece la interfaz: falta su firmware o hay que reiniciar')"
         ok=false
     fi
-    $ok && echo -e "  ${CYAN}ℹ Si acabas de instalar o reinstalar, los cambios se ven del todo al reiniciar${NC}"
+    $ok && echo -e "  ${CYAN}ℹ $(t 'Si acabas de instalar o reinstalar, los cambios se ven del todo al reiniciar')${NC}"
     return 0
 }
 #@@ install_drivers_tested
@@ -4413,22 +4439,22 @@ reinstall_system_drivers() {
             mesa lib32-mesa 'vulkan-radeon' 'vulkan-intel' 'xf86-video-*' 'linux-firmware*' intel-ucode amd-ucode | sort -u)
     fi
     if [ ${#pkgs[@]} -eq 0 ]; then
-        log_warning "No encontré controladores instalados para reinstalar: usa $(menu_n red) → 6 para instalar los recomendados"
+        log_warning "$(t 'No encontré controladores instalados para reinstalar: usa %s → 6 para instalar los recomendados' "$(menu_n red)")"
         return 1
     fi
-    echo -e "${CYAN}Se van a reinstalar:${NC} ${pkgs[*]}"
-    confirm "${CYAN}¿Continuar? (no se quita nada; después conviene reiniciar)${NC}" || return 2
+    echo -e "${CYAN}$(t 'Se van a reinstalar:')${NC} ${pkgs[*]}"
+    confirm "${CYAN}$(t '¿Continuar? (no se quita nada; después conviene reiniciar)')${NC}" || return 2
     declare -F apt_update > /dev/null && apt_update
     pkgs_reinstall "${pkgs[@]}" || return 1
     if command -v dkms &> /dev/null; then
-        run "No se pudieron recompilar los módulos (DKMS)" sudo dkms autoinstall
+        run "$(t 'No se pudieron recompilar los módulos (DKMS)')" sudo dkms autoinstall
     fi
     if command -v update-initramfs &> /dev/null; then
-        run "No se pudo rehacer el arranque (initramfs)" sudo update-initramfs -u
+        run "$(t 'No se pudo rehacer el arranque (initramfs)')" sudo update-initramfs -u
     elif command -v mkinitcpio &> /dev/null; then
-        run "No se pudo rehacer el arranque (mkinitcpio)" sudo mkinitcpio -P
+        run "$(t 'No se pudo rehacer el arranque (mkinitcpio)')" sudo mkinitcpio -P
     fi
-    log_success "Controladores reinstalados"
+    log_success "$(t 'Controladores reinstalados')"
     drivers_test
 }
 #@@ system_update_menu

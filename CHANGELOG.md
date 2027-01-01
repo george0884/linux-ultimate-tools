@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.33.0](#3330--2027-01-01) | 2027-01-01 | Todo el script en inglés | 7 | | |
 | [3.32.1](#3321--2027-01-01) | 2027-01-01 | La demo de la web abre todos los submenús | 2 | | |
 | [3.32.0](#3320--2027-01-01) | 2027-01-01 | Arranque y Sistemas y USB en inglés; la web en los buscadores | 5 | | |
 | [3.31.0](#3310--2027-01-01) | 2027-01-01 | Actualizar y el aviso del primer uso en inglés; la web en inglés | 4 | | |
@@ -93,6 +94,32 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 ## Sin publicar
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
+
+## [3.33.0] — 2027-01-01
+
+**Todo el script en inglés.**
+
+7 cambios
+
+- **Última parte de la traducción al inglés** (Ubuntu, Debian y Arch): ahora está todo. Las 25 opciones del menú
+  principal con todos sus submenús (orígenes del software, drivers, kernel, software opcional y escritorios,
+  perfiles automáticos, red, energía, optimizaciones, deshacer, información del sistema, periféricos, Snap...),
+  las guías (rescate de GRUB paso a paso, compilar APK, Flatpak y Docker, tarjeta de rescate), los avisos y
+  errores, la ayuda (`--ayuda`) y los mensajes del arranque (sudo, Live USB). Son 2.617 textos nuevos; el archivo
+  del inglés tiene 3.526. En español todo se ve igual que antes.
+- **Las listas de programas también se traducen**: las descripciones del software opcional, de «Eliminar
+  aplicaciones», de los escritorios, los perfiles (y sus pasos), los proveedores de DNS y los sistemas para
+  descargar en «SISTEMAS Y USB». Se arman en español y se traducen al mostrarlas. También las listas con casillas
+  («SISTEMA», «Aceptar», «Cancelar» y la ayuda de las teclas).
+- **El informe de información del sistema sale en el idioma elegido**, y al guardarlo para compartir se siguen
+  ocultando la red Wi-Fi, el usuario y el nombre del equipo también en inglés.
+- **Los perfiles automáticos aceptan «yes»** al confirmar, como el resto de las preguntas.
+- **Arreglo en la tarjeta de rescate del arranque**: decía «… o 19 -> 3 (reparación completa)» con un número viejo
+  del menú. Ahora usa el número real de la opción de arranque en cada distribución.
+- **Para traducir a otro idioma**, `bash idiomas.sh` junta ahora también las descripciones de las listas, y la guía
+  ([TRANSLATING.md](TRANSLATING.md)) explica los `%-12s` que alinean columnas.
+- **La demo de la web, toda en inglés** en la página inglesa: el menú principal, las 24 opciones que se abren y los
+  submenús de segundo nivel.
 
 ## [3.32.1] — 2027-01-01
 

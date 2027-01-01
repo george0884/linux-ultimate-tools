@@ -70,7 +70,7 @@ print_header() {
     version=$(os_release_value VERSION_ID)
     echo -e "${GREEN}🐧 $(t 'Detectado:') ${FLAVOR_NAME}${version:+ $version} · ${DESKTOP_NAME}${NC}"
     echo -e "${YELLOW}📁 $(t 'Log activo:') $LOG_FILE${NC}"
-    echo -e "${CYAN}🔖 Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE})${NC}"
+    echo -e "${CYAN}🔖 $(t 'Linux Ultimate Tools %s (%s)' "${UT_VERSION}" "${UT_VERSION_DATE}")${NC}"
     local special
     special=$(ut_special_day)
     [ -n "$special" ] && echo -e "${BOLD}${special}${NC}"
@@ -107,11 +107,11 @@ log_since() { tail -n +"$(( $1 + 1 ))" "$LOG_FILE" 2>/dev/null; }
 pacman_unlock() {
     [ -e "$PACMAN_LOCK" ] || return 0
     if pgrep -x pacman &> /dev/null || pgrep -x pamac &> /dev/null || pgrep -x yay &> /dev/null || pgrep -x paru &> /dev/null; then
-        log_error "Otro programa está instalando paquetes (pacman/pamac): espera a que termine"
+        log_error "$(t 'Otro programa está instalando paquetes (pacman/pamac): espera a que termine')"
         return 1
     fi
-    log_warning "pacman quedó bloqueado (probablemente por una instalación cortada)"
-    confirm "${YELLOW}¿Desbloquearlo? (no hay ninguna instalación en curso)${NC}" || return 1
+    log_warning "$(t 'pacman quedó bloqueado (probablemente por una instalación cortada)')"
+    confirm "${YELLOW}$(t '¿Desbloquearlo? (no hay ninguna instalación en curso)')${NC}" || return 1
     sudo rm -f "$PACMAN_LOCK"
 }
 
@@ -129,21 +129,21 @@ pkg_install() {
     pacman_unlock || return 1
     local mark
     mark=$(log_mark)
-    if run "No se pudo instalar: ${args[*]}" sudo pacman -S --needed --noconfirm "${args[@]}"; then
+    if run "$(t 'No se pudo instalar: %s' "${args[*]}")" sudo pacman -S --needed --noconfirm "${args[@]}"; then
         return 0
     fi
     # Base de paquetes vieja: los servidores ya no tienen esa versión (error 404)
     if log_since "$mark" | grep -qE 'failed retrieving file|error 404|could not find or read package'; then
-        log_warning "Tu lista de paquetes está desactualizada: hay que actualizar el sistema antes de instalar"
-        if confirm "${YELLOW}¿Actualizar todo el sistema ahora (pacman -Syu) y reintentar?${NC}"; then
-            pacman_full_upgrade && run "No se pudo instalar: ${args[*]}" sudo pacman -S --needed --noconfirm "${args[@]}"
+        log_warning "$(t 'Tu lista de paquetes está desactualizada: hay que actualizar el sistema antes de instalar')"
+        if confirm "${YELLOW}$(t '¿Actualizar todo el sistema ahora (pacman -Syu) y reintentar?')${NC}"; then
+            pacman_full_upgrade && run "$(t 'No se pudo instalar: %s' "${args[*]}")" sudo pacman -S --needed --noconfirm "${args[@]}"
             return
         fi
     fi
     return 1
 }
 
-pkg_remove() { pacman_unlock && run "No se pudo eliminar: $*" sudo pacman -Rns --noconfirm "$@"; }
+pkg_remove() { pacman_unlock && run "$(t 'No se pudo eliminar: %s' "$*")" sudo pacman -Rns --noconfirm "$@"; }
 
 # Instala y anota en INSTALLED_LIST los paquetes que NO estaban instalados antes,
 # para poder quitarlos después desde "Deshacer optimizaciones" (opción 10).
@@ -230,7 +230,7 @@ remove_orphans() {
         return 0
     fi
     before=$(pkgs_installed_bytes "${orphans[@]}")
-    run "No se pudieron quitar los paquetes huérfanos" sudo pacman -Rns --noconfirm "${orphans[@]}" \
+    run "$(t 'No se pudieron quitar los paquetes huérfanos')" sudo pacman -Rns --noconfirm "${orphans[@]}" \
         && log_success "$(t 'Quitados %s paquetes huérfanos' "${#orphans[@]}")"
     rc=$?
     # Lo liberado: lo que ocupaban, menos lo que haya quedado si pacman no pudo quitar alguno
@@ -252,7 +252,7 @@ pacman_full_upgrade() {
     pacman_unlock || return 1
     local mark
     mark=$(log_mark)
-    if run_visible "Falló la actualización" sudo pacman -Syu --noconfirm; then
+    if run_visible "$(t 'Falló la actualización')" sudo pacman -Syu --noconfirm; then
         return 0
     fi
     # Firmas inválidas: el llavero de la distribución está viejo
@@ -261,8 +261,8 @@ pacman_full_upgrade() {
         local keyrings=(archlinux-keyring)
         [ -n "$(pkg_installed manjaro-keyring)" ] && keyrings+=(manjaro-keyring)
         [ -n "$(pkg_installed endeavouros-keyring)" ] && keyrings+=(endeavouros-keyring)
-        run_visible "No se pudo actualizar el llavero" sudo pacman -Sy --needed --noconfirm "${keyrings[@]}" \
-            && run_visible "Falló la actualización" sudo pacman -Su --noconfirm && return 0
+        run_visible "$(t 'No se pudo actualizar el llavero')" sudo pacman -Sy --needed --noconfirm "${keyrings[@]}" \
+            && run_visible "$(t 'Falló la actualización')" sudo pacman -Su --noconfirm && return 0
     fi
     # Archivos que existen en el disco pero no son de ningún paquete
     if log_since "$mark" | grep -q 'exists in filesystem'; then
@@ -284,7 +284,7 @@ FLATPAK_APPS_LIST="$STATE_DIR/flatpak-apps.txt"
 flathub_install() {
     local id="$1"
     command -v flatpak &> /dev/null && flatpak remotes 2>/dev/null | grep -qw flathub || install_flatpak || return 1
-    flatpak_install "No se pudo instalar $id desde Flathub" flathub "$id" || return 1
+    flatpak_install "$(t 'No se pudo instalar %s desde Flathub' "$id")" flathub "$id" || return 1
     mkdir -p "$STATE_DIR"
     echo "$id" >> "$FLATPAK_APPS_LIST"
     sort -u -o "$FLATPAK_APPS_LIST" "$FLATPAK_APPS_LIST"
@@ -295,7 +295,7 @@ multilib_enabled() { grep -q '^\[multilib\]' /etc/pacman.conf; }
 
 enable_multilib() {
     if multilib_enabled; then
-        echo -e "  ${GREEN}✓ multilib ya está activo${NC}"
+        echo -e "  ${GREEN}✓ $(t 'multilib ya está activo')${NC}"
         return 0
     fi
     sudo cp -p /etc/pacman.conf "/etc/pacman.conf.antes-de-arch-ultimate-tools" 2>/dev/null
@@ -306,9 +306,9 @@ enable_multilib() {
     fi
     # Activar un repositorio exige actualizar todo (pacman -Syu), nunca solo -Sy
     if pacman_full_upgrade; then
-        log_success "multilib activado (Steam, Wine y drivers de 32 bits)"
+        log_success "$(t 'multilib activado (Steam, Wine y drivers de 32 bits)')"
     else
-        log_error "Falló la actualización con multilib: se vuelve a la configuración anterior"
+        log_error "$(t 'Falló la actualización con multilib: se vuelve a la configuración anterior')"
         sudo cp -p "/etc/pacman.conf.antes-de-arch-ultimate-tools" /etc/pacman.conf
         return 1
     fi
@@ -316,20 +316,20 @@ enable_multilib() {
 
 need_multilib() {
     multilib_enabled && return 0
-    echo -e "${YELLOW}⚠ $1 necesita el repositorio multilib (programas de 32 bits), que viene apagado${NC}"
-    confirm "${YELLOW}¿Activarlo ahora? (actualiza todo el sistema)${NC}" && enable_multilib
+    echo -e "${YELLOW}⚠ $(t '%s necesita el repositorio multilib (programas de 32 bits), que viene apagado' "$1")${NC}"
+    confirm "${YELLOW}$(t '¿Activarlo ahora? (actualiza todo el sistema)')${NC}" && enable_multilib
 }
 
 # Regenera la imagen de arranque (Arch usa mkinitcpio; EndeavourOS, dracut)
 regen_initramfs() {
     if command -v mkinitcpio &> /dev/null; then
-        run "No se pudo regenerar initramfs" sudo mkinitcpio -P
+        run "$(t 'No se pudo regenerar initramfs')" sudo mkinitcpio -P
     elif command -v dracut &> /dev/null; then
-        run "No se pudo regenerar initramfs" sudo dracut --regenerate-all --force
+        run "$(t 'No se pudo regenerar initramfs')" sudo dracut --regenerate-all --force
     elif command -v dracut-rebuild &> /dev/null; then
-        run "No se pudo regenerar initramfs" sudo dracut-rebuild
+        run "$(t 'No se pudo regenerar initramfs')" sudo dracut-rebuild
     else
-        log_warning "No se encontró mkinitcpio ni dracut: el cambio se aplica al instalar el próximo kernel"
+        log_warning "$(t 'No se encontró mkinitcpio ni dracut: el cambio se aplica al instalar el próximo kernel')"
     fi
 }
 
@@ -350,7 +350,7 @@ forget_installed() {
 
 SYSCTL_FILE="/etc/sysctl.d/99-arch-ultimate-tools.conf"
 BBR_MODULES_FILE="/etc/modules-load.d/arch-ultimate-tools-bbr.conf"
-#@parte comun: set_sysctl datos_whiptail_colors checklist_tool checklist_select
+#@parte comun: set_sysctl datos_whiptail_colors checklist_tool t_item checklist_select
 
 # ============================================================
 # SABOR DE UBUNTU Y ESCRITORIO
@@ -412,6 +412,7 @@ detect_flavor() {
 # ------------------------------------------------------------
 
 # Comunes a varios sabores
+#@textos 2
 APPS_COMMON=(
     "libreoffice-fresh|📄 LibreOffice (versión más nueva)"
     "libreoffice-still|📄 LibreOffice (versión estable)"
@@ -521,6 +522,7 @@ APPS_COMMON=(
 
 # Por escritorio
 # shellcheck disable=SC2034  # se usa por referencia en flavor_app_list
+#@textos 2
 APPS_KDE=(
     "akregator|📰 Akregator (lector RSS)"
     "kaddressbook|📇 KAddressBook (contactos)"
@@ -560,6 +562,7 @@ APPS_KDE=(
     "konsole|⚠️ Konsole (terminal: quítala solo si usas otra, como Alacritty)"
 )
 # shellcheck disable=SC2034  # se usa por referencia en flavor_app_list
+#@textos 2
 APPS_GNOME=(
     "eog|🖼️ Visor de imágenes (Eye of GNOME)"
     "loupe|🖼️ Visor de imágenes (Loupe)"
@@ -575,6 +578,7 @@ APPS_GNOME=(
     "gnome-browser-connector|🧩 Extensiones de GNOME desde el navegador"
 )
 # shellcheck disable=SC2034  # se usa por referencia en flavor_app_list
+#@textos 2
 APPS_XFCE=(
     "mousepad|📝 Mousepad (editor de texto)"
     "ristretto|🖼️ Ristretto (visor de imágenes)"
@@ -586,6 +590,7 @@ APPS_XFCE=(
     "menulibre|🗂️ Editor del menú"
 )
 # shellcheck disable=SC2034  # se usa por referencia en flavor_app_list
+#@textos 2
 APPS_LXQT=(
     "featherpad|📝 FeatherPad (editor de texto)"
     "kcalc|🧮 KCalc (calculadora)"
@@ -599,6 +604,7 @@ APPS_LXQT=(
     "lxqt-archiver|🗜️ Archivos comprimidos"
 )
 # shellcheck disable=SC2034  # se usa por referencia en flavor_app_list
+#@textos 2
 APPS_MATE=(
     "atril|📖 Atril (visor de PDF)"
     "eom|🖼️ Eye of MATE (visor de imágenes)"
@@ -613,6 +619,7 @@ APPS_MATE=(
     "redshift-gtk|🌙 Redshift (luz nocturna)"
 )
 # shellcheck disable=SC2034  # se usa por referencia en flavor_app_list
+#@textos 2
 APPS_BUDGIE=(
     "gedit|📝 Gedit (editor de texto)"
     "atril|📖 Atril (visor de PDF)"
@@ -620,6 +627,7 @@ APPS_BUDGIE=(
     "mate-system-monitor|📊 Monitor del sistema"
 )
 # shellcheck disable=SC2034  # se usa por referencia en flavor_app_list
+#@textos 2
 APPS_CINNAMON=(
     "gedit|📝 Gedit (editor de texto)"
     "evince|📖 Visor de documentos PDF"
@@ -631,6 +639,7 @@ APPS_CINNAMON=(
     "gnome-power-manager|🔋 Estadísticas de energía"
 )
 # shellcheck disable=SC2034  # se usa por referencia en flavor_app_list
+#@textos 2
 APPS_UNITY=(
     "pluma|📝 Pluma (editor de texto)"
     "eom|🖼️ Eye of MATE (visor de imágenes)"
@@ -685,10 +694,10 @@ DETECT_SKIP_PKGS=(konsole gnome-terminal gnome-console kgx xfce4-terminal qtermi
 select_apps_to_remove() {
     clear
     echo -e "${CYAN}${BOLD}"
-    box_title "║                    🚮 ELIMINAR APLICACIONES                      ║"
+    box_title "$(box_line "🚮 $(t 'ELIMINAR APLICACIONES')")"
     echo -e "${NC}"
 
-    echo -e "${CYAN}🖥️ Apps de ${FLAVOR_NAME} (${DESKTOP_NAME}) y comunes a todas las distribuciones${NC}\n"
+    echo -e "${CYAN}🖥️ $(t 'Apps de %s (%s) y comunes a todas las distribuciones' "${FLAVOR_NAME}" "${DESKTOP_NAME}")${NC}\n"
     local apps=()
     mapfile -t apps < <(flavor_app_list)
 
@@ -699,14 +708,14 @@ select_apps_to_remove() {
         printf '%s\n' "${installed[@]}" | grep -qx -- "${app%%|*}" && entries+=("$app")
     done
     local known=${#entries[@]} detected=() flatpaks=()
-    echo -e "${CYAN}🔎 Buscando el resto de las apps instaladas (las del menú y las de Flatpak)...${NC}"
+    echo -e "${CYAN}🔎 $(t 'Buscando el resto de las apps instaladas (las del menú y las de Flatpak)...')${NC}"
     local unowned=()
     mapfile -t detected < <(detected_app_entries "${entries[@]%%|*}" | sort -t'|' -k2,2f)
     mapfile -t unowned < <(printf '%s\n' "${detected[@]}" | sed -n 's/^-|//p')
     mapfile -t detected < <(printf '%s\n' "${detected[@]}" | grep -v '^-|' | grep -v '^$')
     if [ ${#unowned[@]} -gt 0 ]; then
-        echo -e "${YELLOW}ℹ Estas apps del menú no vienen de ningún paquete (se instalaron a mano), así que no se${NC}"
-        echo -e "${YELLOW}  pueden quitar desde aquí: $(printf '%s, ' "${unowned[@]}" | sed 's/, $//')${NC}"
+        echo -e "${YELLOW}ℹ $(t 'Estas apps del menú no vienen de ningún paquete (se instalaron a mano), así que no se')${NC}"
+        echo -e "${YELLOW}  $(t 'pueden quitar desde aquí: %s' "$(printf '%s, ' "${unowned[@]}" | sed 's/, $//')")${NC}"
         sleep 3
     fi
     mapfile -t flatpaks < <(flatpak_app_entries | sort -t'|' -k2,2f)
@@ -719,20 +728,20 @@ select_apps_to_remove() {
             && entries[n]="${entries[$n]%%|*}|SYS::${entries[$n]#*|}"
     done
     if [ ${#entries[@]} -eq 0 ]; then
-        echo -e "${YELLOW}ℹ No se encontraron aplicaciones para quitar${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No se encontraron aplicaciones para quitar')${NC}"
         pause
         return 0
     fi
 
     SELECTED_APPS=()
-    if checklist_select "Eliminar aplicaciones" "Marca las que quieres ELIMINAR: $known conocidas, ${#detected[@]} detectadas en el menú (🔎), ${#flatpaks[@]} de Flatpak (📦)" "${entries[@]}"; then
+    if checklist_select "$(t 'Eliminar aplicaciones')" "$(t 'Marca las que quieres ELIMINAR: %s conocidas, %s detectadas en el menú (🔎), %s de Flatpak (📦)' "$known" "${#detected[@]}" "${#flatpaks[@]}")" "${entries[@]}"; then
         SELECTED_APPS=("${CHOSEN[@]}")
     fi
     clear
 
     if [ ${#SELECTED_APPS[@]} -gt 0 ]; then
         echo ""
-        echo -e "${CYAN}📋 Se eliminarán las siguientes aplicaciones:${NC}"
+        echo -e "${CYAN}📋 $(t 'Se eliminarán las siguientes aplicaciones:')${NC}"
         for app in "${SELECTED_APPS[@]}"; do
             echo -e "  ${CYAN}•${NC} $app"
         done
@@ -741,10 +750,10 @@ select_apps_to_remove() {
         local sys_chosen=()
         mapfile -t sys_chosen < <(printf '%s\n' "${SELECTED_APPS[@]}" | grep -xF -f <(printf '%s\n' "${sys_pkgs[@]}" | grep .))
         if [ ${#sys_chosen[@]} -gt 0 ]; then
-            echo -e "${RED}⚠ Marcaste ${#sys_chosen[@]} herramienta(s) del sistema o de tu distribución: ${sys_chosen[*]}${NC}"
-            echo -e "${RED}  Quítalas solo si sabes que no las usas (por ejemplo, la configuración de tu tarjeta gráfica).${NC}\n"
+            echo -e "${RED}⚠ $(t 'Marcaste %s herramienta(s) del sistema o de tu distribución: %s' "${#sys_chosen[@]}" "${sys_chosen[*]}")${NC}"
+            echo -e "${RED}  $(t 'Quítalas solo si sabes que no las usas (por ejemplo, la configuración de tu tarjeta gráfica).')${NC}\n"
         fi
-        if confirm "${CYAN}⚠️ ¿Confirmar eliminación de estas ${#SELECTED_APPS[@]} aplicaciones?${NC}"; then
+        if confirm "${CYAN}⚠️ $(t '¿Confirmar eliminación de estas %s aplicaciones?' "${#SELECTED_APPS[@]}")${NC}"; then
             # Las de Flatpak se quitan con flatpak; el resto, con el gestor de paquetes
             local pkgs=() fps=()
             for app in "${SELECTED_APPS[@]}"; do
@@ -752,13 +761,13 @@ select_apps_to_remove() {
             done
             [ ${#pkgs[@]} -gt 0 ] && remove_apps_with_progress "${pkgs[@]}"
             [ ${#fps[@]} -gt 0 ] && remove_flatpak_apps "${fps[@]}"
-            echo -e "${GREEN}✓ Eliminación completada${NC}"
+            echo -e "${GREEN}✓ $(t 'Eliminación completada')${NC}"
         else
-            echo -e "${YELLOW}ℹ Eliminación cancelada${NC}"
+            echo -e "${YELLOW}ℹ $(t 'Eliminación cancelada')${NC}"
             SELECTED_APPS=()
         fi
     else
-        echo -e "${YELLOW}ℹ No seleccionaste ninguna aplicación${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No seleccionaste ninguna aplicación')${NC}"
     fi
 
     pause
@@ -773,19 +782,19 @@ select_apps_to_remove() {
 update_mirrors() {
     local list=/etc/pacman.d/mirrorlist
     if is_manjaro && command -v pacman-mirrors &> /dev/null; then
-        run_visible "pacman-mirrors no pudo elegir servidores" sudo pacman-mirrors --fasttrack 5 || return 1
+        run_visible "$(t 'pacman-mirrors no pudo elegir servidores')" sudo pacman-mirrors --fasttrack 5 || return 1
     else
         command -v reflector &> /dev/null || pkg_install_recorded reflector || return 1
         sudo cp -p "$list" "$list.antes-de-arch-ultimate-tools"
-        if ! run_visible "reflector no pudo medir los servidores" sudo reflector --latest 20 --protocol https \
+        if ! run_visible "$(t 'reflector no pudo medir los servidores')" sudo reflector --latest 20 --protocol https \
             --sort rate --save "$list" || [ ! -s "$list" ] || ! grep -q '^Server' "$list"; then
-            log_error "Se vuelve a la lista de servidores anterior"
+            log_error "$(t 'Se vuelve a la lista de servidores anterior')"
             sudo cp -p "$list.antes-de-arch-ultimate-tools" "$list"
             return 1
         fi
     fi
-    log_success "Servidores actualizados: los más rápidos para tu conexión"
-    log_info "Para usarlos se aplica con la próxima actualización (opción 1)"
+    log_success "$(t 'Servidores actualizados: los más rápidos para tu conexión')"
+    log_info "$(t 'Para usarlos se aplica con la próxima actualización (opción 1)')"
 }
 
 # Descargas en paralelo y colores en pacman
@@ -793,45 +802,45 @@ tune_pacman_conf() {
     sudo cp -p /etc/pacman.conf "/etc/pacman.conf.antes-de-arch-ultimate-tools"
     sudo sed -i 's/^#ParallelDownloads.*/ParallelDownloads = 5/; s/^#Color$/Color/' /etc/pacman.conf
     grep -q '^ParallelDownloads' /etc/pacman.conf || sudo sed -i '/^\[options\]/a ParallelDownloads = 5' /etc/pacman.conf
-    log_success "pacman: 5 descargas en paralelo y salida con colores"
+    log_success "$(t 'pacman: 5 descargas en paralelo y salida con colores')"
 }
 
 configure_system() {
     clear
     echo -e "${GREEN}${BOLD}"
-    box_title "║                    🔩 CONFIGURAR SISTEMA                         ║"
+    box_title "$(box_line "🔩 $(t 'CONFIGURAR SISTEMA')")"
     echo -e "${NC}"
     echo -e "${CYAN}🐧 $(os_release_value PRETTY_NAME)${NC}"
 
-    echo -e "\n${GREEN}1. Repositorio multilib (programas de 32 bits)${NC}"
-    echo -e "   ${GREEN}✓ Hace falta para:${NC} Steam, Wine y los drivers de 32 bits de los juegos"
+    echo -e "\n${GREEN}$(t '1. Repositorio multilib (programas de 32 bits)')${NC}"
+    echo -e "   ${GREEN}✓ $(t 'Hace falta para:')${NC} $(t 'Steam, Wine y los drivers de 32 bits de los juegos')"
     if multilib_enabled; then
-        echo -e "   ${GREEN}✓ Ya está activo${NC}"
-    elif confirm "${GREEN}¿Activar multilib? (actualiza todo el sistema)${NC}"; then
+        echo -e "   ${GREEN}✓ $(t 'Ya está activo')${NC}"
+    elif confirm "${GREEN}$(t '¿Activar multilib? (actualiza todo el sistema)')${NC}"; then
         enable_multilib
     fi
 
-    echo -e "\n${GREEN}2. Descargas en paralelo${NC}"
-    echo -e "   ${GREEN}✓ Beneficio:${NC} Las actualizaciones bajan varias veces más rápido"
+    echo -e "\n${GREEN}$(t '2. Descargas en paralelo')${NC}"
+    echo -e "   ${GREEN}✓ $(t 'Beneficio:')${NC} $(t 'Las actualizaciones bajan varias veces más rápido')"
     if grep -q '^ParallelDownloads' /etc/pacman.conf; then
-        echo -e "   ${GREEN}✓ Ya están activas ($(sed -n 's/^ParallelDownloads *= *//p' /etc/pacman.conf))${NC}"
-    elif confirm "${GREEN}¿Activarlas?${NC}"; then
+        echo -e "   ${GREEN}✓ $(t 'Ya están activas (%s)' "$(sed -n 's/^ParallelDownloads *= *//p' /etc/pacman.conf)")${NC}"
+    elif confirm "${GREEN}$(t '¿Activarlas?')${NC}"; then
         tune_pacman_conf
     fi
 
-    echo -e "\n${GREEN}3. Servidores más rápidos${NC}"
-    echo -e "   ${GREEN}📝 Descripción:${NC} Mide los servidores de paquetes y usa los más rápidos"
-    if confirm "${GREEN}¿Buscar los servidores más rápidos? (tarda 1-2 minutos)${NC}"; then
+    echo -e "\n${GREEN}$(t '3. Servidores más rápidos')${NC}"
+    echo -e "   ${GREEN}📝 $(t 'Descripción:')${NC} $(t 'Mide los servidores de paquetes y usa los más rápidos')"
+    if confirm "${GREEN}$(t '¿Buscar los servidores más rápidos? (tarda 1-2 minutos)')${NC}"; then
         update_mirrors
     fi
 
-    echo -e "\n${GREEN}4. Limpieza automática de la caché de paquetes${NC}"
-    echo -e "   ${GREEN}✓ Beneficio:${NC} pacman guarda todas las versiones viejas; esto deja solo las 3 últimas"
+    echo -e "\n${GREEN}$(t '4. Limpieza automática de la caché de paquetes')${NC}"
+    echo -e "   ${GREEN}✓ $(t 'Beneficio:')${NC} $(t 'pacman guarda todas las versiones viejas; esto deja solo las 3 últimas')"
     if systemctl is-enabled paccache.timer &> /dev/null; then
-        echo -e "   ${GREEN}✓ Ya está activa${NC}"
-    elif confirm "${GREEN}¿Activarla? (instala pacman-contrib)${NC}"; then
-        pkg_install_recorded pacman-contrib && run "No se pudo activar paccache.timer" sudo systemctl enable --now paccache.timer \
-            && log_success "Limpieza semanal de la caché activada"
+        echo -e "   ${GREEN}✓ $(t 'Ya está activa')${NC}"
+    elif confirm "${GREEN}$(t '¿Activarla? (instala pacman-contrib)')${NC}"; then
+        pkg_install_recorded pacman-contrib && run "$(t 'No se pudo activar paccache.timer')" sudo systemctl enable --now paccache.timer \
+            && log_success "$(t 'Limpieza semanal de la caché activada')"
     fi
     pause
 }
@@ -850,7 +859,7 @@ install_available() {
     for p in "$@"; do
         if [ -n "$(pkg_available "$p")" ]; then have+=("$p"); else missing+=("$p"); fi
     done
-    [ ${#missing[@]} -gt 0 ] && log_warning "No están en tus repositorios (se omiten): ${missing[*]}"
+    [ ${#missing[@]} -gt 0 ] && log_warning "$(t 'No están en tus repositorios (se omiten): %s' "${missing[*]}")"
     [ ${#have[@]} -gt 0 ] || return 1
     pkg_install_recorded "${have[@]}"
 }
@@ -870,9 +879,9 @@ ARCH_NVIDIA_MODULES=(nvidia-open nvidia-open-lts nvidia-open-dkms nvidia nvidia-
 arch_nvidia_choices() {
     local gen kernels=() k p prebuilt=() ok=true name
     if is_manjaro && command -v mhwd &> /dev/null; then
-        echo "mhwd-auto|El que elige Manjaro para tu tarjeta (mhwd)|1"
+        echo "mhwd-auto|$(t 'El que elige Manjaro para tu tarjeta (mhwd)')|1"
         while read -r name; do
-            echo "mhwd:$name|Configuración de Manjaro $name (mhwd)|0"
+            echo "mhwd:$name|$(t 'Configuración de Manjaro %s (mhwd)' "$name")|0"
         done < <(mhwd -l --pci 2>/dev/null | awk '$1 ~ /^video-nvidia/ {print $1}' | sort -u)
         return 0
     fi
@@ -885,10 +894,10 @@ arch_nvidia_choices() {
         if [ -n "$p" ] && [ -n "$(pkg_available "$p")" ]; then prebuilt+=("$p"); else ok=false; fi
     done
     if $ok; then
-        echo "prebuilt|${prebuilt[*]}: ya compilado para tus kernels (${kernels[*]}), se instala rápido|1"
-        echo "dkms|nvidia-open-dkms: se compila para cada kernel (sirve también con los que instales después)|0"
+        echo "prebuilt|$(t '%s: ya compilado para tus kernels (%s), se instala rápido' "${prebuilt[*]}" "${kernels[*]}")|1"
+        echo "dkms|nvidia-open-dkms: $(t 'se compila para cada kernel (sirve también con los que instales después)')|0"
     else
-        echo "dkms|nvidia-open-dkms: se compila para cada kernel (tus kernels no tienen versión ya compilada)|1"
+        echo "dkms|nvidia-open-dkms: $(t 'se compila para cada kernel (tus kernels no tienen versión ya compilada)')|1"
     fi
 }
 
@@ -897,16 +906,16 @@ arch_install_nvidia() {
     local choice="$1" kernels=() k pkgs=() old_mods=() name
     case $choice in
         mhwd-auto|mhwd:*)
-            confirm "${PURPLE}¿Instalar el driver con mhwd?${NC}" || return 2
+            confirm "${PURPLE}$(t '¿Instalar el driver con mhwd?')${NC}" || return 2
             # Una configuración de NVIDIA a la vez: se quita la que haya antes de poner otra
             if [ "$choice" != mhwd-auto ]; then
                 while read -r name; do
                     [ "$name" = "${choice#mhwd:}" ] && continue
-                    run "mhwd no pudo quitar $name" sudo mhwd -r pci "$name" || return 1
+                    run "$(t 'mhwd no pudo quitar %s' "$name")" sudo mhwd -r pci "$name" || return 1
                 done < <(mhwd -li 2>/dev/null | awk '$1 ~ /^video-nvidia/ {print $1}')
-                run_visible "mhwd no pudo instalar el driver" sudo mhwd -i pci "${choice#mhwd:}" || return 1
+                run_visible "$(t 'mhwd no pudo instalar el driver')" sudo mhwd -i pci "${choice#mhwd:}" || return 1
             else
-                run_visible "mhwd no pudo instalar el driver" sudo mhwd -a pci nonfree 0300 || return 1
+                run_visible "$(t 'mhwd no pudo instalar el driver')" sudo mhwd -a pci nonfree 0300 || return 1
             fi
             ;;
         prebuilt|dkms)
@@ -921,16 +930,16 @@ arch_install_nvidia() {
             for k in $(pkg_installed "${ARCH_NVIDIA_MODULES[@]}"); do
                 printf '%s\n' "${pkgs[@]}" | grep -qx -- "$k" || old_mods+=("$k")
             done
-            echo -e "${PURPLE}📦 Se va a instalar:${NC} ${pkgs[*]} nvidia-utils nvidia-settings"
-            [ ${#old_mods[@]} -gt 0 ] && echo -e "   ${YELLOW}Reemplaza a: ${old_mods[*]}${NC}"
+            echo -e "${PURPLE}📦 $(t 'Se va a instalar:')${NC} $(t '%s nvidia-utils nvidia-settings' "${pkgs[*]}")"
+            [ ${#old_mods[@]} -gt 0 ] && echo -e "   ${YELLOW}$(t 'Reemplaza a: %s' "${old_mods[*]}")${NC}"
             if secure_boot_enabled; then
-                log_warning "Secure Boot está activo: el módulo de NVIDIA no está firmado y no va a cargar"
-                echo -e "${YELLOW}  Desactiva Secure Boot en la BIOS, o firma los módulos (por ejemplo con sbctl).${NC}"
+                log_warning "$(t 'Secure Boot está activo: el módulo de NVIDIA no está firmado y no va a cargar')"
+                echo -e "${YELLOW}  $(t 'Desactiva Secure Boot en la BIOS, o firma los módulos (por ejemplo con sbctl).')${NC}"
             fi
-            confirm "${PURPLE}¿Instalar?${NC}" || return 2
+            confirm "${PURPLE}$(t '¿Instalar?')${NC}" || return 2
             # El módulo anterior se quita sin sus dependencias (nvidia-utils se queda y se actualiza)
             if [ ${#old_mods[@]} -gt 0 ]; then
-                pacman_unlock && run "No se pudo quitar ${old_mods[*]}" sudo pacman -Rdd --noconfirm "${old_mods[@]}" || return 1
+                pacman_unlock && run "$(t 'No se pudo quitar %s' "${old_mods[*]}")" sudo pacman -Rdd --noconfirm "${old_mods[@]}" || return 1
                 arch_forget_installed "${old_mods[@]}"
             fi
             pkgs+=(nvidia-utils nvidia-settings)
@@ -939,8 +948,8 @@ arch_install_nvidia() {
             ;;
         *) return 1 ;;
     esac
-    log_success "Driver de NVIDIA instalado"
-    echo -e "${YELLOW}⚠ Reinicia el sistema para empezar a usarlo${NC}"
+    log_success "$(t 'Driver de NVIDIA instalado')"
+    echo -e "${YELLOW}⚠ $(t 'Reinicia el sistema para empezar a usarlo')${NC}"
 }
 
 # Quita paquetes del registro de lo instalado por el script
@@ -958,34 +967,34 @@ nvidia_back_to_nouveau() {
     if is_manjaro && command -v mhwd &> /dev/null; then
         mapfile -t pkgs < <(mhwd -li 2>/dev/null | awk '$1 ~ /^video-nvidia/ {print $1}')
         if [ ${#pkgs[@]} -eq 0 ]; then
-            log_success "No hay driver de NVIDIA instalado con mhwd: ya se usa el libre"
+            log_success "$(t 'No hay driver de NVIDIA instalado con mhwd: ya se usa el libre')"
             return 0
         fi
-        echo -e "${PURPLE}Se van a quitar (mhwd):${NC} ${pkgs[*]}"
-        confirm "${PURPLE}¿Quitar el driver de NVIDIA y poner el libre (video-linux)?${NC}" || return 2
+        echo -e "${PURPLE}$(t 'Se van a quitar (mhwd):')${NC} ${pkgs[*]}"
+        confirm "${PURPLE}$(t '¿Quitar el driver de NVIDIA y poner el libre (video-linux)?')${NC}" || return 2
         for name in "${pkgs[@]}"; do
-            run "mhwd no pudo quitar $name" sudo mhwd -r pci "$name" || return 1
+            run "$(t 'mhwd no pudo quitar %s' "$name")" sudo mhwd -r pci "$name" || return 1
         done
-        run_visible "mhwd no pudo instalar el driver libre" sudo mhwd -i pci video-linux
+        run_visible "$(t 'mhwd no pudo instalar el driver libre')" sudo mhwd -i pci video-linux
     else
         mapfile -t pkgs < <(pkg_installed "${ARCH_NVIDIA_MODULES[@]}" nvidia-utils lib32-nvidia-utils nvidia-settings \
             opencl-nvidia lib32-opencl-nvidia)
         if [ ${#pkgs[@]} -eq 0 ]; then
-            log_success "No hay driver de NVIDIA instalado: ya se usa el libre (nouveau)"
+            log_success "$(t 'No hay driver de NVIDIA instalado: ya se usa el libre (nouveau)')"
             return 0
         fi
-        echo -e "${PURPLE}Se van a quitar:${NC} ${pkgs[*]}"
-        echo -e "${YELLOW}Con nouveau la pantalla funciona, pero sin la aceleración completa (juegos, CUDA).${NC}"
-        confirm "${PURPLE}¿Quitar el driver de NVIDIA?${NC}" || return 2
+        echo -e "${PURPLE}$(t 'Se van a quitar:')${NC} ${pkgs[*]}"
+        echo -e "${YELLOW}$(t 'Con nouveau la pantalla funciona, pero sin la aceleración completa (juegos, CUDA).')${NC}"
+        confirm "${PURPLE}$(t '¿Quitar el driver de NVIDIA?')${NC}" || return 2
         pkg_remove "${pkgs[@]}" || {
-            echo -e "${YELLOW}  Si otro programa depende del driver (por ejemplo CUDA), quítalo antes.${NC}"
+            echo -e "${YELLOW}  $(t 'Si otro programa depende del driver (por ejemplo CUDA), quítalo antes.')${NC}"
             return 1
         }
         arch_forget_installed "${pkgs[@]}"
         regen_initramfs
     fi
-    log_success "Driver de NVIDIA quitado: al reiniciar se usa el libre"
-    echo -e "${YELLOW}⚠ Reinicia el sistema para aplicar el cambio${NC}"
+    log_success "$(t 'Driver de NVIDIA quitado: al reiniciar se usa el libre')"
+    echo -e "${YELLOW}⚠ $(t 'Reinicia el sistema para aplicar el cambio')${NC}"
 }
 
 # El driver que conviene, sin menú (lo usa "instalar los drivers recomendados")
@@ -1000,17 +1009,17 @@ install_nvidia_driver() {
 }
 
 arch_nvidia_old_card_note() {
-    log_warning "Parece una tarjeta anterior a la serie GTX 16/RTX: el driver actual de Arch ya no la soporta"
-    echo -e "${YELLOW}  El driver para esa tarjeta solo está en el AUR, que el script no usa por seguridad. Sigue funcionando${NC}"
-    echo -e "${YELLOW}  el driver libre (nouveau), que ya viene instalado. Si necesitas el de NVIDIA, puedes${NC}"
-    echo -e "${YELLOW}  instalarlo a mano revisando antes el PKGBUILD, bajo tu responsabilidad.${NC}"
+    log_warning "$(t 'Parece una tarjeta anterior a la serie GTX 16/RTX: el driver actual de Arch ya no la soporta')"
+    echo -e "${YELLOW}  $(t 'El driver para esa tarjeta solo está en el AUR, que el script no usa por seguridad. Sigue funcionando')${NC}"
+    echo -e "${YELLOW}  $(t 'el driver libre (nouveau), que ya viene instalado. Si necesitas el de NVIDIA, puedes')${NC}"
+    echo -e "${YELLOW}  $(t 'instalarlo a mano revisando antes el PKGBUILD, bajo tu responsabilidad.')${NC}"
 }
 
 # Menú de NVIDIA: muestra la tarjeta y el driver en uso, y deja elegir el driver
 optimize_nvidia() {
     local choices=() keys=() i n opt e mark
     if [ -z "$(nvidia_gpu_line)" ]; then
-        log_warning "No se encontró una tarjeta NVIDIA"
+        log_warning "$(t 'No se encontró una tarjeta NVIDIA')"
         return 1
     fi
     while true; do
@@ -1019,39 +1028,39 @@ optimize_nvidia() {
         keys=()
         clear
         echo -e "${PURPLE}${BOLD}"
-        box_title "║                    🟢 DRIVERS DE NVIDIA                          ║"
+        box_title "$(box_line "🟢 $(t 'DRIVERS DE NVIDIA')")"
         echo -e "${NC}"
         nvidia_status
         echo ""
         if [ "$n" -eq 0 ]; then
             arch_nvidia_old_card_note
         else
-            echo -e "${PURPLE}📋 Drivers para tu tarjeta (repositorios oficiales):${NC}\n"
+            echo -e "${PURPLE}📋 $(t 'Drivers para tu tarjeta (repositorios oficiales):')${NC}\n"
         fi
         for ((i = 0; i < n; i++)); do
             e=${choices[i]}
             keys+=("${e%%|*}")
             e=${e#*|}
             mark=""
-            [ "${e##*|}" = 1 ] && mark=" ${GREEN}← recomendado${NC}"
+            [ "${e##*|}" = 1 ] && mark=" ${GREEN}← $(t 'recomendado')${NC}"
             echo -e "  ${PURPLE}$((i + 1)))${NC} ${e%|*}${mark}"
         done
         echo ""
-        echo -e "  ${PURPLE}$((n + 1)))${NC} 🔙 Volver al driver libre (nouveau): quita el de NVIDIA"
-        echo -e "  ${PURPLE}$((n + 2)))${NC} 🧮 CUDA (varios GB, solo para desarrollo/IA)"
-        echo -e "  ${PURPLE}$((n + 3)))${NC} ⚡ Modo persistente (la tarjeta queda lista, menos demora al abrir juegos)"
-        echo -e "\n  ${PURPLE}0)${NC} 🔙 Volver"
+        echo -e "  ${PURPLE}$((n + 1)))${NC} 🔙 $(t 'Volver al driver libre (nouveau): quita el de NVIDIA')"
+        echo -e "  ${PURPLE}$((n + 2)))${NC} 🧮 $(t 'CUDA (varios GB, solo para desarrollo/IA)')"
+        echo -e "  ${PURPLE}$((n + 3)))${NC} ⚡ $(t 'Modo persistente (la tarjeta queda lista, menos demora al abrir juegos)')"
+        echo -e "\n  ${PURPLE}0)${NC} 🔙 $(t 'Volver')"
         echo ""
-        read -r -p "📌 Opción (0-$((n + 3))): " opt
+        read -r -p "📌 $(t 'Opción (0-%s):' "$((n + 3))") " opt
         if [[ "$opt" =~ ^[0-9]+$ ]] && [ "$opt" -ge 1 ] && [ "$opt" -le "$n" ]; then
             submenu_run arch_install_nvidia "${keys[opt - 1]}"
         else
             case $opt in
                 $((n + 1))) submenu_run nvidia_back_to_nouveau ;;
-                $((n + 2))) submenu_run install_available cuda && log_success "CUDA instalado" ;;
+                $((n + 2))) submenu_run install_available cuda && log_success "$(t 'CUDA instalado')" ;;
                 $((n + 3))) submenu_run nvidia_persistence ;;
                 0|"") return 2 ;;
-                *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+                *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1; continue ;;
             esac
         fi
         menu_pause
@@ -1061,50 +1070,50 @@ optimize_nvidia() {
 optimize_amd() {
     clear
     echo -e "${PURPLE}${BOLD}"
-    box_title "║                    🔴 OPTIMIZACIÓN AMD                           ║"
+    box_title "$(box_line "🔴 $(t 'OPTIMIZACIÓN AMD')")"
     echo -e "${NC}\n"
     local pkgs=(mesa vulkan-radeon libva-mesa-driver mesa-utils)
     multilib_enabled && pkgs+=(lib32-mesa lib32-vulkan-radeon)
     install_available "${pkgs[@]}" || return 1
-    echo -e "${PURPLE}🔧 Activando overclocking y control de ventiladores...${NC}"
+    echo -e "${PURPLE}🔧 $(t 'Activando overclocking y control de ventiladores...')${NC}"
     echo 'options amdgpu ppfeaturemask=0xffffffff' | sudo tee /etc/modprobe.d/amd_ppfeaturemask.conf > /dev/null
     regen_initramfs
-    install_available corectrl && log_success "CoreCtrl instalado (control gráfico de la GPU)"
-    echo -e "${YELLOW}⚠ Reinicia el sistema para aplicar todos los cambios${NC}"
+    install_available corectrl && log_success "$(t 'CoreCtrl instalado (control gráfico de la GPU)')"
+    echo -e "${YELLOW}⚠ $(t 'Reinicia el sistema para aplicar todos los cambios')${NC}"
 }
 
 optimize_intel() {
     clear
     echo -e "${PURPLE}${BOLD}"
-    box_title "║                    🔵 OPTIMIZACIÓN INTEL                         ║"
+    box_title "$(box_line "🔵 $(t 'OPTIMIZACIÓN INTEL')")"
     echo -e "${NC}\n"
     # intel-media-driver: Broadwell (2014) en adelante; libva-intel-driver: las más viejas
     local pkgs=(mesa vulkan-intel intel-media-driver libva-intel-driver libva-utils intel-gpu-tools)
     multilib_enabled && pkgs+=(lib32-mesa lib32-vulkan-intel)
     install_available "${pkgs[@]}" || return 1
-    echo -e "${PURPLE}🔧 Activando GuC/HuC para códecs...${NC}"
+    echo -e "${PURPLE}🔧 $(t 'Activando GuC/HuC para códecs...')${NC}"
     echo 'options i915 enable_guc=3' | sudo tee /etc/modprobe.d/i915_guc.conf > /dev/null
     regen_initramfs
-    echo -e "${YELLOW}⚠ Reinicia el sistema para aplicar todos los cambios${NC}"
+    echo -e "${YELLOW}⚠ $(t 'Reinicia el sistema para aplicar todos los cambios')${NC}"
 }
 
 # Firmware y drivers: linux-firmware, sonido de portátiles (sof-firmware), microcódigo y GPU
 install_recommended_drivers() {
-    echo -e "${BLUE}🔍 Revisando firmware y drivers...${NC}"
+    echo -e "${BLUE}🔍 $(t 'Revisando firmware y drivers...')${NC}"
     if is_manjaro && command -v mhwd &> /dev/null; then
-        run_visible "mhwd no pudo instalar los drivers" sudo mhwd -a pci free 0300
+        run_visible "$(t 'mhwd no pudo instalar los drivers')" sudo mhwd -a pci free 0300
     fi
     install_available linux-firmware sof-firmware
     install_microcode
     ensure_lspci
     if lspci 2>/dev/null | grep -Ei 'vga|3d controller' | grep -qi nvidia; then
         if command -v nvidia-smi &> /dev/null && nvidia-smi &> /dev/null; then
-            log_success "El driver de NVIDIA ya está funcionando"
-        elif confirm "${BLUE}Hay una GPU NVIDIA: ¿instalar su driver?${NC}"; then
+            log_success "$(t 'El driver de NVIDIA ya está funcionando')"
+        elif confirm "${BLUE}$(t 'Hay una GPU NVIDIA: ¿instalar su driver?')${NC}"; then
             install_nvidia_driver
         fi
     fi
-    log_success "Firmware y drivers revisados"
+    log_success "$(t 'Firmware y drivers revisados')"
 }
 
 # Microcódigo del procesador: corrige errores de la CPU; GRUB lo carga solo
@@ -1114,30 +1123,30 @@ install_microcode() {
     grep -q AuthenticAMD /proc/cpuinfo && ucode=amd-ucode
     [ -n "$ucode" ] || return 0
     if [ -n "$(pkg_installed "$ucode")" ]; then
-        echo -e "  ${GREEN}✓ Microcódigo del procesador ($ucode) instalado${NC}"
+        echo -e "  ${GREEN}✓ $(t 'Microcódigo del procesador (%s) instalado' "$ucode")${NC}"
         return 0
     fi
-    pkg_install_recorded "$ucode" && log_success "Microcódigo $ucode instalado"
-    grub_available && run "No se pudo regenerar el menú de GRUB" grub_update
+    pkg_install_recorded "$ucode" && log_success "$(t 'Microcódigo %s instalado' "$ucode")"
+    grub_available && run "$(t 'No se pudo regenerar el menú de GRUB')" grub_update
 }
 
 auto_detect_gpu() {
-    echo -e "${PURPLE}🔄 Detectando GPU...${NC}"
+    echo -e "${PURPLE}🔄 $(t 'Detectando GPU...')${NC}"
     ensure_lspci
     # Solo dispositivos de vídeo: evita confundir la CPU/chipset AMD o Intel con la GPU
     local gpus
     gpus=$(lspci 2>/dev/null | grep -Ei 'vga|3d controller|display controller')
     if grep -qi nvidia <<< "$gpus"; then
-        echo -e "${GREEN}🟢 GPU NVIDIA detectada${NC}"
+        echo -e "${GREEN}🟢 $(t 'GPU NVIDIA detectada')${NC}"
         optimize_nvidia
     elif grep -Eqi 'amd|ati|radeon' <<< "$gpus"; then
-        echo -e "${GREEN}🔴 GPU AMD detectada${NC}"
+        echo -e "${GREEN}🔴 $(t 'GPU AMD detectada')${NC}"
         optimize_amd
     elif grep -qi intel <<< "$gpus"; then
-        echo -e "${GREEN}🔵 GPU Intel detectada${NC}"
+        echo -e "${GREEN}🔵 $(t 'GPU Intel detectada')${NC}"
         optimize_intel
     else
-        echo -e "${YELLOW}⚠ No se detectó ninguna GPU compatible${NC}"
+        echo -e "${YELLOW}⚠ $(t 'No se detectó ninguna GPU compatible')${NC}"
     fi
 }
 
@@ -1158,30 +1167,30 @@ optimize_kernel_menu() {
     while true; do
         clear
         echo -e "${BLUE}${BOLD}"
-        box_title "║                    🐧 OPTIMIZACIÓN DEL KERNEL                    ║"
+        box_title "$(box_line "🐧 $(t 'OPTIMIZACIÓN DEL KERNEL')")"
         echo -e "${NC}"
-        echo -e "${BLUE}🐧 Kernel en uso: ${BOLD}$(uname -r)${NC}"
-        echo -e "${BLUE}📦 Instalados: $(arch_kernel_pkgs | tr '\n' ' ')${NC}\n"
+        echo -e "${BLUE}🐧 $(t 'Kernel en uso:') ${BOLD}$(uname -r)${NC}"
+        echo -e "${BLUE}📦 $(t 'Instalados: %s' "$(arch_kernel_pkgs | tr '\n' ' ')")${NC}\n"
         local manjaro=false last=6
         is_manjaro && command -v mhwd-kernel &> /dev/null && manjaro=true
         if $manjaro; then
             # Manjaro elige el kernel con mhwd-kernel: menos opciones, numeradas seguidas
-            echo -e "  ${BLUE}1)${NC} Instalar otro kernel (Manjaro recomienda tener un LTS de respaldo)"
-            echo -e "  ${BLUE}2)${NC} Quitar un kernel (nunca el que está en uso)"
-            echo -e "  ${BLUE}3)${NC} Microcódigo del procesador (intel-ucode / amd-ucode)"
-            echo -e "  ${BLUE}4)${NC} Ajustes avanzados de kernel"
+            echo -e "  ${BLUE}1)${NC} $(t 'Instalar otro kernel (Manjaro recomienda tener un LTS de respaldo)')"
+            echo -e "  ${BLUE}2)${NC} $(t 'Quitar un kernel (nunca el que está en uso)')"
+            echo -e "  ${BLUE}3)${NC} $(t 'Microcódigo del procesador (intel-ucode / amd-ucode)')"
+            echo -e "  ${BLUE}4)${NC} $(t 'Ajustes avanzados de kernel')"
             last=4
         else
-            echo -e "  ${BLUE}1)${NC} linux       - El normal de Arch, siempre actualizado"
-            echo -e "  ${BLUE}2)${NC} linux-lts   - Largo plazo: el más estable, ideal como respaldo"
-            echo -e "  ${BLUE}3)${NC} linux-zen   - Rendimiento y juegos (el equivalente a Liquorix/XanMod)"
-            echo -e "  ${BLUE}4)${NC} Quitar un kernel (nunca el que está en uso ni el último)"
-            echo -e "  ${BLUE}5)${NC} Microcódigo del procesador (intel-ucode / amd-ucode)"
-            echo -e "  ${BLUE}6)${NC} Ajustes avanzados de kernel"
+            echo -e "  ${BLUE}1)${NC} $(t 'linux       - El normal de Arch, siempre actualizado')"
+            echo -e "  ${BLUE}2)${NC} $(t 'linux-lts   - Largo plazo: el más estable, ideal como respaldo')"
+            echo -e "  ${BLUE}3)${NC} $(t 'linux-zen   - Rendimiento y juegos (el equivalente a Liquorix/XanMod)')"
+            echo -e "  ${BLUE}4)${NC} $(t 'Quitar un kernel (nunca el que está en uso ni el último)')"
+            echo -e "  ${BLUE}5)${NC} $(t 'Microcódigo del procesador (intel-ucode / amd-ucode)')"
+            echo -e "  ${BLUE}6)${NC} $(t 'Ajustes avanzados de kernel')"
         fi
-        echo -e "\n  ${BLUE}0)${NC} 🔙 Volver"
+        echo -e "\n  ${BLUE}0)${NC} 🔙 $(t 'Volver')"
         echo ""
-        read -r -p "📌 Opción (0-$last): " kernel_option
+        read -r -p "📌 $(t 'Opción (0-%s):' "$last") " kernel_option
         if $manjaro; then
             case $kernel_option in 2) kernel_option=4 ;; 3) kernel_option=5 ;; 4) kernel_option=6 ;; 5|6) kernel_option=x ;; esac
         fi
@@ -1193,7 +1202,7 @@ optimize_kernel_menu() {
             5) submenu_run install_microcode ;;
             6) submenu_run advanced_kernel_tweaks ;;
             0) return 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1; continue ;;
         esac
         menu_pause
         return 0
@@ -1208,19 +1217,19 @@ running_kernel_pkg() {
 # Resumen y confirmación antes de instalar un kernel: arch_kernel_confirm PAQUETE
 arch_kernel_confirm() {
     local k="$1"
-    echo -e "\n${BLUE}📋 Se va a hacer:${NC}"
+    echo -e "\n${BLUE}📋 $(t 'Se va a hacer:')${NC}"
     if pkg_installed "$k" | grep -qx -- "$k"; then
-        echo -e "  • $k ya está instalado: se reinstala con sus headers, a la última versión"
+        echo -e "  • $(t '%s ya está instalado: se reinstala con sus headers, a la última versión' "$k")"
     else
-        echo -e "  • Instalar $k y sus headers (para drivers como NVIDIA o VirtualBox)"
+        echo -e "  • $(t 'Instalar %s y sus headers (para drivers como NVIDIA o VirtualBox)' "$k")"
     fi
-    echo -e "  • Agregarlo al menú de arranque. El kernel que usas ahora queda instalado de respaldo"
+    echo -e "  • $(t 'Agregarlo al menú de arranque. El kernel que usas ahora queda instalado de respaldo')"
     if secure_boot_enabled; then
-        echo -e "  • ${YELLOW}Secure Boot está activado y $k no viene firmado: solo arranca si firmas tus kernels${NC}"
-        echo -e "    ${YELLOW}(por ejemplo con sbctl). Si no, desactiva Secure Boot en la BIOS antes de reiniciar${NC}"
+        echo -e "  • ${YELLOW}$(t 'Secure Boot está activado y %s no viene firmado: solo arranca si firmas tus kernels' "$k")${NC}"
+        echo -e "    ${YELLOW}$(t '(por ejemplo con sbctl). Si no, desactiva Secure Boot en la BIOS antes de reiniciar')${NC}"
     fi
     echo ""
-    confirm "${BLUE}¿Instalar el kernel $k?${NC}"
+    confirm "${BLUE}$(t '¿Instalar el kernel %s?' "$k")${NC}"
 }
 
 arch_install_kernel() {
@@ -1232,47 +1241,47 @@ arch_install_kernel() {
     mapfile -t had < <(pkg_installed "$k" "$k-headers")
     arch_kernel_confirm "$k" || return 2
     saved=$(arch_grub_saved)
-    echo -e "${BLUE}📦 Instalando $k y sus headers (para drivers como NVIDIA o VirtualBox)...${NC}"
+    echo -e "${BLUE}📦 $(t 'Instalando %s y sus headers (para drivers como NVIDIA o VirtualBox)...' "$k")${NC}"
     mark=$(log_mark)
     if ! pkg_install_recorded "$k" "$k-headers"; then
         # pacman no deja nada a medias. Si la falla fue de firmas, el llavero está viejo: se actualiza y se reintenta
         if log_since "$mark" | grep -qE 'invalid or corrupted package|signature from .* is (unknown trust|invalid)|PGP signature|could not be looked up'; then
-            echo -e "${CYAN}🔧 Causa: las llaves de firma están viejas → se actualiza el llavero y se reintenta${NC}"
+            echo -e "${CYAN}🔧 $(t 'Causa: las llaves de firma están viejas → se actualiza el llavero y se reintenta')${NC}"
             arch_refresh_keyrings && pkg_install_recorded "$k" "$k-headers" && mark=ok
         fi
         if [ "$mark" != ok ]; then
-            log_error "No se pudo instalar $k: no se cambió nada (pacman deshace todo) y sigues con tu kernel"
+            log_error "$(t 'No se pudo instalar %s: no se cambió nada (pacman deshace todo) y sigues con tu kernel' "$k")"
             return 1
         fi
     fi
     # El driver nvidia-open sin DKMS solo sirve para el kernel "linux"
     if [ "$k" != linux ] && [ -n "$(pkg_installed nvidia-open nvidia)" ]; then
-        log_warning "Tu driver de NVIDIA solo funciona con el kernel 'linux': con $k hace falta nvidia-open-dkms"
-        confirm "${BLUE}¿Cambiarlo por nvidia-open-dkms?${NC}" && pkg_install_recorded nvidia-open-dkms
+        log_warning "$(t 'Tu driver de NVIDIA solo funciona con el kernel '\''linux'\'': con %s hace falta nvidia-open-dkms' "$k")"
+        confirm "${BLUE}$(t '¿Cambiarlo por nvidia-open-dkms?')${NC}" && pkg_install_recorded nvidia-open-dkms
     fi
     # Tiene que poder arrancar: vmlinuz e initramfs. Si falta el initramfs se genera de nuevo
     if ! arch_kernel_boot_ok "$k"; then
-        echo -e "${CYAN}🔧 Falta el initramfs de $k: se vuelve a generar${NC}"
-        command -v mkinitcpio &> /dev/null && run_visible "mkinitcpio no pudo generar el initramfs" sudo mkinitcpio -p "$k"
+        echo -e "${CYAN}🔧 $(t 'Falta el initramfs de %s: se vuelve a generar' "$k")${NC}"
+        command -v mkinitcpio &> /dev/null && run_visible "$(t 'mkinitcpio no pudo generar el initramfs')" sudo mkinitcpio -p "$k"
     fi
     if ! arch_kernel_boot_ok "$k"; then
-        log_error "$k quedó sin poder arrancar (falta su initramfs): se vuelve a como estaba"
+        log_error "$(t '%s quedó sin poder arrancar (falta su initramfs): se vuelve a como estaba' "$k")"
         local new=()
         for p in "$k" "$k-headers"; do
             printf '%s\n' "${had[@]}" | grep -qx -- "$p" || new+=("$p")
         done
         [ ${#new[@]} -gt 0 ] && pkg_remove "${new[@]}"
         arch_grub_restore "$saved"
-        log_success "Listo: sigues arrancando con tu kernel de siempre"
+        log_success "$(t 'Listo: sigues arrancando con tu kernel de siempre')"
         return 1
     fi
     if grub_available; then
-        run "No se pudo regenerar el menú de GRUB" grub_update
+        run "$(t 'No se pudo regenerar el menú de GRUB')" grub_update
         arch_kernel_dkms_ok "$k" && arch_grub_default "$k"
     else
-        log_info "Sin GRUB (systemd-boot): el kernel nuevo aparece solo en el menú de arranque"
+        log_info "$(t 'Sin GRUB (systemd-boot): el kernel nuevo aparece solo en el menú de arranque')"
     fi
-    log_success "Kernel $k instalado. Reinicia para usarlo; el anterior queda como respaldo"
+    log_success "$(t 'Kernel %s instalado. Reinicia para usarlo; el anterior queda como respaldo' "$k")"
 }
 
 # Entrada por defecto de GRUB guardada (para volver a ella)
@@ -1281,9 +1290,9 @@ arch_grub_saved() { sudo grub-editenv list 2>/dev/null | sed -n 's/^saved_entry=
 # Vuelve GRUB a como estaba
 arch_grub_restore() {
     grub_available || return 0
-    run "No se pudo regenerar el menú de GRUB" grub_update
+    run "$(t 'No se pudo regenerar el menú de GRUB')" grub_update
     if [ -n "$1" ]; then
-        run "No se pudo fijar el kernel por defecto" grub_set_default "$1"
+        run "$(t 'No se pudo fijar el kernel por defecto')" grub_set_default "$1"
     else
         sudo grub-editenv - unset saved_entry 2>/dev/null
     fi
@@ -1294,7 +1303,7 @@ arch_refresh_keyrings() {
     local keyrings=(archlinux-keyring)
     [ -n "$(pkg_installed manjaro-keyring)" ] && keyrings+=(manjaro-keyring)
     [ -n "$(pkg_installed endeavouros-keyring)" ] && keyrings+=(endeavouros-keyring)
-    run_visible "No se pudo actualizar el llavero" sudo pacman -Sy --needed --noconfirm "${keyrings[@]}"
+    run_visible "$(t 'No se pudo actualizar el llavero')" sudo pacman -Sy --needed --noconfirm "${keyrings[@]}"
 }
 
 # ¿El kernel tiene lo que necesita para arrancar? (lo que pide su preset de mkinitcpio)
@@ -1319,10 +1328,10 @@ arch_kernel_dkms_ok() {
     missing=$(dkms status 2>/dev/null | awk -F'[,:/ ]+' '{print $1}' | sort -u | while read -r m; do
         dkms status -k "$kver" "$m" 2>/dev/null | grep -q 'installed' || echo "$m"; done | tr '\n' ' ')
     [ -n "${missing// }" ] || return 0
-    echo -e "\n${YELLOW}⚠ $1 quedó instalado, pero sin: ${BOLD}$missing${NC}"
-    echo -e "${YELLOW}  Con ese kernel esos controladores no funcionan (si es NVIDIA, el video queda con el controlador libre).${NC}"
-    confirm "${BLUE}¿Arrancar igual con $1 por defecto?${NC}" && return 0
-    echo -e "${GREEN}✓ GRUB sigue arrancando tu kernel de siempre; $1 queda en 'Opciones avanzadas'${NC}"
+    echo -e "\n${YELLOW}⚠ $(t '%s quedó instalado, pero sin:' "$1") ${BOLD}$missing${NC}"
+    echo -e "${YELLOW}  $(t 'Con ese kernel esos controladores no funcionan (si es NVIDIA, el video queda con el controlador libre).')${NC}"
+    confirm "${BLUE}$(t '¿Arrancar igual con %s por defecto?' "$1")${NC}" && return 0
+    echo -e "${GREEN}✓ $(t 'GRUB sigue arrancando tu kernel de siempre; %s queda en '\''Opciones avanzadas'\''' "$1")${NC}"
     return 1
 }
 
@@ -1333,9 +1342,9 @@ arch_grub_default() {
     [ $? -eq 1 ] && return 1
     path=$(grub_entry_path "with Linux $k'" "$GRUB_CFG")
     if [ -n "$path" ]; then
-        run "No se pudo fijar el kernel por defecto" grub_set_default "$path" && log_success "GRUB arrancará por defecto: $k"
+        run "$(t 'No se pudo fijar el kernel por defecto')" grub_set_default "$path" && log_success "$(t 'GRUB arrancará por defecto: %s' "$k")"
     else
-        log_info "Elige $k en 'Opciones avanzadas' del menú de GRUB (o la opción $(menu_n arranque) → 6)"
+        log_info "$(t 'Elige %s en '\''Opciones avanzadas'\'' del menú de GRUB (o la opción %s → 6)' "$k" "$(menu_n arranque)")"
     fi
 }
 
@@ -1343,44 +1352,44 @@ manjaro_install_kernel() {
     local list=() i=0 choice k
     mapfile -t list < <(LC_ALL=C mhwd-kernel -l 2>/dev/null | awk '/\* linux/ {print $2}')
     if [ ${#list[@]} -eq 0 ]; then
-        log_error "mhwd-kernel no devolvió la lista de kernels (¿sin internet?)"
+        log_error "$(t 'mhwd-kernel no devolvió la lista de kernels (¿sin internet?)')"
         return 1
     fi
-    echo -e "${BLUE}📋 Kernels de Manjaro (los LTS son los más estables):${NC}"
+    echo -e "${BLUE}📋 $(t 'Kernels de Manjaro (los LTS son los más estables):')${NC}"
     for k in "${list[@]}"; do
         i=$((i + 1))
-        printf "  ${BLUE}%2s)${NC} %s%s\n" "$i" "$k" "$(arch_kernel_pkgs | grep -qx "$k" && echo ' (instalado)')"
+        printf "  ${BLUE}%2s)${NC} %s%s\n" "$i" "$k" "$(arch_kernel_pkgs | grep -qx "$k" && echo " $(t '(instalado)')")"
     done
-    read -r -p "📌 Kernel a instalar (0 = ninguno): " choice
+    read -r -p "📌 $(t 'Kernel a instalar (0 = ninguno):') " choice
     [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#list[@]} ] || return 0
     k=${list[$((choice - 1))]}
     arch_kernel_confirm "$k" || return 2
     local saved mark
     saved=$(arch_grub_saved)
     mark=$(log_mark)
-    if ! run_visible "mhwd-kernel no pudo instalar $k" sudo mhwd-kernel -i "$k"; then
+    if ! run_visible "$(t 'mhwd-kernel no pudo instalar %s' "$k")" sudo mhwd-kernel -i "$k"; then
         if log_since "$mark" | grep -qE 'invalid or corrupted package|signature from .* is (unknown trust|invalid)|PGP signature'; then
-            echo -e "${CYAN}🔧 Causa: las llaves de firma están viejas → se actualiza el llavero y se reintenta${NC}"
-            arch_refresh_keyrings && run_visible "mhwd-kernel no pudo instalar $k" sudo mhwd-kernel -i "$k" && mark=ok
+            echo -e "${CYAN}🔧 $(t 'Causa: las llaves de firma están viejas → se actualiza el llavero y se reintenta')${NC}"
+            arch_refresh_keyrings && run_visible "$(t 'mhwd-kernel no pudo instalar %s' "$k")" sudo mhwd-kernel -i "$k" && mark=ok
         fi
         if [ "$mark" != ok ]; then
-            log_error "No se pudo instalar $k: sigues con tu kernel"
+            log_error "$(t 'No se pudo instalar %s: sigues con tu kernel' "$k")"
             return 1
         fi
     fi
     if ! arch_kernel_boot_ok "$k"; then
-        echo -e "${CYAN}🔧 Falta el initramfs de $k: se vuelve a generar${NC}"
-        run_visible "mkinitcpio no pudo generar el initramfs" sudo mkinitcpio -p "$k"
+        echo -e "${CYAN}🔧 $(t 'Falta el initramfs de %s: se vuelve a generar' "$k")${NC}"
+        run_visible "$(t 'mkinitcpio no pudo generar el initramfs')" sudo mkinitcpio -p "$k"
     fi
     if ! arch_kernel_boot_ok "$k"; then
-        log_error "$k quedó sin poder arrancar (falta su initramfs): se vuelve a como estaba"
-        run_visible "mhwd-kernel no pudo quitar $k" sudo mhwd-kernel -r "$k"
+        log_error "$(t '%s quedó sin poder arrancar (falta su initramfs): se vuelve a como estaba' "$k")"
+        run_visible "$(t 'mhwd-kernel no pudo quitar %s' "$k")" sudo mhwd-kernel -r "$k"
         arch_grub_restore "$saved"
-        log_success "Listo: sigues arrancando con tu kernel de siempre"
+        log_success "$(t 'Listo: sigues arrancando con tu kernel de siempre')"
         return 1
     fi
     arch_kernel_dkms_ok "$k" || arch_grub_restore "$saved"
-    log_success "Kernel $k instalado (mhwd-kernel regeneró GRUB). Reinicia para usarlo"
+    log_success "$(t 'Kernel %s instalado (mhwd-kernel regeneró GRUB). Reinicia para usarlo' "$k")"
 }
 
 arch_remove_kernel() {
@@ -1388,22 +1397,22 @@ arch_remove_kernel() {
     running=$(running_kernel_pkg)
     mapfile -t kernels < <(arch_kernel_pkgs | grep -vx -- "$running")
     if [ ${#kernels[@]} -eq 0 ]; then
-        echo -e "${YELLOW}ℹ Solo tienes el kernel que está en uso ($running): no se puede quitar${NC}"
+        echo -e "${YELLOW}ℹ $(t 'Solo tienes el kernel que está en uso (%s): no se puede quitar' "$running")${NC}"
         return 0
     fi
-    echo -e "${BLUE}📋 Kernels que se pueden quitar (el que está en uso, ${running:-?}, queda):${NC}"
+    echo -e "${BLUE}📋 $(t 'Kernels que se pueden quitar (el que está en uso, %s, queda):' "${running:-?}")${NC}"
     for k in "${kernels[@]}"; do i=$((i + 1)); printf "  ${BLUE}%2s)${NC} %s\n" "$i" "$k"; done
-    read -r -p "📌 Kernel a quitar (0 = ninguno): " choice
+    read -r -p "📌 $(t 'Kernel a quitar (0 = ninguno):') " choice
     [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le ${#kernels[@]} ] || return 0
     k=${kernels[$((choice - 1))]}
-    confirm "${RED}¿Quitar $k?${NC}" || return 0
+    confirm "${RED}$(t '¿Quitar %s?' "$k")${NC}" || return 0
     if is_manjaro && command -v mhwd-kernel &> /dev/null; then
-        run_visible "mhwd-kernel no pudo quitar $k" sudo mhwd-kernel -r "$k" || return 1
+        run_visible "$(t 'mhwd-kernel no pudo quitar %s' "$k")" sudo mhwd-kernel -r "$k" || return 1
     else
         pkg_remove "$k" $(pkg_installed "$k-headers") || return 1
-        grub_available && run "No se pudo regenerar el menú de GRUB" grub_update
+        grub_available && run "$(t 'No se pudo regenerar el menú de GRUB')" grub_update
     fi
-    log_success "Kernel $k quitado"
+    log_success "$(t 'Kernel %s quitado' "$k")"
 }
 
 # ------------------------------------------------------------
@@ -1434,27 +1443,27 @@ os_release_value() {
 advanced_kernel_tweaks() {
     clear
     echo -e "${BLUE}${BOLD}"
-    box_title "║                    🔧 AJUSTES AVANZADOS                          ║"
+    box_title "$(box_line "🔧 $(t 'AJUSTES AVANZADOS')")"
     echo -e "${NC}\n"
 
-    echo -e "${YELLOW}⚠ ADVERTENCIA: Estos ajustes pueden afectar la seguridad${NC}\n"
+    echo -e "${YELLOW}⚠ $(t 'ADVERTENCIA: Estos ajustes pueden afectar la seguridad')${NC}\n"
 
     if grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=.*mitigations=off' /etc/default/grub; then
-        echo -e "${YELLOW}ℹ Las mitigaciones de Spectre/Meltdown ya están deshabilitadas${NC}"
-        if confirm "${BLUE}¿Volver a habilitarlas? (recomendado por seguridad)${NC}"; then
+        echo -e "${YELLOW}ℹ $(t 'Las mitigaciones de Spectre/Meltdown ya están deshabilitadas')${NC}"
+        if confirm "${BLUE}$(t '¿Volver a habilitarlas? (recomendado por seguridad)')${NC}"; then
             sudo sed -i '/^GRUB_CMDLINE_LINUX_DEFAULT=/s/ *mitigations=off//' /etc/default/grub
-            run "No se pudo regenerar el menú de GRUB" grub_update && log_success "Mitigaciones habilitadas (requiere reinicio)"
+            run "$(t 'No se pudo regenerar el menú de GRUB')" grub_update && log_success "$(t 'Mitigaciones habilitadas (requiere reinicio)')"
         fi
-    elif confirm "${BLUE}¿Deshabilitar mitigaciones de Spectre/Meltdown? (+rendimiento, riesgo alto)${NC}"; then
+    elif confirm "${BLUE}$(t '¿Deshabilitar mitigaciones de Spectre/Meltdown? (+rendimiento, riesgo alto)')${NC}"; then
         sudo sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"/GRUB_CMDLINE_LINUX_DEFAULT="\1 mitigations=off"/' /etc/default/grub
-        run "No se pudo regenerar el menú de GRUB" grub_update && log_success "Mitigaciones deshabilitadas (requiere reinicio)"
+        run "$(t 'No se pudo regenerar el menú de GRUB')" grub_update && log_success "$(t 'Mitigaciones deshabilitadas (requiere reinicio)')"
     fi
 
-    if confirm "${BLUE}¿Habilitar TRIM automático para SSD?${NC}"; then
+    if confirm "${BLUE}$(t '¿Habilitar TRIM automático para SSD?')${NC}"; then
         enable_trim
     fi
 
-    echo -e "${GREEN}✓ Ajustes avanzados aplicados${NC}"
+    echo -e "${GREEN}✓ $(t 'Ajustes avanzados aplicados')${NC}"
 }
 #@parte comun: datos_swapfile zram_swap_active disk_swap_active swapfile_active swap_summary ram_swappiness_auto apply_ram_tweaks suggest_swap_gb create_swapfile remove_swapfile swappiness_manual ram_status disable_zram_auto optimize_ram_menu
 
@@ -1464,60 +1473,60 @@ ZRAM_CONF="/etc/systemd/zram-generator.conf"
 zram_enabled() { [ -f "$ZRAM_CONF" ] && grep -q 'arch-ultimate-tools' "$ZRAM_CONF"; }
 
 enable_zram() {
-    echo -e "${YELLOW}📦 Configurando ZRAM...${NC}"
+    echo -e "${YELLOW}📦 $(t 'Configurando ZRAM...')${NC}"
     pkg_install_recorded zram-generator || return 1
     if [ -f "$ZRAM_CONF" ] && ! zram_enabled; then
         sudo cp -p "$ZRAM_CONF" "$ZRAM_CONF.antes-de-arch-ultimate-tools"
     fi
     printf '# Creado por arch-ultimate-tools\n[zram0]\nzram-size = ram / 2\ncompression-algorithm = zstd\n' \
         | sudo tee "$ZRAM_CONF" > /dev/null
-    run "No se pudo recargar systemd" sudo systemctl daemon-reload
-    run "No se pudo iniciar ZRAM" sudo systemctl restart systemd-zram-setup@zram0.service \
-        && log_success "ZRAM configurado (50% de RAM como compresión)"
+    run "$(t 'No se pudo recargar systemd')" sudo systemctl daemon-reload
+    run "$(t 'No se pudo iniciar ZRAM')" sudo systemctl restart systemd-zram-setup@zram0.service \
+        && log_success "$(t 'ZRAM configurado (50% de RAM como compresión)')"
     ram_swappiness_auto
 }
 
 disable_zram() {
     if ! zram_enabled; then
-        echo -e "  ${GREEN}✓ ZRAM no lo configuró este script${NC}"
+        echo -e "  ${GREEN}✓ $(t 'ZRAM no lo configuró este script')${NC}"
         return 0
     fi
-    run "No se pudo detener ZRAM" sudo systemctl stop systemd-zram-setup@zram0.service
+    run "$(t 'No se pudo detener ZRAM')" sudo systemctl stop systemd-zram-setup@zram0.service
     sudo rm -f "$ZRAM_CONF"
     [ -f "$ZRAM_CONF.antes-de-arch-ultimate-tools" ] && sudo mv "$ZRAM_CONF.antes-de-arch-ultimate-tools" "$ZRAM_CONF"
-    run "No se pudo recargar systemd" sudo systemctl daemon-reload
-    log_success "ZRAM desactivado"
-    if confirm "${YELLOW}¿Desinstalar también zram-generator?${NC}"; then
+    run "$(t 'No se pudo recargar systemd')" sudo systemctl daemon-reload
+    log_success "$(t 'ZRAM desactivado')"
+    if confirm "${YELLOW}$(t '¿Desinstalar también zram-generator?')${NC}"; then
         pkg_remove zram-generator && forget_installed zram-generator
     fi
 }
 
 # --- TLP: choca con power-profiles-daemon; en Arch hay que quitarlo antes ---
 install_tlp() {
-    echo -e "${YELLOW}ℹ TLP reemplaza a power-profiles-daemon: el selector de perfiles del escritorio desaparecerá${NC}"
+    echo -e "${YELLOW}ℹ $(t 'TLP reemplaza a power-profiles-daemon: el selector de perfiles del escritorio desaparecerá')${NC}"
     if [ -n "$(pkg_installed power-profiles-daemon)" ]; then
-        run "No se pudo detener power-profiles-daemon" sudo systemctl disable --now power-profiles-daemon
+        run "$(t 'No se pudo detener power-profiles-daemon')" sudo systemctl disable --now power-profiles-daemon
         pkg_remove power-profiles-daemon || return 1
     fi
     pkg_install_recorded tlp tlp-rdw || return 1
-    run "No se pudo activar TLP" sudo systemctl enable --now tlp
+    run "$(t 'No se pudo activar TLP')" sudo systemctl enable --now tlp
     # Lo indica la documentación de TLP: si no, systemd pisa su manejo de Wi-Fi/Bluetooth
-    run "No se pudo enmascarar systemd-rfkill" sudo systemctl mask systemd-rfkill.service systemd-rfkill.socket
-    log_success "TLP activado"
+    run "$(t 'No se pudo enmascarar systemd-rfkill')" sudo systemctl mask systemd-rfkill.service systemd-rfkill.socket
+    log_success "$(t 'TLP activado')"
 }
 
 remove_tlp() {
     if [ -z "$(pkg_installed tlp)" ]; then
-        echo -e "  ${GREEN}✓ TLP no está instalado${NC}"
+        echo -e "  ${GREEN}✓ $(t 'TLP no está instalado')${NC}"
         return 0
     fi
-    run "No se pudo detener TLP" sudo systemctl disable --now tlp
+    run "$(t 'No se pudo detener TLP')" sudo systemctl disable --now tlp
     pkg_remove $(pkg_installed tlp tlp-rdw) || return 1
     forget_installed tlp tlp-rdw
-    run "No se pudo desenmascarar systemd-rfkill" sudo systemctl unmask systemd-rfkill.service systemd-rfkill.socket
+    run "$(t 'No se pudo desenmascarar systemd-rfkill')" sudo systemctl unmask systemd-rfkill.service systemd-rfkill.socket
     pkg_install power-profiles-daemon \
-        && run "No se pudo activar power-profiles-daemon" sudo systemctl enable --now power-profiles-daemon \
-        && log_success "TLP quitado: vuelve el selector de energía del escritorio"
+        && run "$(t 'No se pudo activar power-profiles-daemon')" sudo systemctl enable --now power-profiles-daemon \
+        && log_success "$(t 'TLP quitado: vuelve el selector de energía del escritorio')"
 }
 
 install_gaming_tools() {
@@ -1527,11 +1536,11 @@ install_gaming_tools() {
     multilib_enabled && pkgs+=(lib32-gamemode lib32-mangohud)
     pkg_install_recorded "${pkgs[@]}" || return 1
     getent group gamemode > /dev/null && ! id -nG | grep -qw gamemode \
-        && run "No se pudo dar permiso para GameMode" sudo usermod -aG gamemode "$USER"
+        && run "$(t 'No se pudo dar permiso para GameMode')" sudo usermod -aG gamemode "$USER"
     # Valor que usan SteamOS y Fedora (y ya trae Arch): evita cierres en juegos modernos
     [ "$(sysctl -n vm.max_map_count 2>/dev/null)" -ge 1048576 ] 2>/dev/null || set_sysctl vm.max_map_count 1048576
     configure_mangohud
-    log_success "GameMode y MangoHud instalados (en Steam: gamemoderun mangohud %command%)"
+    log_success "$(t 'GameMode y MangoHud instalados (en Steam: gamemoderun mangohud %command%)')"
 }
 
 # --- Steam: del repositorio multilib (o Flatpak) ---
@@ -1551,11 +1560,11 @@ steam_dir() {
 
 steam_supported() {
     if ! has_desktop; then
-        log_warning "Steam necesita un escritorio (este sistema no tiene)"
+        log_warning "$(t 'Steam necesita un escritorio (este sistema no tiene)')"
         return 1
     fi
     if [ "$(uname -m)" != x86_64 ]; then
-        log_warning "Steam solo existe para PC de 64 bits (x86_64)"
+        log_warning "$(t 'Steam solo existe para PC de 64 bits (x86_64)')"
         return 1
     fi
 }
@@ -1563,26 +1572,26 @@ steam_supported() {
 # Wine: programas y juegos de Windows fuera de Steam (repositorio multilib, como Steam)
 install_wine() {
     if command -v wine &> /dev/null; then
-        echo -e "  ${GREEN}✓ Wine ya está instalado ($(wine --version 2>/dev/null))${NC}"
+        echo -e "  ${GREEN}✓ $(t 'Wine ya está instalado (%s)' "$(wine --version 2>/dev/null)")${NC}"
         return 0
     fi
-    echo -e "${BLUE}🍷 Instalando Wine...${NC}"
-    need_multilib "Wine" || { log_error "Wine necesita el repositorio multilib"; return 1; }
+    echo -e "${BLUE}🍷 $(t 'Instalando Wine...')${NC}"
+    need_multilib "Wine" || { log_error "$(t 'Wine necesita el repositorio multilib')"; return 1; }
     pkg_install_recorded wine winetricks || return 1
-    log_success "Wine instalado: abre un programa de Windows con \"wine programa.exe\""
+    log_success "$(t 'Wine instalado: abre un programa de Windows con "wine programa.exe"')"
 }
 
 install_steam() {
     steam_supported || return 1
     if steam_installed; then
-        echo -e "  ${GREEN}✓ Steam ya está instalado${NC}"
+        echo -e "  ${GREEN}✓ $(t 'Steam ya está instalado')${NC}"
         enable_steam_play
         return 0
     fi
-    echo -e "${BLUE}🎮 Instalando Steam...${NC}"
+    echo -e "${BLUE}🎮 $(t 'Instalando Steam...')${NC}"
     if ! need_multilib "Steam"; then
-        echo -e "${YELLOW}ℹ Sin multilib queda la versión de Flathub${NC}"
-        confirm "${BLUE}¿Instalar Steam con Flatpak?${NC}" && flathub_install com.valvesoftware.Steam && enable_steam_play
+        echo -e "${YELLOW}ℹ $(t 'Sin multilib queda la versión de Flathub')${NC}"
+        confirm "${BLUE}$(t '¿Instalar Steam con Flatpak?')${NC}" && flathub_install com.valvesoftware.Steam && enable_steam_play
         return
     fi
     # Driver de 32 bits según la GPU (sin él, los juegos no abren o van sin aceleración)
@@ -1593,7 +1602,7 @@ install_steam() {
     grep -Eqi 'amd|ati|radeon' <<< "$gpus" && libs+=(lib32-vulkan-radeon)
     grep -qi intel <<< "$gpus" && libs+=(lib32-vulkan-intel)
     pkg_install_recorded steam "${libs[@]}" || return 1
-    log_success "Steam instalado (Proton viene incluido)"
+    log_success "$(t 'Steam instalado (Proton viene incluido)')"
     enable_steam_play
 }
 
@@ -1602,25 +1611,25 @@ install_jdk() {
     local jdk
     jdk=$(pkg_available jdk21-openjdk jdk17-openjdk | head -n1)
     if [ -z "$jdk" ]; then
-        log_error "No hay JDK 17 ni 21 en tus repositorios"
+        log_error "$(t 'No hay JDK 17 ni 21 en tus repositorios')"
         return 1
     fi
     pkg_install_recorded "$jdk" || return 1
     JAVA_HOME_DIR="/usr/lib/jvm/java-${jdk//[!0-9]/}-openjdk"
     [ -x "$JAVA_HOME_DIR/bin/javac" ] || JAVA_HOME_DIR=$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")
-    [ -x "$JAVA_HOME_DIR/bin/javac" ] || { log_error "No se encontró el JDK instalado"; return 1; }
+    [ -x "$JAVA_HOME_DIR/bin/javac" ] || { log_error "$(t 'No se encontró el JDK instalado')"; return 1; }
 }
 
 install_flatpak() {
     if ! has_desktop; then
-        log_warning "Flatpak es para apps de escritorio (este sistema no tiene)"
+        log_warning "$(t 'Flatpak es para apps de escritorio (este sistema no tiene)')"
         return 1
     fi
     # Discover (KDE) y GNOME Software ya muestran Flatpaks si está instalado
     pkg_install_recorded flatpak || return 1
-    run "No se pudo agregar Flathub" sudo flatpak remote-add --if-not-exists flathub \
+    run "$(t 'No se pudo agregar Flathub')" sudo flatpak remote-add --if-not-exists flathub \
         "$(origen flathub.url)" || return 1
-    log_success "Flatpak y Flathub listos (cierra sesión y vuelve a entrar para ver las apps en el menú)"
+    log_success "$(t 'Flatpak y Flathub listos (cierra sesión y vuelve a entrar para ver las apps en el menú)')"
 }
 
 # --- Información del sistema: fastfetch e inxi ---
@@ -1630,8 +1639,8 @@ info_fastfetch() {
         return
     fi
     $INFO_QUIET && return 0
-    echo -e "${CYAN}ℹ fastfetch no está instalado (está en los repositorios oficiales, ocupa poco).${NC}"
-    confirm "${CYAN}¿Instalarlo y mostrarlo?${NC}" || return 0
+    echo -e "${CYAN}ℹ $(t 'fastfetch no está instalado (está en los repositorios oficiales, ocupa poco).')${NC}"
+    confirm "${CYAN}$(t '¿Instalarlo y mostrarlo?')${NC}" || return 0
     pkg_install_recorded fastfetch && fastfetch
 }
 
@@ -1643,8 +1652,8 @@ info_inxi() {
         return
     fi
     $INFO_QUIET && return 0
-    echo -e "${CYAN}ℹ inxi no está instalado (está en los repositorios oficiales, ocupa poco).${NC}"
-    confirm "${CYAN}¿Instalarlo y mostrarlo?${NC}" || return 0
+    echo -e "${CYAN}ℹ $(t 'inxi no está instalado (está en los repositorios oficiales, ocupa poco).')${NC}"
+    confirm "${CYAN}$(t '¿Instalarlo y mostrarlo?')${NC}" || return 0
     # shellcheck disable=SC2086  # varias opciones
     pkg_install_recorded inxi && inxi $flags
 }
@@ -1663,7 +1672,7 @@ remove_installed_programs() {
     done
     for p in "${known[@]}"; do
         printf '%s\n' "${logged[@]}" | grep -qx -- "$p" && continue
-        entries+=("$p|(sin registro: puede que ya lo tuvieras) $(pkg_description "$p")")
+        entries+=("$p|$(t '(sin registro: puede que ya lo tuvieras)') $(pkg_description "$p")")
     done
     for p in "${flatpaks[@]}"; do entries+=("$p|App Flatpak"); done
     # SeaMonkey no es un paquete: se instaló en /opt
@@ -1671,13 +1680,13 @@ remove_installed_programs() {
     sysmon_installed && entries+=("opt:sysmonitorpro|SysMonitorPro (monitor en vivo, en $SYSMON_DIR)")
 
     if [ ${#entries[@]} -eq 0 ]; then
-        echo -e "${YELLOW}ℹ No hay programas instalados por el script${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No hay programas instalados por el script')${NC}"
         return 0
     fi
-    if ! checklist_select "Quitar programas" "Marca los programas que quieres DESINSTALAR" "${entries[@]}" \
+    if ! checklist_select "$(t 'Quitar programas')" "$(t 'Marca los programas que quieres DESINSTALAR')" "${entries[@]}" \
         || [ ${#CHOSEN[@]} -eq 0 ]; then
         clear
-        echo -e "${YELLOW}ℹ No seleccionaste ningún programa${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No seleccionaste ningún programa')${NC}"
         return 0
     fi
     clear
@@ -1691,21 +1700,21 @@ remove_installed_programs() {
     if [ ${#pkgs[@]} -gt 0 ]; then
         # pacman no quita algo que otro programa necesita: se avisa en lugar de forzar
         if ! extra=($(pkg_removal_set "${pkgs[@]}")); then
-            log_error "Algún programa elegido lo necesita otro paquete instalado:"
+            log_error "$(t 'Algún programa elegido lo necesita otro paquete instalado:')"
             LC_ALL=C pacman -Rsp "${pkgs[@]}" 2>&1 | grep -i 'breaks dependency\|required by' | sed 's/^/   /' | head -5
             return 1
         fi
         mapfile -t extra < <(printf '%s\n' "${extra[@]}" | grep -vxF -f <(printf '%s\n' "${pkgs[@]}"))
     fi
-    echo -e "${RED}📋 Se desinstalarán:${NC}"
+    echo -e "${RED}📋 $(t 'Se desinstalarán:')${NC}"
     printf "  ${RED}•${NC} %s\n" "${CHOSEN[@]}"
     if [ ${#extra[@]} -gt 0 ]; then
-        echo -e "\n${YELLOW}⚠ También se quitarán sus dependencias que ya nadie usa:${NC}"
+        echo -e "\n${YELLOW}⚠ $(t 'También se quitarán sus dependencias que ya nadie usa:')${NC}"
         printf "  ${YELLOW}•${NC} %s\n" "${extra[@]}"
     fi
     echo ""
-    if ! confirm "${RED}¿Desinstalar?${NC}"; then
-        echo -e "${YELLOW}ℹ Cancelado: no se desinstaló nada${NC}"
+    if ! confirm "${RED}$(t '¿Desinstalar?')${NC}"; then
+        echo -e "${YELLOW}ℹ $(t 'Cancelado: no se desinstaló nada')${NC}"
         return 0
     fi
     if [ ${#pkgs[@]} -gt 0 ]; then
@@ -1713,16 +1722,16 @@ remove_installed_programs() {
         forget_installed "${pkgs[@]}" "${extra[@]}"
     fi
     for p in "${apps[@]}"; do
-        run "No se pudo quitar $p" sudo flatpak uninstall -y --noninteractive "$p" \
+        run "$(t 'No se pudo quitar %s' "$p")" sudo flatpak uninstall -y --noninteractive "$p" \
             && sed -i "/^${p//./\\.}\$/d" "$FLATPAK_APPS_LIST"
     done
-    log_success "Desinstalado: ${CHOSEN[*]}"
+    log_success "$(t 'Desinstalado: %s' "${CHOSEN[*]}")"
     # Sin TLP, el selector de energía del escritorio necesita power-profiles-daemon
     if printf '%s\n' "${pkgs[@]}" | grep -qx tlp; then
-        run "No se pudo desenmascarar systemd-rfkill" sudo systemctl unmask systemd-rfkill.service systemd-rfkill.socket
+        run "$(t 'No se pudo desenmascarar systemd-rfkill')" sudo systemctl unmask systemd-rfkill.service systemd-rfkill.socket
         pkg_install power-profiles-daemon \
-            && run "No se pudo activar power-profiles-daemon" sudo systemctl enable --now power-profiles-daemon \
-            && log_success "Vuelve el selector de energía del escritorio"
+            && run "$(t 'No se pudo activar power-profiles-daemon')" sudo systemctl enable --now power-profiles-daemon \
+            && log_success "$(t 'Vuelve el selector de energía del escritorio')"
     fi
 }
 
@@ -1744,7 +1753,7 @@ do_system_update() {
     if command -v paccache &> /dev/null; then
         local cache_before
         cache_before=$(pacman_cache_bytes)
-        run "No se pudo limpiar la caché" sudo paccache -rk2
+        run "$(t 'No se pudo limpiar la caché')" sudo paccache -rk2
         freed_report $((cache_before - $(pacman_cache_bytes)))
     else
         echo -e "  ${YELLOW}ℹ $(t 'Sin pacman-contrib: se omite (actívalo en la opción %s)' "$(menu_n configurar)")${NC}"
@@ -1752,7 +1761,7 @@ do_system_update() {
 
     echo -e "${GREEN}[4/5] $(t 'Apps Flatpak...')${NC}"
     if command -v flatpak &> /dev/null; then
-        run_visible "No se pudieron actualizar las apps Flatpak" flatpak update -y --noninteractive
+        run_visible "$(t 'No se pudieron actualizar las apps Flatpak')" flatpak update -y --noninteractive
     else
         echo -e "  ${GREEN}✓ $(t 'Flatpak no está instalado')${NC}"
     fi
@@ -1782,7 +1791,7 @@ system_update() {
     box_title "$(box_line "🔄 $(t 'ACTUALIZAR SISTEMA')")"
     echo -e "${NC}"
     echo -e "\n${GREEN}📋 $(t 'Se ejecutará:')${NC}"
-    echo -e "  • sudo pacman -Syu (si fallan las firmas, se actualiza el llavero y se reintenta)"
+    echo -e "  • sudo pacman -Syu ($(t 'si fallan las firmas, se actualiza el llavero y se reintenta'))"
     echo -e "  • $(t 'Quitar paquetes huérfanos')"
     echo -e "  • $(t 'paccache -rk2 (limpia la caché, si está pacman-contrib)')"
     echo -e "  • $(t 'Actualizar las apps Flatpak, si está instalado')"
@@ -1807,19 +1816,19 @@ THEME_BACKUP="$STATE_DIR/tema-anterior.txt"
 
 install_custom_software() {
     if ! has_desktop; then
-        log_warning "Alacritty y los temas necesitan un escritorio (este sistema no tiene)"
+        log_warning "$(t 'Alacritty y los temas necesitan un escritorio (este sistema no tiene)')"
         pause
         return 0
     fi
     clear
     echo -e "${CYAN}${BOLD}"
-    box_title "║                    💻 ALACRITTY Y TEMA TOKYO NIGHT               ║"
+    box_title "$(box_line "💻 $(t 'ALACRITTY Y TEMA TOKYO NIGHT')")"
     echo -e "${NC}"
 
-    echo -e "\n${CYAN}✨ Alacritty es una terminal moderna que usa la GPU para renderizar${NC}\n"
+    echo -e "\n${CYAN}✨ $(t 'Alacritty es una terminal moderna que usa la GPU para renderizar')${NC}\n"
 
-    if confirm "${CYAN}¿Instalar Alacritty (terminal con aceleración GPU)?${NC}"; then
-        echo -e "${CYAN}📦 Instalando Alacritty...${NC}"
+    if confirm "${CYAN}$(t '¿Instalar Alacritty (terminal con aceleración GPU)?')${NC}"; then
+        echo -e "${CYAN}📦 $(t 'Instalando Alacritty...')${NC}"
         pkg_refresh
         if ! pkg_install_recorded alacritty; then
             pause
@@ -1843,10 +1852,10 @@ style = "Regular"
 primary = { background = "#1a1b26", foreground = "#c0caf5" }
 normal = { black = "#15161e", red = "#f7768e", green = "#9ece6a", yellow = "#e0af68", blue = "#7aa2f7", magenta = "#bb9af7", cyan = "#7dcfff", white = "#a9b1d6" }
 EOF
-        echo -e "${GREEN}✓ Alacritty instalado (usando GPU para renderizado)${NC}"
+        echo -e "${GREEN}✓ $(t 'Alacritty instalado (usando GPU para renderizado)')${NC}"
     fi
 
-    echo -e "${CYAN}ℹ El tema Tokyo Night completo para el escritorio (Plasma o GNOME) está en la opción $(menu_n tema).${NC}"
+    echo -e "${CYAN}ℹ $(t 'El tema Tokyo Night completo para el escritorio (Plasma o GNOME) está en la opción %s.' "$(menu_n tema)")${NC}"
 
     pause
 }
@@ -1891,8 +1900,8 @@ ENV
 #@parte comun: android_sdk_packages
 
 install_android_tools() {
-    echo -e "${BLUE}🤖 Herramientas para compilar APK (sin Android Studio)${NC}"
-    echo -e "${CYAN}  Java (JDK) + SDK de Android de Google + adb. Unos 3 GB en $ANDROID_SDK${NC}"
+    echo -e "${BLUE}🤖 $(t 'Herramientas para compilar APK (sin Android Studio)')${NC}"
+    echo -e "${CYAN}  $(t 'Java (JDK) + SDK de Android de Google + adb. Unos 3 GB en %s' "$ANDROID_SDK")${NC}"
     enough_space "$HOME" 4 || return 1
     pkg_refresh
     command -v wget &> /dev/null || pkg_install wget || return 1
@@ -1900,11 +1909,11 @@ install_android_tools() {
     # Reglas para que Linux reconozca el celular por USB (adb sin sudo) y unzip para el SDK
     pkg_install_recorded android-udev unzip || return 1
     getent group plugdev > /dev/null && ! id -nG | grep -qw plugdev \
-        && run "No se pudo dar permiso al USB" sudo usermod -aG plugdev "$USER"
+        && run "$(t 'No se pudo dar permiso al USB')" sudo usermod -aG plugdev "$USER"
 
     if ! android_tools_installed; then
         local xml url sum tmp
-        echo -e "${BLUE}⬇ Buscando la última versión de las herramientas de Google...${NC}"
+        echo -e "${BLUE}⬇ $(t 'Buscando la última versión de las herramientas de Google...')${NC}"
         # La misma lista que usa sdkmanager: dice el archivo y su suma de comprobación
         xml=$(wget -qO- "${ORIGEN[android_sdk.lista]}" 2>> "$LOG_FILE")
         read -r sum url < <(awk '
@@ -1913,21 +1922,21 @@ install_android_tools() {
             on && /<url>/ { u = $0; gsub(/.*<url>|<\/url>.*/, "", u); if (u ~ /linux/) { print c, u; exit } }
             on && /<\/remotePackage>/ { on = 0 }' <<< "$xml")
         if [[ ! "$url" =~ ^${ORIGEN[android_sdk.patron]}$ ]]; then
-            log_error "No se pudo consultar la versión de las herramientas de Google (¿sin internet?)"
+            log_error "$(t 'No se pudo consultar la versión de las herramientas de Google (¿sin internet?)')"
             return 1
         fi
         tmp=$(mktemp -d)
-        echo -e "${BLUE}⬇ Descargando $url...${NC}"
+        echo -e "${BLUE}⬇ $(t 'Descargando %s...' "$url")${NC}"
         if ! wget -q --show-progress -O "$tmp/tools.zip" "$(origen android_sdk.base archivo="$url")" \
             || ! check_sum "$tmp/tools.zip" "$sum"; then
-            log_error "La descarga de las herramientas de Google falló o llegó dañada"
+            log_error "$(t 'La descarga de las herramientas de Google falló o llegó dañada')"
             rm -rf "$tmp"
             return 1
         fi
         mkdir -p "$ANDROID_SDK/cmdline-tools"
         rm -rf "$ANDROID_SDK/cmdline-tools/latest"
         if ! unzip -q "$tmp/tools.zip" -d "$tmp" || ! mv "$tmp/cmdline-tools" "$ANDROID_SDK/cmdline-tools/latest"; then
-            log_error "No se pudieron descomprimir las herramientas de Google"
+            log_error "$(t 'No se pudieron descomprimir las herramientas de Google')"
             rm -rf "$tmp"
             return 1
         fi
@@ -1939,61 +1948,59 @@ install_android_tools() {
     # Las licencias del SDK son de Google: las lee y las acepta el usuario, el script no lo hace por él
     if [ ! -s "$ANDROID_SDK/licenses/android-sdk-license" ]; then
         if $AUTO_MODE; then
-            log_error "Las licencias del SDK de Android deben aceptarse a mano: usa esta opción desde el menú"
+            log_error "$(t 'Las licencias del SDK de Android deben aceptarse a mano: usa esta opción desde el menú')"
             return 1
         fi
-        echo -e "${YELLOW}📜 Licencias del SDK de Android (de Google, no de este script)${NC}"
-        echo "   A continuación se muestra cada licencia. Léela y escribe 'y' para aceptarla"
-        echo "   o 'N' para rechazarla. Sin aceptarlas no se puede instalar el SDK."
-        echo "   Texto completo: https://developer.android.com/studio/terms"
+        echo -e "${YELLOW}📜 $(t 'Licencias del SDK de Android (de Google, no de este script)')${NC}"
+        echo "   $(t 'A continuación se muestra cada licencia. Léela y escribe '\''y'\'' para aceptarla')"
+        echo "   $(t 'o '\''N'\'' para rechazarla. Sin aceptarlas no se puede instalar el SDK.')"
+        echo "   $(t 'Texto completo: https://developer.android.com/studio/terms')"
         "$sdkm" --sdk_root="$ANDROID_SDK" --licenses < /dev/tty
         if [ ! -s "$ANDROID_SDK/licenses/android-sdk-license" ]; then
-            log_error "No se aceptaron las licencias del SDK de Android: no se instala nada"
+            log_error "$(t 'No se aceptaron las licencias del SDK de Android: no se instala nada')"
             return 1
         fi
-        log_success "Licencias del SDK aceptadas por ti"
+        log_success "$(t 'Licencias del SDK aceptadas por ti')"
     fi
     read -r -a pkgs <<< "$(android_sdk_packages)"
     if [ ${#pkgs[@]} -lt 3 ]; then
-        log_error "No se pudo leer la lista de paquetes del SDK (detalles en $LOG_FILE)"
+        log_error "$(t 'No se pudo leer la lista de paquetes del SDK (detalles en %s)' "$LOG_FILE")"
         return 1
     fi
-    echo -e "${BLUE}⬇ Instalando ${pkgs[*]}...${NC}"
-    run_visible "No se pudo instalar el SDK de Android" "$sdkm" --sdk_root="$ANDROID_SDK" "${pkgs[@]}" || return 1
+    echo -e "${BLUE}⬇ $(t 'Instalando %s...' "${pkgs[*]}")${NC}"
+    run_visible "$(t 'No se pudo instalar el SDK de Android')" "$sdkm" --sdk_root="$ANDROID_SDK" "${pkgs[@]}" || return 1
     # Si ya estaba instalado, se actualiza todo lo que tenga versión nueva (también el NDK)
-    echo -e "${BLUE}🔄 Actualizando los paquetes del SDK que ya tenías...${NC}"
-    run "No se pudo actualizar el SDK" "$sdkm" --sdk_root="$ANDROID_SDK" --update
+    echo -e "${BLUE}🔄 $(t 'Actualizando los paquetes del SDK que ya tenías...')${NC}"
+    run "$(t 'No se pudo actualizar el SDK')" "$sdkm" --sdk_root="$ANDROID_SDK" --update
     write_android_env
     mkdir -p "$STATE_DIR"
-    log_success "Listo para compilar APK (Android ${pkgs[1]#platforms;android-}, ${pkgs[2]})"
-    cat << 'GUIA'
-
-  📖 CÓMO COMPILAR UN APK (abre una terminal NUEVA para que tome las variables)
-     cd carpeta-de-tu-proyecto
-     ./gradlew assembleDebug        → app/build/outputs/apk/debug/app-debug.apk
-     ./gradlew assembleRelease      → APK para publicar (hay que firmarlo)
-
-  🧩 PROYECTOS CON VARIANTES (por ejemplo, Telegram y sus derivados):
-     ./gradlew tasks                → lista todo lo que se puede compilar
-     ./gradlew :modulo:tasks        → solo las de un módulo (busca assemble...)
-     El APK queda en <módulo>/build/outputs/apk/<variante>/
-
-  ⚙️ NDK Y CMAKE (proyectos con código C/C++): no hace falta instalarlos a mano.
-     Como las licencias ya están aceptadas, Gradle baja solo la versión exacta
-     que pide el proyecto (ndkVersion) la primera vez que compilas.
-
-  🔄 ACTUALIZAR: vuelve a usar esta opción (actualiza el SDK). Tu proyecto:
-     git pull  y compila de nuevo.
-
-  🔑 FIRMAR (para compartir o publicar): crea tu clave UNA vez y guárdala bien;
-     si la pierdes no podrás actualizar tu app:
-     keytool -genkey -v -keystore mi-clave.jks -alias mi-app -keyalg RSA -validity 10000
-     apksigner sign --ks mi-clave.jks app-release-unsigned.apk
-
-  📱 PROBAR EN TU CELULAR: activa "Depuración USB" (Ajustes → Opciones de
-     desarrollador), conéctalo y: adb install app-debug.apk
-     (cierra sesión y vuelve a entrar la primera vez para el permiso del USB)
-GUIA
+    log_success "$(t 'Listo para compilar APK (Android %s, %s)' "${pkgs[1]#platforms;android-}" "${pkgs[2]}")"
+    echo ""
+    echo "  $(t '📖 CÓMO COMPILAR UN APK (abre una terminal NUEVA para que tome las variables)')"
+    echo "     $(t 'cd carpeta-de-tu-proyecto')"
+    echo '     ./gradlew assembleDebug        → app/build/outputs/apk/debug/app-debug.apk'
+    echo "     $(t './gradlew assembleRelease      → APK para publicar (hay que firmarlo)')"
+    echo ""
+    echo "  $(t '🧩 PROYECTOS CON VARIANTES (por ejemplo, Telegram y sus derivados):')"
+    echo "     $(t './gradlew tasks                → lista todo lo que se puede compilar')"
+    echo "     $(t './gradlew :modulo:tasks        → solo las de un módulo (busca assemble...)')"
+    echo "     $(t 'El APK queda en <módulo>/build/outputs/apk/<variante>/')"
+    echo ""
+    echo "  $(t '⚙️ NDK Y CMAKE (proyectos con código C/C++): no hace falta instalarlos a mano.')"
+    echo "     $(t 'Como las licencias ya están aceptadas, Gradle baja solo la versión exacta')"
+    echo "     $(t 'que pide el proyecto (ndkVersion) la primera vez que compilas.')"
+    echo ""
+    echo "  $(t '🔄 ACTUALIZAR: vuelve a usar esta opción (actualiza el SDK). Tu proyecto:')"
+    echo "     $(t 'git pull  y compila de nuevo.')"
+    echo ""
+    echo "  $(t '🔑 FIRMAR (para compartir o publicar): crea tu clave UNA vez y guárdala bien;')"
+    echo "     $(t 'si la pierdes no podrás actualizar tu app:')"
+    echo '     keytool -genkey -v -keystore mi-clave.jks -alias mi-app -keyalg RSA -validity 10000'
+    echo '     apksigner sign --ks mi-clave.jks app-release-unsigned.apk'
+    echo ""
+    echo "  $(t '📱 PROBAR EN TU CELULAR: activa "Depuración USB" (Ajustes → Opciones de')"
+    echo "     $(t 'desarrollador), conéctalo y: adb install app-debug.apk')"
+    echo "     $(t '(cierra sesión y vuelve a entrar la primera vez para el permiso del USB)')"
 }
 #@parte comun: check_kvm
 
@@ -2002,32 +2009,32 @@ install_android_studio_google() {
     local html url file sum tmp old=""
     enough_space "$HOME" 2 && enough_space /opt 4 || return 1
     command -v wget &> /dev/null || { pkg_refresh; pkg_install wget; }
-    echo -e "${BLUE}⬇ Buscando la última versión estable en developer.android.com...${NC}"
+    echo -e "${BLUE}⬇ $(t 'Buscando la última versión estable en developer.android.com...')${NC}"
     html=$(wget -qO- "${ORIGEN[android_studio.pagina]}" 2>> "$LOG_FILE" | tr -d '\n')
     url=$(grep -oE "${ORIGEN[android_studio.patron]}" <<< "$html" | head -n1)
     if [ -z "$url" ]; then
-        log_error "No se encontró la descarga de Android Studio (¿sin internet o cambió la página de Google?)"
+        log_error "$(t 'No se encontró la descarga de Android Studio (¿sin internet o cambió la página de Google?)')"
         return 1
     fi
     file=${url##*/}
     sum=$(grep -oE "${file//./\\.}.{0,800}" <<< "$html" | grep -oE '\b[0-9a-f]{64}\b' | head -n1)
     tmp=$(mktemp -d -p "${XDG_CACHE_HOME:-$HOME/.cache}" 2>/dev/null || mktemp -d)
-    echo -e "${BLUE}⬇ Descargando $file (más de 1 GB)...${NC}"
+    echo -e "${BLUE}⬇ $(t 'Descargando %s (más de 1 GB)...' "$file")${NC}"
     if ! wget -q --show-progress -O "$tmp/$file" "$url"; then
-        log_error "No se pudo descargar Android Studio"
+        log_error "$(t 'No se pudo descargar Android Studio')"
         rm -rf "$tmp"
         return 1
     fi
     if [ -n "$sum" ]; then
         if ! check_sum "$tmp/$file" "$sum"; then
-            log_error "La descarga de Android Studio llegó dañada (la suma de comprobación no coincide)"
+            log_error "$(t 'La descarga de Android Studio llegó dañada (la suma de comprobación no coincide)')"
             rm -rf "$tmp"
             return 1
         fi
-        log_success "Descarga verificada (SHA-256)"
+        log_success "$(t 'Descarga verificada (SHA-256)')"
     else
-        log_warning "Google no publicó la suma de comprobación en su página: no se pudo verificar la descarga"
-        confirm "${YELLOW}¿Instalarla igual? (viene de la descarga oficial de Google por HTTPS)${NC}" \
+        log_warning "$(t 'Google no publicó la suma de comprobación en su página: no se pudo verificar la descarga')"
+        confirm "${YELLOW}$(t '¿Instalarla igual? (viene de la descarga oficial de Google por HTTPS)')${NC}" \
             || { rm -rf "$tmp"; return 1; }
     fi
     # Si había una versión anterior, se aparta hasta que la nueva quede instalada
@@ -2037,7 +2044,7 @@ install_android_studio_google() {
         sudo mv "$ANDROID_STUDIO_DIR" "$old"
     fi
     if ! sudo tar -xzf "$tmp/$file" -C /opt >> "$LOG_FILE" 2>&1 || [ ! -d "$ANDROID_STUDIO_DIR/bin" ]; then
-        log_error "No se pudo descomprimir Android Studio"
+        log_error "$(t 'No se pudo descomprimir Android Studio')"
         sudo rm -rf "$ANDROID_STUDIO_DIR"
         [ -n "$old" ] && sudo mv "$old" "$ANDROID_STUDIO_DIR"
         rm -rf "$tmp"
@@ -2067,38 +2074,38 @@ DESKTOP
     echo google > "$ANDROID_STUDIO_STATE"
     # La versión es la carpeta de la descarga (el archivo ahora lleva el nombre clave: "rabbit3")
     file=${url%/*}
-    log_success "Android Studio ${file##*/} instalado en $ANDROID_STUDIO_DIR (está en el menú de aplicaciones)"
+    log_success "$(t 'Android Studio %s instalado en %s (está en el menú de aplicaciones)' "${file##*/}" "$ANDROID_STUDIO_DIR")"
 }
 
 install_android_studio_snap() {
     # En Arch no hay Snap y el AUR no se usa (seguridad): solo la versión oficial de Google
-    log_error "En Arch se instala la versión oficial de Google (opción 1)"
+    log_error "$(t 'En Arch se instala la versión oficial de Google (opción 1)')"
     return 1
 }
 
 install_android_studio() {
     if ! has_desktop; then
-        log_warning "Android Studio necesita un escritorio (este sistema no tiene)"
+        log_warning "$(t 'Android Studio necesita un escritorio (este sistema no tiene)')"
         return 1
     fi
     if [ "$(uname -m)" != x86_64 ]; then
-        log_warning "Android Studio para Linux solo existe para PC de 64 bits (x86_64)"
+        log_warning "$(t 'Android Studio para Linux solo existe para PC de 64 bits (x86_64)')"
         return 1
     fi
-    echo -e "\n${BLUE}🤖 ANDROID STUDIO - para programar apps de Android (con emulador)${NC}"
-    echo -e "${CYAN}  Ocupa unos 3 GB, más el SDK y los emuladores que bajes (unos 10 GB en total).${NC}"
-    echo -e "${CYAN}  La primera vez que lo abras, un asistente baja el SDK a $ANDROID_SDK${NC}"
-    echo -e "${CYAN}  (si ya instalaste las herramientas para compilar APK, las usa).${NC}\n"
-    echo -e "  ${BLUE}1)${NC} Versión oficial de Google (recomendado): en $ANDROID_STUDIO_DIR, se actualiza"
-    echo -e "     desde el propio Android Studio (Ayuda → Buscar actualizaciones)"
-    echo -e "  ${BLUE}2)${NC} (Snap/AUR: no se usan en Arch; elige la 1)"
-    echo -e "  ${BLUE}0)${NC} 🔙 No instalar"
+    echo -e "\n${BLUE}🤖 $(t 'ANDROID STUDIO - para programar apps de Android (con emulador)')${NC}"
+    echo -e "${CYAN}  $(t 'Ocupa unos 3 GB, más el SDK y los emuladores que bajes (unos 10 GB en total).')${NC}"
+    echo -e "${CYAN}  $(t 'La primera vez que lo abras, un asistente baja el SDK a %s' "$ANDROID_SDK")${NC}"
+    echo -e "${CYAN}  $(t '(si ya instalaste las herramientas para compilar APK, las usa).')${NC}\n"
+    echo -e "  ${BLUE}1)${NC} $(t 'Versión oficial de Google (recomendado): en %s, se actualiza' "$ANDROID_STUDIO_DIR")"
+    echo -e "     $(t 'desde el propio Android Studio (Ayuda → Buscar actualizaciones)')"
+    echo -e "  ${BLUE}2)${NC} $(t '(Snap/AUR: no se usan en Arch; elige la 1)')"
+    echo -e "  ${BLUE}0)${NC} 🔙 $(t 'No instalar')"
     local choice
-    read -r -p "📌 Opción (0-2): " choice
+    read -r -p "📌 $(t 'Opción (0-2):') " choice
     case $choice in
         1) install_android_studio_google || return 1 ;;
         2) install_android_studio_snap || return 1 ;;
-        *) echo -e "${YELLOW}ℹ No se instaló Android Studio${NC}"; return 0 ;;
+        *) echo -e "${YELLOW}ℹ $(t 'No se instaló Android Studio')${NC}"; return 0 ;;
     esac
     check_kvm
 }
@@ -2108,44 +2115,44 @@ remove_android() {
     local found=false
     if android_studio_installed; then
         found=true
-        if confirm "${RED}¿Quitar Android Studio?${NC}"; then
+        if confirm "${RED}$(t '¿Quitar Android Studio?')${NC}"; then
             if [ -n "$(pkg_installed android-studio)" ]; then
                 pkg_remove android-studio && forget_installed android-studio
             fi
             sudo rm -rf "$ANDROID_STUDIO_DIR"
             rm -f "$ANDROID_STUDIO_DESKTOP" "$ANDROID_STUDIO_STATE"
-            log_success "Android Studio quitado (su configuración queda en ~/.config/Google por si lo reinstalas)"
+            log_success "$(t 'Android Studio quitado (su configuración queda en ~/.config/Google por si lo reinstalas)')"
         fi
     fi
     if [ -d "$ANDROID_SDK" ]; then
         found=true
-        echo -e "${YELLOW}ℹ El SDK de Android ocupa $(du -sh "$ANDROID_SDK" 2>/dev/null | cut -f1) en $ANDROID_SDK (incluye los emuladores)${NC}"
-        if confirm "${RED}¿Borrar el SDK de Android? (tus proyectos y tus claves de firma en ~/.android no se tocan)${NC}"; then
+        echo -e "${YELLOW}ℹ $(t 'El SDK de Android ocupa %s en %s (incluye los emuladores)' "$(du -sh "$ANDROID_SDK" 2>/dev/null | cut -f1)" "$ANDROID_SDK")${NC}"
+        if confirm "${RED}$(t '¿Borrar el SDK de Android? (tus proyectos y tus claves de firma en ~/.android no se tocan)')${NC}"; then
             [ "${NUCLEAR_ALL:-false}" = true ] || { [ -d "$HOME/.android" ] && make_backup android-claves "$HOME/.android"; }
             rm -rf "$ANDROID_SDK" "$ANDROID_ENV"
             sed -i "/$ANDROID_ENV_MARK\$/d" "$HOME/.bashrc" "$HOME/.profile" 2>/dev/null
-            log_success "SDK de Android borrado"
-            echo -e "${CYAN}ℹ El JDK y las reglas USB son paquetes: se quitan en 'Ver y quitar PROGRAMAS' (1)${NC}"
+            log_success "$(t 'SDK de Android borrado')"
+            echo -e "${CYAN}ℹ $(t 'El JDK y las reglas USB son paquetes: se quitan en '\''Ver y quitar PROGRAMAS'\'' (1)')${NC}"
         fi
     fi
-    $found || echo -e "${YELLOW}ℹ No hay Android Studio ni SDK de Android instalados${NC}"
+    $found || echo -e "${YELLOW}ℹ $(t 'No hay Android Studio ni SDK de Android instalados')${NC}"
 }
 #@parte comun: flatpak_latest_branch
 
 install_flatpak_builder() {
     command -v flatpak &> /dev/null && flatpak remotes 2>/dev/null | grep -qw flathub || install_flatpak || return 1
     pkg_install_recorded flatpak-builder || return 1
-    log_success "flatpak-builder instalado"
+    log_success "$(t 'flatpak-builder instalado')"
 
     if $AUTO_MODE; then return 0; fi
-    echo -e "\n${BLUE}📦 ¿Para qué tipo de app vas a compilar? Cada SDK pesa entre 1 y 3 GB.${NC}"
-    echo -e "${CYAN}  Usa el que diga el manifiesto de tu app (runtime: / sdk:). Puedes elegir varios: 1 2${NC}"
-    echo -e "  ${BLUE}1)${NC} KDE / Qt         (org.kde.Sdk)"
-    echo -e "  ${BLUE}2)${NC} GNOME / GTK      (org.gnome.Sdk)"
-    echo -e "  ${BLUE}3)${NC} Básico           (org.freedesktop.Sdk: apps en C, C++, Rust, Python, juegos...)"
-    echo -e "  ${BLUE}0)${NC} Ninguno por ahora"
+    echo -e "\n${BLUE}📦 $(t '¿Para qué tipo de app vas a compilar? Cada SDK pesa entre 1 y 3 GB.')${NC}"
+    echo -e "${CYAN}  $(t 'Usa el que diga el manifiesto de tu app (runtime: / sdk:). Puedes elegir varios: 1 2')${NC}"
+    echo -e "  ${BLUE}1)${NC} $(t 'KDE / Qt         (org.kde.Sdk)')"
+    echo -e "  ${BLUE}2)${NC} $(t 'GNOME / GTK      (org.gnome.Sdk)')"
+    echo -e "  ${BLUE}3)${NC} $(t 'Básico           (org.freedesktop.Sdk: apps en C, C++, Rust, Python, juegos...)')"
+    echo -e "  ${BLUE}0)${NC} $(t 'Ninguno por ahora')"
     local choice c app branch refs=()
-    read -r -p "📌 Opción: " choice
+    read -r -p "📌 $(t 'Opción:') " choice
     for c in $choice; do
         case $c in
             1) app=org.kde ;;
@@ -2155,31 +2162,29 @@ install_flatpak_builder() {
         esac
         branch=$(flatpak_latest_branch "$app.Sdk")
         if [ -z "$branch" ]; then
-            log_error "No se pudo consultar la versión de $app.Sdk en Flathub"
+            log_error "$(t 'No se pudo consultar la versión de %s.Sdk en Flathub' "$app")"
             continue
         fi
         refs+=("$app.Sdk//$branch" "$app.Platform//$branch")
     done
     if [ ${#refs[@]} -gt 0 ]; then
-        echo -e "${BLUE}⬇ Instalando ${refs[*]}...${NC}"
-        if flatpak_install "No se pudieron instalar los SDK de Flatpak" \
+        echo -e "${BLUE}⬇ $(t 'Instalando %s...' "${refs[*]}")${NC}"
+        if flatpak_install "$(t 'No se pudieron instalar los SDK de Flatpak')" \
             --system flathub "${refs[@]}"; then
             mkdir -p "$STATE_DIR"
             printf '%s\n' "${refs[@]}" >> "$FLATPAK_SDK_LIST"
             sort -u -o "$FLATPAK_SDK_LIST" "$FLATPAK_SDK_LIST"
-            log_success "SDK instalados: ${refs[*]}"
+            log_success "$(t 'SDK instalados: %s' "${refs[*]}")"
         fi
     fi
-    cat << 'GUIA'
-
-  📖 CÓMO COMPILAR UN FLATPAK (en la carpeta donde está el manifiesto .yml)
-     Probarlo en tu PC:
-       flatpak-builder --user --install --force-clean compilacion com.ejemplo.App.yml
-       flatpak run com.ejemplo.App
-     Crear un archivo .flatpak para compartir (se instala con doble clic):
-       flatpak-builder --repo=repo --force-clean compilacion com.ejemplo.App.yml
-       flatpak build-bundle repo mi-app.flatpak com.ejemplo.App
-GUIA
+    echo ""
+    echo "  $(t '📖 CÓMO COMPILAR UN FLATPAK (en la carpeta donde está el manifiesto .yml)')"
+    echo "     $(t 'Probarlo en tu PC:')"
+    echo '       flatpak-builder --user --install --force-clean compilacion com.ejemplo.App.yml'
+    echo '       flatpak run com.ejemplo.App'
+    echo "     $(t 'Crear un archivo .flatpak para compartir (se instala con doble clic):')"
+    echo '       flatpak-builder --repo=repo --force-clean compilacion com.ejemplo.App.yml'
+    echo '       flatpak build-bundle repo mi-app.flatpak com.ejemplo.App'
 }
 #@parte comun: remove_flatpak_sdks
 
@@ -2198,16 +2203,16 @@ DOCKER_PKGS=(docker docker-compose docker-buildx)
 #@parte comun: docker_installed
 
 install_docker() {
-    echo -e "${BLUE}🐳 DOCKER - compilar con el Dockerfile de un proyecto${NC}"
-    echo -e "${CYAN}  Un Dockerfile es una receta: Docker arma un \"contenedor\" con todo lo que el proyecto${NC}"
-    echo -e "${CYAN}  necesita (SDK, NDK, versiones exactas...) sin instalarlo en tu sistema.${NC}"
-    echo -e "${CYAN}  Sirve también en un VPS sin escritorio.${NC}\n"
+    echo -e "${BLUE}🐳 $(t 'DOCKER - compilar con el Dockerfile de un proyecto')${NC}"
+    echo -e "${CYAN}  $(t 'Un Dockerfile es una receta: Docker arma un "contenedor" con todo lo que el proyecto')${NC}"
+    echo -e "${CYAN}  $(t 'necesita (SDK, NDK, versiones exactas...) sin instalarlo en tu sistema.')${NC}"
+    echo -e "${CYAN}  $(t 'Sirve también en un VPS sin escritorio.')${NC}\n"
 
     # Otras instalaciones de Docker chocan con la de Arch
     if [ -n "$(pkg_installed docker-ce)" ]; then
-        log_info "Ya tienes Docker de docker.com (docker-ce): no se instala el de Arch"
+        log_info "$(t 'Ya tienes Docker de docker.com (docker-ce): no se instala el de Arch')"
     elif snap list docker &> /dev/null; then
-        log_error "Tienes Docker en snap: chocaría con el de Arch. Quítalo antes con: sudo snap remove docker"
+        log_error "$(t 'Tienes Docker en snap: chocaría con el de Arch. Quítalo antes con: sudo snap remove docker')"
         return 1
     else
         # Si había configuración de un Docker anterior, se respalda antes de tocar nada
@@ -2216,76 +2221,74 @@ install_docker() {
         local pkgs=()
         mapfile -t pkgs < <(pkg_available "${DOCKER_PKGS[@]}")
         if ! printf '%s\n' "${pkgs[@]}" | grep -qx docker; then
-            log_error "Tus repositorios no tienen el paquete docker"
+            log_error "$(t 'Tus repositorios no tienen el paquete docker')"
             return 1
         fi
         pkg_install_recorded "${pkgs[@]}" || return 1
     fi
-    run "No se pudo iniciar Docker" sudo systemctl enable --now docker.service docker.socket || return 1
-    log_success "Docker instalado y en marcha"
+    run "$(t 'No se pudo iniciar Docker')" sudo systemctl enable --now docker.service docker.socket || return 1
+    log_success "$(t 'Docker instalado y en marcha')"
 
     # Usar docker sin sudo: cómodo, pero ese grupo equivale a ser administrador
     if ! id -nG | grep -qw docker; then
-        echo -e "\n${YELLOW}ℹ Para usar docker sin escribir sudo, tu usuario entra al grupo 'docker'.${NC}"
-        echo -e "${YELLOW}  Ojo: quien está en ese grupo tiene poder de administrador en la PC. En tu PC o${NC}"
-        echo -e "${YELLOW}  en tu VPS personal está bien; en un servidor compartido, mejor usar sudo docker.${NC}"
-        if confirm "${BLUE}¿Usar docker sin sudo?${NC}"; then
-            run "No se pudo agregar al grupo docker" sudo usermod -aG docker "$USER" \
-                && log_success "Listo (cierra sesión y vuelve a entrar, o en un VPS sal y vuelve a conectarte)"
+        echo -e "\n${YELLOW}ℹ $(t 'Para usar docker sin escribir sudo, tu usuario entra al grupo '\''docker'\''.')${NC}"
+        echo -e "${YELLOW}  $(t 'Ojo: quien está en ese grupo tiene poder de administrador en la PC. En tu PC o')${NC}"
+        echo -e "${YELLOW}  $(t 'en tu VPS personal está bien; en un servidor compartido, mejor usar sudo docker.')${NC}"
+        if confirm "${BLUE}$(t '¿Usar docker sin sudo?')${NC}"; then
+            run "$(t 'No se pudo agregar al grupo docker')" sudo usermod -aG docker "$USER" \
+                && log_success "$(t 'Listo (cierra sesión y vuelve a entrar, o en un VPS sal y vuelve a conectarte)')"
         fi
     fi
-    cat << 'GUIA'
-
-  📖 COMPILAR UN PROYECTO QUE TRAE DOCKERFILE (por ejemplo, una app de Android)
-     cd carpeta-del-proyecto
-     docker build -t mi-compilador .                    → arma el contenedor (la 1.ª vez tarda)
-     docker run --rm -v "$PWD":/home/source mi-compilador → compila (la ruta /home/source
-                                                           la indica el README del proyecto)
-     El APK queda en la carpeta del proyecto, como si lo hubieras compilado sin Docker.
-
-  🔄 ACTUALIZAR: git pull y vuelve a ejecutar los 2 comandos.
-  🧹 LIBERAR ESPACIO: docker system df  (ver)  ·  docker system prune  (borrar lo que sobra)
-GUIA
+    echo ""
+    echo "  $(t '📖 COMPILAR UN PROYECTO QUE TRAE DOCKERFILE (por ejemplo, una app de Android)')"
+    echo "     $(t 'cd carpeta-del-proyecto')"
+    echo "     $(t 'docker build -t mi-compilador .                    → arma el contenedor (la 1.ª vez tarda)')"
+    echo "     $(t 'docker run --rm -v "$PWD":/home/source mi-compilador → compila (la ruta /home/source')"
+    echo "                                                           $(t 'la indica el README del proyecto)')"
+    echo "     $(t 'El APK queda en la carpeta del proyecto, como si lo hubieras compilado sin Docker.')"
+    echo ""
+    echo "  $(t '🔄 ACTUALIZAR: git pull y vuelve a ejecutar los 2 comandos.')"
+    echo "  $(t '🧹 LIBERAR ESPACIO: docker system df  (ver)  ·  docker system prune  (borrar lo que sobra)')"
 }
 #@parte comun: docker_usage remove_docker
 
 docker_remove_programs() {
     local pkgs=()
     mapfile -t pkgs < <(pkg_installed "${DOCKER_PKGS[@]}" docker-ce docker-ce-cli containerd.io)
-    [ ${#pkgs[@]} -gt 0 ] || { echo -e "${YELLOW}ℹ No hay paquetes de Docker instalados${NC}"; return 0; }
-    confirm "${RED}¿Quitar ${pkgs[*]}? (los datos en /var/lib/docker se conservan)${NC}" || return 0
+    [ ${#pkgs[@]} -gt 0 ] || { echo -e "${YELLOW}ℹ $(t 'No hay paquetes de Docker instalados')${NC}"; return 0; }
+    confirm "${RED}$(t '¿Quitar %s? (los datos en /var/lib/docker se conservan)' "${pkgs[*]}")${NC}" || return 0
     sudo systemctl stop docker.service docker.socket >> "$LOG_FILE" 2>&1
-    run "No se pudo quitar Docker" sudo pacman -R --noconfirm "${pkgs[@]}" || return 1
+    run "$(t 'No se pudo quitar Docker')" sudo pacman -R --noconfirm "${pkgs[@]}" || return 1
     forget_installed "${pkgs[@]}"
-    log_success "Docker quitado (tus imágenes y volúmenes siguen en /var/lib/docker)"
+    log_success "$(t 'Docker quitado (tus imágenes y volúmenes siguen en /var/lib/docker)')"
 }
 
 docker_nuclear() {
-    echo -e "\n${RED}${BOLD}⚠️  ELIMINACIÓN NUCLEAR DE DOCKER${NC}"
-    echo -e "${RED}  Se borran para siempre: todos los contenedores, imágenes, volúmenes y redes,${NC}"
-    echo -e "${RED}  /var/lib/docker, /var/lib/containerd, /etc/docker, ~/.docker y el grupo 'docker'.${NC}\n"
+    echo -e "\n${RED}${BOLD}⚠️  $(t 'ELIMINACIÓN NUCLEAR DE DOCKER')${NC}"
+    echo -e "${RED}  $(t 'Se borran para siempre: todos los contenedores, imágenes, volúmenes y redes,')${NC}"
+    echo -e "${RED}  /$(t 'var/lib/docker, /var/lib/containerd, /etc/docker, ~/.docker y el grupo '\''docker'\''.')${NC}\n"
     if [ "${NUCLEAR_ALL:-false}" != true ]; then
-        confirm "${RED}¿Seguro que quieres borrar Docker y TODOS sus datos?${NC}" || return 0
-        confirm "${RED}ÚLTIMA ADVERTENCIA: ¿confirmar la eliminación total?${NC}" || return 0
+        confirm "${RED}$(t '¿Seguro que quieres borrar Docker y TODOS sus datos?')${NC}" || return 0
+        confirm "${RED}$(t 'ÚLTIMA ADVERTENCIA: ¿confirmar la eliminación total?')${NC}" || return 0
     fi
 
     # Respaldos: la configuración siempre (es chica); los volúmenes (tus datos), si quieres
     make_backup docker-config /etc/docker "$HOME/.docker"
     if sudo test -d /var/lib/docker/volumes && [ -n "$(sudo ls -A /var/lib/docker/volumes 2>/dev/null | grep -vx metadata.db)" ]; then
-        echo -e "${YELLOW}ℹ Tus volúmenes (datos de los contenedores) ocupan $(sudo du -sh /var/lib/docker/volumes | cut -f1)${NC}"
-        if confirm "${BLUE}¿Guardar un respaldo de los volúmenes antes de borrarlos?${NC}"; then
+        echo -e "${YELLOW}ℹ $(t 'Tus volúmenes (datos de los contenedores) ocupan %s' "$(sudo du -sh /var/lib/docker/volumes | cut -f1)")${NC}"
+        if confirm "${BLUE}$(t '¿Guardar un respaldo de los volúmenes antes de borrarlos?')${NC}"; then
             enough_space "$HOME" "$(( $(sudo du -s --block-size=1G /var/lib/docker/volumes | cut -f1) + 1 ))" \
                 && make_backup docker-volumes /var/lib/docker/volumes
         fi
     fi
 
-    echo -e "${RED}[1/4] Deteniendo y borrando contenedores...${NC}"
+    echo -e "${RED}[1/4] $(t 'Deteniendo y borrando contenedores...')${NC}"
     if docker_installed; then
         sudo docker ps -aq 2>/dev/null | xargs -r sudo docker rm -f >> "$LOG_FILE" 2>&1
     fi
     sudo systemctl stop docker.service docker.socket containerd.service >> "$LOG_FILE" 2>&1
 
-    echo -e "${RED}[2/4] Quitando los programas...${NC}"
+    echo -e "${RED}[2/4] $(t 'Quitando los programas...')${NC}"
     local pkgs=()
     mapfile -t pkgs < <(pkg_installed "${DOCKER_PKGS[@]}" docker-ce docker-ce-cli containerd.io \
         docker-buildx-plugin docker-compose-plugin containerd runc)
@@ -2295,29 +2298,29 @@ docker_nuclear() {
         remove_orphans
     fi
 
-    echo -e "${RED}[3/4] Borrando datos y configuración...${NC}"
+    echo -e "${RED}[3/4] $(t 'Borrando datos y configuración...')${NC}"
     sudo rm -rf /var/lib/docker /var/lib/containerd /etc/docker /run/docker.sock "$HOME/.docker"
 
-    echo -e "${RED}[4/4] Quitando el grupo docker...${NC}"
+    echo -e "${RED}[4/4] $(t 'Quitando el grupo docker...')${NC}"
     getent group docker > /dev/null && sudo groupdel docker >> "$LOG_FILE" 2>&1
 
-    log_success "Docker eliminado por completo"
-    [ -d "$BACKUP_DIR" ] && echo -e "${CYAN}💾 Respaldos en: $BACKUP_DIR${NC}"
+    log_success "$(t 'Docker eliminado por completo')"
+    [ -d "$BACKUP_DIR" ] && echo -e "${CYAN}💾 $(t 'Respaldos en: %s' "$BACKUP_DIR")${NC}"
 }
 
 # Todo lo de desarrollo que instala el script, de una vez
 dev_nuclear() {
-    echo -e "${RED}${BOLD}☢️  ELIMINACIÓN NUCLEAR DE LAS HERRAMIENTAS DE DESARROLLO${NC}\n"
-    echo -e "${RED}📋 Se borra:${NC}"
-    android_studio_installed && echo -e "  • Android Studio"
-    [ -d "$ANDROID_SDK" ] && echo -e "  • SDK de Android ($(du -sh "$ANDROID_SDK" 2>/dev/null | cut -f1), con emuladores y NDK)"
-    [ -s "$FLATPAK_SDK_LIST" ] && echo -e "  • SDK de Flatpak: $(paste -sd' ' "$FLATPAK_SDK_LIST")"
-    { docker_installed || sudo test -d /var/lib/docker; } && echo -e "  • Docker con TODAS sus imágenes, contenedores y volúmenes"
-    echo -e "  • Java (JDK), reglas USB de Android y flatpak-builder"
-    echo -e "\n${GREEN}✓ No se tocan: tus proyectos, tus claves de firma (~/.android) ni tus apps Flatpak.${NC}"
-    echo -e "${GREEN}  Antes se guardan respaldos en $BACKUP_DIR${NC}\n"
-    confirm "${RED}¿Borrar todo lo anterior?${NC}" || return 0
-    confirm "${RED}ÚLTIMA ADVERTENCIA: ¿confirmar la eliminación total?${NC}" || return 0
+    echo -e "${RED}${BOLD}☢️  $(t 'ELIMINACIÓN NUCLEAR DE LAS HERRAMIENTAS DE DESARROLLO')${NC}\n"
+    echo -e "${RED}📋 $(t 'Se borra:')${NC}"
+    android_studio_installed && echo -e "  • $(t 'Android Studio')"
+    [ -d "$ANDROID_SDK" ] && echo -e "  • $(t 'SDK de Android (%s, con emuladores y NDK)' "$(du -sh "$ANDROID_SDK" 2>/dev/null | cut -f1)")"
+    [ -s "$FLATPAK_SDK_LIST" ] && echo -e "  • $(t 'SDK de Flatpak: %s' "$(paste -sd' ' "$FLATPAK_SDK_LIST")")"
+    { docker_installed || sudo test -d /var/lib/docker; } && echo -e "  • $(t 'Docker con TODAS sus imágenes, contenedores y volúmenes')"
+    echo -e "  • $(t 'Java (JDK), reglas USB de Android y flatpak-builder')"
+    echo -e "\n${GREEN}✓ $(t 'No se tocan: tus proyectos, tus claves de firma (~/.android) ni tus apps Flatpak.')${NC}"
+    echo -e "${GREEN}  $(t 'Antes se guardan respaldos en %s' "$BACKUP_DIR")${NC}\n"
+    confirm "${RED}$(t '¿Borrar todo lo anterior?')${NC}" || return 0
+    confirm "${RED}$(t 'ÚLTIMA ADVERTENCIA: ¿confirmar la eliminación total?')${NC}" || return 0
 
     # Las claves de firma no se borran, pero un respaldo extra nunca sobra
     [ -d "$HOME/.android" ] && make_backup android-claves "$HOME/.android"
@@ -2340,8 +2343,8 @@ dev_nuclear() {
         remove_orphans
     fi
     echo ""
-    log_success "Herramientas de desarrollo eliminadas"
-    [ -d "$BACKUP_DIR" ] && echo -e "${CYAN}💾 Respaldos en: $BACKUP_DIR${NC}"
+    log_success "$(t 'Herramientas de desarrollo eliminadas')"
+    [ -d "$BACKUP_DIR" ] && echo -e "${CYAN}💾 $(t 'Respaldos en: %s' "$BACKUP_DIR")${NC}"
 }
 
 # ------------------------------------------------------------
@@ -2366,6 +2369,7 @@ SEAMONKEY_PAGE=${ORIGEN[seamonkey.pagina]}
 #@parte comun: seamonkey_installed install_seamonkey remove_seamonkey
 #@parte comun: tor_service_started
 
+#@textos 2
 ARCH_SOFTWARE=(
     "firefox|🦊 Firefox (de los repositorios oficiales, sin Snap)|firefox||org.mozilla.firefox"
     "google-chrome|🌐 Google Chrome (Flathub)|||com.google.Chrome"
@@ -2437,7 +2441,7 @@ arch_software_installed() {
 select_optional_software() {
     clear
     echo -e "${BLUE}${BOLD}"
-    box_title "║                    📦 SOFTWARE OPCIONAL                          ║"
+    box_title "$(box_line "📦 $(t 'SOFTWARE OPCIONAL')")"
     echo -e "${NC}"
     local entries=() e key
     for e in "${ARCH_SOFTWARE[@]}"; do
@@ -2450,20 +2454,20 @@ select_optional_software() {
     done
 
     SELECTED_OPTIONAL=()
-    if checklist_select "Software opcional" "Marca los programas que quieres INSTALAR" "${entries[@]}"; then
+    if checklist_select "$(t 'Software opcional')" "$(t 'Marca los programas que quieres INSTALAR')" "${entries[@]}"; then
         SELECTED_OPTIONAL=("${CHOSEN[@]}")
     fi
     clear
     if [ ${#SELECTED_OPTIONAL[@]} -eq 0 ]; then
-        echo -e "${YELLOW}ℹ No seleccionaste ningún programa${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No seleccionaste ningún programa')${NC}"
         pause
         return 0
     fi
-    echo -e "${BLUE}📋 Se instalarán:${NC}"
+    echo -e "${BLUE}📋 $(t 'Se instalarán:')${NC}"
     printf "  ${BLUE}•${NC} %s\n" "${SELECTED_OPTIONAL[@]}"
-    echo -e "\n${CYAN}ℹ Primero desde los repositorios oficiales de Arch; si un programa no está, desde Flathub${NC}"
-    echo -e "${CYAN}  (se pregunta antes). El AUR no se usa: ya tuvo paquetes con malware.${NC}\n"
-    if confirm "${BLUE}¿Instalar los ${#SELECTED_OPTIONAL[@]} programas seleccionados?${NC}"; then
+    echo -e "\n${CYAN}ℹ $(t 'Primero desde los repositorios oficiales de Arch; si un programa no está, desde Flathub')${NC}"
+    echo -e "${CYAN}  $(t '(se pregunta antes). El AUR no se usa: ya tuvo paquetes con malware.')${NC}\n"
+    if confirm "${BLUE}$(t '¿Instalar los %s programas seleccionados?' "${#SELECTED_OPTIONAL[@]}")${NC}"; then
         install_optional_with_progress "${SELECTED_OPTIONAL[@]}"
     fi
     pause
@@ -2489,9 +2493,9 @@ install_optional_with_progress() {
     done
 
     if [ ${#batch[@]} -gt 0 ]; then
-        echo -e "${BLUE}📦 Instalando ${#batch[@]} paquetes de los repositorios oficiales...${NC}"
+        echo -e "${BLUE}📦 $(t 'Instalando %s paquetes de los repositorios oficiales...' "${#batch[@]}")${NC}"
         if ! pkg_install_recorded "${batch[@]}"; then
-            log_warning "Reintentando uno por uno..."
+            log_warning "$(t 'Reintentando uno por uno...')"
             for p in "${batch[@]}"; do pkg_install_recorded "$p" > /dev/null || failed+=("$p"); done
         fi
     fi
@@ -2514,21 +2518,21 @@ install_optional_with_progress() {
         esac
         # No está en los repositorios oficiales: Flathub, si la app está ahí
         if [ -n "$fp" ]; then
-            echo -e "${CYAN}ℹ $key se instala desde Flathub ($fp)${NC}"
-            if confirm "${BLUE}¿Instalarlo con Flatpak?${NC}" && flathub_install "$fp"; then
+            echo -e "${CYAN}ℹ $(t '%s se instala desde Flathub (%s)' "$key" "$fp")${NC}"
+            if confirm "${BLUE}$(t '¿Instalarlo con Flatpak?')${NC}" && flathub_install "$fp"; then
                 continue
             fi
         else
-            log_error "$key no está en los repositorios oficiales de tu sistema ni en Flathub"
+            log_error "$(t '%s no está en los repositorios oficiales de tu sistema ni en Flathub' "$key")"
         fi
         failed+=("$key")
     done
 
     if [ ${#failed[@]} -gt 0 ]; then
-        log_error "No se pudieron instalar: ${failed[*]}"
+        log_error "$(t 'No se pudieron instalar: %s' "${failed[*]}")"
         return 1
     fi
-    log_success "Programas instalados"
+    log_success "$(t 'Programas instalados')"
 }
 
 # VirtualBox: sus módulos del kernel se compilan para cada kernel instalado (DKMS)
@@ -2538,9 +2542,9 @@ install_virtualbox() {
     for k in "${kernels[@]}"; do headers+=("$k-headers"); done
     pkg_install_recorded virtualbox virtualbox-host-dkms "${headers[@]}" || return 1
     getent group vboxusers > /dev/null && ! id -nG | grep -qw vboxusers \
-        && run "No se pudo dar permiso para VirtualBox" sudo usermod -aG vboxusers "$USER"
-    run "No se pudo cargar el módulo de VirtualBox" sudo modprobe vboxdrv
-    log_success "VirtualBox instalado (cierra sesión y vuelve a entrar para usar USB en las máquinas virtuales)"
+        && run "$(t 'No se pudo dar permiso para VirtualBox')" sudo usermod -aG vboxusers "$USER"
+    run "$(t 'No se pudo cargar el módulo de VirtualBox')" sudo modprobe vboxdrv
+    log_success "$(t 'VirtualBox instalado (cierra sesión y vuelve a entrar para usar USB en las máquinas virtuales)')"
 }
 
 # ============================================================
@@ -2555,7 +2559,7 @@ remove_apps_with_progress() {
     mapfile -t installed < <(pkg_installed "$@")
     if ! $AUTO_MODE; then
         for app in "$@"; do
-            printf '%s\n' "${installed[@]}" | grep -qx -- "$app" || echo -e "  ${YELLOW}⚠ No instalado: $app${NC}"
+            printf '%s\n' "${installed[@]}" | grep -qx -- "$app" || echo -e "  ${YELLOW}⚠ $(t 'No instalado: %s' "$app")${NC}"
         done
     fi
 
@@ -2563,7 +2567,7 @@ remove_apps_with_progress() {
     for app in "${installed[@]}"; do
         core=$(core_pkgs_removed_by "$app" | tr '\n' ' ')
         if [ -n "$core" ]; then
-            echo -e "  ${RED}🛡 No se quita $app: arrastraría piezas esenciales del sistema (${core% })${NC}"
+            echo -e "  ${RED}🛡 $(t 'No se quita %s: arrastraría piezas esenciales del sistema (%s)' "$app" "${core% }")${NC}"
         else
             safe+=("$app")
         fi
@@ -2576,7 +2580,7 @@ remove_apps_with_progress() {
         if pkg_removal_set "$app" > /dev/null; then
             safe+=("$app")
         else
-            echo -e "  ${RED}🛡 No se quita $app: otro paquete instalado la necesita${NC}"
+            echo -e "  ${RED}🛡 $(t 'No se quita %s: otro paquete instalado la necesita' "$app")${NC}"
         fi
     done
     installed=("${safe[@]}")
@@ -2584,35 +2588,35 @@ remove_apps_with_progress() {
     if [ ${#installed[@]} -gt 0 ]; then
         mapfile -t extra < <(pkg_removal_set "${installed[@]}" | grep -vxF -f <(printf '%s\n' "${installed[@]}"))
         if [ ${#extra[@]} -gt 0 ]; then
-            echo -e "${YELLOW}⚠ También se quitarán porque dependen de ellas:${NC}"
+            echo -e "${YELLOW}⚠ $(t 'También se quitarán porque dependen de ellas:')${NC}"
             print_pkgs_described "${extra[@]}"
-            if ! $AUTO_MODE && ! confirm "${CYAN}¿Continuar igualmente?${NC}"; then
-                echo -e "${YELLOW}ℹ Cancelado: no se eliminó nada${NC}"
+            if ! $AUTO_MODE && ! confirm "${CYAN}$(t '¿Continuar igualmente?')${NC}"; then
+                echo -e "${YELLOW}ℹ $(t 'Cancelado: no se eliminó nada')${NC}"
                 return 0
             fi
         fi
     fi
 
     if [ ${#installed[@]} -gt 0 ]; then
-        echo -e "${CYAN}🗑 Eliminando ${#installed[@]} aplicaciones en una sola operación...${NC}"
+        echo -e "${CYAN}🗑 $(t 'Eliminando %s aplicaciones en una sola operación...' "${#installed[@]}")${NC}"
         if purge_and_record "${installed[@]}"; then
             for app in "${installed[@]}"; do
-                echo -e "  ${GREEN}✓ Eliminado: $app${NC}"
+                echo -e "  ${GREEN}✓ $(t 'Eliminado: %s' "$app")${NC}"
             done
         else
-            log_warning "Reintentando una por una..."
+            log_warning "$(t 'Reintentando una por una...')"
             for app in "${installed[@]}"; do
                 if purge_and_record "$app" > /dev/null; then
-                    echo -e "  ${GREEN}✓ Eliminado: $app${NC}"
+                    echo -e "  ${GREEN}✓ $(t 'Eliminado: %s' "$app")${NC}"
                 else
-                    echo -e "  ${RED}✗ No se pudo eliminar: $app${NC}"
+                    echo -e "  ${RED}✗ $(t 'No se pudo eliminar: %s' "$app")${NC}"
                 fi
             done
         fi
     fi
 
     echo -e "${CYAN}══════════════════════════════════════════════════════════════════${NC}"
-    $AUTO_MODE || echo -e "${CYAN}ℹ Para quitar los íconos del escritorio o del panel usa la opción $(menu_n accesos)${NC}"
+    $AUTO_MODE || echo -e "${CYAN}ℹ $(t 'Para quitar los íconos del escritorio o del panel usa la opción %s' "$(menu_n accesos)")${NC}"
     echo ""
 }
 
@@ -2629,53 +2633,53 @@ install_missing_pkgs() {
         <(printf '%s\n' "${available[@]}") <(pkg_installed "${available[@]}" | sort -u))
 
     if [ ${#missing[@]} -eq 0 ]; then
-        echo -e "  ${GREEN}✓ Todos los paquetes de ${FLAVOR_NAME} ya están instalados${NC}"
+        echo -e "  ${GREEN}✓ $(t 'Todos los paquetes de %s ya están instalados' "${FLAVOR_NAME}")${NC}"
         return 0
     fi
-    echo -e "  ${RED}📦 Instalando ${#missing[@]} paquetes: ${missing[*]}${NC}"
+    echo -e "  ${RED}📦 $(t 'Instalando %s paquetes: %s' "${#missing[@]}" "${missing[*]}")${NC}"
     if pkg_install "${missing[@]}"; then
-        log_success "Paquetes reinstalados"
+        log_success "$(t 'Paquetes reinstalados')"
         return 0
     fi
 
-    log_warning "Reintentando los paquetes uno a uno..."
+    log_warning "$(t 'Reintentando los paquetes uno a uno...')"
     for p in "${missing[@]}"; do
         pkg_install "$p" > /dev/null || failed+=("$p")
     done
     if [ ${#failed[@]} -gt 0 ]; then
-        log_error "No se pudieron reinstalar: ${failed[*]}"
+        log_error "$(t 'No se pudieron reinstalar: %s' "${failed[*]}")"
         return 1
     fi
-    log_success "Paquetes reinstalados"
+    log_success "$(t 'Paquetes reinstalados')"
 }
 #@parte comun: restore_theme
 
 revert_changes() {
     clear
     echo -e "${RED}${BOLD}"
-    box_title "║                ⏪ REVERTIR A LA INSTALACIÓN ORIGINAL             ║"
+    box_title "$(box_line "⏪ $(t 'REVERTIR A LA INSTALACIÓN ORIGINAL')")"
     echo -e "${NC}"
-    echo -e "${CYAN}🐧 Detectado: ${FLAVOR_NAME} (${DESKTOP_NAME})${NC}"
+    echo -e "${CYAN}🐧 $(t 'Detectado: %s (%s)' "${FLAVOR_NAME}" "${DESKTOP_NAME}")${NC}"
 
     local removed_count=0
     [ -f "$REMOVED_LIST" ] && removed_count=$(wc -l < "$REMOVED_LIST")
 
-    echo -e "\n${RED}📋 Esto hará:${NC}"
-    [ -n "$FLAVOR_META" ] && echo -e "  • Reinstalar ${FLAVOR_META} y todas las apps de tu escritorio"
-    [ "$removed_count" -gt 0 ] && echo -e "  • Reinstalar los $removed_count paquetes eliminados con este script"
+    echo -e "\n${RED}📋 $(t 'Esto hará:')${NC}"
+    [ -n "$FLAVOR_META" ] && echo -e "  • $(t 'Reinstalar %s y todas las apps de tu escritorio' "${FLAVOR_META}")"
+    [ "$removed_count" -gt 0 ] && echo -e "  • $(t 'Reinstalar los %s paquetes eliminados con este script' "$removed_count")"
     if has_desktop; then
-        echo -e "  • Restaurar los accesos directos del escritorio y del panel"
-        echo -e "  • Restaurar el tema del escritorio (si el script lo cambió)"
+        echo -e "  • $(t 'Restaurar los accesos directos del escritorio y del panel')"
+        echo -e "  • $(t 'Restaurar el tema del escritorio (si el script lo cambió)')"
     fi
-    echo -e "  • Volver a los valores de fábrica los ajustes del script (RAM, DNS, ZRAM, energía...)"
-    echo -e "\n${YELLOW}ℹ No cambia el kernel (opción $(menu_n kernel)), los repositorios (opción $(menu_n configurar)) ni el arranque (opción $(menu_n arranque)).${NC}"
-    echo -e "${YELLOW}  Los programas que instaló el script se quitan desde la opción $(menu_n deshacer).${NC}\n"
+    echo -e "  • $(t 'Volver a los valores de fábrica los ajustes del script (RAM, DNS, ZRAM, energía...)')"
+    echo -e "\n${YELLOW}ℹ $(t 'No cambia el kernel (opción %s), los repositorios (opción %s) ni el arranque (opción %s).' "$(menu_n kernel)" "$(menu_n configurar)" "$(menu_n arranque)")${NC}"
+    echo -e "${YELLOW}  $(t 'Los programas que instaló el script se quitan desde la opción %s.' "$(menu_n deshacer)")${NC}\n"
 
-    if ! confirm "${RED}⚠ ¿Revertir a la instalación original?${NC}"; then
+    if ! confirm "${RED}⚠ $(t '¿Revertir a la instalación original?')${NC}"; then
         return 0
     fi
 
-    echo -e "${RED}[1/3] Reinstalando paquetes...${NC}"
+    echo -e "${RED}[1/3] $(t 'Reinstalando paquetes...')${NC}"
     pkg_refresh
     local pkgs=()
     if [ -n "$FLAVOR_META" ]; then
@@ -2684,28 +2688,28 @@ revert_changes() {
     fi
     [ -f "$REMOVED_LIST" ] && mapfile -t -O "${#pkgs[@]}" pkgs < "$REMOVED_LIST"
     if [ ${#pkgs[@]} -eq 0 ]; then
-        echo -e "  ${GREEN}✓ No hay paquetes que reinstalar${NC}"
+        echo -e "  ${GREEN}✓ $(t 'No hay paquetes que reinstalar')${NC}"
     elif install_missing_pkgs "${pkgs[@]}"; then
         rm -f "$REMOVED_LIST"
     fi
 
-    echo -e "${RED}[2/3] Restaurando escritorio...${NC}"
+    echo -e "${RED}[2/3] $(t 'Restaurando escritorio...')${NC}"
     if has_desktop; then
         restore_desktop_shortcuts
         restore_panel_launchers
         restore_theme
     else
-        echo -e "  ${GREEN}✓ Sin escritorio: no hay accesos ni tema que restaurar${NC}"
+        echo -e "  ${GREEN}✓ $(t 'Sin escritorio: no hay accesos ni tema que restaurar')${NC}"
     fi
 
-    echo -e "${RED}[3/3] Restaurando ajustes y limpiando configuraciones...${NC}"
+    echo -e "${RED}[3/3] $(t 'Restaurando ajustes y limpiando configuraciones...')${NC}"
     restore_all_tweaks
     rm -rf ~/.config/alacritty
     rm -f "$HOME/.config/environment.d/90-mangohud.conf"
 
     echo ""
-    echo -e "${GREEN}✓ ${FLAVOR_NAME} revertido a su estado original${NC}"
-    echo -e "${YELLOW}⚠ Reinicia para completar${NC}"
+    echo -e "${GREEN}✓ $(t '%s revertido a su estado original' "${FLAVOR_NAME}")${NC}"
+    echo -e "${YELLOW}⚠ $(t 'Reinicia para completar')${NC}"
     pause
 }
 #@parte arranque: datos_boot_root boot_os_value boot_has_cmd on_target boot_detect boot_find_esp boot_find_efi_id grub_available grub_required grub_uses_bls grub_update grub_set_default grub_editenv_list grub_probe grub_packages boot_pkg_supported
@@ -2749,11 +2753,11 @@ grub_live_repair() {
     grub_guide_header "🚑 REPARAR GRUB DESDE LIVE USB"
 
     if ! is_live_session; then
-        log_warning "Esto no parece una sesión Live USB"
-        echo -e "${YELLOW}  Esta opción es para cuando el sistema no arranca: inicia desde un USB de instalación${NC}"
-        echo -e "${YELLOW}  de tu distribución (modo \"Probar\" o Live), abre una terminal y ejecuta este script.${NC}"
-        echo -e "${YELLOW}  Si el sistema arranca, usa la opción 2 (RÁPIDA) o 3 (COMPLETA).${NC}\n"
-        if ! confirm "${PURPLE}¿Continuar de todos modos?${NC}"; then
+        log_warning "$(t 'Esto no parece una sesión Live USB')"
+        echo -e "${YELLOW}  $(t 'Esta opción es para cuando el sistema no arranca: inicia desde un USB de instalación')${NC}"
+        echo -e "${YELLOW}  $(t 'de tu distribución (modo "Probar" o Live), abre una terminal y ejecuta este script.')${NC}"
+        echo -e "${YELLOW}  $(t 'Si el sistema arranca, usa la opción 2 (RÁPIDA) o 3 (COMPLETA).')${NC}\n"
+        if ! confirm "${PURPLE}$(t '¿Continuar de todos modos?')${NC}"; then
             return 0
         fi
     fi
@@ -2761,31 +2765,31 @@ grub_live_repair() {
     local uefi=false
     [ -d /sys/firmware/efi ] && uefi=true
     if $uefi; then
-        echo -e "${PURPLE}🖥️ Modo de arranque: UEFI${NC}"
+        echo -e "${PURPLE}🖥️ $(t 'Modo de arranque: UEFI')${NC}"
     else
-        echo -e "${PURPLE}🖥️ Modo de arranque: BIOS (Legacy)${NC}"
+        echo -e "${PURPLE}🖥️ $(t 'Modo de arranque: BIOS (Legacy)')${NC}"
     fi
-    echo -e "${YELLOW}ℹ El USB debe haber arrancado en el mismo modo que el sistema instalado${NC}\n"
+    echo -e "${YELLOW}ℹ $(t 'El USB debe haber arrancado en el mismo modo que el sistema instalado')${NC}\n"
 
     unlock_encrypted_partitions
 
     local parts=() part i=0 choice root_dev root_fs disk label kind what systems=() idx
-    echo -e "${CYAN}🔎 Revisando qué hay en cada partición (solo lectura, no se cambia nada)...${NC}"
+    echo -e "${CYAN}🔎 $(t 'Revisando qué hay en cada partición (solo lectura, no se cambia nada)...')${NC}"
     mapfile -t parts < <(linux_partitions)
     if [ ${#parts[@]} -eq 0 ]; then
-        log_error "No se encontraron particiones de Linux"
-        echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
+        log_error "$(t 'No se encontraron particiones de Linux')"
+        echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
         read -r
         return 1
     fi
-    echo -e "\033[1A\033[2K${PURPLE}💾 Particiones de Linux encontradas:${NC}\n"
+    echo -e "\033[1A\033[2K${PURPLE}💾 $(t 'Particiones de Linux encontradas:')${NC}\n"
     for part in "${parts[@]}"; do
         i=$((i + 1))
         IFS='|' read -r root_dev disk root_fs label kind what <<< "$part"
         case $kind in
-            sistema) systems+=("$i"); what="${GREEN}${BOLD}🐧 $what${NC} ${GREEN}(sistema instalado)${NC}" ;;
-            home) what="${CYAN}🏠 tus archivos (/home): ${what#carpetas de usuario: }${NC}" ;;
-            datos) what="${CYAN}📁 datos: $what${NC}" ;;
+            sistema) systems+=("$i"); what="${GREEN}${BOLD}🐧 $what${NC} ${GREEN}$(t '(sistema instalado)')${NC}" ;;
+            home) what="${CYAN}🏠 $(t 'tus archivos (/home): %s' "${what#"$(t 'carpetas de usuario: %s' "")"}")${NC}" ;;
+            datos) what="${CYAN}📁 $(t 'datos: %s' "$what")${NC}" ;;
             *) what="${YELLOW}$what${NC}" ;;
         esac
         printf "  ${PURPLE}[%s]${NC} %-18s %7s  %-6s %b %s\n" "$i" "$root_dev" "$disk" "$root_fs" "$what" "${label:+· $label}"
@@ -2793,27 +2797,27 @@ grub_live_repair() {
     # La partición EFI no se elige acá (no es la raíz): se monta sola en el paso 2, según el fstab del sistema
     local esps
     esps=$(lsblk -lnpo NAME,PARTTYPE,SIZE | awk 'tolower($2) == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" || $2 == "0xef" {printf "%s%s (%s)", (n++ ? ", " : ""), $1, $3}')
-    [ -n "$esps" ] && echo -e "\n  ${CYAN}🔑 Partición EFI (FAT32): $esps → no se elige acá: se monta sola en el paso 2${NC}"
-    echo -e "\n  ${PURPLE}[0]${NC} 🔙 Volver"
+    [ -n "$esps" ] && echo -e "\n  ${CYAN}🔑 $(t 'Partición EFI (FAT32): %s → no se elige acá: se monta sola en el paso 2' "$esps")${NC}"
+    echo -e "\n  ${PURPLE}[0]${NC} 🔙 $(t 'Volver')"
     echo ""
     if [ ${#systems[@]} -eq 1 ]; then
         # Un solo sistema instalado: no hay nada que adivinar
         idx=${systems[0]}
         IFS='|' read -r root_dev _ _ _ _ what <<< "${parts[$((idx - 1))]}"
-        echo -e "${GREEN}✅ Se usa el único sistema instalado: $what ($root_dev)${NC}"
-        read -r -p "📌 Enter para seguir con [$idx], otro número para elegir otra, 0 para volver: " choice
+        echo -e "${GREEN}✅ $(t 'Se usa el único sistema instalado: %s (%s)' "$what" "$root_dev")${NC}"
+        read -r -p "📌 $(t 'Enter para seguir con [%s], otro número para elegir otra, 0 para volver:' "$idx") " choice
         choice=${choice:-$idx}
     else
-        [ ${#systems[@]} -eq 0 ] && log_warning "No se reconoció ningún sistema instalado: elige la partición raíz (/) a mano"
-        [ ${#systems[@]} -gt 1 ] && echo -e "${YELLOW}ℹ Hay ${#systems[@]} sistemas instalados: elige el que no arranca${NC}"
-        read -r -p "📌 ¿Cuál es la partición del sistema (la raíz /)? " choice
+        [ ${#systems[@]} -eq 0 ] && log_warning "$(t 'No se reconoció ningún sistema instalado: elige la partición raíz (/) a mano')"
+        [ ${#systems[@]} -gt 1 ] && echo -e "${YELLOW}ℹ $(t 'Hay %s sistemas instalados: elige el que no arranca' "${#systems[@]}")${NC}"
+        read -r -p "📌 $(t '¿Cuál es la partición del sistema (la raíz /)?') " choice
     fi
     if [ -z "$choice" ] || [ "$choice" = 0 ]; then
-        echo -e "${YELLOW}ℹ No se cambió nada${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No se cambió nada')${NC}"
         return 0
     fi
     if ! [[ "$choice" =~ ^[0-9]+$ ]] || [ "$choice" -lt 1 ] || [ "$choice" -gt ${#parts[@]} ]; then
-        log_error "Opción inválida"
+        log_error "$(t 'Opción inválida')"
         sleep 1
         return 1
     fi
@@ -2821,107 +2825,107 @@ grub_live_repair() {
     # Disco físico que contiene la partición (atravesando LVM/LUKS)
     disk="/dev/$(lsblk -rnso NAME,TYPE "$root_dev" | awk '$2 == "disk" {print $1; exit}')"
 
-    echo -e "\n${PURPLE}[1/5] Montando $root_dev...${NC}"
+    echo -e "\n${PURPLE}[1/5] $(t 'Montando %s...' "$root_dev")${NC}"
     rescue_umount
     sudo mkdir -p "$RESCUE_MNT"
     if [ "$root_fs" = "btrfs" ]; then
         # Ubuntu, Debian, Arch y Manjaro usan el subvolumen @; Fedora, "root"
         sudo mount -o subvol=@ "$root_dev" "$RESCUE_MNT" 2>> "$LOG_FILE" \
             || sudo mount -o subvol=root "$root_dev" "$RESCUE_MNT" 2>> "$LOG_FILE" \
-            || run "No se pudo montar $root_dev" sudo mount "$root_dev" "$RESCUE_MNT" || return 1
+            || run "$(t 'No se pudo montar %s' "$root_dev")" sudo mount "$root_dev" "$RESCUE_MNT" || return 1
     else
-        run "No se pudo montar $root_dev" sudo mount "$root_dev" "$RESCUE_MNT" || return 1
+        run "$(t 'No se pudo montar %s' "$root_dev")" sudo mount "$root_dev" "$RESCUE_MNT" || return 1
     fi
     if [ ! -f "$RESCUE_MNT/etc/fstab" ] || [ ! -d "$RESCUE_MNT/boot" ]; then
-        log_error "$root_dev no contiene un sistema instalado (no tiene /etc/fstab ni /boot)"
+        log_error "$(t '%s no contiene un sistema instalado (no tiene /etc/fstab ni /boot)' "$root_dev")"
         rescue_umount
-        echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
+        echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
         read -r
         return 1
     fi
 
     boot_detect "$RESCUE_MNT"
-    echo -e "${GREEN}🐧 Sistema encontrado: $BOOT_DISTRO${NC}"
+    echo -e "${GREEN}🐧 $(t 'Sistema encontrado: %s' "$BOOT_DISTRO")${NC}"
     if [ "$BOOT_FAMILY" = otra ]; then
-        log_warning "No conozco esta distribución: se intentará igual con los comandos estándar de GRUB"
+        log_warning "$(t 'No conozco esta distribución: se intentará igual con los comandos estándar de GRUB')"
     fi
 
-    echo -e "${PURPLE}[2/5] Montando /boot y la partición EFI...${NC}"
+    echo -e "${PURPLE}[2/5] $(t 'Montando /boot y la partición EFI...')${NC}"
     local mp spec esp
     # Particiones separadas según el fstab del sistema instalado (primero /boot)
     for mp in /boot /boot/efi /efi; do
         spec=$(awk -v m="$mp" '$1 !~ /^#/ && $2 == m {print $1; exit}' "$RESCUE_MNT/etc/fstab")
         if [ -n "$spec" ]; then
             sudo mkdir -p "$RESCUE_MNT$mp"
-            run "No se pudo montar $mp ($spec)" sudo mount "$spec" "$RESCUE_MNT$mp" || { rescue_umount; return 1; }
-            log_success "$mp montado ($spec)"
+            run "$(t 'No se pudo montar %s (%s)' "$mp" "$spec")" sudo mount "$spec" "$RESCUE_MNT$mp" || { rescue_umount; return 1; }
+            log_success "$(t '%s montado (%s)' "$mp" "$spec")"
         fi
     done
     boot_detect "$RESCUE_MNT"   # con la EFI montada se sabe qué carpeta usa la distro
     if $uefi && [ "$(findmnt -no FSTYPE "$RESCUE_MNT$ESP_DIR" 2>/dev/null)" != vfat ]; then
         esp=$(lsblk -lnpo NAME,PARTTYPE | awk 'tolower($2) == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" || $2 == "0xef" {print $1; exit}')
         if [ -z "$esp" ]; then
-            log_error "No se encontró la partición EFI (FAT32, tipo 'EFI System')"
+            log_error "$(t 'No se encontró la partición EFI (FAT32, tipo '\''EFI System'\'')')"
             rescue_umount
             return 1
         fi
         sudo mkdir -p "$RESCUE_MNT$ESP_DIR"
-        run "No se pudo montar la partición EFI $esp" sudo mount "$esp" "$RESCUE_MNT$ESP_DIR" || { rescue_umount; return 1; }
-        log_success "Partición EFI montada en $ESP_DIR ($esp)"
+        run "$(t 'No se pudo montar la partición EFI %s' "$esp")" sudo mount "$esp" "$RESCUE_MNT$ESP_DIR" || { rescue_umount; return 1; }
+        log_success "$(t 'Partición EFI montada en %s (%s)' "$ESP_DIR" "$esp")"
         boot_detect "$RESCUE_MNT"
     fi
 
-    echo -e "${PURPLE}[3/5] Preparando el entorno chroot...${NC}"
+    echo -e "${PURPLE}[3/5] $(t 'Preparando el entorno chroot...')${NC}"
     local d
     for d in dev dev/pts proc sys run; do
-        run "No se pudo montar /$d" sudo mount --bind "/$d" "$RESCUE_MNT/$d" || { rescue_umount; return 1; }
+        run "$(t 'No se pudo montar /%s' "$d")" sudo mount --bind "/$d" "$RESCUE_MNT/$d" || { rescue_umount; return 1; }
     done
     $uefi && sudo mount -t efivarfs efivarfs "$RESCUE_MNT/sys/firmware/efi/efivars" 2>> "$LOG_FILE"
 
     if ! $uefi; then
-        echo -e "\n${PURPLE}💿 Discos:${NC}"
+        echo -e "\n${PURPLE}💿 $(t 'Discos:')${NC}"
         lsblk -dpno NAME,SIZE,MODEL | grep -v loop | sed 's/^/  /'
-        read -r -p "📌 Disco donde instalar GRUB [Enter = $disk]: " d
+        read -r -p "📌 $(t 'Disco donde instalar GRUB [Enter = %s]:' "$disk") " d
         [ -n "$d" ] && disk="$d"
         if [ ! -b "$disk" ]; then
-            log_error "El disco $disk no existe"
+            log_error "$(t 'El disco %s no existe' "$disk")"
             rescue_umount
             return 1
         fi
     fi
 
-    echo -e "\n${PURPLE}📋 Resumen:${NC}"
-    echo -e "  • Sistema: $BOOT_DISTRO en $root_dev ($root_fs)"
-    $uefi && echo -e "  • Modo: UEFI (partición EFI en $ESP_DIR, carpeta $EFI_ID)" || echo -e "  • Modo: BIOS, GRUB en $disk"
-    echo -e "  • Menú: ${GRUB_REGEN[*]}"
+    echo -e "\n${PURPLE}📋 $(t 'Resumen:')${NC}"
+    echo -e "  • $(t 'Sistema: %s en %s (%s)' "$BOOT_DISTRO" "$root_dev" "$root_fs")"
+    $uefi && echo -e "  • $(t 'Modo: UEFI (partición EFI en %s, carpeta %s)' "$ESP_DIR" "$EFI_ID")" || echo -e "  • $(t 'Modo: BIOS, GRUB en %s' "$disk")"
+    echo -e "  • $(t 'Menú: %s' "${GRUB_REGEN[*]}")"
     if ! grub_available; then
-        log_error "El sistema instalado no tiene GRUB (¿usa systemd-boot?): no se puede reparar con esta opción"
+        log_error "$(t 'El sistema instalado no tiene GRUB (¿usa systemd-boot?): no se puede reparar con esta opción')"
         rescue_umount
         return 1
     fi
-    if ! confirm "${PURPLE}¿Reinstalar GRUB ahora?${NC}"; then
+    if ! confirm "${PURPLE}$(t '¿Reinstalar GRUB ahora?')${NC}"; then
         rescue_umount
         return 0
     fi
 
-    echo -e "${PURPLE}[4/5] Reinstalando GRUB...${NC}"
+    echo -e "${PURPLE}[4/5] $(t 'Reinstalando GRUB...')${NC}"
     local ok=0
     if ! rescue_grub_install "$uefi" "$disk"; then
         ok=1
         local grub_pkgs
         read -r -a grub_pkgs <<< "$(grub_packages "$($uefi && echo uefi || echo bios)")"
         if [ ${#grub_pkgs[@]} -gt 0 ] \
-            && confirm "${PURPLE}¿Reinstalar los paquetes de GRUB (${grub_pkgs[*]}) y reintentar? (necesita internet)${NC}"; then
+            && confirm "${PURPLE}$(t '¿Reinstalar los paquetes de GRUB (%s) y reintentar? (necesita internet)' "${grub_pkgs[*]}")${NC}"; then
             # Sin esto, el gestor de paquetes no resuelve nombres dentro del chroot
             [ -f "$RESCUE_MNT/etc/resolv.conf" ] && [ ! -L "$RESCUE_MNT/etc/resolv.conf" ] \
                 && sudo mount --bind /etc/resolv.conf "$RESCUE_MNT/etc/resolv.conf" 2>> "$LOG_FILE"
-            run_visible "No se pudieron reinstalar los paquetes de GRUB" boot_pkg_reinstall "${grub_pkgs[@]}" \
+            run_visible "$(t 'No se pudieron reinstalar los paquetes de GRUB')" boot_pkg_reinstall "${grub_pkgs[@]}" \
                 && rescue_grub_install "$uefi" "$disk" && ok=0
         fi
     fi
 
     if [ $ok -eq 0 ]; then
-        run_visible "No se pudo regenerar el menú" grub_update
+        run_visible "$(t 'No se pudo regenerar el menú')" grub_update
         ok=$?
     fi
 
@@ -2929,13 +2933,13 @@ grub_live_repair() {
     local windows_default=false
     grub_default_is_windows && windows_default=true
 
-    echo -e "${PURPLE}[5/5] Desmontando...${NC}"
+    echo -e "${PURPLE}[5/5] $(t 'Desmontando...')${NC}"
     rescue_umount
     if $windows_default; then
         echo ""
-        log_warning "GRUB está bien, pero arranca WINDOWS por defecto (lo último que se eligió, o así se configuró)"
-        echo -e "${YELLOW}  Si el menú pasa rápido, parece que la PC va directo a Windows.${NC}"
-        echo -e "${YELLOW}  Arreglo: en este menú de arranque → 6 (sistema por defecto) → tu sistema.${NC}"
+        log_warning "$(t 'GRUB está bien, pero arranca WINDOWS por defecto (lo último que se eligió, o así se configuró)')"
+        echo -e "${YELLOW}  $(t 'Si el menú pasa rápido, parece que la PC va directo a Windows.')${NC}"
+        echo -e "${YELLOW}  $(t 'Arreglo: en este menú de arranque → 6 (sistema por defecto) → tu sistema.')${NC}"
     fi
 
     echo ""
@@ -2944,17 +2948,17 @@ grub_live_repair() {
         local own
         own=$(uefi_windows_first)
         if $uefi && [ -n "$own" ] && uefi_put_first "$own"; then
-            log_success "Windows estaba primero en el orden de arranque de la placa: ahora va primero $BOOT_DISTRO (Boot$own)"
-            echo -e "${CYAN}  Si Windows vuelve a ponerse primero al actualizarse: en la BIOS, Boot Option #1 = $BOOT_DISTRO${NC}"
+            log_success "$(t 'Windows estaba primero en el orden de arranque de la placa: ahora va primero %s (Boot%s)' "$BOOT_DISTRO" "$own")"
+            echo -e "${CYAN}  $(t 'Si Windows vuelve a ponerse primero al actualizarse: en la BIOS, Boot Option #1 = %s' "$BOOT_DISTRO")${NC}"
         fi
-        log_success "GRUB reparado. Quita el USB y reinicia"
-        if confirm "${PURPLE}¿Reiniciar ahora?${NC}"; then
+        log_success "$(t 'GRUB reparado. Quita el USB y reinicia')"
+        if confirm "${PURPLE}$(t '¿Reiniciar ahora?')${NC}"; then
             sudo reboot
         fi
     else
-        log_error "La reparación no terminó. Revisa: $LOG_FILE"
+        log_error "$(t 'La reparación no terminó. Revisa: %s' "$LOG_FILE")"
     fi
-    echo -e "\n${YELLOW}📌 Presiona Enter para volver...${NC}"
+    echo -e "\n${YELLOW}📌 $(t 'Presiona Enter para volver...')${NC}"
     read -r
 }
 #@parte arranque: set_grub_var grub_menu_entries grub_default_entry_menu
@@ -3036,8 +3040,8 @@ grub_hide_entries() {
     # Con Grub Customizer activo sus *_proxy duplican las entradas y aplican sus
     # propias reglas: hay que deshacerlo antes de filtrar
     if [ -d /etc/grub.d/proxifiedScripts ]; then
-        echo -e "${YELLOW}⚠ Grub Customizer está activo: genera cada entrada dos veces y aplica sus propias${NC}"
-        echo -e "${YELLOW}  reglas, así que primero hay que deshacer sus cambios (se guarda una copia).${NC}\n"
+        echo -e "${YELLOW}⚠ $(t 'Grub Customizer está activo: genera cada entrada dos veces y aplica sus propias')${NC}"
+        echo -e "${YELLOW}  $(t 'reglas, así que primero hay que deshacer sus cambios (se guarda una copia).')${NC}\n"
         undo_grub_customizer || return 1
         [ -d /etc/grub.d/proxifiedScripts ] && return 0
         echo ""
@@ -3045,8 +3049,8 @@ grub_hide_entries() {
     local entries=() tags=() line src shown title i=0 hidden=()
     on() { if "$@"; then echo "|ON"; fi; }
     if grub_uses_bls; then
-        echo -e "${YELLOW}ℹ En ${BOOT_DISTRO} los kernels van en formato BLS: no aparecen en esta lista y no se ocultan.${NC}"
-        echo -e "${YELLOW}  Sí se pueden ocultar Windows, otros sistemas, memtest y la configuración UEFI.${NC}\n"
+        echo -e "${YELLOW}ℹ $(t 'En %s los kernels van en formato BLS: no aparecen en esta lista y no se ocultan.' "${BOOT_DISTRO}")${NC}"
+        echo -e "${YELLOW}  $(t 'Sí se pueden ocultar Windows, otros sistemas, memtest y la configuración UEFI.')${NC}\n"
     fi
     [ -f "$GRUB_HIDDEN_LIST" ] && mapfile -t hidden < "$GRUB_HIDDEN_LIST"
 
@@ -3076,7 +3080,7 @@ grub_hide_entries() {
         tags+=("e$i|$line")
     done
 
-    CHECKLIST_NOTAGS=true checklist_select "Ocultar entradas" \
+    CHECKLIST_NOTAGS=true checklist_select "$(t 'Ocultar entradas')" \
         "Marca TODAS las entradas que quieres OCULTAR del menú (las ya ocultas aparecen marcadas)" \
         "${entries[@]}" || return 0
     clear
@@ -3096,7 +3100,7 @@ grub_hide_entries() {
         [[ "$chosen" == *" ${tag%%|*} "* ]] && new_hidden+=("$script|$title_only")
     done
     if [ "$kubuntu_total" -gt 0 ] && [ "$kubuntu_left" -eq 0 ]; then
-        log_error "No puedes ocultar todas las entradas de ${BOOT_DISTRO}: no podrías arrancarlo. No se cambió nada."
+        log_error "$(t 'No puedes ocultar todas las entradas de %s: no podrías arrancarlo. No se cambió nada.' "${BOOT_DISTRO}")"
         return 1
     fi
 
@@ -3120,13 +3124,13 @@ grub_hide_entries() {
     [ -f "$GRUB_OTHERS_FIRST" ] && write_others_first_script
 
     if regen_grub; then
-        log_success "Menú actualizado: ${#new_hidden[@]} entradas ocultas"
+        log_success "$(t 'Menú actualizado: %s entradas ocultas' "${#new_hidden[@]}")"
         return 0
     fi
     # Seguro: si el menú nuevo no se pudo generar, se vuelve a la lista anterior
-    log_warning "Se deshace este último cambio para que el menú siga funcionando"
+    log_warning "$(t 'Se deshace este último cambio para que el menú siga funcionando')"
     printf '%s\n' "$previous" | sed '/^$/d' | sudo tee "$GRUB_HIDDEN_LIST" > /dev/null
-    regen_grub && log_success "Menú de arranque como estaba antes de este cambio"
+    regen_grub && log_success "$(t 'Menú de arranque como estaba antes de este cambio')"
     return 1
 }
 
@@ -3171,32 +3175,32 @@ EOF
 
 grub_appearance_menu() {
     local option file ext
-    echo -e "  ${PURPLE}1)${NC} Colores Tokyo Night (azul y lila)"
-    echo -e "  ${PURPLE}2)${NC} Colores alto contraste (blanco y negro)"
-    echo -e "  ${PURPLE}3)${NC} Colores verde terminal"
-    echo -e "  ${PURPLE}4)${NC} Colores originales de tu distribución"
-    echo -e "  ${PURPLE}5)${NC} Imagen de fondo (PNG o JPG)"
-    echo -e "  ${PURPLE}6)${NC} Quitar la imagen de fondo"
-    echo -e "  ${PURPLE}7)${NC} Resolución del menú"
-    echo -e "\n  ${PURPLE}0)${NC} 🔙 Volver"
+    echo -e "  ${PURPLE}1)${NC} $(t 'Colores Tokyo Night (azul y lila)')"
+    echo -e "  ${PURPLE}2)${NC} $(t 'Colores alto contraste (blanco y negro)')"
+    echo -e "  ${PURPLE}3)${NC} $(t 'Colores verde terminal')"
+    echo -e "  ${PURPLE}4)${NC} $(t 'Colores originales de tu distribución')"
+    echo -e "  ${PURPLE}5)${NC} $(t 'Imagen de fondo (PNG o JPG)')"
+    echo -e "  ${PURPLE}6)${NC} $(t 'Quitar la imagen de fondo')"
+    echo -e "  ${PURPLE}7)${NC} $(t 'Resolución del menú')"
+    echo -e "\n  ${PURPLE}0)${NC} 🔙 $(t 'Volver')"
     echo ""
-    read -r -p "📌 Opción: " option
+    read -r -p "📌 $(t 'Opción:') " option
     case $option in
         1) grub_set_colors light-blue/black black/light-magenta ;;
         2) grub_set_colors white/black black/white ;;
         3) grub_set_colors light-green/black black/light-green ;;
         4) sudo rm -f "$GRUB_LOOK_FILE" ;;
         5)
-            read -r -p "🖼 Ruta de la imagen (puedes arrastrarla desde Dolphin; Enter = volver): " file
+            read -r -p "🖼 $(t 'Ruta de la imagen (puedes arrastrarla desde Dolphin; Enter = volver):') " file
             if [ -z "$file" ] || [ "$file" = 0 ]; then
-                echo -e "${YELLOW}ℹ No se cambió nada${NC}"
+                echo -e "${YELLOW}ℹ $(t 'No se cambió nada')${NC}"
                 return 0
             fi
             file=${file//\'/}
             file=${file/#\~/$HOME}
             ext=$(tr '[:upper:]' '[:lower:]' <<< "${file##*.}")
             if [ ! -f "$file" ] || [[ ! "$ext" =~ ^(png|jpg|jpeg|tga)$ ]]; then
-                log_error "No es una imagen PNG, JPG o TGA: $file"
+                log_error "$(t 'No es una imagen PNG, JPG o TGA: %s' "$file")"
                 return 1
             fi
             # Dentro de /boot/grub, donde GRUB la puede leer al arrancar
@@ -3210,22 +3214,22 @@ grub_appearance_menu() {
             sudo rm -f "$GRUB_DIR"/arch-ultimate-tools-fondo.*
             ;;
         7)
-            echo -e "  1) Automática  2) 1920x1080  3) 1366x768  4) 1280x1024  5) 1024x768  0) Volver"
-            read -r -p "📌 Resolución: " option
+            echo -e "  1) $(t 'Automática  2) 1920x1080  3) 1366x768  4) 1280x1024  5) 1024x768  0) Volver')"
+            read -r -p "📌 $(t 'Resolución:') " option
             case $option in
                 1) set_grub_var GRUB_GFXMODE auto ;;
                 2) set_grub_var GRUB_GFXMODE 1920x1080 ;;
                 3) set_grub_var GRUB_GFXMODE 1366x768 ;;
                 4) set_grub_var GRUB_GFXMODE 1280x1024 ;;
                 5) set_grub_var GRUB_GFXMODE 1024x768 ;;
-                *) echo -e "${YELLOW}ℹ No se cambió nada${NC}"; return 0 ;;
+                *) echo -e "${YELLOW}ℹ $(t 'No se cambió nada')${NC}"; return 0 ;;
             esac
             ;;
-        *) echo -e "${YELLOW}ℹ No se cambió nada${NC}"; return 0 ;;
+        *) echo -e "${YELLOW}ℹ $(t 'No se cambió nada')${NC}"; return 0 ;;
     esac
-    regen_grub && log_success "Apariencia del menú actualizada (se ve al reiniciar)"
+    regen_grub && log_success "$(t 'Apariencia del menú actualizada (se ve al reiniciar)')"
     if grep -q '^GRUB_TIMEOUT_STYLE=hidden' /etc/default/grub; then
-        echo -e "${YELLOW}ℹ El menú está oculto al arrancar: dale unos segundos con la opción 6 para verlo${NC}"
+        echo -e "${YELLOW}ℹ $(t 'El menú está oculto al arrancar: dale unos segundos con la opción 6 para verlo')${NC}"
     fi
 }
 #@parte arranque: datos_boot_verbose_state boot_strip_quiet grub_effective_var boot_verbose_active grub_quote boot_verbose_on boot_verbose_off boot_verbose_menu datos_boot_video boot_cmdline_without boot_nomodeset_active boot_nomodeset_on boot_nomodeset_off boot_nvidia_gpu boot_nvidia_pkgs boot_kernels boot_initramfs_rebuild boot_nvidia_rebuild boot_nvidia_remove boot_video_menu grub_kernel_params_menu
@@ -3236,17 +3240,17 @@ grub_appearance_menu() {
 # Antes se guarda una copia completa de /etc/grub.d.
 undo_grub_customizer() {
     if [ ! -d /etc/grub.d/proxifiedScripts ]; then
-        echo -e "${GREEN}✓ Grub Customizer no modificó /etc/grub.d${NC}"
+        echo -e "${GREEN}✓ $(t 'Grub Customizer no modificó /etc/grub.d')${NC}"
         return 0
     fi
-    echo -e "${PURPLE}Grub Customizer cambió los scripts de GRUB: los renumeró, los movió a${NC}"
-    echo -e "${PURPLE}proxifiedScripts y puso los suyos (*_proxy). Esto los deja como los instala ${BOOT_DISTRO}.${NC}\n"
-    confirm "${PURPLE}¿Deshacer los cambios de Grub Customizer?${NC}" || return 0
+    echo -e "${PURPLE}$(t 'Grub Customizer cambió los scripts de GRUB: los renumeró, los movió a')${NC}"
+    echo -e "${PURPLE}$(t 'proxifiedScripts y puso los suyos (*_proxy). Esto los deja como los instala %s.' "${BOOT_DISTRO}")${NC}\n"
+    confirm "${PURPLE}$(t '¿Deshacer los cambios de Grub Customizer?')${NC}" || return 0
 
     local backup
     backup="/etc/grub.d.antes-de-deshacer-grub-customizer-$(date +%Y%m%d-%H%M%S)"
-    run "No se pudo hacer la copia de seguridad" sudo cp -a /etc/grub.d "$backup" || return 1
-    log_success "Copia de seguridad: $backup"
+    run "$(t 'No se pudo hacer la copia de seguridad')" sudo cp -a /etc/grub.d "$backup" || return 1
+    log_success "$(t 'Copia de seguridad: %s' "$backup")"
 
     # Scripts que instalan los paquetes (grub-common, memtest86+, fwupd...)
     local owned=() owners=() pkgs=() path name candidate missing_pkgs=()
@@ -3255,7 +3259,7 @@ undo_grub_customizer() {
     # Seguro: sin la lista de los originales no se toca nada (se borraría todo)
     if ! printf '%s\n' "${owned[@]}" | grep -q '/00_header$' \
         || ! printf '%s\n' "${owned[@]}" | grep -q '/10_linux$'; then
-        log_error "No se pudo saber qué scripts instalan los paquetes de ${BOOT_DISTRO}: no se cambió nada"
+        log_error "$(t 'No se pudo saber qué scripts instalan los paquetes de %s: no se cambió nada' "${BOOT_DISTRO}")"
         return 1
     fi
     for path in "${owned[@]}"; do
@@ -3271,7 +3275,7 @@ undo_grub_customizer() {
         if [ -n "$candidate" ]; then
             sudo mv "$candidate" "$path"
             sudo chmod +x "$path"
-            echo -e "  ${GREEN}✓ ${path##*/} vuelve a su lugar${NC}"
+            echo -e "  ${GREEN}✓ $(t '%s vuelve a su lugar' "${path##*/}")${NC}"
         else
             mapfile -t pkgs < <(printf '%s\n' "${owners[@]}" | awk -v f="$path" '$2 == f {print $1}')
             missing_pkgs+=("${pkgs[@]}")
@@ -3291,29 +3295,29 @@ undo_grub_customizer() {
     # Los que no tenían copia se recuperan reinstalando su paquete (repone los archivos que faltan)
     if [ ${#missing_pkgs[@]} -gt 0 ]; then
         mapfile -t missing_pkgs < <(printf '%s\n' "${missing_pkgs[@]}" | sort -u)
-        echo -e "${PURPLE}📦 Recuperando del paquete: ${missing_pkgs[*]}${NC}"
-        run "No se pudieron recuperar los scripts originales" boot_pkg_reinstall "${missing_pkgs[@]}"
+        echo -e "${PURPLE}📦 $(t 'Recuperando del paquete: %s' "${missing_pkgs[*]}")${NC}"
+        run "$(t 'No se pudieron recuperar los scripts originales')" boot_pkg_reinstall "${missing_pkgs[@]}"
     fi
 
     if regen_grub; then
-        log_success "Cambios de Grub Customizer deshechos"
+        log_success "$(t 'Cambios de Grub Customizer deshechos')"
     else
-        log_error "${GRUB_REGEN[0]} sigue fallando: la copia de /etc/grub.d está en $backup"
+        log_error "$(t '%s sigue fallando: la copia de /etc/grub.d está en %s' "${GRUB_REGEN[0]}" "$backup")"
         return 1
     fi
     if boot_pkg_installed grub-customizer | grep -qx grub-customizer \
-        && confirm "${PURPLE}¿Desinstalar Grub Customizer para que no vuelva a cambiar el menú?${NC}"; then
-        run "No se pudo desinstalar Grub Customizer" boot_pkg_remove grub-customizer && forget_installed grub-customizer
+        && confirm "${PURPLE}$(t '¿Desinstalar Grub Customizer para que no vuelva a cambiar el menú?')${NC}"; then
+        run "$(t 'No se pudo desinstalar Grub Customizer')" boot_pkg_remove grub-customizer && forget_installed grub-customizer
     fi
 }
 
 grub_restore_original() {
     if [ ! -f "$GRUB_DEFAULT_BACKUP" ] && [ ! -f "$GRUB_LOOK_FILE" ] && [ ! -f "$GRUB_OTHERS_FIRST" ] \
         && [ ! -f "$GRUB_HIDDEN_LIST" ] && ! boot_verbose_active; then
-        echo -e "${GREEN}✓ El menú de GRUB no tiene cambios del script${NC}"
+        echo -e "${GREEN}✓ $(t 'El menú de GRUB no tiene cambios del script')${NC}"
         return 0
     fi
-    confirm "${PURPLE}¿Volver el menú de GRUB a como estaba antes de usar el script?${NC}" || return 0
+    confirm "${PURPLE}$(t '¿Volver el menú de GRUB a como estaba antes de usar el script?')${NC}" || return 0
     # Primero se deshace el arranque detallado (incluye los parámetros de cada kernel en Fedora)
     boot_verbose_active && boot_verbose_off
     if [ -f "$GRUB_DEFAULT_BACKUP" ]; then
@@ -3327,8 +3331,8 @@ grub_restore_original() {
     sudo rm -f "$GRUB_HIDDEN_LIST" "$GRUB_FILTER_AWK"
     grub_scripts_chmod +x memtest86+
     grub_scripts_chmod +x uefi-firmware
-    regen_grub && run "No se pudo fijar el kernel por defecto" grub_set_default 0 \
-        && log_success "Menú de GRUB restaurado"
+    regen_grub && run "$(t 'No se pudo fijar el kernel por defecto')" grub_set_default 0 \
+        && log_success "$(t 'Menú de GRUB restaurado')"
 }
 #@parte arranque: grub_customize_menu remove_refind uefi_distro_first grub_full_repair datos_rescue_card rescue_card_collect
 
@@ -3337,31 +3341,31 @@ rescue_card_text() {
     local mode=BIOS
     [ -d /sys/firmware/efi ] && mode=UEFI
     echo "================================================================"
-    echo " TARJETA DE RESCATE DEL ARRANQUE - $(os_release_value PRETTY_NAME)"
-    echo " Generada el $(date '+%d/%m/%Y') con Linux Ultimate Tools (Arch)"
+    echo " $(t 'TARJETA DE RESCATE DEL ARRANQUE - %s' "$(os_release_value PRETTY_NAME)")"
+    echo " $(t 'Generada el %s con Linux Ultimate Tools (Arch)' "$(date '+%d/%m/%Y')")"
     echo "================================================================"
     echo ""
-    echo " Partición de arranque: $rc_dev ($rc_fstype, $rc_size) - modo $mode"
-    $rc_crypt || echo " GRUB la llama: ($rc_drive)$($rc_approx && echo "  (calculado: si falla, prueba hd0, hd1, hd2...)")"
-    echo " Su UUID (identificador único): $rc_uuid"
+    echo " $(t 'Partición de arranque: %s (%s, %s) - modo %s' "$rc_dev" "$rc_fstype" "$rc_size" "$mode")"
+    $rc_crypt || echo " $(t 'GRUB la llama: (%s)%s' "$rc_drive" "$($rc_approx && echo "  (calculado: si falla, prueba hd0, hd1, hd2...)")")"
+    echo " $(t 'Su UUID (identificador único): %s' "$rc_uuid")"
     echo ""
     if $rc_crypt; then
-        echo " ATENCIÓN: /boot está en un disco cifrado. Desde 'grub>' o"
-        echo " 'grub rescue>' no se puede arrancar a mano: usa un Live USB y"
-        echo " este script, opción $(menu_n arranque) -> 12 (reparación automática)."
+        echo " $(t 'ATENCIÓN: /boot está en un disco cifrado. Desde '\''grub>'\'' o')"
+        echo " '$(t 'grub rescue>'\'' no se puede arrancar a mano: usa un Live USB y')"
+        echo " $(t 'este script, opción %s -> 12 (reparación automática).' "$(menu_n arranque)")"
         echo ""
     else
         echo "----------------------------------------------------------------"
-        echo " A) SI AL ENCENDER VES  grub>"
+        echo " $(t 'A) SI AL ENCENDER VES  grub>')"
         echo "----------------------------------------------------------------"
-        echo " Escribe estas 2 líneas (Enter después de cada una):"
+        echo " $(t 'Escribe estas 2 líneas (Enter después de cada una):')"
         echo ""
         $rc_lvm && echo "    insmod lvm"
         echo "    search --no-floppy --fs-uuid --set=root $rc_uuid"
         echo "    configfile $rc_grubpath/grub.cfg"
         echo ""
-        echo " Aparece el menú de siempre: elige tu sistema."
-        echo " Si dice 'no such device' o no aparece el menú, arranca directo:"
+        echo " $(t 'Aparece el menú de siempre: elige tu sistema.')"
+        echo " $(t 'Si dice '\''no such device'\'' o no aparece el menú, arranca directo:')"
         echo ""
         echo "    search --no-floppy --fs-uuid --set=root $rc_uuid"
         echo "    linux $rc_kernel $rc_root ro"
@@ -3369,35 +3373,35 @@ rescue_card_text() {
         echo "    boot"
         echo ""
         echo "----------------------------------------------------------------"
-        echo " B) SI VES  grub rescue>"
+        echo " $(t 'B) SI VES  grub rescue>')"
         echo "----------------------------------------------------------------"
-        echo " Escribe estas 4 líneas:"
+        echo " $(t 'Escribe estas 4 líneas:')"
         echo ""
         echo "    set prefix=($rc_drive)$rc_grubpath"
         echo "    set root=($rc_drive)"
         echo "    insmod normal"
         echo "    normal"
         echo ""
-        echo " Si dice 'no such partition' o 'unknown filesystem', el número"
-        echo " cambió (por ejemplo, porque hay un USB conectado). Escribe:"
+        echo " $(t 'Si dice '\''no such partition'\'' o '\''unknown filesystem'\'', el número')"
+        echo " $(t 'cambió (por ejemplo, porque hay un USB conectado). Escribe:')"
         echo "    ls"
-        echo " y prueba con cada partición hasta que una muestre archivos:"
-        echo "    ls (hd0,${rc_drive#*,})$rc_grubpath"
-        echo "    ls (hd1,${rc_drive#*,})$rc_grubpath      ...y así"
-        echo " Usa esa en las 4 líneas de arriba."
+        echo " $(t 'y prueba con cada partición hasta que una muestre archivos:')"
+        echo "    $(t 'ls (hd0,%s)%s' "${rc_drive#*,}" "$rc_grubpath")"
+        echo "    $(t 'ls (hd1,%s)%s      ...y así' "${rc_drive#*,}" "$rc_grubpath")"
+        echo " $(t 'Usa esa en las 4 líneas de arriba.')"
         echo ""
     fi
     echo "----------------------------------------------------------------"
-    echo " C) CUANDO VUELVAS A ENTRAR AL SISTEMA"
+    echo " $(t 'C) CUANDO VUELVAS A ENTRAR AL SISTEMA')"
     echo "----------------------------------------------------------------"
-    echo " Arréglalo de forma permanente: este script, opción $(menu_n arranque) -> 2"
-    echo " (reparación rápida) o 19 -> 3 (reparación completa)."
+    echo " $(t 'Arréglalo de forma permanente: este script, opción %s -> 2' "$(menu_n arranque)")"
+    echo " $(t '(reparación rápida) o %s -> 3 (reparación completa).' "$(menu_n arranque)")"
     echo ""
     echo "----------------------------------------------------------------"
-    echo " D) SI NADA DE ESTO FUNCIONA"
+    echo " $(t 'D) SI NADA DE ESTO FUNCIONA')"
     echo "----------------------------------------------------------------"
-    echo " Arranca con un USB de instalación de tu distribución (modo Live),"
-    echo " abre este script desde el USB y usa la opción $(menu_n arranque) -> 12."
+    echo " $(t 'Arranca con un USB de instalación de tu distribución (modo Live),')"
+    echo " $(t 'abre este script desde el USB y usa la opción %s -> 12.' "$(menu_n arranque)")"
     echo "    bash /media/\$USER/<USB>/arch-ultimate-tools.sh"
     echo "================================================================"
 }
@@ -3408,28 +3412,28 @@ rescue_copy_to_usb() {
     local drives=() i=0 d choice dir
     mapfile -t drives < <(mounted_usb_drives)
     if [ ${#drives[@]} -eq 0 ]; then
-        echo -e "${YELLOW}ℹ No hay ningún USB conectado. Conéctalo, ábrelo en el gestor de archivos${NC}"
-        echo -e "${YELLOW}  (así queda montado) y vuelve a esta opción.${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No hay ningún USB conectado. Conéctalo, ábrelo en el gestor de archivos')${NC}"
+        echo -e "${YELLOW}  $(t '(así queda montado) y vuelve a esta opción.')${NC}"
         return 0
     fi
-    echo -e "${PURPLE}💾 USB conectados:${NC}"
+    echo -e "${PURPLE}💾 $(t 'USB conectados:')${NC}"
     for d in "${drives[@]}"; do
         i=$((i + 1))
         echo -e "  ${PURPLE}$i)${NC} ${d%%|*} (${d#*|})"
     done
-    echo -e "  ${PURPLE}0)${NC} 🔙 No copiar"
-    read -r -p "📌 ¿En cuál copiar? " choice
+    echo -e "  ${PURPLE}0)${NC} 🔙 $(t 'No copiar')"
+    read -r -p "📌 $(t '¿En cuál copiar?') " choice
     if ! [[ "$choice" =~ ^[0-9]+$ ]] || [ "$choice" -lt 1 ] || [ "$choice" -gt ${#drives[@]} ]; then
-        echo -e "${YELLOW}ℹ No se copió nada${NC}"
+        echo -e "${YELLOW}ℹ $(t 'No se copió nada')${NC}"
         return 0
     fi
     dir=${drives[$((choice - 1))]%%|*}
     if cp "$RESCUE_CARD" "$dir/" 2>> "$LOG_FILE" && cp "$SCRIPT_PATH" "$dir/arch-ultimate-tools.sh" 2>> "$LOG_FILE"; then
         sync
-        log_success "Copiados en $dir: el script y la tarjeta de rescate"
-        echo -e "${CYAN}ℹ Desde el Live USB: bash /media/\$USER/$(basename "$dir")/arch-ultimate-tools.sh → $(menu_n arranque) → 12${NC}"
+        log_success "$(t 'Copiados en %s: el script y la tarjeta de rescate' "$dir")"
+        echo -e "${CYAN}ℹ $(t 'Desde el Live USB: bash /media/$USER/%s/arch-ultimate-tools.sh → %s → 12' "$(basename "$dir")" "$(menu_n arranque)")${NC}"
     else
-        log_error "No se pudo copiar al USB (¿está lleno o protegido contra escritura?)"
+        log_error "$(t 'No se pudo copiar al USB (¿está lleno o protegido contra escritura?)')"
     fi
 }
 #@parte arranque: rescue_card_menu rescue_card_refresh
@@ -3521,6 +3525,7 @@ RESOLVED_DNS_CONF="/etc/systemd/resolved.conf.d/99-arch-ultimate-tools-dns.conf"
 NM_WIFI_CONF="/etc/NetworkManager/conf.d/99-arch-ultimate-tools-wifi.conf"
 
 # nombre|servidores (IPv4 e IPv6, con el nombre para DNS cifrado)|descripción
+#@textos 3
 DNS_PROVIDERS=(
     "cloudflare|1.1.1.1#cloudflare-dns.com 1.0.0.1#cloudflare-dns.com 2606:4700:4700::1111#cloudflare-dns.com 2606:4700:4700::1001#cloudflare-dns.com|Cloudflare: el más rápido en casi todo el mundo, privado"
     "cloudflare-seguro|1.1.1.2#security.cloudflare-dns.com 1.0.0.2#security.cloudflare-dns.com 2606:4700:4700::1112#security.cloudflare-dns.com 2606:4700:4700::1002#security.cloudflare-dns.com|Cloudflare + bloqueo de malware"
@@ -3538,7 +3543,7 @@ current_dns() {
     elif [ -f "$NM_DNS_CONF" ]; then
         sed -n 's/^# Proveedor: //p' "$NM_DNS_CONF"
     else
-        echo "automático (el del router)"
+        echo "$(t 'automático (el del router)')"
     fi
 }
 
@@ -3547,31 +3552,31 @@ current_dns() {
 # NetworkManager. Si después no se resuelven nombres, se deshace solo.
 set_dns() {
     local name="$1" servers plain
-    servers=$(dns_provider_field "$name" 2) || { log_error "Proveedor DNS desconocido: $name"; return 1; }
+    servers=$(dns_provider_field "$name" 2) || { log_error "$(t 'Proveedor DNS desconocido: %s' "$name")"; return 1; }
     if systemctl is-active --quiet systemd-resolved; then
         sudo rm -f "$NM_DNS_CONF"
         sudo install -d -m 0755 /etc/systemd/resolved.conf.d
         # Domains=~. hace que se use este DNS para todo, en lugar del que da el router
         printf '# Proveedor: %s\n[Resolve]\nDNS=%s\nDomains=~.\nDNSOverTLS=opportunistic\n' "$name" "$servers" \
             | sudo tee "$RESOLVED_DNS_CONF" > /dev/null
-        run "No se pudo reiniciar systemd-resolved" sudo systemctl restart systemd-resolved || return 1
+        run "$(t 'No se pudo reiniciar systemd-resolved')" sudo systemctl restart systemd-resolved || return 1
     elif systemctl is-active --quiet NetworkManager; then
         # Sin resolved: DNS global de NetworkManager (sin cifrado: eso lo da resolved)
         plain=$(tr ' ' '\n' <<< "$servers" | cut -d'#' -f1 | paste -sd, -)
         sudo install -d -m 0755 /etc/NetworkManager/conf.d
         printf '# Proveedor: %s\n[global-dns-domain-*]\nservers=%s\n' "$name" "$plain" | sudo tee "$NM_DNS_CONF" > /dev/null
-        run "No se pudo recargar NetworkManager" sudo systemctl reload NetworkManager || return 1
-        log_info "Sin systemd-resolved el DNS no va cifrado (sí más rápido y con el filtro del proveedor)"
+        run "$(t 'No se pudo recargar NetworkManager')" sudo systemctl reload NetworkManager || return 1
+        log_info "$(t 'Sin systemd-resolved el DNS no va cifrado (sí más rápido y con el filtro del proveedor)')"
     else
-        log_error "No hay systemd-resolved ni NetworkManager: el DNS se cambia en la configuración de tu red"
+        log_error "$(t 'No hay systemd-resolved ni NetworkManager: el DNS se cambia en la configuración de tu red')"
         return 1
     fi
 
     sleep 2
     if getent hosts debian.org > /dev/null || getent hosts archlinux.org > /dev/null; then
-        log_success "DNS cambiado a $name"
+        log_success "$(t 'DNS cambiado a %s' "$name")"
     else
-        log_error "Con $name no se resuelven nombres: se vuelve al DNS automático"
+        log_error "$(t 'Con %s no se resuelven nombres: se vuelve al DNS automático' "$name")"
         reset_dns
         return 1
     fi
@@ -3580,13 +3585,13 @@ set_dns() {
 reset_dns() {
     if [ -f "$RESOLVED_DNS_CONF" ]; then
         sudo rm -f "$RESOLVED_DNS_CONF"
-        run "No se pudo reiniciar systemd-resolved" sudo systemctl restart systemd-resolved
+        run "$(t 'No se pudo reiniciar systemd-resolved')" sudo systemctl restart systemd-resolved
     fi
     if [ -f "$NM_DNS_CONF" ]; then
         sudo rm -f "$NM_DNS_CONF"
-        run "No se pudo recargar NetworkManager" sudo systemctl reload NetworkManager
+        run "$(t 'No se pudo recargar NetworkManager')" sudo systemctl reload NetworkManager
     fi
-    log_success "DNS automático restaurado"
+    log_success "$(t 'DNS automático restaurado')"
 }
 #@parte comun: measure_dns set_fastest_dns bbr_algorithm enable_bbr disable_bbr disable_wifi_powersave enable_wifi_powersave
 
@@ -3594,15 +3599,15 @@ reset_dns() {
 update_firmware() {
     pkg_refresh
     command -v fwupdmgr &> /dev/null || pkg_install fwupd || return 1
-    run "No se pudo consultar el servicio de firmware" fwupdmgr refresh --force
-    echo -e "${BLUE}📋 Actualizaciones de firmware disponibles:${NC}"
+    run "$(t 'No se pudo consultar el servicio de firmware')" fwupdmgr refresh --force
+    echo -e "${BLUE}📋 $(t 'Actualizaciones de firmware disponibles:')${NC}"
     if ! fwupdmgr get-updates 2>&1 | tee -a "$LOG_FILE"; then
-        echo -e "${GREEN}✓ No hay actualizaciones de firmware${NC}"
+        echo -e "${GREEN}✓ $(t 'No hay actualizaciones de firmware')${NC}"
         return 0
     fi
-    if confirm "${BLUE}¿Instalar las actualizaciones de firmware? (no apagues el equipo durante el proceso)${NC}"; then
-        run_visible "Falló la actualización de firmware" sudo fwupdmgr update -y --no-reboot-check \
-            && log_success "Firmware actualizado (puede requerir reinicio)"
+    if confirm "${BLUE}$(t '¿Instalar las actualizaciones de firmware? (no apagues el equipo durante el proceso)')${NC}"; then
+        run_visible "$(t 'Falló la actualización de firmware')" sudo fwupdmgr update -y --no-reboot-check \
+            && log_success "$(t 'Firmware actualizado (puede requerir reinicio)')"
     fi
 }
 #@parte comun: toggle_bbr toggle_wifi_powersave network_menu is_laptop current_power_profile power_profiles_available set_gaming_power
@@ -3611,21 +3616,21 @@ set_power_profile() {
     local profile="$1"
     if ! command -v powerprofilesctl &> /dev/null; then
         if pkg_installed tlp | grep -qx tlp; then
-            log_error "Usas TLP: los perfiles de energía los maneja TLP (quítalo en la opción $(menu_n deshacer) para usar estos)"
+            log_error "$(t 'Usas TLP: los perfiles de energía los maneja TLP (quítalo en la opción %s para usar estos)' "$(menu_n deshacer)")"
             return 1
         fi
         # Xubuntu, Lubuntu y otros no lo traen: es el servicio estándar de perfiles de energía
-        echo -e "${YELLOW}📦 Instalando power-profiles-daemon (perfiles de energía)...${NC}"
+        echo -e "${YELLOW}📦 $(t 'Instalando power-profiles-daemon (perfiles de energía)...')${NC}"
         pkg_refresh
         pkg_install_recorded power-profiles-daemon || return 1
-        run "No se pudo iniciar power-profiles-daemon" sudo systemctl enable --now power-profiles-daemon || return 1
+        run "$(t 'No se pudo iniciar power-profiles-daemon')" sudo systemctl enable --now power-profiles-daemon || return 1
     fi
     if ! powerprofilesctl list 2>/dev/null | grep -q "$profile:"; then
-        log_error "Tu equipo no admite el perfil '$profile' (disponibles: $(power_profiles_available))"
+        log_error "$(t 'Tu equipo no admite el perfil '\''%s'\'' (disponibles: %s)' "$profile" "$(power_profiles_available)")"
         return 1
     fi
-    run "No se pudo cambiar el perfil de energía" powerprofilesctl set "$profile" \
-        && log_success "Perfil de energía: $profile"
+    run "$(t 'No se pudo cambiar el perfil de energía')" powerprofilesctl set "$profile" \
+        && log_success "$(t 'Perfil de energía: %s' "$profile")"
 }
 #@parte comun: enable_power_saving baloo_cmd disable_baloo gnome_indexer_unit indexer_disabled disable_indexer enable_indexer enable_baloo
 
@@ -3650,7 +3655,7 @@ toggle_logging=Shift_L+F2
 output_folder=$HOME/mangohud-logs
 autostart_log=1
 EOF
-        log_success "MangoHud configurado: $MANGOHUD_CONF"
+        log_success "$(t 'MangoHud configurado: %s' "$MANGOHUD_CONF")"
     else
         # Configuración propia: solo se añade lo necesario para grabar los FPS
         local key value added=false
@@ -3666,7 +3671,7 @@ EOF
             added=true
         done
         if $added; then
-            log_success "MangoHud: registro de FPS activado (copia en $MANGOHUD_CONF.bak)"
+            log_success "$(t 'MangoHud: registro de FPS activado (copia en %s.bak)' "$MANGOHUD_CONF")"
         else
             rm -f "$MANGOHUD_CONF.bak"
         fi
@@ -3675,14 +3680,14 @@ EOF
     # Global: todos los juegos Vulkan y Proton/DXVK usan MangoHud sin tocar Steam.
     # En el perfil 'gaming' se activa directamente; en el menú se pregunta.
     if [ -f "$MANGOHUD_ENV" ]; then
-        log_info "MangoHud ya está activo en todos los juegos Vulkan/Proton"
-    elif [[ "$ACTIVE_PROFILE" == gaming* ]] || confirm "${YELLOW}¿Activar MangoHud en todos los juegos Vulkan/Proton (sin configurar cada juego)?${NC}"; then
+        log_info "$(t 'MangoHud ya está activo en todos los juegos Vulkan/Proton')"
+    elif [[ "$ACTIVE_PROFILE" == gaming* ]] || confirm "${YELLOW}$(t '¿Activar MangoHud en todos los juegos Vulkan/Proton (sin configurar cada juego)?')${NC}"; then
         mkdir -p "$(dirname "$MANGOHUD_ENV")"
         echo "MANGOHUD=1" > "$MANGOHUD_ENV"
-        log_success "MangoHud activo en todos los juegos Vulkan/Proton (tras cerrar sesión y volver a entrar)"
+        log_success "$(t 'MangoHud activo en todos los juegos Vulkan/Proton (tras cerrar sesión y volver a entrar)')"
     fi
-    log_info "Juegos OpenGL o nativos sin Vulkan: abrirlos con 'mangohud juego' o en Steam 'mangohud %command%'"
-    log_info "Shift derecho + F12 oculta el panel en el juego · Shift izquierdo + F2 pausa/reanuda la grabación"
+    log_info "$(t 'Juegos OpenGL o nativos sin Vulkan: abrirlos con '\''mangohud juego'\'' o en Steam '\''mangohud %command%'\''')"
+    log_info "$(t 'Shift derecho + F12 oculta el panel en el juego · Shift izquierdo + F2 pausa/reanuda la grabación')"
 }
 
 # ------------------------------------------------------------
@@ -3701,42 +3706,42 @@ install_proton_ge() {
     tag=$(wget -qO- "${ORIGEN[proton_ge.api]}" 2>> "$LOG_FILE" \
         | grep -m1 '"tag_name"' | cut -d'"' -f4)
     if [[ ! "$tag" =~ ^GE-Proton[0-9A-Za-z.-]+$ ]]; then
-        log_error "No se pudo consultar la última versión de Proton-GE (¿sin internet?)"
+        log_error "$(t 'No se pudo consultar la última versión de Proton-GE (¿sin internet?)')"
         return 1
     fi
     dir="$(steam_dir)/compatibilitytools.d"
     if [ -d "$dir/$tag" ]; then
-        echo -e "  ${GREEN}✓ $tag ya está instalado (es la última versión)${NC}"
+        echo -e "  ${GREEN}✓ $(t '%s ya está instalado (es la última versión)' "$tag")${NC}"
         return 0
     fi
 
-    echo -e "${BLUE}⬇ Descargando $tag (unos 500 MB)...${NC}"
+    echo -e "${BLUE}⬇ $(t 'Descargando %s (unos 500 MB)...' "$tag")${NC}"
     mkdir -p "$dir" "${XDG_CACHE_HOME:-$HOME/.cache}"
     tmp=$(mktemp -d -p "${XDG_CACHE_HOME:-$HOME/.cache}")
     local base
     base=$(origen proton_ge.descarga tag="$tag") || return 1
     if ! wget -q --show-progress -O "$tmp/$tag.tar.gz" "$base.tar.gz" \
         || ! wget -qO "$tmp/$tag.sha512sum" "$base.sha512sum"; then
-        log_error "No se pudo descargar $tag"
+        log_error "$(t 'No se pudo descargar %s' "$tag")"
         rm -rf "$tmp"
         return 1
     fi
     # Se comprueba que el archivo llegó entero y es el publicado
     if ! (cd "$tmp" && sha512sum -c --status "$tag.sha512sum"); then
-        log_error "La descarga de $tag está dañada (la suma de comprobación no coincide)"
+        log_error "$(t 'La descarga de %s está dañada (la suma de comprobación no coincide)' "$tag")"
         rm -rf "$tmp"
         return 1
     fi
     if ! tar -xzf "$tmp/$tag.tar.gz" -C "$dir" >> "$LOG_FILE" 2>&1 || [ ! -d "$dir/$tag" ]; then
-        log_error "No se pudo descomprimir $tag"
+        log_error "$(t 'No se pudo descomprimir %s' "$tag")"
         rm -rf "$tmp" "${dir:?}/$tag"
         return 1
     fi
     rm -rf "$tmp"
     mkdir -p "$STATE_DIR"
     echo "$dir/$tag" >> "$PROTON_GE_LIST"
-    log_success "$tag instalado"
-    log_info "Para usarlo en un juego: Propiedades → Compatibilidad → $tag (reinicia Steam si estaba abierto)"
+    log_success "$(t '%s instalado' "$tag")"
+    log_info "$(t 'Para usarlo en un juego: Propiedades → Compatibilidad → %s (reinicia Steam si estaba abierto)' "$tag")"
 }
 #@parte comun: remove_proton_ge install_tlp_confirm toggle_indexer install_gaming_set power_menu
 
@@ -3759,27 +3764,27 @@ show_tweaks_status() {
     changed_line() { echo -e "  ${YELLOW}⚙ $1${NC}"; changed=$((changed + 1)); }
     factory_line() { echo -e "  ${GREEN}✓ $1${NC}"; }
 
-    echo -e "${YELLOW}📋 Estado actual de los ajustes:${NC}\n"
+    echo -e "${YELLOW}📋 $(t 'Estado actual de los ajustes:')${NC}\n"
     if [ -s "$SYSCTL_FILE" ]; then
-        changed_line "Ajustes del sistema cambiados:"
+        changed_line "$(t 'Ajustes del sistema cambiados:')"
         sed 's/^/      /' "$SYSCTL_FILE"
     else
-        factory_line "Ajustes del sistema (RAM, inotify, BBR): de fábrica"
+        factory_line "$(t 'Ajustes del sistema (RAM, inotify, BBR): de fábrica')"
     fi
-    if [ -f "$RESOLVED_DNS_CONF" ] || [ -f "$NM_DNS_CONF" ]; then changed_line "DNS: $(current_dns)"; else factory_line "DNS: automático (el del router)"; fi
-    if [ -f "$NM_WIFI_CONF" ]; then changed_line "Wi-Fi: ahorro de energía desactivado"; else factory_line "Wi-Fi: de fábrica"; fi
-    if zram_enabled; then changed_line "ZRAM: activo"; else factory_line "ZRAM: no configurado por el script"; fi
+    if [ -f "$RESOLVED_DNS_CONF" ] || [ -f "$NM_DNS_CONF" ]; then changed_line "$(t 'DNS: %s' "$(current_dns)")"; else factory_line "$(t 'DNS: automático (el del router)')"; fi
+    if [ -f "$NM_WIFI_CONF" ]; then changed_line "$(t 'Wi-Fi: ahorro de energía desactivado')"; else factory_line "$(t 'Wi-Fi: de fábrica')"; fi
+    if zram_enabled; then changed_line "$(t 'ZRAM: activo')"; else factory_line "$(t 'ZRAM: no configurado por el script')"; fi
     if pkg_installed tlp | grep -qx tlp; then
-        changed_line "Energía: TLP instalado"
+        changed_line "$(t 'Energía: TLP instalado')"
     elif command -v powerprofilesctl &> /dev/null && [ "$(powerprofilesctl get 2>/dev/null)" != "balanced" ]; then
-        changed_line "Energía: perfil $(powerprofilesctl get 2>/dev/null)"
+        changed_line "$(t 'Energía: perfil %s' "$(powerprofilesctl get 2>/dev/null)")"
     else
-        factory_line "Energía: equilibrado"
+        factory_line "$(t 'Energía: equilibrado')"
     fi
     if indexer_disabled; then
-        changed_line "Indexador de archivos: desactivado"
+        changed_line "$(t 'Indexador de archivos: desactivado')"
     else
-        factory_line "Indexador de archivos: activo (o no hay)"
+        factory_line "$(t 'Indexador de archivos: activo (o no hay)')"
     fi
     echo ""
     [ "$changed" -gt 0 ]
@@ -3787,36 +3792,36 @@ show_tweaks_status() {
 
 # Todo lo que el script cambia en la configuración, sin desinstalar programas
 restore_all_tweaks() {
-    echo -e "${YELLOW}🔧 Ajustes del sistema (RAM, inotify, BBR...)${NC}"
+    echo -e "${YELLOW}🔧 $(t 'Ajustes del sistema (RAM, inotify, BBR...)')${NC}"
     restore_sysctl_defaults
-    echo -e "${YELLOW}🌐 DNS y Wi-Fi${NC}"
-    if [ -f "$RESOLVED_DNS_CONF" ] || [ -f "$NM_DNS_CONF" ]; then reset_dns; else echo -e "  ${GREEN}✓ El DNS ya es el automático${NC}"; fi
-    if [ -f "$NM_WIFI_CONF" ]; then enable_wifi_powersave; else echo -e "  ${GREEN}✓ El ahorro del Wi-Fi ya está como de fábrica${NC}"; fi
+    echo -e "${YELLOW}🌐 $(t 'DNS y Wi-Fi')${NC}"
+    if [ -f "$RESOLVED_DNS_CONF" ] || [ -f "$NM_DNS_CONF" ]; then reset_dns; else echo -e "  ${GREEN}✓ $(t 'El DNS ya es el automático')${NC}"; fi
+    if [ -f "$NM_WIFI_CONF" ]; then enable_wifi_powersave; else echo -e "  ${GREEN}✓ $(t 'El ahorro del Wi-Fi ya está como de fábrica')${NC}"; fi
     echo -e "${YELLOW}💾 ZRAM${NC}"
     disable_zram
-    echo -e "${YELLOW}🔋 Energía${NC}"
+    echo -e "${YELLOW}🔋 $(t 'Energía')${NC}"
     if pkg_installed tlp | grep -qx tlp; then
-        confirm "${YELLOW}¿Quitar TLP y volver al selector de energía del escritorio?${NC}" && remove_tlp
+        confirm "${YELLOW}$(t '¿Quitar TLP y volver al selector de energía del escritorio?')${NC}" && remove_tlp
     elif command -v powerprofilesctl &> /dev/null; then
         set_power_profile balanced
     fi
-    echo -e "${YELLOW}🔎 Indexadores${NC}"
+    echo -e "${YELLOW}🔎 $(t 'Indexadores')${NC}"
     local cmd
     if indexer_disabled; then
         enable_indexer
     else
-        echo -e "  ${GREEN}✓ El indexador de archivos ya está activo (o no hay)${NC}"
+        echo -e "  ${GREEN}✓ $(t 'El indexador de archivos ya está activo (o no hay)')${NC}"
     fi
 }
 
 # Deshacer → 5: muestra qué ajustes están cambiados y ofrece restaurarlos todos
 restore_all_tweaks_menu() {
     if ! show_tweaks_status; then
-        echo -e "${GREEN}✓ No hay ajustes cambiados: todo está como de fábrica${NC}"
-    elif confirm "${RED}¿Restaurar a fábrica los ajustes marcados con ⚙?${NC}"; then
+        echo -e "${GREEN}✓ $(t 'No hay ajustes cambiados: todo está como de fábrica')${NC}"
+    elif confirm "${RED}$(t '¿Restaurar a fábrica los ajustes marcados con ⚙?')${NC}"; then
         restore_all_tweaks
     else
-        echo -e "${YELLOW}ℹ Cancelado: no se cambió nada${NC}"
+        echo -e "${YELLOW}ℹ $(t 'Cancelado: no se cambió nada')${NC}"
     fi
 }
 
@@ -3824,25 +3829,25 @@ undo_menu() {
     while true; do
         clear
         echo -e "${RED}${BOLD}"
-        box_title "║                    🩹 DESHACER OPTIMIZACIONES                    ║"
+        box_title "$(box_line "🩹 $(t 'DESHACER OPTIMIZACIONES')")"
         echo -e "${NC}"
 
-        echo -e "  ${RED} 1)${NC} 📦 Ver y quitar PROGRAMAS instalados por el script"
-        echo -e "  ${RED} 2)${NC} 🔧 Restaurar ajustes del sistema (RAM, inotify, BBR...) a sus valores de fábrica"
-        echo -e "  ${RED} 3)${NC} 💾 Desactivar ZRAM"
-        echo -e "  ${RED} 4)${NC} 🔋 Quitar TLP y volver al selector de energía del escritorio"
-        echo -e "  ${RED} 5)${NC} 📋 Ver qué AJUSTES están cambiados y restaurarlos todos (no toca programas)"
-        echo -e "  ${RED} 6)${NC} 🍷 Quitar Proton-GE"
-        echo -e "  ${RED} 7)${NC} 🤖 Quitar Android Studio y/o el SDK de Android"
-        echo -e "  ${RED} 8)${NC} 📦 Quitar los SDK de Flatpak (KDE, GNOME, Freedesktop)"
-        echo -e "  ${RED} 9)${NC} 🐳 Quitar Docker (conservando tus datos, o eliminación nuclear)"
-        echo -e "  ${RED}10)${NC} 💥 ELIMINACIÓN NUCLEAR de todo lo de desarrollo (Android, Flatpak SDK, Docker)"
-        echo -e "         con respaldos antes de borrar"
-        echo -e "  ${RED}11)${NC} 📝 Quitar el registro de auditoría (auditd)"
-        echo -e "\n  ${RED} 0)${NC} 🔙 Volver"
-        echo -e "\n${YELLOW}ℹ Otros cambios se deshacen en su menú: kernel ($(menu_n kernel)), distribución original ($(menu_n revertir)),${NC}"
-        echo -e "${YELLOW}  accesos directos ($(menu_n accesos)), DNS/BBR/Wi-Fi ($(menu_n red)), energía e indexador ($(menu_n energia))${NC}\n"
-        read -r -p "📌 Opción (0-11): " undo_option
+        echo -e "  ${RED} 1)${NC} 📦 $(t 'Ver y quitar PROGRAMAS instalados por el script')"
+        echo -e "  ${RED} 2)${NC} 🔧 $(t 'Restaurar ajustes del sistema (RAM, inotify, BBR...) a sus valores de fábrica')"
+        echo -e "  ${RED} 3)${NC} 💾 $(t 'Desactivar ZRAM')"
+        echo -e "  ${RED} 4)${NC} 🔋 $(t 'Quitar TLP y volver al selector de energía del escritorio')"
+        echo -e "  ${RED} 5)${NC} 📋 $(t 'Ver qué AJUSTES están cambiados y restaurarlos todos (no toca programas)')"
+        echo -e "  ${RED} 6)${NC} 🍷 $(t 'Quitar Proton-GE')"
+        echo -e "  ${RED} 7)${NC} 🤖 $(t 'Quitar Android Studio y/o el SDK de Android')"
+        echo -e "  ${RED} 8)${NC} 📦 $(t 'Quitar los SDK de Flatpak (KDE, GNOME, Freedesktop)')"
+        echo -e "  ${RED} 9)${NC} 🐳 $(t 'Quitar Docker (conservando tus datos, o eliminación nuclear)')"
+        echo -e "  ${RED}10)${NC} 💥 $(t 'ELIMINACIÓN NUCLEAR de todo lo de desarrollo (Android, Flatpak SDK, Docker)')"
+        echo -e "         $(t 'con respaldos antes de borrar')"
+        echo -e "  ${RED}11)${NC} 📝 $(t 'Quitar el registro de auditoría (auditd)')"
+        echo -e "\n  ${RED} 0)${NC} 🔙 $(t 'Volver')"
+        echo -e "\n${YELLOW}ℹ $(t 'Otros cambios se deshacen en su menú: kernel (%s), distribución original (%s),' "$(menu_n kernel)" "$(menu_n revertir)")${NC}"
+        echo -e "${YELLOW}  $(t 'accesos directos (%s), DNS/BBR/Wi-Fi (%s), energía e indexador (%s)' "$(menu_n accesos)" "$(menu_n red)" "$(menu_n energia)")${NC}\n"
+        read -r -p "📌 $(t 'Opción (0-11):') " undo_option
 
         case $undo_option in
             1) submenu_run remove_installed_programs ;;
@@ -3857,7 +3862,7 @@ undo_menu() {
             11) submenu_run disable_audit ;;
             5) submenu_run restore_all_tweaks_menu ;;
             0) return 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1; continue ;;
         esac
         menu_pause
     done
@@ -3866,18 +3871,18 @@ undo_menu() {
 
 info_disks() {
     local disk
-    info_title "DISCOS Y PARTICIONES"
+    info_title "$(t 'DISCOS Y PARTICIONES')"
     lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL 2>/dev/null | grep -v -E 'loop|zram' | sed 's/^/  /'
-    info_title "ESPACIO"
+    info_title "$(t 'ESPACIO')"
     df -h -x tmpfs -x devtmpfs -x squashfs -x overlay -x efivarfs 2>/dev/null | sed 's/^/  /'
-    info_title "SALUD DE LOS DISCOS (SMART)"
+    info_title "$(t 'SALUD DE LOS DISCOS (SMART)')"
     if ! command -v smartctl &> /dev/null; then
         if $INFO_QUIET; then
-            echo "  (smartmontools no está instalado)"
+            echo "  $(t '(smartmontools no está instalado)')"
             return 0
         fi
-        echo -e "${CYAN}ℹ Para leer la salud de los discos hace falta smartmontools (se puede quitar en la opción $(menu_n deshacer))${NC}"
-        confirm "${CYAN}¿Instalarlo?${NC}" || return 0
+        echo -e "${CYAN}ℹ $(t 'Para leer la salud de los discos hace falta smartmontools (se puede quitar en la opción %s)' "$(menu_n deshacer)")${NC}"
+        confirm "${CYAN}$(t '¿Instalarlo?')${NC}" || return 0
         pkg_refresh
         pkg_install_recorded smartmontools || return 1
     fi
@@ -3885,33 +3890,33 @@ info_disks() {
         echo "  $disk"
         LC_ALL=C sudo smartctl -H -A "$disk" 2>/dev/null | grep -E \
             'overall-health|Percentage Used|Power On Hours|Power_On_Hours|^Temperature:|Temperature_Celsius|Media and Data Integrity|Reallocated_Sector|Wear_Leveling|Percent_Lifetime|Unsafe Shutdowns|Available Spare:' \
-            | sed -e 's/SMART overall-health self-assessment test result:/Estado general:/' -e 's/  */ /g; s/^/    /'
+            | sed -e "s/SMART overall-health self-assessment test result:/$(t 'Estado general:')/" -e 's/  */ /g; s/^/    /'
     done
 }
 #@parte comun: info_temps info_network info_battery info_usb info_diagnostics
 
 info_script_changes() {
     local custom count
-    info_title "CAMBIOS HECHOS POR ESTE SCRIPT"
-    echo "  Kernel en uso: $(uname -r)"
+    info_title "$(t 'CAMBIOS HECHOS POR ESTE SCRIPT')"
+    echo "  $(t 'Kernel en uso: %s' "$(uname -r)")"
     custom=$(pkg_installed 'linux-image-[0-9]*' | grep -E 'liquorix|xanmod' | sed 's/^linux-image-//' | tr '\n' ' ')
-    [ -n "$custom" ] && echo "  Kernels de terceros instalados: $custom"
+    [ -n "$custom" ] && echo "  $(t 'Kernels de terceros instalados: %s' "$custom")"
     [ -n "$FLAVOR_META" ] && ! pkg_installed "$FLAVOR_META" | grep -qx -- "$FLAVOR_META" \
-        && echo "  Meta-paquete $FLAVOR_META: quitado"
-    [ -f /etc/default/grub ] && echo "  GRUB: $(grep -E '^GRUB_(DEFAULT|TIMEOUT)=' /etc/default/grub | tr '\n' ' ')"
+        && echo "  $(t 'Meta-paquete %s: quitado' "$FLAVOR_META")"
+    [ -f /etc/default/grub ] && echo "  $(t 'GRUB: %s' "$(grep -E '^GRUB_(DEFAULT|TIMEOUT)=' /etc/default/grub | tr '\n' ' ')")"
     if [ -s "$GRUB_HIDDEN_LIST" ]; then
-        echo "  Entradas ocultas en GRUB: $(wc -l < "$GRUB_HIDDEN_LIST")"
+        echo "  $(t 'Entradas ocultas en GRUB: %s' "$(wc -l < "$GRUB_HIDDEN_LIST")")"
     fi
-    [ -f "$GRUB_OTHERS_FIRST" ] && echo "  GRUB: otros sistemas antes que ${FLAVOR_NAME}"
-    [ -f "$GRUB_LOOK_FILE" ] && echo "  GRUB: colores personalizados"
+    [ -f "$GRUB_OTHERS_FIRST" ] && echo "  $(t 'GRUB: otros sistemas antes que %s' "${FLAVOR_NAME}")"
+    [ -f "$GRUB_LOOK_FILE" ] && echo "  $(t 'GRUB: colores personalizados')"
     if [ -f "$REMOVED_LIST" ]; then
         count=$(wc -l < "$REMOVED_LIST")
-        echo "  Paquetes eliminados: $count"
+        echo "  $(t 'Paquetes eliminados: %s' "$count")"
     fi
     if [ -f "$INSTALLED_LIST" ]; then
-        echo "  Programas instalados: $(tr '\n' ' ' < "$INSTALLED_LIST")"
+        echo "  $(t 'Programas instalados: %s' "$(tr '\n' ' ' < "$INSTALLED_LIST")")"
     fi
-    show_tweaks_status | sed 's/\x1b\[[0-9;]*m//g' | grep -v '^$' | grep -v 'Estado actual' | sed 's/^ */  /'
+    show_tweaks_status | sed 's/\x1b\[[0-9;]*m//g' | grep -v '^$' | grep -vF "$(t 'Estado actual de los ajustes:')" | sed 's/^ */  /'
     return 0
 }
 
@@ -3919,7 +3924,7 @@ info_script_changes() {
 info_full_report() {
     local was=$INFO_QUIET
     INFO_QUIET=true
-    echo "Informe de Linux Ultimate Tools (Arch) · $(date '+%Y-%m-%d %H:%M')"
+    echo "$(t 'Informe de Linux Ultimate Tools (%s) · %s' Arch "$(date '+%Y-%m-%d %H:%M')")"
     info_summary
     info_cpu_ram
     info_gpu
@@ -3941,32 +3946,32 @@ info_full_report() {
 # Prueba rápida: velocidad del disco del usuario y de internet
 info_benchmark() {
     local file free out
-    info_title "VELOCIDAD DEL DISCO (carpeta personal)"
+    info_title "$(t 'VELOCIDAD DEL DISCO (carpeta personal)')"
     free=$(df -Pm "$HOME" | awk 'NR == 2 {print $4}')
     if [ "${free:-0}" -lt 2048 ]; then
-        echo "  No hay espacio libre suficiente para la prueba (hace falta 2 GB)"
+        echo "  $(t 'No hay espacio libre suficiente para la prueba (hace falta 2 GB)')"
     else
         file="$HOME/.prueba-velocidad-uut"
         out=$(LC_ALL=C dd if=/dev/zero of="$file" bs=1M count=1024 oflag=direct conv=fdatasync 2>&1 | tail -1)
-        echo "  Escritura: ${out##*, }"
+        echo "  $(t 'Escritura: %s' "${out##*, }")"
         out=$(LC_ALL=C dd if="$file" of=/dev/null bs=1M iflag=direct 2>&1 | tail -1)
-        echo "  Lectura:   ${out##*, }"
+        echo "  $(t 'Lectura:   %s' "${out##*, }")"
         rm -f "$file"
     fi
 
-    info_title "INTERNET"
+    info_title "$(t 'INTERNET')"
     local avg start end bytes=50000000
     avg=$(LC_ALL=C ping -c 4 -q 1.1.1.1 2>/dev/null | awk -F'/' '/^rtt/ {print $5}')
-    echo "  Latencia (ping a 1.1.1.1): ${avg:+$avg ms}${avg:-sin respuesta}"
+    echo "  $(t 'Latencia (ping a 1.1.1.1): %s%s' "${avg:+$avg ms}" "${avg:-$(t 'sin respuesta')}")"
     start=$(date +%s.%N)
     if command -v wget &> /dev/null && wget -qO /dev/null "https://speed.cloudflare.com/__down?bytes=$bytes" 2>> "$LOG_FILE"; then
         end=$(date +%s.%N)
-        awk -v b="$bytes" -v t="$(awk -v a="$start" -v z="$end" 'BEGIN {print z - a}')" \
-            'BEGIN {printf "  Descarga: %.0f Mb/s (50 MB desde Cloudflare)\n", b * 8 / t / 1000000}'
+        awk -v fmt="$(t 'Descarga: %.0f Mb/s (50 MB desde Cloudflare)')" -v b="$bytes" -v t="$(awk -v a="$start" -v z="$end" 'BEGIN {print z - a}')" \
+            'BEGIN {printf "  " fmt "\n", b * 8 / t / 1000000}'
     else
-        echo "  Descarga: no se pudo medir (¿hay conexión a internet?)"
+        echo "  $(t 'Descarga: no se pudo medir (¿hay conexión a internet?)')"
     fi
-    echo "  (Valores aproximados: repítela si el equipo estaba ocupado)"
+    echo "  $(t '(Valores aproximados: repítela si el equipo estaba ocupado)')"
 }
 
 # ------------------------------------------------------------
@@ -3984,10 +3989,10 @@ SECURITY_DIR="$HOME/auditoria-seguridad"
 
 security_audit_lynis() {
     clear
-    echo -e "${CYAN}${BOLD}🛡️ AUDITORÍA DE SEGURIDAD CON LYNIS${NC}\n"
-    echo -e "Lynis (de CISOfy, licencia GPL-3.0) revisa cientos de puntos de seguridad: usuarios,"
-    echo -e "contraseñas, SSH, cortafuegos, servicios, permisos, kernel... y da un puntaje con consejos."
-    echo -e "${GREEN}Solo mira: no cambia nada. Tarda unos minutos.${NC}\n"
+    echo -e "${CYAN}${BOLD}🛡️ $(t 'AUDITORÍA DE SEGURIDAD CON LYNIS')${NC}\n"
+    echo -e "$(t 'Lynis (de CISOfy, licencia GPL-3.0) revisa cientos de puntos de seguridad: usuarios,')"
+    echo -e "$(t 'contraseñas, SSH, cortafuegos, servicios, permisos, kernel... y da un puntaje con consejos.')"
+    echo -e "${GREEN}$(t 'Solo mira: no cambia nada. Tarda unos minutos.')${NC}\n"
 
     local stamp out lynis_cmd=() tmp="" choice
     stamp=$(date +%Y%m%d-%H%M)
@@ -3996,27 +4001,27 @@ security_audit_lynis() {
     if command -v lynis &> /dev/null; then
         lynis_cmd=(lynis)
     else
-        echo -e "${CYAN}ℹ Lynis no está instalado. Se instala desde los repositorios oficiales de Arch${NC}"
-        echo -e "${CYAN}  (~1 MB, se quita en $(menu_n deshacer) → 1).${NC}"
-        confirm "${CYAN}¿Instalar Lynis?${NC}" || return 0
+        echo -e "${CYAN}ℹ $(t 'Lynis no está instalado. Se instala desde los repositorios oficiales de Arch')${NC}"
+        echo -e "${CYAN}  (~$(t '1 MB, se quita en %s → 1).' "$(menu_n deshacer)")${NC}"
+        confirm "${CYAN}$(t '¿Instalar Lynis?')${NC}" || return 0
         pkg_install_recorded lynis || return 1
         lynis_cmd=(lynis)
     fi
 
     mkdir -p "$out"
     chmod 700 "$SECURITY_DIR" "$out"
-    echo -e "\n${BLUE}🔍 Revisando el sistema (puede tardar unos minutos)...${NC}\n"
+    echo -e "\n${BLUE}🔍 $(t 'Revisando el sistema (puede tardar unos minutos)...')${NC}\n"
     sudo "${lynis_cmd[@]}" audit system --quick --logfile "$out/lynis.log" --report-file "$out/lynis-informe.dat"
     [ -n "$tmp" ] && sudo rm -rf "$tmp"
     if [ ! -s "$out/lynis-informe.dat" ]; then
-        log_error "Lynis no generó el informe (detalles en $out)"
+        log_error "$(t 'Lynis no generó el informe (detalles en %s)' "$out")"
         return 1
     fi
     sudo chown -R "$(id -u):$(id -g)" "$out"
     lynis_summary "$out/lynis-informe.dat" | tee "$out/resumen.txt"
-    echo -e "\n${GREEN}📁 Informe completo en $out${NC}"
-    echo -e "${YELLOW}  Contiene datos de tu sistema: no lo compartas en público.${NC}"
-    [ -n "$tmp" ] && echo -e "${GREEN}✓ Lynis se borró: no quedó nada instalado${NC}"
+    echo -e "\n${GREEN}📁 $(t 'Informe completo en %s' "$out")${NC}"
+    echo -e "${YELLOW}  $(t 'Contiene datos de tu sistema: no lo compartas en público.')${NC}"
+    [ -n "$tmp" ] && echo -e "${GREEN}✓ $(t 'Lynis se borró: no quedó nada instalado')${NC}"
 }
 #@parte auditoria: audit_rules_active
 
@@ -4045,13 +4050,13 @@ build_audit_rules() {
 }
 
 enable_audit() {
-    echo -e "${CYAN}📝 Registro de auditoría (auditd, Linux Audit, GPL-2.0)${NC}"
-    echo -e "   Anota quién y cuándo cambia usuarios, contraseñas, sudo, SSH, la hora, la red,"
-    echo -e "   tareas programadas, servicios, repositorios y módulos del kernel."
-    echo -e "   ${GREEN}No protege por sí solo: sirve para saber qué pasó si algo cambia.${NC}"
-    echo -e "   Los registros van a /var/log/audit (auditd los rota solo, ~40 MB como máximo).\n"
+    echo -e "${CYAN}📝 $(t 'Registro de auditoría (auditd, Linux Audit, GPL-2.0)')${NC}"
+    echo -e "   $(t 'Anota quién y cuándo cambia usuarios, contraseñas, sudo, SSH, la hora, la red,')"
+    echo -e "   $(t 'tareas programadas, servicios, repositorios y módulos del kernel.')"
+    echo -e "   ${GREEN}$(t 'No protege por sí solo: sirve para saber qué pasó si algo cambia.')${NC}"
+    echo -e "   $(t 'Los registros van a /var/log/audit (auditd los rota solo, ~40 MB como máximo).')\n"
     if ! command -v auditctl &> /dev/null; then
-        confirm "${CYAN}¿Instalar auditd (paquete audit, ~1 MB, se quita desde aquí mismo)?${NC}" || return 0
+        confirm "${CYAN}$(t '¿Instalar auditd (paquete audit, ~1 MB, se quita desde aquí mismo)?')${NC}" || return 0
         pkg_install_recorded audit || return 1
     fi
     local tmp
@@ -4059,18 +4064,18 @@ enable_audit() {
     build_audit_rules > "$tmp"
     sudo install -D -m 0640 "$tmp" "$AUDIT_RULES_FILE"
     rm -f "$tmp"
-    run "No se pudo activar auditd" sudo systemctl enable --now auditd
+    run "$(t 'No se pudo activar auditd')" sudo systemctl enable --now auditd
     if sudo auditctl -s 2>/dev/null | grep -q '^enabled 2'; then
-        log_warning "Las reglas de auditoría están bloqueadas hasta reiniciar (las puso otro programa): se aplican al reiniciar"
+        log_warning "$(t 'Las reglas de auditoría están bloqueadas hasta reiniciar (las puso otro programa): se aplican al reiniciar')"
         return 0
     fi
     if sudo augenrules --load >> "$LOG_FILE" 2>&1 && sudo auditctl -l 2>/dev/null | grep -q -- '-k identidad'; then
-        log_success "Registro de auditoría activo ($(sudo auditctl -l | grep -c -- ' -k ') reglas)"
-        echo -e "${CYAN}ℹ Para verlo: opción 2 → 4 (Ver qué se registró)${NC}"
+        log_success "$(t 'Registro de auditoría activo (%s reglas)' "$(sudo auditctl -l | grep -c -- ' -k ')")"
+        echo -e "${CYAN}ℹ $(t 'Para verlo: opción 2 → 4 (Ver qué se registró)')${NC}"
     else
         sudo rm -f "$AUDIT_RULES_FILE"
         sudo augenrules --load >> "$LOG_FILE" 2>&1
-        log_error "auditd no aceptó las reglas en este sistema (¿contenedor o WSL?): se quitaron, todo queda como estaba"
+        log_error "$(t 'auditd no aceptó las reglas en este sistema (¿contenedor o WSL?): se quitaron, todo queda como estaba')"
         return 1
     fi
 }
@@ -4078,20 +4083,20 @@ enable_audit() {
 
 disable_audit() {
     if ! audit_rules_active && ! grep -qx audit "$INSTALLED_LIST" 2>/dev/null; then
-        echo -e "${YELLOW}ℹ El script no activó el registro de auditoría${NC}"
+        echo -e "${YELLOW}ℹ $(t 'El script no activó el registro de auditoría')${NC}"
         return 0
     fi
-    confirm "${RED}¿Quitar el registro de auditoría del script?${NC}" || return 0
+    confirm "${RED}$(t '¿Quitar el registro de auditoría del script?')${NC}" || return 0
     if audit_rules_active; then
         sudo rm -f "$AUDIT_RULES_FILE"
         command -v augenrules &> /dev/null && sudo augenrules --load >> "$LOG_FILE" 2>&1
-        log_success "Reglas de auditoría del script quitadas"
+        log_success "$(t 'Reglas de auditoría del script quitadas')"
     fi
     if grep -qx audit "$INSTALLED_LIST" 2>/dev/null \
-        && confirm "${RED}¿Desinstalar también auditd (paquete audit, lo instaló el script)?${NC}"; then
-        pkg_remove audit && forget_installed audit && log_success "auditd desinstalado"
-        if [ -d /var/log/audit ] && confirm "${RED}¿Borrar también los registros guardados en /var/log/audit?${NC}"; then
-            sudo rm -rf /var/log/audit && log_success "Registros borrados"
+        && confirm "${RED}$(t '¿Desinstalar también auditd (paquete audit, lo instaló el script)?')${NC}"; then
+        pkg_remove audit && forget_installed audit && log_success "$(t 'auditd desinstalado')"
+        if [ -d /var/log/audit ] && confirm "${RED}$(t '¿Borrar también los registros guardados en /var/log/audit?')${NC}"; then
+            sudo rm -rf /var/log/audit && log_success "$(t 'Registros borrados')"
         fi
     fi
 }
@@ -4108,37 +4113,37 @@ sysinfo_menu() {
     while true; do
         clear
         echo -e "${CYAN}${BOLD}"
-        box_title "║                    📊 INFORMACIÓN DEL SISTEMA                    ║"
+        box_title "$(box_line "📊 $(t 'INFORMACIÓN DEL SISTEMA')")"
         echo -e "${NC}"
-        echo -e "${CYAN}👀 Vistas rápidas:${NC}"
-        echo -e "  ${CYAN} 1)${NC} Resumen rápido (sin internet ni instalar nada)"
-        echo -e "  ${CYAN} 2)${NC} Fastfetch (el instalado o uno temporal)"
-        echo -e "  ${CYAN} 3)${NC} inxi: informe completo (el instalado o uno temporal)"
-        echo -e "  ${CYAN} 4)${NC} htop: procesos en vivo (qué consume CPU y memoria)"
-        echo -e "  ${CYAN} 5)${NC} SysMonitorPro: todo en vivo, con temperaturas, GPU y FPS (temporal o instalado)"
-        echo -e "\n${CYAN}🔩 Hardware en detalle:${NC}"
-        echo -e "  ${CYAN} 6)${NC} CPU y memoria RAM (cada módulo y ranuras libres)"
-        echo -e "  ${CYAN} 7)${NC} Tarjeta gráfica y driver en uso"
-        echo -e "  ${CYAN} 8)${NC} Discos, espacio y salud (SMART)"
-        echo -e "  ${CYAN} 9)${NC} Temperaturas y ventiladores"
-        echo -e "  ${CYAN}10)${NC} Red: IP, Wi-Fi, velocidad del enlace y DNS"
-        echo -e "  ${CYAN}11)${NC} Batería: salud y ciclos"
-        echo -e "  ${CYAN}12)${NC} USB y periféricos"
-        echo -e "\n${CYAN}🩺 Estado del sistema:${NC}"
-        echo -e "  ${CYAN}13)${NC} Diagnóstico: servicios fallidos, errores, arranque y procesos"
-        echo -e "  ${CYAN}14)${NC} Qué cambió este script"
-        echo -e "\n${CYAN}🧰 Herramientas:${NC}"
-        echo -e "  ${CYAN}15)${NC} Buscar en toda la información"
-        echo -e "  ${CYAN}16)${NC} Guardar informe completo para compartir (sin datos personales)"
-        echo -e "  ${CYAN}17)${NC} Prueba de rendimiento (disco e internet)"
-        echo -e "\n  ${CYAN} 0)${NC} 🔙 Volver"
+        echo -e "${CYAN}👀 $(t 'Vistas rápidas:')${NC}"
+        echo -e "  ${CYAN} 1)${NC} $(t 'Resumen rápido (sin internet ni instalar nada)')"
+        echo -e "  ${CYAN} 2)${NC} $(t 'Fastfetch (el instalado o uno temporal)')"
+        echo -e "  ${CYAN} 3)${NC} $(t 'inxi: informe completo (el instalado o uno temporal)')"
+        echo -e "  ${CYAN} 4)${NC} $(t 'htop: procesos en vivo (qué consume CPU y memoria)')"
+        echo -e "  ${CYAN} 5)${NC} $(t 'SysMonitorPro: todo en vivo, con temperaturas, GPU y FPS (temporal o instalado)')"
+        echo -e "\n${CYAN}🔩 $(t 'Hardware en detalle:')${NC}"
+        echo -e "  ${CYAN} 6)${NC} $(t 'CPU y memoria RAM (cada módulo y ranuras libres)')"
+        echo -e "  ${CYAN} 7)${NC} $(t 'Tarjeta gráfica y driver en uso')"
+        echo -e "  ${CYAN} 8)${NC} $(t 'Discos, espacio y salud (SMART)')"
+        echo -e "  ${CYAN} 9)${NC} $(t 'Temperaturas y ventiladores')"
+        echo -e "  ${CYAN}10)${NC} $(t 'Red: IP, Wi-Fi, velocidad del enlace y DNS')"
+        echo -e "  ${CYAN}11)${NC} $(t 'Batería: salud y ciclos')"
+        echo -e "  ${CYAN}12)${NC} $(t 'USB y periféricos')"
+        echo -e "\n${CYAN}🩺 $(t 'Estado del sistema:')${NC}"
+        echo -e "  ${CYAN}13)${NC} $(t 'Diagnóstico: servicios fallidos, errores, arranque y procesos')"
+        echo -e "  ${CYAN}14)${NC} $(t 'Qué cambió este script')"
+        echo -e "\n${CYAN}🧰 $(t 'Herramientas:')${NC}"
+        echo -e "  ${CYAN}15)${NC} $(t 'Buscar en toda la información')"
+        echo -e "  ${CYAN}16)${NC} $(t 'Guardar informe completo para compartir (sin datos personales)')"
+        echo -e "  ${CYAN}17)${NC} $(t 'Prueba de rendimiento (disco e internet)')"
+        echo -e "\n  ${CYAN} 0)${NC} 🔙 $(t 'Volver')"
         echo ""
-        read -r -p "📌 Opción (0-17): " option
+        read -r -p "📌 $(t 'Opción (0-17):') " option
         case $option in
             1) submenu_run info_summary ;;
             2) submenu_run info_fastfetch ;;
             3)
-                read -r -p "  Nivel: 1) normal  2) muy detallado [1]: " level
+                read -r -p "  $(t 'Nivel: 1) normal  2) muy detallado [1]:') " level
                 if [ "$level" = 2 ]; then info_inxi "-Fxxx"; else info_inxi "-F"; fi ;;
             4) submenu_run info_htop ;;
             5) submenu_run info_sysmonitor ;;
@@ -4155,7 +4160,7 @@ sysinfo_menu() {
             16) submenu_run info_save_report ;;
             17) submenu_run info_benchmark ;;
             0) return 0 ;;
-            *) echo -e "${RED}❌ Opción inválida${NC}"; sleep 1; continue ;;
+            *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1; continue ;;
         esac
         menu_pause
     done
@@ -4349,7 +4354,7 @@ fi
 # La versión se puede ver siempre (también como root)
 case ${1:-} in
     -v|--version) echo "Linux Ultimate Tools ${UT_VERSION} (${UT_VERSION_DATE}) · $(basename "$0") (beta)"
-        echo "Hecho en Argentina 🇦🇷 por Oldtheone · https://github.com/george0884/linux-ultimate-tools"
+        echo "$(t 'Hecho en Argentina 🇦🇷 por Oldtheone') · https://github.com/george0884/linux-ultimate-tools"
         echo "Web: https://george0884.github.io/linux-ultimate-tools"
         echo "© 2026 Oldtheone. $(t 'Software libre con licencia GNU AGPL v3 o posterior, sin ninguna garantía.')"; exit 0 ;;
     # Prueba que se encuentren las ISOs de la opción de crear USB (sin bajarlas). La usa el control semanal
@@ -4357,7 +4362,7 @@ case ${1:-} in
 esac
 # Como root solo desde un Live USB (el de Arch y el de Manjaro entran como root) o dentro del sistema montado
 if [ "$EUID" -eq 0 ] && [ "${UT_EN_CHROOT:-}" != 1 ] && ! is_live_session; then
-    echo -e "${RED}❌ No ejecutes este script como root (no uses sudo)${NC}"
+    echo -e "${RED}❌ $(t 'No ejecutes este script como root (no uses sudo)')${NC}"
     exit 1
 fi
 UT_ARGS=("$@")   # para volver a abrirse igual después de actualizarse
@@ -4366,14 +4371,14 @@ for ((i = 1; i < $#; i++)); do [[ "${!i}" == --idioma || "${!i}" == --lang ]] &&
 ut_language_init
 NOTICE_OK=false
 case ${1:-} in
-    -h|--ayuda) echo "Uso: ${UT_COMANDO:-$0} [--entiendo]   (menú interactivo; versión beta para Arch y derivadas)"
-                echo "  --entiendo   No mostrar el aviso del primer uso (si ya lo leíste)"
-                echo "  --idioma XX  Idioma: es, en... (--lang en también sirve)"
-                echo "  --version    Muestra la versión"; exit 0 ;;
+    -h|--ayuda) echo "$(t 'Uso: %s [--entiendo]   (menú interactivo; versión beta para Arch y derivadas)' "${UT_COMANDO:-$0}")"
+                echo "  --entiendo   $(t 'No mostrar el aviso del primer uso (si ya lo leíste)')"
+                echo "  --idioma XX  $(t 'Idioma: es, en... (--lang en también sirve)')"
+                echo "  --version    $(t 'Muestra la versión')"; exit 0 ;;
     --entiendo) NOTICE_OK=true ;;
     --idioma|--lang) shift ;;   # ya se leyó antes, en ut_language_init
     "") ;;
-    *) echo -e "${RED}❌ Opción desconocida: $1${NC} (en la beta no hay perfiles automáticos)"; exit 1 ;;
+    *) echo -e "${RED}❌ $(t 'Opción desconocida: %s' "$1")${NC} ($(t 'en la beta no hay perfiles automáticos'))"; exit 1 ;;
 esac
 
 set_terminal_title "Linux Ultimate Tools · Arch (beta) · $(os_release_value PRETTY_NAME)"
@@ -4391,8 +4396,8 @@ if [ "$EUID" -eq 0 ] && ! command -v sudo &> /dev/null; then
 fi
 
 if ! command -v sudo &> /dev/null; then
-    echo -e "${RED}❌ Falta sudo. Instálalo como root: su -c 'pacman -S sudo'${NC}"
-    echo -e "${RED}   y permite el grupo wheel: su -c 'EDITOR=nano visudo' (descomenta %wheel ALL=(ALL:ALL) ALL)${NC}"
+    echo -e "${RED}❌ $(t 'Falta sudo. Instálalo como root: su -c '\''pacman -S sudo'\''')${NC}"
+    echo -e "${RED}   $(t 'y permite el grupo wheel: su -c '\''EDITOR=nano visudo'\'' (descomenta %wheel ALL=(ALL:ALL) ALL)')${NC}"
     exit 1
 fi
 
@@ -4402,11 +4407,11 @@ echo "=== Linux Ultimate Tools · Arch (beta) ${UT_VERSION} - $(date) ===" > "$L
 echo -e "${YELLOW}🔑 $(t 'Se necesitan permisos de administrador')${NC}"
 # En un Live USB el usuario no tiene contraseña: si la pide igual, se sigue con Enter
 if is_live_session && [ "$EUID" -ne 0 ]; then
-    echo -e "${CYAN}   💿 Estás en un Live USB: no hay contraseña. Si te la pide, presiona Enter (vacía)${NC}"
+    echo -e "${CYAN}   💿 $(t 'Estás en un Live USB: no hay contraseña. Si te la pide, presiona Enter (vacía)')${NC}"
 fi
 if ! sudo -v; then
-    echo -e "${RED}❌ No se pudo obtener sudo. Tu usuario tiene que estar en el grupo wheel:${NC}"
-    echo -e "${RED}   su -c 'usermod -aG wheel $USER' y vuelve a entrar (y %wheel habilitado en visudo).${NC}"
+    echo -e "${RED}❌ $(t 'No se pudo obtener sudo. Tu usuario tiene que estar en el grupo wheel:')${NC}"
+    echo -e "${RED}   $(t 'su -c '\''usermod -aG wheel %s'\'' y vuelve a entrar (y %%wheel habilitado en visudo).' "$USER")${NC}"
     exit 1
 fi
 while kill -0 "$$" 2>/dev/null; do sudo -n true; sleep 60; done 2>/dev/null &
@@ -4423,13 +4428,13 @@ if arch_based; then
     detect_flavor
     boot_detect   # otra vez, ahora con el nombre detectado
     if ! command -v systemctl &> /dev/null; then
-        echo -e "${YELLOW}⚠ Este sistema no usa systemd (¿Artix?): ZRAM, energía, DNS y TRIM no van a funcionar${NC}"
+        echo -e "${YELLOW}⚠ $(t 'Este sistema no usa systemd (¿Artix?): ZRAM, energía, DNS y TRIM no van a funcionar')${NC}"
         sleep 3
     fi
     case $(os_release_value ID) in
         arch|manjaro|endeavouros) ;;
-        *) echo -e "${YELLOW}⚠ Este script está probado en Arch, Manjaro y EndeavourOS; en $(os_release_value NAME)${NC}"
-           echo -e "${YELLOW}  algunas opciones pueden variar${NC}"; sleep 2 ;;
+        *) echo -e "${YELLOW}⚠ $(t 'Este script está probado en Arch, Manjaro y EndeavourOS; en %s' "$(os_release_value NAME)")${NC}"
+           echo -e "${YELLOW}  $(t 'algunas opciones pueden variar')${NC}"; sleep 2 ;;
     esac
 else
     BOOT_ONLY=true

@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.32.1-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.33.0-7aa2f7.svg)](CHANGELOG.md)
 [![Web](https://img.shields.io/badge/Web-george0884.github.io-bb9af7.svg)](https://george0884.github.io/linux-ultimate-tools)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
@@ -1336,9 +1336,10 @@ inglés); se cambia con la opción **L) 🌐 Idioma / Language** del menú princ
 ```
 
 Cada idioma es un archivo en `idiomas/` (`en.po` es el inglés) y `armar.sh` lo mete adentro de los scripts, que siguen
-siendo un solo archivo. La traducción va por partes: por ahora están el menú principal, la cabecera, la despedida,
-el aviso del primer uso, la opción 1 (actualizar), el menú de arranque y el de sistemas y USB; lo que falta se
-ve en español. `bash idiomas.sh` pone al día los idiomas cuando cambian los textos.
+siendo un solo archivo. El inglés está completo: todas las opciones, submenús, listas de programas y mensajes.
+Solo siguen en español los archivos que el script escribe en el sistema (como el reporte que se guarda en un
+archivo o las reglas de auditoría). `bash idiomas.sh` pone al día los idiomas cuando cambian los textos, también
+las descripciones de las listas de programas, escritorios, perfiles y DNS.
 
 ### 🧩 Cómo está organizado el código
 
@@ -1412,7 +1413,7 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
 
 ## 🔖 Versiones
 
-Versión actual: **3.32.1** (2027-01-01). Todos los cambios, contados por versión, están en
+Versión actual: **3.33.0** (2027-01-01). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 
