@@ -357,7 +357,7 @@ boot_option_reason() {
 boot_option() {
     # Las que no sirven en este equipo se muestran en gris (así los números no saltan)
     if ! boot_option_ok "$1"; then
-        printf "  \033[2m%2s) %s  (%s)\033[0m\n" "$1" "${2%% - *}" "$(t 'no aplica en este equipo')"
+        printf "  ${DIM}%2s) %s  (%s)${NC}\n" "$1" "${2%% - *}" "$(t 'no aplica en este equipo')"
         return 0
     fi
     printf "  ${PURPLE}%2s)${NC} %s\n" "$1" "$2"
@@ -1871,14 +1871,14 @@ boot_video_menu() {
             echo -e "  ${PURPLE}1)${NC} $(t 'Modo seguro de video (nomodeset): arrancar con video básico para poder entrar')"
         fi
     else
-        echo -e "  \033[2m 1) $(t 'Modo seguro de video  (no aplica: el sistema no usa GRUB)')\033[0m"
+        echo -e "  ${DIM} 1) $(t 'Modo seguro de video  (no aplica: el sistema no usa GRUB)')${NC}"
     fi
     if [ -n "$pkgs" ]; then
         echo -e "  ${PURPLE}2)${NC} $(t 'Recompilar el driver de NVIDIA para los kernels instalados (%s)' "$(boot_kernels | xargs)")"
         echo -e "  ${PURPLE}3)${NC} $(t 'Quitar el driver de NVIDIA y volver al driver libre (nouveau)')"
     else
-        echo -e "  \033[2m 2) $(t 'Recompilar el driver de NVIDIA  (no hay driver de NVIDIA instalado)')\033[0m"
-        echo -e "  \033[2m 3) $(t 'Quitar el driver de NVIDIA  (no hay driver de NVIDIA instalado)')\033[0m"
+        echo -e "  ${DIM} 2) $(t 'Recompilar el driver de NVIDIA  (no hay driver de NVIDIA instalado)')${NC}"
+        echo -e "  ${DIM} 3) $(t 'Quitar el driver de NVIDIA  (no hay driver de NVIDIA instalado)')${NC}"
     fi
     echo -e "\n  ${PURPLE}0)${NC} 🔙 $(t 'Volver')"
     echo ""
@@ -2232,7 +2232,7 @@ rescue_card_menu() {
     echo -e "${YELLOW}📌 $(t 'Presiona Enter para ver la tarjeta...')${NC}"; read -r
     clear
     # Los comandos para escribir, resaltados (líneas con sangría)
-    sed -E "s/^(    .*)$/$(printf '\033[1;36m')\1$(printf '\033[0m')/" "$RESCUE_CARD"
+    sed -E "s/^(    .*)$/$(printf '%b' "${CYAN}${BOLD}")\1$(printf '%b' "$NC")/" "$RESCUE_CARD"
     echo ""
     echo -e "${GREEN}💾 $(t 'Guardada en: %s' "$RESCUE_CARD")${NC}"
     [ "$(findmnt -no FSTYPE "$ESP_DIR" 2>/dev/null)" = vfat ] && echo -e "${GREEN}💾 $(t 'Copia en la partición EFI: %s' "$RESCUE_CARD_ESP")${NC}"

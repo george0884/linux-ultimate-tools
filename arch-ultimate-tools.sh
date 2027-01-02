@@ -48,14 +48,15 @@ PURPLE='\033[0;35m'
 CYAN='\033[0;36m'
 NC='\033[0m'
 BOLD='\033[1m'
+DIM='\033[2m'
 
 # Variables de estado
 SELECTED_APPS=()
 SELECTED_OPTIONAL=()
 # Versión de Linux Ultimate Tools (la misma en los tres scripts). Al cambiarla, agrega su entrada en
 # CHANGELOG.md: "bash armar.sh --comprobar" avisa si falta
-UT_VERSION="3.33.0"
-UT_VERSION_DATE="2027-01-01"
+UT_VERSION="3.34.0"
+UT_VERSION_DATE="2027-01-02"
 
 # Idiomas. El script está escrito en español y cada idioma es un archivo en idiomas/ (en.po es el inglés); armar.sh
 # los mete en la tabla UT_TEXTOS (pieza datos_idiomas). t 'texto' escribe la traducción; con más argumentos el texto
@@ -122,6 +123,233 @@ box_line() {
     left=$(( (width - w) / 2 ))
     [ "$left" -lt 0 ] && left=0
     printf '║%*s%s%*s║' "$left" '' "$text" "$((width - left - w > 0 ? width - left - w : 0))" ''
+}
+
+# Colores del script (opción «T» del menú principal; no cambia la terminal ni el escritorio). Un tema es fondo, letra
+# y matiz: el matiz pinta títulos y menús (CYAN, BLUE, PURPLE) y el verde, el amarillo y el rojo siguen diciendo
+# bien, cuidado y error. Se guarda en $STATE_DIR/tema como "fondo letra matiz", o el nombre de un tema especial.
+# Son colores de 256 (todas las terminales de hoy; en la consola de texto sin escritorio se ven aproximados).
+# Fondo: nombre|etiqueta|color (vacío: el de la terminal)|1 si es claro
+# shellcheck disable=SC2034  # se usa por su nombre (ut_theme_field, ut_theme_pick)
+UT_FONDOS=(
+    "terminal|El de la terminal||0"
+    "negro|Negro|16|0"
+    "carbon|Gris carbón|235|0"
+    "marino|Azul marino|17|0"
+    "ciruela|Ciruela|53|0"
+    "papel|Blanco papel|255|1"
+    "crema|Crema|230|1"
+)
+# Letra: nombre|etiqueta|color (vacío: según el fondo)|1 si es clara
+# shellcheck disable=SC2034  # se usa por su nombre (ut_theme_field, ut_theme_pick)
+UT_LETRAS=(
+    "auto|Automática (según el fondo)||"
+    "blanco|Blanco|15|1"
+    "grisclaro|Gris claro|250|1"
+    "celeste|Celeste|153|1"
+    "verde|Verde fósforo|46|1"
+    "ambar|Ámbar|214|1"
+    "grisoscuro|Gris oscuro|238|0"
+    "negro|Negro|16|0"
+)
+# Matiz: nombre|etiqueta|3 colores sobre fondo oscuro|3 colores sobre fondo claro (para CYAN, BLUE y PURPLE)
+# shellcheck disable=SC2034  # se usa por su nombre (ut_theme_field, ut_theme_pick)
+UT_MATICES=(
+    "celeste|Celeste|117 75 153|31 25 67"
+    "azul|Azul|75 111 69|25 19 61"
+    "violeta|Violeta|141 177 183|91 97 133"
+    "rosa|Rosa|211 218 175|162 125 168"
+    "naranja|Naranja|215 209 223|166 130 172"
+    "ambar|Ámbar|221 179 229|136 130 94"
+    "verde|Verde|114 78 150|28 29 64"
+)
+# Temas armados: nombre|etiqueta|fondo letra matiz (o clasico, contraste, monocromo)
+UT_TEMAS=(
+    "clasico|Clásico (el de siempre)|clasico"
+    "argentina|Celeste y blanco 🇦🇷|terminal blanco celeste"
+    "medianoche|Medianoche|marino grisclaro azul"
+    "carbon|Carbón y violeta|carbon blanco violeta"
+    "fosforo|Fósforo verde (monitor de antes)|negro verde verde"
+    "ambar|Ámbar retro|negro ambar ambar"
+    "rosa|Rosa sobre ciruela|ciruela blanco rosa"
+    "papel|Papel (fondo claro)|papel negro azul"
+    "crema|Crema y naranja|crema grisoscuro naranja"
+    "contraste|Alto contraste|contraste"
+    "monocromo|Sin colores (solo negrita)|monocromo"
+)
+UT_THEME="clasico"
+UT_THEME_BG=""
+# Un campo de la fila "nombre|..." de una de las listas de arriba (vacío si no está)
+ut_theme_field() {
+    local -n list=$1
+    local row
+    for row in "${list[@]}"; do
+        [ "${row%%|*}" = "$2" ] && { cut -d'|' -f"$3" <<< "$row"; return 0; }
+    done
+    return 1
+}
+# Pone los colores de un tema: los nombres de UT_TEMAS o "fondo letra matiz"
+ut_theme_apply() {
+    local spec=$1 f l m bg light fg acc red green yellow base c1 c2 c3
+    BOLD='\033[1m' DIM='\033[2m' UT_THEME_BG=""
+    [ -n "$spec" ] && ut_theme_field UT_TEMAS "$spec" 3 > /dev/null && spec=$(ut_theme_field UT_TEMAS "$spec" 3)
+    case $spec in
+        monocromo)
+            RED='\033[0;1m' GREEN='\033[0m' YELLOW='\033[0;1m' BLUE='\033[0m' PURPLE='\033[0m' CYAN='\033[0;1m'
+            NC='\033[0m'
+            return 0 ;;
+        contraste)
+            UT_THEME_BG=16
+            base='\033[0;38;5;15;48;5;16'
+            RED="$base;1;38;5;196m" GREEN="$base;1;38;5;46m" YELLOW="$base;1;38;5;226m"
+            BLUE="$base;1;38;5;45m" PURPLE="$base;1;38;5;207m" CYAN="$base;1;38;5;51m" NC="${base}m"
+            return 0 ;;
+        clasico|"") ;;
+        *)
+            read -r f l m <<< "$spec"
+            if ut_theme_field UT_FONDOS "$f" 1 > /dev/null && ut_theme_field UT_LETRAS "$l" 1 > /dev/null \
+                && ut_theme_field UT_MATICES "$m" 1 > /dev/null; then
+                bg=$(ut_theme_field UT_FONDOS "$f" 3)
+                light=$(ut_theme_field UT_FONDOS "$f" 4)
+                fg=$(ut_theme_field UT_LETRAS "$l" 3)
+                [ -z "$fg" ] && [ -n "$bg" ] && { [ "$light" = 1 ] && fg=235 || fg=252; }
+                if [ "$light" = 1 ]; then
+                    acc=$(ut_theme_field UT_MATICES "$m" 4); red=160 green=28 yellow=136
+                else
+                    acc=$(ut_theme_field UT_MATICES "$m" 3); red=203 green=114 yellow=221
+                fi
+                read -r c1 c2 c3 <<< "$acc"
+                # Cada color empieza por 0 (como los clásicos) y vuelve a poner la letra y el fondo del tema
+                base='\033[0'${fg:+;38;5;$fg}${bg:+;48;5;$bg}
+                UT_THEME_BG=$bg
+                RED="$base;38;5;${red}m" GREEN="$base;38;5;${green}m" YELLOW="$base;1;38;5;${yellow}m"
+                BLUE="$base;38;5;${c2}m" PURPLE="$base;38;5;${c3}m" CYAN="$base;38;5;${c1}m" NC="${base}m"
+                return 0
+            fi ;;
+    esac
+    RED='\033[0;31m' GREEN='\033[0;32m' YELLOW='\033[1;33m' BLUE='\033[0;34m' PURPLE='\033[0;35m' CYAN='\033[0;36m'
+    NC='\033[0m'
+}
+# El tema guardado; con NO_COLOR (la convención de las terminales para no usar colores), sin colores
+ut_theme_init() {
+    [ -f "$STATE_DIR/tema" ] && UT_THEME=$(<"$STATE_DIR/tema")
+    if [ -n "${NO_COLOR:-}" ]; then ut_theme_apply monocromo; else ut_theme_apply "$UT_THEME"; fi
+    [ -t 1 ] && [ -n "$UT_THEME_BG" ] && printf '%b' "$NC"
+    return 0
+}
+# Una muestra del tema con sus propios colores (se llama en un subshell para no cambiar el actual)
+ut_theme_sample() {
+    ut_theme_apply "$1"
+    printf '%b' "$NC ${CYAN}${BOLD}$(t 'Título')$NC ${BLUE}$(t 'menú')$NC ${PURPLE}$(t 'sección')$NC $(t 'texto') ${GREEN}✓$NC ${YELLOW}⚠$NC ${RED}✗$NC "
+}
+# Rellena con espacios hasta N lugares contando letras (printf cuenta bytes y los acentos ocupan dos)
+ut_pad() { local LC_ALL=C.UTF-8; printf '%s%*s' "$1" $(($2 > ${#1} ? $2 - ${#1} : 0)) ''; }
+# Elige una fila de una de las listas; deja el nombre en UT_PICK. $3: cómo se muestra cada fila (fondo, letra o matiz)
+ut_theme_pick() {
+    local -n rows=$1
+    local title=$2 kind=$3 i=1 row name label sample choice
+    echo -e "\n${CYAN}${BOLD}$title${NC}\n"
+    for row in "${rows[@]}"; do
+        IFS='|' read -r name label _ <<< "$row"
+        case $kind in
+            fondo) sample=$(ut_theme_sample "$name auto celeste") ;;
+            letra) sample=$(ut_theme_sample "$UT_PICK_F $name celeste") ;;
+            matiz) sample=$(ut_theme_sample "$UT_PICK_F $UT_PICK_L $name") ;;
+        esac
+        printf "  ${CYAN}%2d)${NC} %s %s%b\n" "$i" "$(ut_pad "$(t_item "$label")" 30)" "$sample" "$NC"
+        i=$((i + 1))
+    done
+    echo -e "\n  ${CYAN} 0)${NC} $(t '↩️ Volver')\n"
+    read -r -p "🔢 $(t 'Opción (0-%s): ' "${#rows[@]}")" choice
+    [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le "${#rows[@]}" ] || return 1
+    UT_PICK=${rows[$((choice - 1))]%%|*}
+}
+ut_theme_save() {
+    UT_THEME=$1
+    ut_theme_apply "$UT_THEME"
+    mkdir -p "$STATE_DIR" && echo "$UT_THEME" > "$STATE_DIR/tema"
+    [ -n "$UT_THEME_BG" ] || printf '\033[0m'
+    log_success "$(t 'Colores cambiados: se ven en todo el script y quedan guardados')"
+    sleep 1
+}
+# Opción «T» del menú principal
+theme_menu() {
+    local i row name label spec option total mark light_f light_l
+    while true; do
+        clear
+        echo -e "${CYAN}${BOLD}"
+        box_title "$(box_line "$(t '🎨 COLORES DEL SCRIPT')")"
+        echo -e "${NC}"
+        echo -e "  $(t 'Cambian solo los colores de este script, no los de la terminal ni los del escritorio.')"
+        echo -e "  $(t 'Cada tema se muestra con sus propios colores:')\n"
+        i=1
+        for row in "${UT_TEMAS[@]}"; do
+            IFS='|' read -r name label spec <<< "$row"
+            mark=""; [ "$UT_THEME" = "$name" ] || [ "$UT_THEME" = "$spec" ] && mark=" ✓"
+            printf "  ${CYAN}%2d)${NC} %s %s%b%s\n" "$i" "$(ut_pad "$(t_item "$label")" 34)" "$(ut_theme_sample "$name")" "$NC" "$mark"
+            i=$((i + 1))
+        done
+        total=$((${#UT_TEMAS[@]} + 1))
+        mark=""; [[ "$UT_THEME" == *" "* ]] && ! printf '%s\n' "${UT_TEMAS[@]}" | cut -d'|' -f3 | grep -qxF "$UT_THEME" && mark=" ✓"
+        printf "\n  ${CYAN}%2d)${NC} %s%s\n" "$total" "$(t '🛠️ Personalizado: elige el fondo, la letra y el matiz')" "$mark"
+        [ -n "${NO_COLOR:-}" ] && echo -e "\n  ${YELLOW}⚠ $(t 'Tu terminal pide no usar colores (NO_COLOR): el tema se guarda, pero se ve sin colores.')${NC}"
+        echo -e "\n  ${CYAN} 0)${NC} $(t '↩️ Volver')\n"
+        read -r -p "🔢 $(t 'Opción (0-%s): ' "$total")" option
+        if [[ "$option" =~ ^[0-9]+$ ]] && [ "$option" -ge 1 ] && [ "$option" -lt "$total" ]; then
+            ut_theme_save "$(cut -d'|' -f1 <<< "${UT_TEMAS[$((option - 1))]}")"
+        elif [ "$option" = "$total" ]; then
+            UT_PICK_F="" UT_PICK_L=""
+            ut_theme_pick UT_FONDOS "$(t '1/3 · Fondo')" fondo || continue
+            UT_PICK_F=$UT_PICK
+            ut_theme_pick UT_LETRAS "$(t '2/3 · Letra')" letra || continue
+            UT_PICK_L=$UT_PICK
+            ut_theme_pick UT_MATICES "$(t '3/3 · Matiz (títulos y menús)')" matiz || continue
+            spec="$UT_PICK_F $UT_PICK_L $UT_PICK"
+            echo -e "\n  $(t 'Así queda:') $(ut_theme_sample "$spec")$(printf '%b' "$NC")\n"
+            light_f=$(ut_theme_field UT_FONDOS "$UT_PICK_F" 4)
+            light_l=$(ut_theme_field UT_LETRAS "$UT_PICK_L" 4)
+            if [ -n "$(ut_theme_field UT_FONDOS "$UT_PICK_F" 3)" ] && [ -n "$light_l" ] && [ "$light_f" = "$light_l" ]; then
+                echo -e "  ${YELLOW}⚠ $(t 'Con ese fondo y esa letra casi no se lee.')${NC}"
+            fi
+            confirm "$(t '¿Usar estos colores?')" && ut_theme_save "$spec"
+        else
+            return 0
+        fi
+    done
+}
+# RAM en uso en el sistema y la que usa el script, en la línea de la versión de la cabecera (como en Plaython).
+# Si no entra al lado, va en la línea de abajo, a la derecha. Se actualiza cada vez que se vuelve al menú
+ut_version_line() {
+    local LC_ALL=C.UTF-8 v r total avail used pct rss vw rw cols width col pad
+    v="🔖 $(t 'Linux Ultimate Tools %s (%s)' "$UT_VERSION" "$UT_VERSION_DATE")"
+    read -r total avail < <(awk '/^MemTotal:/ {t = $2} /^MemAvailable:/ {a = $2} END {print t + 0, a + 0}' /proc/meminfo 2> /dev/null)
+    if [ "${total:-0}" -le 0 ]; then
+        echo -e "${CYAN}$v${NC}"
+        return 0
+    fi
+    used=$((total - avail))
+    pct=$((used * 100 / total))
+    rss=$(awk '/^VmRSS:/ {print $2}' "/proc/$$/status" 2> /dev/null)
+    r="🧠 $(t 'RAM %s/%s GB' "$(awk -v k="$used" 'BEGIN {printf "%.1f", k / 1048576}')" "$(awk -v k="$total" 'BEGIN {printf "%.1f", k / 1048576}')")"
+    [ -n "$rss" ] && r+=" · $(t 'script %s MB' $(((rss + 512) / 1024)))"
+    col=$GREEN
+    [ "$pct" -ge 60 ] && col=$YELLOW
+    [ "$pct" -ge 85 ] && col=$RED
+    # Lo que se ve: cada emoji ocupa dos lugares
+    vw=$((${#v} + 1)) rw=$((${#r} + 1))
+    cols=$(tput cols 2> /dev/null || echo 80)
+    width=68
+    [ "$cols" -lt "$width" ] && width=$cols
+    if [ $((vw + 2 + rw)) -le "$width" ]; then
+        pad=$((width - vw - rw))
+        echo -e "${CYAN}$v${NC}$(printf '%*s' "$pad" '')${col}$r${NC}"
+    elif [ $((vw + 2 + rw)) -le "$cols" ]; then
+        echo -e "${CYAN}$v${NC}  ${col}$r${NC}"
+    else
+        pad=$((width - rw)); [ "$pad" -lt 0 ] && pad=0
+        echo -e "${CYAN}$v${NC}"
+        echo -e "$(printf '%*s' "$pad" '')${col}$r${NC}"
+    fi
 }
 
 # Traducciones: salen de idiomas/*.po (se cambian ahí y se corre "bash armar.sh"; guía en TRANSLATING.md)
@@ -335,6 +563,36 @@ declare -A UT_TEXTOS=(
     ['en|Google Public DNS: muy estable']='Google Public DNS: very stable'
     ['en|Quad9: bloquea dominios maliciosos, sin registros']='Quad9: blocks malicious domains, no logs'
     ['en|AdGuard: bloquea anuncios y rastreadores']='AdGuard: blocks ads and trackers'
+    ['en|El de la terminal']='The terminal'\''s own'
+    ['en|Negro']='Black'
+    ['en|Gris carbón']='Charcoal gray'
+    ['en|Azul marino']='Navy blue'
+    ['en|Ciruela']='Plum'
+    ['en|Blanco papel']='Paper white'
+    ['en|Crema']='Cream'
+    ['en|Automática (según el fondo)']='Automatic (depends on the background)'
+    ['en|Blanco']='White'
+    ['en|Gris claro']='Light gray'
+    ['en|Celeste']='Sky blue'
+    ['en|Verde fósforo']='Phosphor green'
+    ['en|Ámbar']='Amber'
+    ['en|Gris oscuro']='Dark gray'
+    ['en|Azul']='Blue'
+    ['en|Violeta']='Violet'
+    ['en|Rosa']='Pink'
+    ['en|Naranja']='Orange'
+    ['en|Verde']='Green'
+    ['en|Clásico (el de siempre)']='Classic (the usual one)'
+    ['en|Celeste y blanco 🇦🇷']='Sky blue and white 🇦🇷'
+    ['en|Medianoche']='Midnight'
+    ['en|Carbón y violeta']='Charcoal and violet'
+    ['en|Fósforo verde (monitor de antes)']='Phosphor green (old-school monitor)'
+    ['en|Ámbar retro']='Retro amber'
+    ['en|Rosa sobre ciruela']='Pink on plum'
+    ['en|Papel (fondo claro)']='Paper (light background)'
+    ['en|Crema y naranja']='Cream and orange'
+    ['en|Alto contraste']='High contrast'
+    ['en|Sin colores (solo negrita)']='No colors (bold only)'
     ['en|📄 LibreOffice completo (quita todas sus apps)']='📄 Full LibreOffice (removes all its apps)'
     ['en|🦊 Firefox (el de Mozilla, sin Snap)']='🦊 Firefox (Mozilla'\''s, without Snap)'
     ['en|🌐 Google Chrome']='🌐 Google Chrome'
@@ -798,7 +1056,6 @@ declare -A UT_TEXTOS=(
     ['en|Transformación y Optimización Extrema']='Extreme Transformation and Optimization'
     ['en|Detectado:']='Detected:'
     ['en|Log activo:']='Active log:'
-    ['en|Linux Ultimate Tools %s (%s)']='Linux Ultimate Tools %s (%s)'
     ['en|Otro programa está instalando paquetes (pacman/pamac): espera a que termine']='Another program is installing packages (pacman/pamac): wait for it to finish'
     ['en|pacman quedó bloqueado (probablemente por una instalación cortada)']='pacman was locked (probably by an interrupted install)'
     ['en|¿Desbloquearlo? (no hay ninguna instalación en curso)']='Unlock it? (there'\''s no install in progress)'
@@ -1362,6 +1619,7 @@ declare -A UT_TEXTOS=(
     ['en|🔧 ARRANQUE: reparar GRUB/EFI, orden y sistema por defecto, rescate desde USB']='🔧 BOOT: repair GRUB/EFI, boot order and default system, rescue from USB'
     ['en|💿 SISTEMAS Y USB: descargar ISOs, crear USB de instalación, Ventoy y Tails']='💿 SYSTEMS AND USB: download ISOs, make an install USB, Ventoy and Tails'
     ['en|🔌 Apagar / Reiniciar sistema']='🔌 Shut down / Restart'
+    ['en|🎨 Colores del script']='🎨 Script colors'
     ['en|❌ Salir']='❌ Exit'
     ['en|Opción (0-%s): ']='Option (0-%s): '
     ['en|🔄 ACTUALIZAR SISTEMA (actualizar paquetes o subir de versión)']='🔄 UPDATE SYSTEM (update packages or upgrade the release)'
@@ -1974,6 +2232,25 @@ declare -A UT_TEXTOS=(
     ['en|Opción (0-6):']='Option (0-6):'
     ['en|Idioma / Language']='Idioma / Language'
     ['en|↩️ Volver']='↩️ Back'
+    ['en|Título']='Title'
+    ['en|menú']='menu'
+    ['en|sección']='section'
+    ['en|texto']='text'
+    ['en|Colores cambiados: se ven en todo el script y quedan guardados']='Colors changed: they show across the whole script and are saved'
+    ['en|🎨 COLORES DEL SCRIPT']='🎨 SCRIPT COLORS'
+    ['en|Cambian solo los colores de este script, no los de la terminal ni los del escritorio.']='Only this script'\''s colors change, not the terminal'\''s or the desktop'\''s.'
+    ['en|Cada tema se muestra con sus propios colores:']='Each theme is shown in its own colors:'
+    ['en|🛠️ Personalizado: elige el fondo, la letra y el matiz']='🛠️ Custom: choose the background, the text and the accent'
+    ['en|Tu terminal pide no usar colores (NO_COLOR): el tema se guarda, pero se ve sin colores.']='Your terminal asks for no colors (NO_COLOR): the theme is saved, but it shows without colors.'
+    ['en|1/3 · Fondo']='1/3 · Background'
+    ['en|2/3 · Letra']='2/3 · Text'
+    ['en|3/3 · Matiz (títulos y menús)']='3/3 · Accent (titles and menus)'
+    ['en|Así queda:']='This is how it looks:'
+    ['en|Con ese fondo y esa letra casi no se lee.']='With that background and that text it'\''s hard to read.'
+    ['en|¿Usar estos colores?']='Use these colors?'
+    ['en|Linux Ultimate Tools %s (%s)']='Linux Ultimate Tools %s (%s)'
+    ['en|RAM %s/%s GB']='RAM %s/%s GB'
+    ['en|script %s MB']='script %s MB'
     ['en|Falta el origen "%s" en el script (avísanos en el repositorio)']='The source "%s" is missing in the script (let us know in the repository)'
     ['en|Hecho en Argentina por Oldtheone']='Made in Argentina by Oldtheone'
     ['en|🎄 ¡Feliz Nochebuena! Que la pases lindo con los tuyos']='🎄 Merry Christmas Eve! Enjoy it with your loved ones'
@@ -3729,7 +4006,7 @@ log_info() { log "${BLUE}ℹ $1${NC}"; }
 log_success() { log "${GREEN}✓ $(criollo_prefix)$1${NC}"; }
 
 # Firma del creador: al pie del menú principal y en --version
-ut_signature() { echo -e "  \033[2m🧉 $(t 'Hecho en Argentina por Oldtheone') · github.com/george0884\033[0m"; }
+ut_signature() { echo -e "  ${DIM}🧉 $(t 'Hecho en Argentina por Oldtheone') · github.com/george0884${NC}"; }
 
 # ¿La PC está en la zona horaria de Argentina? (para las fechas patrias que solo se ven ahí)
 ut_in_argentina() {
@@ -3790,7 +4067,7 @@ ut_goodbye() {
         01-01) phrases=("$(t '¡Feliz Año Nuevo %s! 🎆 Que sea un gran año' "$year")") ;;
     esac
     echo -e "\n${GREEN}✅ ${phrases[RANDOM % ${#phrases[@]}]}${NC} 🧉"
-    echo -e "  \033[2m$(t '¿Te sirvió? Dale una ⭐ en %s' github.com/george0884/linux-ultimate-tools)\033[0m"
+    echo -e "  ${DIM}$(t '¿Te sirvió? Dale una ⭐ en %s' github.com/george0884/linux-ultimate-tools)${NC}"
     # Abierto desde el menú de aplicaciones, la ventana se cierra al salir: se espera para que se lea
     if [ "${UT_DESDE_MENU:-}" = 1 ] && [ -t 0 ]; then
         echo ""
@@ -3814,7 +4091,7 @@ open_repo() {
         echo -e "${YELLOW}ℹ $(t 'No hay un escritorio en esta sesión: abrí los enlaces en tu navegador.')${NC}"
         command -v qrencode > /dev/null && qrencode -t ANSIUTF8 "$url"
     fi
-    echo -e "  \033[2m$(t 'En la web, cómo instalarlo; en el repositorio, el manual y los avisos de errores (Issues). ¡Y dale una ⭐!')\033[0m"
+    echo -e "  ${DIM}$(t 'En la web, cómo instalarlo; en el repositorio, el manual y los avisos de errores (Issues). ¡Y dale una ⭐!')${NC}"
     pause
 }
 
@@ -3916,7 +4193,7 @@ print_header() {
     version=$(os_release_value VERSION_ID)
     echo -e "${GREEN}🐧 $(t 'Detectado:') ${FLAVOR_NAME}${version:+ $version} · ${DESKTOP_NAME}${NC}"
     echo -e "${YELLOW}📁 $(t 'Log activo:') $LOG_FILE${NC}"
-    echo -e "${CYAN}🔖 $(t 'Linux Ultimate Tools %s (%s)' "${UT_VERSION}" "${UT_VERSION_DATE}")${NC}"
+    ut_version_line
     local special
     special=$(ut_special_day)
     [ -n "$special" ] && echo -e "${BOLD}${special}${NC}"
@@ -3929,7 +4206,10 @@ ASSUME_YES=false
 ACTIVE_PROFILE=""
 
 clear() {
-    $AUTO_MODE || command clear
+    $AUTO_MODE && return 0
+    # Con un tema de fondo, la pantalla se limpia con ese fondo
+    [ -n "${UT_THEME_BG:-}" ] && printf '%b' "$NC"
+    command clear
 }
 
 pause() {
@@ -4143,7 +4423,7 @@ run_with_progress() {
 set_terminal_title() {
     [ -t 1 ] || return 0
     printf '\033]0;%s\007\033]30;%s\007' "$1" "$1"
-    trap 'printf "\033]30;\007"' EXIT
+    trap 'printf "\033]30;\007\033[0m"' EXIT
 }
 
 # Como 'run', pero mostrando la salida en pantalla (para operaciones largas)
@@ -9501,7 +9781,7 @@ boot_option_reason() {
 boot_option() {
     # Las que no sirven en este equipo se muestran en gris (así los números no saltan)
     if ! boot_option_ok "$1"; then
-        printf "  \033[2m%2s) %s  (%s)\033[0m\n" "$1" "${2%% - *}" "$(t 'no aplica en este equipo')"
+        printf "  ${DIM}%2s) %s  (%s)${NC}\n" "$1" "${2%% - *}" "$(t 'no aplica en este equipo')"
         return 0
     fi
     printf "  ${PURPLE}%2s)${NC} %s\n" "$1" "$2"
@@ -11440,14 +11720,14 @@ boot_video_menu() {
             echo -e "  ${PURPLE}1)${NC} $(t 'Modo seguro de video (nomodeset): arrancar con video básico para poder entrar')"
         fi
     else
-        echo -e "  \033[2m 1) $(t 'Modo seguro de video  (no aplica: el sistema no usa GRUB)')\033[0m"
+        echo -e "  ${DIM} 1) $(t 'Modo seguro de video  (no aplica: el sistema no usa GRUB)')${NC}"
     fi
     if [ -n "$pkgs" ]; then
         echo -e "  ${PURPLE}2)${NC} $(t 'Recompilar el driver de NVIDIA para los kernels instalados (%s)' "$(boot_kernels | xargs)")"
         echo -e "  ${PURPLE}3)${NC} $(t 'Quitar el driver de NVIDIA y volver al driver libre (nouveau)')"
     else
-        echo -e "  \033[2m 2) $(t 'Recompilar el driver de NVIDIA  (no hay driver de NVIDIA instalado)')\033[0m"
-        echo -e "  \033[2m 3) $(t 'Quitar el driver de NVIDIA  (no hay driver de NVIDIA instalado)')\033[0m"
+        echo -e "  ${DIM} 2) $(t 'Recompilar el driver de NVIDIA  (no hay driver de NVIDIA instalado)')${NC}"
+        echo -e "  ${DIM} 3) $(t 'Quitar el driver de NVIDIA  (no hay driver de NVIDIA instalado)')${NC}"
     fi
     echo -e "\n  ${PURPLE}0)${NC} 🔙 $(t 'Volver')"
     echo ""
@@ -11992,7 +12272,7 @@ rescue_card_menu() {
     echo -e "${YELLOW}📌 $(t 'Presiona Enter para ver la tarjeta...')${NC}"; read -r
     clear
     # Los comandos para escribir, resaltados (líneas con sangría)
-    sed -E "s/^(    .*)$/$(printf '\033[1;36m')\1$(printf '\033[0m')/" "$RESCUE_CARD"
+    sed -E "s/^(    .*)$/$(printf '%b' "${CYAN}${BOLD}")\1$(printf '%b' "$NC")/" "$RESCUE_CARD"
     echo ""
     echo -e "${GREEN}💾 $(t 'Guardada en: %s' "$RESCUE_CARD")${NC}"
     [ "$(findmnt -no FSTYPE "$ESP_DIR" 2>/dev/null)" = vfat ] && echo -e "${GREEN}💾 $(t 'Copia en la partición EFI: %s' "$RESCUE_CARD_ESP")${NC}"
@@ -14290,6 +14570,7 @@ boot_only_menu() {
         echo ""
         echo -e "  ${CYAN} 3)${NC} $(t '🔌 Apagar / Reiniciar sistema')"
         echo -e "\n  ${CYAN} L)${NC} 🌐 Idioma / Language"
+        echo -e "  ${CYAN} T)${NC} $(t '🎨 Colores del script')"
         echo -e "  ${CYAN} 0)${NC} $(t '❌ Salir')"
         echo ""
         read -r -p "🔢 $(t 'Opción (0-%s): ' 3)" option
@@ -14298,6 +14579,7 @@ boot_only_menu() {
             2|19) ( MENU_SUBSHELL=1; create_usb_menu ) ;;
             3|21) ( MENU_SUBSHELL=1; shutdown_menu ) ;;
             l|L) language_menu ;;
+            t|T) theme_menu ;;
             0) ut_goodbye; exit 0 ;;
             *) echo -e "${RED}❌ $(t 'Opción inválida')${NC}"; sleep 1 ;;
         esac
@@ -16158,6 +16440,7 @@ main_menu() {
         echo -e "  ${CYAN}20)${NC} $(t '🌐 Web del proyecto y repositorio (abre la web en el navegador)')"
         echo -e "  ${CYAN}21)${NC} $(t '🔌 Apagar / Reiniciar sistema')"
         echo -e "\n  ${CYAN} L)${NC} 🌐 Idioma / Language"
+        echo -e "  ${CYAN} T)${NC} $(t '🎨 Colores del script')"
         echo -e "  ${CYAN} 0)${NC} $(t '❌ Salir')"
         echo -e "\n${YELLOW}ℹ $(t 'Versión beta: los perfiles automáticos llegan en una próxima versión.')${NC}"
         echo ""
@@ -16192,6 +16475,7 @@ main_menu() {
                 ;;
             mate|🧉) ( MENU_SUBSHELL=1; mate_easter_egg ) ;;
             l|L) language_menu ;;
+            t|T) theme_menu ;;
             *)
                 echo -e "${RED}❌ $(t 'Opción inválida')${NC}"
                 sleep 1
@@ -16593,6 +16877,7 @@ UT_ARGS=("$@")   # para volver a abrirse igual después de actualizarse
 # El idioma va primero, para que hasta la ayuda y los errores salgan en el elegido
 for ((i = 1; i < $#; i++)); do [[ "${!i}" == --idioma || "${!i}" == --lang ]] && { j=$((i + 1)); UT_LANG_ARG=${!j}; }; done
 ut_language_init
+ut_theme_init
 NOTICE_OK=false
 case ${1:-} in
     -h|--ayuda) echo "$(t 'Uso: %s [--entiendo]   (menú interactivo; versión beta para Arch y derivadas)' "${UT_COMANDO:-$0}")"

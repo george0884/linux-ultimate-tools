@@ -52,11 +52,12 @@ PURPLE='\033[0;35m'
 CYAN='\033[0;36m'
 NC='\033[0m'
 BOLD='\033[1m'
+DIM='\033[2m'
 
 # Variables de estado
 SELECTED_APPS=()
 SELECTED_OPTIONAL=()
-#@parte comun: datos_version idioma
+#@parte comun: datos_version idioma tema
 #@parte idiomas: datos_idiomas
 #@parte origenes: datos_origenes
 #@parte comun: origen
@@ -71,7 +72,7 @@ print_header() {
     version=$(os_release_value VERSION_ID)
     echo -e "${GREEN}🐧 $(t 'Detectado:') ${FLAVOR_NAME}${version:+ $version} · ${DESKTOP_NAME}${NC}"
     echo -e "${YELLOW}📁 $(t 'Log activo:') $LOG_FILE${NC}"
-    echo -e "${CYAN}🔖 $(t 'Linux Ultimate Tools %s (%s)' "${UT_VERSION}" "${UT_VERSION_DATE}")${NC}"
+    ut_version_line
     local special
     special=$(ut_special_day)
     [ -n "$special" ] && echo -e "${BOLD}${special}${NC}"
@@ -5889,6 +5890,7 @@ boot_only_menu() {
         echo ""
         echo -e "  ${CYAN} 3)${NC} $(t '🔌 Apagar / Reiniciar sistema')"
         echo -e "\n  ${CYAN} L)${NC} 🌐 Idioma / Language"
+        echo -e "  ${CYAN} T)${NC} $(t '🎨 Colores del script')"
         echo -e "  ${CYAN} 0)${NC} $(t '❌ Salir')"
         echo ""
         read -r -p "🔢 $(t 'Opción (0-%s): ' 3)" option
@@ -5897,6 +5899,7 @@ boot_only_menu() {
             2|"$(menu_n descargar)") ( MENU_SUBSHELL=1; create_usb_menu ) ;;
             3|"$(menu_n apagar)") ( MENU_SUBSHELL=1; shutdown_menu ) ;;
             l|L) language_menu ;;
+            t|T) theme_menu ;;
             0)
                 ut_goodbye
                 exit 0
@@ -5988,13 +5991,14 @@ main_menu() {
             key=${MAIN_MENU_KEYS[$i]}
             if [ "$key" = origenes ] && ! origins_supported; then
                 # En gris: el número se mantiene igual en todos los sistemas
-                printf "  \033[2m%2d) %s  %s\033[0m\n" $((i + 1)) "$(main_menu_item "$key")" "$(t '(no aplica en %s)' "$(origins_distro_name)")"
+                printf "  ${DIM}%2d) %s  %s${NC}\n" $((i + 1)) "$(main_menu_item "$key")" "$(t '(no aplica en %s)' "$(origins_distro_name)")"
             else
                 echo -e "  ${CYAN}$(printf '%2d' $((i + 1))))${NC} $(main_menu_item "$key")"
             fi
             [[ "$MAIN_MENU_BREAKS" == *" $key "* ]] && echo ""
         done
         echo -e "\n  ${CYAN} L)${NC} 🌐 Idioma / Language"
+        echo -e "  ${CYAN} T)${NC} $(t '🎨 Colores del script')"
         echo -e "  ${CYAN} 0)${NC} $(t '❌ Salir')"
         echo ""
         ut_signature
@@ -6004,6 +6008,8 @@ main_menu() {
             ( MENU_SUBSHELL=1; main_menu_run "${MAIN_MENU_KEYS[$((option - 1))]}" )
         elif [ "$option" = l ] || [ "$option" = L ]; then
             language_menu
+        elif [ "$option" = t ] || [ "$option" = T ]; then
+            theme_menu
         elif [ "$option" = 0 ]; then
             ut_goodbye
             exit 0
@@ -6097,6 +6103,7 @@ UT_ARGS=("$@")   # para volver a abrirse igual después de actualizarse
 # El idioma va primero, para que hasta la ayuda y los errores salgan en el elegido
 for ((i = 1; i < $#; i++)); do [[ "${!i}" == --idioma || "${!i}" == --lang ]] && { j=$((i + 1)); UT_LANG_ARG=${!j}; }; done
 ut_language_init
+ut_theme_init
 PROFILE=""
 NOTICE_OK=false
 while [ $# -gt 0 ]; do

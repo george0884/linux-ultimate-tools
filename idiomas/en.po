@@ -849,6 +849,126 @@ msgid "AdGuard: bloquea anuncios y rastreadores"
 msgstr "AdGuard: blocks ads and trackers"
 
 #: idiomas/listas.sh
+msgid "El de la terminal"
+msgstr "The terminal's own"
+
+#: idiomas/listas.sh
+msgid "Negro"
+msgstr "Black"
+
+#: idiomas/listas.sh
+msgid "Gris carbón"
+msgstr "Charcoal gray"
+
+#: idiomas/listas.sh
+msgid "Azul marino"
+msgstr "Navy blue"
+
+#: idiomas/listas.sh
+msgid "Ciruela"
+msgstr "Plum"
+
+#: idiomas/listas.sh
+msgid "Blanco papel"
+msgstr "Paper white"
+
+#: idiomas/listas.sh
+msgid "Crema"
+msgstr "Cream"
+
+#: idiomas/listas.sh
+msgid "Automática (según el fondo)"
+msgstr "Automatic (depends on the background)"
+
+#: idiomas/listas.sh
+msgid "Blanco"
+msgstr "White"
+
+#: idiomas/listas.sh
+msgid "Gris claro"
+msgstr "Light gray"
+
+#: idiomas/listas.sh
+msgid "Celeste"
+msgstr "Sky blue"
+
+#: idiomas/listas.sh
+msgid "Verde fósforo"
+msgstr "Phosphor green"
+
+#: idiomas/listas.sh
+msgid "Ámbar"
+msgstr "Amber"
+
+#: idiomas/listas.sh
+msgid "Gris oscuro"
+msgstr "Dark gray"
+
+#: idiomas/listas.sh
+msgid "Azul"
+msgstr "Blue"
+
+#: idiomas/listas.sh
+msgid "Violeta"
+msgstr "Violet"
+
+#: idiomas/listas.sh
+msgid "Rosa"
+msgstr "Pink"
+
+#: idiomas/listas.sh
+msgid "Naranja"
+msgstr "Orange"
+
+#: idiomas/listas.sh
+msgid "Verde"
+msgstr "Green"
+
+#: idiomas/listas.sh
+msgid "Clásico (el de siempre)"
+msgstr "Classic (the usual one)"
+
+#: idiomas/listas.sh
+msgid "Celeste y blanco 🇦🇷"
+msgstr "Sky blue and white 🇦🇷"
+
+#: idiomas/listas.sh
+msgid "Medianoche"
+msgstr "Midnight"
+
+#: idiomas/listas.sh
+msgid "Carbón y violeta"
+msgstr "Charcoal and violet"
+
+#: idiomas/listas.sh
+msgid "Fósforo verde (monitor de antes)"
+msgstr "Phosphor green (old-school monitor)"
+
+#: idiomas/listas.sh
+msgid "Ámbar retro"
+msgstr "Retro amber"
+
+#: idiomas/listas.sh
+msgid "Rosa sobre ciruela"
+msgstr "Pink on plum"
+
+#: idiomas/listas.sh
+msgid "Papel (fondo claro)"
+msgstr "Paper (light background)"
+
+#: idiomas/listas.sh
+msgid "Crema y naranja"
+msgstr "Cream and orange"
+
+#: idiomas/listas.sh
+msgid "Alto contraste"
+msgstr "High contrast"
+
+#: idiomas/listas.sh
+msgid "Sin colores (solo negrita)"
+msgstr "No colors (bold only)"
+
+#: idiomas/listas.sh
 msgid "📄 LibreOffice completo (quita todas sus apps)"
 msgstr "📄 Full LibreOffice (removes all its apps)"
 
@@ -2701,10 +2821,6 @@ msgstr "Detected:"
 #: partes/arch.sh partes/debian.sh partes/ubuntu.sh
 msgid "Log activo:"
 msgstr "Active log:"
-
-#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
-msgid "Linux Ultimate Tools %s (%s)"
-msgstr "Linux Ultimate Tools %s (%s)"
 
 #: partes/arch.sh
 msgid "Otro programa está instalando paquetes (pacman/pamac): espera a que termine"
@@ -4961,6 +5077,10 @@ msgstr "💿 SYSTEMS AND USB: download ISOs, make an install USB, Ventoy and Tai
 #: partes/arch.sh partes/debian.sh partes/ubuntu.sh
 msgid "🔌 Apagar / Reiniciar sistema"
 msgstr "🔌 Shut down / Restart"
+
+#: partes/arch.sh partes/debian.sh partes/ubuntu.sh
+msgid "🎨 Colores del script"
+msgstr "🎨 Script colors"
 
 #: partes/arch.sh partes/debian.sh partes/ubuntu.sh
 msgid "❌ Salir"
@@ -7409,6 +7529,82 @@ msgstr "Idioma / Language"
 #: partes/comun.sh
 msgid "↩️ Volver"
 msgstr "↩️ Back"
+
+#: partes/comun.sh
+msgid "Título"
+msgstr "Title"
+
+#: partes/comun.sh
+msgid "menú"
+msgstr "menu"
+
+#: partes/comun.sh
+msgid "sección"
+msgstr "section"
+
+#: partes/comun.sh
+msgid "texto"
+msgstr "text"
+
+#: partes/comun.sh
+msgid "Colores cambiados: se ven en todo el script y quedan guardados"
+msgstr "Colors changed: they show across the whole script and are saved"
+
+#: partes/comun.sh
+msgid "🎨 COLORES DEL SCRIPT"
+msgstr "🎨 SCRIPT COLORS"
+
+#: partes/comun.sh
+msgid "Cambian solo los colores de este script, no los de la terminal ni los del escritorio."
+msgstr "Only this script's colors change, not the terminal's or the desktop's."
+
+#: partes/comun.sh
+msgid "Cada tema se muestra con sus propios colores:"
+msgstr "Each theme is shown in its own colors:"
+
+#: partes/comun.sh
+msgid "🛠️ Personalizado: elige el fondo, la letra y el matiz"
+msgstr "🛠️ Custom: choose the background, the text and the accent"
+
+#: partes/comun.sh
+msgid "Tu terminal pide no usar colores (NO_COLOR): el tema se guarda, pero se ve sin colores."
+msgstr "Your terminal asks for no colors (NO_COLOR): the theme is saved, but it shows without colors."
+
+#: partes/comun.sh
+msgid "1/3 · Fondo"
+msgstr "1/3 · Background"
+
+#: partes/comun.sh
+msgid "2/3 · Letra"
+msgstr "2/3 · Text"
+
+#: partes/comun.sh
+msgid "3/3 · Matiz (títulos y menús)"
+msgstr "3/3 · Accent (titles and menus)"
+
+#: partes/comun.sh
+msgid "Así queda:"
+msgstr "This is how it looks:"
+
+#: partes/comun.sh
+msgid "Con ese fondo y esa letra casi no se lee."
+msgstr "With that background and that text it's hard to read."
+
+#: partes/comun.sh
+msgid "¿Usar estos colores?"
+msgstr "Use these colors?"
+
+#: partes/comun.sh
+msgid "Linux Ultimate Tools %s (%s)"
+msgstr "Linux Ultimate Tools %s (%s)"
+
+#: partes/comun.sh
+msgid "RAM %s/%s GB"
+msgstr "RAM %s/%s GB"
+
+#: partes/comun.sh
+msgid "script %s MB"
+msgstr "script %s MB"
 
 #: partes/comun.sh
 msgid "Falta el origen \"%s\" en el script (avísanos en el repositorio)"
