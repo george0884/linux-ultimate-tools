@@ -4,7 +4,7 @@
 
 ### Limpia, optimiza y repara Ubuntu, Debian y Arch (y sus derivadas) desde un solo menú
 
-[![Versión](https://img.shields.io/badge/Versión-3.33.0-7aa2f7.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/Versión-3.34.0-7aa2f7.svg)](CHANGELOG.md)
 [![Web](https://img.shields.io/badge/Web-george0884.github.io-bb9af7.svg)](https://george0884.github.io/linux-ultimate-tools)
 [![Licencia](https://img.shields.io/badge/Licencia-AGPL%20v3-blue.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
@@ -1317,6 +1317,34 @@ No es necesario, pero se recomienda reiniciar para aplicar todos los cambios cor
 
 ---
 
+## 🎨 Colores del script (opción T)
+
+La opción **T) 🎨 Colores del script** del menú principal cambia los colores del script (no los de la terminal ni los
+del escritorio). Cada tema se muestra con sus propios colores antes de elegirlo y queda guardado:
+
+| Tema | Fondo, letra y matiz |
+|---|---|
+| Clásico | Los de siempre, con el fondo de tu terminal |
+| Celeste y blanco 🇦🇷 | Fondo de la terminal, letra blanca, títulos celestes |
+| Medianoche | Azul marino, gris claro y azul |
+| Carbón y violeta | Gris carbón, blanco y violeta |
+| Fósforo verde | Negro y verde, como los monitores de antes |
+| Ámbar retro | Negro y ámbar |
+| Rosa sobre ciruela | Ciruela, blanco y rosa |
+| Papel | Fondo claro, letra negra y azul |
+| Crema y naranja | Crema, gris oscuro y naranja |
+| Alto contraste | Negro, blanco y colores fuertes en negrita |
+| Sin colores | Solo negrita (también si la terminal pide `NO_COLOR`) |
+
+Con **Personalizado** se arma la combinación en tres pasos: el **fondo** (el de la terminal, negro, gris carbón, azul
+marino, ciruela, blanco papel o crema), la **letra** (automática, blanco, gris claro, celeste, verde fósforo, ámbar,
+gris oscuro o negro) y el **matiz** de títulos y menús (celeste, azul, violeta, rosa, naranja, ámbar o verde). Si el
+fondo y la letra casi no se distinguen, avisa antes de guardarlo. En todos los temas el verde, el amarillo y el rojo
+siguen diciendo bien, cuidado y error. Son colores de 256, que muestran todas las terminales de hoy.
+
+Arriba, al lado de la versión, se ve la **RAM en uso** del equipo (en verde, amarillo o rojo según cuánta queda) y la
+que usa el script; se actualiza cada vez que se vuelve al menú.
+
 ## 🤝 Contribuciones
 
 Las contribuciones son bienvenidas. Puedes:
@@ -1413,7 +1441,7 @@ huella  = BC528686B50D79E339D3721CEB3E94ADBE1229CF
 
 ## 🔖 Versiones
 
-Versión actual: **3.33.0** (2027-01-01). Todos los cambios, contados por versión, están en
+Versión actual: **3.34.0** (2027-01-02). Todos los cambios, contados por versión, están en
 [CHANGELOG.md](CHANGELOG.md). Para ver qué versión tienes: `./ubuntu-ultimate-tools.sh --version` (o el script de
 tu distribución); también aparece en la cabecera del menú.
 

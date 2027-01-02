@@ -14,6 +14,7 @@ Los tres scripts (`ubuntu-`, `debian-` y `arch-ultimate-tools.sh`) comparten la 
 
 | Versión | Fecha | Hito | Cambios | Líneas agregadas | Líneas quitadas |
 |---|---|---|---:|---:|---:|
+| [3.34.0](#3340--2027-01-02) | 2027-01-02 | Colores del script y la RAM arriba | 4 | | |
 | [3.33.0](#3330--2027-01-01) | 2027-01-01 | Todo el script en inglés | 7 | | |
 | [3.32.1](#3321--2027-01-01) | 2027-01-01 | La demo de la web abre todos los submenús | 2 | | |
 | [3.32.0](#3320--2027-01-01) | 2027-01-01 | Arranque y Sistemas y USB en inglés; la web en los buscadores | 5 | | |
@@ -94,6 +95,25 @@ el código en **8 piezas** (`partes/`) que `armar.sh` une.
 ## Sin publicar
 
 Lo que ya está en `main` y va a salir en la próxima versión (se prueba con `git pull`).
+
+## [3.34.0] — 2027-01-02
+
+**Colores del script y la RAM arriba.**
+
+4 cambios
+
+- **Colores del script** (opción **T** del menú principal, en Ubuntu, Debian y Arch): 11 temas armados (Clásico,
+  Celeste y blanco 🇦🇷, Medianoche, Carbón y violeta, Fósforo verde, Ámbar retro, Rosa sobre ciruela, Papel, Crema y
+  naranja, Alto contraste y Sin colores), cada uno mostrado con sus propios colores, y uno **personalizado** en tres
+  pasos: fondo, letra y matiz de títulos y menús. Avisa si la letra casi no se lee sobre el fondo elegido. Queda
+  guardado, y el verde, el amarillo y el rojo siguen diciendo bien, cuidado y error. Cambia solo el script, no la
+  terminal ni el escritorio. Con `NO_COLOR` en la terminal sale sin colores.
+- **La RAM arriba**, al lado de la versión, como en Plaython: la que está en uso en el equipo (verde, amarillo o rojo
+  según cuánta queda) y la que usa el script. Se actualiza cada vez que se vuelve al menú, y si la ventana es angosta
+  pasa a la línea de abajo.
+- **La demo de la web tiene la opción T**: se elige un tema (o se arma uno) y la terminal de la demo cambia de colores.
+- Los grises de las opciones que no aplican y de la firma usan los colores del tema, y con un tema de fondo la
+  pantalla se limpia con ese fondo; al salir, la terminal vuelve a sus colores.
 
 ## [3.33.0] — 2027-01-01
 
